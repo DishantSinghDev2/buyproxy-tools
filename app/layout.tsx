@@ -47,9 +47,21 @@ export default function RootLayout({
             <nav className="flex items-center gap-4">
               <Link
                 href="/tools/proxy-tester"
-                className="text-xs text-[#9ca3af] hover:text-white transition-colors font-medium"
+                className="text-xs text-[#9ca3af] hover:text-white transition-colors font-medium hidden sm:block"
               >
                 Proxy Tester
+              </Link>
+              <Link
+                href="/tools/my-ip"
+                className="text-xs text-[#9ca3af] hover:text-white transition-colors font-medium hidden md:block"
+              >
+                My IP
+              </Link>
+              <Link
+                href="/blog"
+                className="text-xs text-[#9ca3af] hover:text-white transition-colors font-medium hidden sm:block"
+              >
+                Blog
               </Link>
               <a
                 href="https://v-proxies.com"
@@ -81,6 +93,9 @@ export default function RootLayout({
               {" "}— Free proxy tools, no sign-up required.
             </p>
             <div className="flex flex-wrap justify-center sm:justify-end gap-4">
+              <Link href="/blog" className="hover:text-white transition-colors">
+                Blog
+              </Link>
               <a
                 href="https://github.com/DishantSinghDev2/v-proxies-tools"
                 target="_blank"
