@@ -1,19 +1,19 @@
 <p align="center">
-  <img src="public/logo.svg" width="80" alt="v-proxies Tools" />
+  <img src="public/logo.png" width="80" alt="BuyProxy Tools" />
 </p>
 
-<h1 align="center">v-proxies Tools</h1>
+<h1 align="center">BuyProxy Tools</h1>
 
 <p align="center">
   Free, server-side proxy tools — proxy tester, IP checker, DNS leak test and more. No sign-up, no rate limits.
 </p>
 
 <p align="center">
-  <a href="https://v-proxies.com?utm_source=github&utm_medium=readme&utm_campaign=v_proxies_tools&ref=github">
-    <img src="https://img.shields.io/badge/Powered%20by-v--proxies-22c55e?style=flat-square&logo=data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTYiIGhlaWdodD0iMTYiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBkPSJNMTIgMjJzOC00IDgtMTBWNWwtOC0zLTggM3Y3YzAgNiA4IDEwIDggMTB6IiBmaWxsPSIjMjJjNTVlIi8+PC9zdmc+" alt="v-proxies" />
+  <a href="https://www.buyproxy.org/?utm_source=github&utm_medium=readme&utm_campaign=free-tools">
+    <img src="https://img.shields.io/badge/Powered%20by-BuyProxy-2563eb?style=flat-square" alt="BuyProxy" />
   </a>
   <a href="https://github.com/DishantSinghDev2/v-proxies-tools">
-    <img src="https://img.shields.io/badge/open%20source-MIT-22c55e?style=flat-square" alt="Open Source" />
+    <img src="https://img.shields.io/badge/open%20source-MIT-2563eb?style=flat-square" alt="Open Source" />
   </a>
   <img src="https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js" alt="Next.js" />
   <img src="https://img.shields.io/badge/Render-Node.js-46E3B7?style=flat-square&logo=render&logoColor=white" alt="Render" />
@@ -23,11 +23,11 @@
 
 ## ✦ What is this?
 
-**v-proxies Tools** is an open-source collection of free, server-side network and proxy utilities. Every test runs on the server — your real IP is never exposed during testing.
+**BuyProxy Tools** is an open-source collection of free, server-side network and proxy utilities. Every test runs on the server — your real IP is never exposed during testing.
 
-Built to complement **[v-proxies](https://v-proxies.com?utm_source=github&utm_medium=readme&utm_campaign=v_proxies_tools&ref=github)** — residential, datacenter, and mobile proxies starting at **$0.99/GB** with a **free trial**.
+Built to complement **[BuyProxy](https://www.buyproxy.org/?utm_source=github&utm_medium=readme&utm_campaign=free-tools)** — residential and datacenter proxies from **$0.99/GB**, IPv6 from $0.29/GB, ISP from $1.49/GB and mobile from $3.99/GB. Credits never expire.
 
-Also check out the **[VP Proxy Switcher](https://github.com/DishantSinghDev2/vp-proxy-switcher)** — a Chrome extension to manage, rotate, and test proxies right from your browser.
+Also check out the **[BuyProxy extension](https://chromewebstore.google.com/detail/buyproxy-extension-for-pr/fjaojhapmoiodbcmpbiphefjkmjmjpaf)** for Chrome.
 
 ---
 
@@ -118,7 +118,7 @@ Everything runs in a single Next.js app deployed on Render. No separate services
 
 ### Live site
 
-→ **[tools.vproxies.app](https://tools.vproxies.app)**
+→ **[tools.v-proxies.com](https://tools.v-proxies.com)**
 
 ### Run locally
 
@@ -210,7 +210,7 @@ app/
       page.tsx                    # SEO page wrapper + FAQ
       ProxyTesterTool.tsx         # bulk + single tester UI (client-side encryption)
 public/
-  logo.svg
+  logo.png
 next.config.ts
 ```
 
@@ -226,25 +226,32 @@ npm run start    # start production server
 
 ---
 
-## Get Proxies — $0.99/GB · Free Trial
+## Get Proxies — from $0.99/GB
 
-v-proxies Tools is designed to work with **[v-proxies](https://v-proxies.com?utm_source=github&utm_medium=readme&utm_campaign=v_proxies_tools&ref=github)**:
+BuyProxy Tools is designed to work with **[BuyProxy](https://www.buyproxy.org/?utm_source=github&utm_medium=readme&utm_campaign=free-tools)**:
 
-- Residential, datacenter, and mobile proxies
-- 195+ countries · rotating and sticky sessions
-- No monthly commitment — pay per GB
-- **Starting at $0.99/GB** · **Free trial available**
+| Product | From |
+|---|---|
+| Residential (195+ countries, rotating & sticky) | $0.99/GB |
+| Datacenter | $0.99/GB |
+| IPv6 | $0.29/GB |
+| ISP | $1.49/GB |
+| Premium Residential (state, city, ASN targeting) | $2.99/GB |
+| Mobile (100+ countries) | $3.99/GB |
 
-→ [Get started at v-proxies.com](https://v-proxies.com?utm_source=github&utm_medium=readme&utm_campaign=v_proxies_tools&ref=github)
+- HTTP, HTTPS and SOCKS5 · pay per GB, credits never expire · $5 minimum top-up
+- Dedicated IPv4/IPv6, static ISP, unlimited ISP, dedicated mobile and a Scraper API too
+
+→ [See all pricing at buyproxy.org](https://www.buyproxy.org/pricing?utm_source=github&utm_medium=readme&utm_campaign=free-tools)
 
 ---
 
 ## Also Try
 
-**[VP Proxy Switcher](https://github.com/DishantSinghDev2/vp-proxy-switcher)** — Chrome extension to manage, rotate, and test proxies. One-click switching, bulk import, auto-rotate, latency indicator, and user agent spoofing.
+**[BuyProxy extension](https://chromewebstore.google.com/detail/buyproxy-extension-for-pr/fjaojhapmoiodbcmpbiphefjkmjmjpaf)** — use your BuyProxy proxies from Chrome.
 
 ---
 
 ## License
 
-MIT © [v-proxies.com](https://v-proxies.com?utm_source=github&utm_medium=readme&utm_campaign=v_proxies_tools&ref=github)
+MIT © [BuyProxy](https://www.buyproxy.org/?utm_source=github&utm_medium=readme&utm_campaign=free-tools)

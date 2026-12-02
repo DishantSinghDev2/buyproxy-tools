@@ -12,12 +12,12 @@ interface Results {
 
 function Gauge({ label, value, unit, color }: { label: string; value: number | null; unit: string; color: string }) {
   return (
-    <div className="flex flex-col items-center p-6 rounded-xl border border-[#1a1a1a] bg-[#0a0a0a]">
-      <p className="text-xs font-mono text-[#6b7280] mb-2 uppercase tracking-wider">{label}</p>
-      <p className="text-4xl font-bold font-mono" style={{ color: value !== null ? color : '#3a3a3a' }}>
+    <div className="flex flex-col items-center p-6 rounded-xl border border-line bg-muted">
+      <p className="text-xs font-mono text-ink-3 mb-2 uppercase tracking-wider">{label}</p>
+      <p className="text-4xl font-bold font-mono" style={{ color: value !== null ? color : '#a1a1aa' }}>
         {value !== null ? (value >= 100 ? value.toFixed(0) : value.toFixed(1)) : '—'}
       </p>
-      <p className="text-xs text-[#6b7280] mt-1 font-mono">{unit}</p>
+      <p className="text-xs text-ink-3 mt-1 font-mono">{unit}</p>
     </div>
   )
 }
@@ -124,26 +124,26 @@ export default function SpeedTestTool() {
     <div className="w-full max-w-3xl mx-auto">
       {/* Gauges */}
       <div className="grid grid-cols-3 gap-4 mb-8">
-        <Gauge label="Ping" value={results.ping} unit="ms" color="#22c55e" />
+        <Gauge label="Ping" value={results.ping} unit="ms" color="#15803d" />
         <Gauge
           label="Download"
           value={running && phase === 'download' ? liveDownload : results.download}
           unit="Mbps"
-          color="#3b82f6"
+          color="#2563eb"
         />
         <Gauge
           label="Upload"
           value={running && phase === 'upload' ? liveUpload : results.upload}
           unit="Mbps"
-          color="#a855f7"
+          color="#9333ea"
         />
       </div>
 
       {/* Phase indicator */}
       {running && (
         <div className="flex items-center justify-center gap-3 mb-6">
-          <div className="w-4 h-4 border-2 border-[#22c55e] border-t-transparent rounded-full animate-spin" />
-          <p className="text-sm text-[#9ca3af] font-mono">{phaseLabels[phase]}</p>
+          <div className="w-4 h-4 border-2 border-brand border-t-transparent rounded-full animate-spin" />
+          <p className="text-sm text-ink-2 font-mono">{phaseLabels[phase]}</p>
         </div>
       )}
 
@@ -152,15 +152,14 @@ export default function SpeedTestTool() {
         {!running ? (
           <button
             onClick={run}
-            className="px-8 py-3 rounded-xl text-sm font-bold transition-colors"
-            style={{ background: '#22c55e', color: '#000' }}
+            className="btn-primary px-8 py-3 rounded-xl text-sm font-bold transition-colors"
           >
             {phaseLabels[phase]}
           </button>
         ) : (
           <button
             onClick={stop}
-            className="px-8 py-3 rounded-xl text-sm font-bold bg-[#1a1a1a] text-white border border-[#2a2a2a] hover:bg-[#222] transition-colors"
+            className="px-8 py-3 rounded-xl text-sm font-bold bg-subtle text-ink border border-line-strong hover:bg-line transition-colors"
           >
             Stop
           </button>
@@ -168,31 +167,31 @@ export default function SpeedTestTool() {
       </div>
 
       {/* Note */}
-      <p className="text-xs text-[#3a3a3a] font-mono text-center mt-6">
+      <p className="text-xs text-ink-4 font-mono text-center mt-6">
         Tests run against our server · 5 MB download · 2 MB upload · Results reflect your connection to this server
       </p>
 
       {/* Rating */}
       {phase === 'done' && results.download !== null && (
-        <div className="mt-6 p-4 rounded-xl border border-[#1a1a1a] bg-[#0a0a0a]">
-          <p className="text-xs font-mono text-[#6b7280] mb-2 uppercase tracking-wider">Speed Rating</p>
+        <div className="mt-6 p-4 rounded-xl border border-line bg-muted">
+          <p className="text-xs font-mono text-ink-3 mb-2 uppercase tracking-wider">Speed Rating</p>
           <div className="flex items-center gap-3">
             <div
-              className="flex-1 h-2 rounded-full bg-[#1a1a1a] overflow-hidden"
+              className="flex-1 h-2 rounded-full bg-subtle overflow-hidden"
             >
               <div
                 className="h-full rounded-full transition-all"
                 style={{
                   width: `${Math.min(100, (results.download / 100) * 100)}%`,
-                  background: results.download > 50 ? '#22c55e' : results.download > 10 ? '#f59e0b' : '#ef4444',
+                  background: results.download > 50 ? '#15803d' : results.download > 10 ? '#b45309' : '#dc2626',
                 }}
               />
             </div>
-            <span className="text-xs font-mono text-white">
+            <span className="text-xs font-mono text-ink">
               {results.download > 100 ? 'Excellent' : results.download > 50 ? 'Good' : results.download > 10 ? 'Average' : 'Slow'}
             </span>
           </div>
-          <p className="text-xs text-[#6b7280] mt-2">
+          <p className="text-xs text-ink-3 mt-2">
             {results.download > 50
               ? 'Fast enough for most proxy use cases including streaming and large data transfers.'
               : results.download > 10

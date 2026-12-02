@@ -88,48 +88,48 @@ export default function PortScannerTool() {
       {/* Inputs */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
         <div className="sm:col-span-2">
-          <label className="block text-xs text-[#6b7280] mb-1 font-mono">HOST / IP</label>
+          <label className="block text-xs text-ink-3 mb-1 font-mono">HOST / IP</label>
           <input
             value={host}
             onChange={e => setHost(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') scan() }}
             placeholder="example.com or 1.2.3.4"
-            className="w-full bg-[#111] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm text-white placeholder-[#3a3a3a] focus:outline-none focus:border-[#22c55e] transition-colors font-mono"
+            className="w-full bg-white border border-line-strong rounded-lg px-3 py-2 text-sm text-ink placeholder-ink-4 focus:outline-none focus:border-brand transition-colors font-mono"
           />
         </div>
         <div>
-          <label className="block text-xs text-[#6b7280] mb-1 font-mono">TIMEOUT (s)</label>
+          <label className="block text-xs text-ink-3 mb-1 font-mono">TIMEOUT (s)</label>
           <input
             value={timeout}
             onChange={e => setTimeout_(Math.min(10, Math.max(1, parseInt(e.target.value) || 3)))}
             type="number" min={1} max={10}
-            className="w-full bg-[#111] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#22c55e] transition-colors"
+            className="w-full bg-white border border-line-strong rounded-lg px-3 py-2 text-sm text-ink focus:outline-none focus:border-brand transition-colors"
           />
         </div>
       </div>
 
       <div className="mb-3">
-        <label className="block text-xs text-[#6b7280] mb-1 font-mono">
+        <label className="block text-xs text-ink-3 mb-1 font-mono">
           PORTS — comma-separated or ranges (max 50) &nbsp;
-          <span className="text-[#3a3a3a]">{parsePorts(portInput).length}/50 ports</span>
+          <span className="text-ink-4">{parsePorts(portInput).length}/50 ports</span>
         </label>
         <input
           value={portInput}
           onChange={e => setPortInput(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter') scan() }}
           placeholder="80,443,8080-8090"
-          className="w-full bg-[#111] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm text-white font-mono placeholder-[#3a3a3a] focus:outline-none focus:border-[#22c55e] transition-colors"
+          className="w-full bg-white border border-line-strong rounded-lg px-3 py-2 text-sm text-ink font-mono placeholder-ink-4 focus:outline-none focus:border-brand transition-colors"
         />
       </div>
 
       {/* Presets */}
       <div className="flex items-center gap-2 flex-wrap mb-4">
-        <span className="text-xs text-[#6b7280] font-mono">Presets:</span>
+        <span className="text-xs text-ink-3 font-mono">Presets:</span>
         {Object.entries(COMMON_PRESETS).map(([name, ports]) => (
           <button
             key={name}
             onClick={() => applyPreset(ports)}
-            className="text-xs px-2 py-0.5 rounded border border-[#2a2a2a] text-[#9ca3af] hover:text-white hover:border-[#444] transition-colors font-mono"
+            className="text-xs px-2 py-0.5 rounded border border-line-strong text-ink-2 hover:text-ink hover:border-ink-4 transition-colors font-mono"
           >
             {name}
           </button>
@@ -139,56 +139,55 @@ export default function PortScannerTool() {
       <button
         onClick={scan}
         disabled={scanning || !host.trim()}
-        className="w-full py-2.5 rounded-lg text-sm font-semibold transition-colors disabled:opacity-40 mb-6"
-        style={{ background: '#22c55e', color: '#000' }}
+        className="btn-primary w-full py-2.5 rounded-lg text-sm font-semibold transition-colors disabled:opacity-40 mb-6"
       >
         {scanning ? 'Scanning…' : 'Scan Ports'}
       </button>
 
       {/* Error */}
       {error && (
-        <div className="p-4 rounded-xl border border-[#ef444430] bg-[#ef444408] mb-4">
-          <p className="text-sm text-[#ef4444]">{error}</p>
+        <div className="p-4 rounded-xl border border-bad/30 bg-bad/5 mb-4">
+          <p className="text-sm text-bad">{error}</p>
         </div>
       )}
 
       {/* Results */}
       {result && (
         <div className="space-y-3">
-          <div className="flex items-center justify-between text-xs font-mono text-[#6b7280]">
+          <div className="flex items-center justify-between text-xs font-mono text-ink-3">
             <span>
-              Scanned <span className="text-white">{result.host}</span> · {result.results.length} ports
+              Scanned <span className="text-ink">{result.host}</span> · {result.results.length} ports
             </span>
             <span>
-              <span className="text-[#22c55e]">{open} open</span>
+              <span className="text-ok">{open} open</span>
               <span className="mx-2">·</span>
-              <span className="text-[#ef4444]">{closed} closed</span>
+              <span className="text-bad">{closed} closed</span>
             </span>
           </div>
 
-          <div className="rounded-xl border border-[#1a1a1a] overflow-hidden">
+          <div className="rounded-xl border border-line overflow-hidden">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-[#1a1a1a] bg-[#0a0a0a]">
-                  <th className="text-left px-4 py-2.5 text-xs font-mono text-[#6b7280]">Port</th>
-                  <th className="text-left px-4 py-2.5 text-xs font-mono text-[#6b7280]">Status</th>
-                  <th className="text-left px-4 py-2.5 text-xs font-mono text-[#6b7280]">Latency</th>
-                  <th className="text-left px-4 py-2.5 text-xs font-mono text-[#6b7280]">Service</th>
+                <tr className="border-b border-line bg-muted">
+                  <th className="text-left px-4 py-2.5 text-xs font-mono text-ink-3">Port</th>
+                  <th className="text-left px-4 py-2.5 text-xs font-mono text-ink-3">Status</th>
+                  <th className="text-left px-4 py-2.5 text-xs font-mono text-ink-3">Latency</th>
+                  <th className="text-left px-4 py-2.5 text-xs font-mono text-ink-3">Service</th>
                 </tr>
               </thead>
               <tbody>
                 {result.results.map(r => (
-                  <tr key={r.port} className="border-b border-[#0f0f0f] hover:bg-[#0f0f0f] transition-colors">
-                    <td className="px-4 py-2.5 font-mono text-white font-bold">{r.port}</td>
+                  <tr key={r.port} className="border-b border-line hover:bg-muted transition-colors">
+                    <td className="px-4 py-2.5 font-mono text-ink font-bold">{r.port}</td>
                     <td className="px-4 py-2.5">
                       <span className="flex items-center gap-1.5 text-xs font-mono"
-                        style={{ color: r.open ? '#22c55e' : '#ef4444' }}>
-                        <span className="w-1.5 h-1.5 rounded-full" style={{ background: r.open ? '#22c55e' : '#ef4444' }} />
+                        style={{ color: r.open ? '#15803d' : '#dc2626' }}>
+                        <span className="w-1.5 h-1.5 rounded-full" style={{ background: r.open ? '#15803d' : '#dc2626' }} />
                         {r.open ? 'Open' : 'Closed'}
                       </span>
                     </td>
-                    <td className="px-4 py-2.5 font-mono text-xs text-[#9ca3af]">{r.open ? `${r.ms} ms` : '—'}</td>
-                    <td className="px-4 py-2.5 text-xs text-[#6b7280]">
+                    <td className="px-4 py-2.5 font-mono text-xs text-ink-2">{r.open ? `${r.ms} ms` : '—'}</td>
+                    <td className="px-4 py-2.5 text-xs text-ink-3">
                       {WELL_KNOWN[r.port] ?? '—'}
                     </td>
                   </tr>

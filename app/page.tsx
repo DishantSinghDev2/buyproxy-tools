@@ -1,10 +1,14 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import ProductGrid from './components/ProductGrid'
+import { FACTS, buyproxyUrl, siteUrl } from './lib/site'
 
 export const metadata: Metadata = {
   title: 'Free Proxy Tools — Proxy Tester, IP Checker & More',
   description:
     'Free online proxy tools: proxy tester, IP checker, DNS leak test, user agent checker and more. No sign-up required.',
+  alternates: { canonical: siteUrl('/') },
+  openGraph: { url: siteUrl('/') },
 }
 
 const TOOLS = [
@@ -79,11 +83,11 @@ export default function HomePage() {
     <main className="flex-1 w-full max-w-5xl mx-auto px-4 md:px-6 py-10 md:py-16">
       {/* Hero */}
       <div className="mb-12">
-        <p className="text-xs font-mono text-[#22c55e] mb-3 tracking-widest uppercase">Free Tools</p>
-        <h1 className="text-3xl md:text-4xl font-bold text-white mb-3">
+        <p className="text-xs font-mono text-brand-ink mb-3 tracking-widest uppercase">Free Tools</p>
+        <h1 className="text-3xl md:text-5xl font-semibold tracking-tight text-ink mb-3">
           Proxy &amp; Network Tools
         </h1>
-        <p className="text-[#9ca3af] text-base max-w-xl">
+        <p className="text-ink-2 text-base md:text-lg max-w-xl">
           Free, server-side tools for testing proxies, checking IPs, and diagnosing network privacy. No sign-up, no rate limits.
         </p>
       </div>
@@ -95,14 +99,14 @@ export default function HomePage() {
             <Link
               key={tool.name}
               href={tool.href}
-              className="group block p-5 rounded-2xl border border-[#1a1a1a] bg-[#0f0f0f] hover:border-[#22c55e40] hover:bg-[#0f0f0f] transition-all duration-200"
+              className="group block p-5 rounded-2xl border border-line bg-surface hover:border-ink-4 hover:shadow-sm transition-all duration-200"
             >
               <ToolCard tool={tool} />
             </Link>
           ) : (
             <div
               key={tool.name}
-              className="block p-5 rounded-2xl border border-[#141414] bg-[#0a0a0a] opacity-60 cursor-default"
+              className="block p-5 rounded-2xl border border-line bg-muted opacity-60 cursor-default"
             >
               <ToolCard tool={tool} />
             </div>
@@ -111,19 +115,35 @@ export default function HomePage() {
       </div>
 
       {/* CTA */}
-      <div className="mt-16 p-6 rounded-2xl border border-[#22c55e20] bg-[#22c55e08] text-center">
-        <p className="text-sm font-semibold text-white mb-1">Need proxies that actually work?</p>
-        <p className="text-xs text-[#9ca3af] mb-4">196+ countries · 99.97% uptime · from $0.99/GB</p>
-        <a
-          href="https://v-proxies.com/residential"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-block px-5 py-2 rounded-lg text-sm font-semibold transition-colors"
-          style={{ background: '#22c55e', color: '#000' }}
-        >
-          Get Residential Proxies →
-        </a>
-      </div>
+      <section className="mt-16 p-6 md:p-8 rounded-2xl border border-line bg-muted">
+        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-6">
+          <div>
+            <p className="text-lg font-semibold text-ink mb-1">Need proxies that actually work?</p>
+            <p className="text-sm text-ink-2">
+              BuyProxy: {FACTS.countries} · {FACTS.protocols} · {FACTS.credits} · residential from $0.99/GB
+            </p>
+          </div>
+          <div className="flex gap-2 flex-shrink-0">
+            <a
+              href={buyproxyUrl('/residential-proxies', 'home-cta')}
+              target="_blank"
+              rel="noopener"
+              className="btn-primary inline-block px-5 py-2 rounded-lg text-sm font-semibold"
+            >
+              Get Residential Proxies →
+            </a>
+            <a
+              href={buyproxyUrl('/pricing', 'home-cta')}
+              target="_blank"
+              rel="noopener"
+              className="btn-secondary inline-block px-4 py-2 rounded-lg text-sm font-semibold"
+            >
+              Pricing
+            </a>
+          </div>
+        </div>
+        <ProductGrid placement="home-products" />
+      </section>
     </main>
   )
 }
@@ -134,25 +154,22 @@ function ToolCard({ tool }: { tool: typeof TOOLS[number] }) {
       <div className="flex items-start justify-between mb-3">
         <span className="text-2xl">{tool.icon}</span>
         {tool.status === 'live' ? (
-          <span
-            className="text-[10px] font-mono px-1.5 py-0.5 rounded uppercase tracking-wider"
-            style={{ background: '#22c55e20', color: '#22c55e', border: '1px solid #22c55e30' }}
-          >
+          <span className="tag text-[10px] font-mono px-1.5 py-0.5 rounded uppercase tracking-wider">
             Live
           </span>
         ) : (
-          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded uppercase tracking-wider bg-[#1a1a1a] text-[#6b7280]">
+          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded uppercase tracking-wider bg-subtle text-ink-3">
             Soon
           </span>
         )}
       </div>
-      <h2 className="text-sm font-semibold text-white mb-1.5 group-hover:text-[#22c55e] transition-colors">
+      <h2 className="text-sm font-semibold text-ink mb-1.5 group-hover:text-brand-ink transition-colors">
         {tool.name}
       </h2>
-      <p className="text-xs text-[#6b7280] leading-relaxed mb-3">{tool.description}</p>
+      <p className="text-xs text-ink-3 leading-relaxed mb-3">{tool.description}</p>
       <div className="flex flex-wrap gap-1.5">
         {tool.keywords.map(k => (
-          <span key={k} className="text-[10px] font-mono text-[#3a3a3a] bg-[#141414] px-1.5 py-0.5 rounded">
+          <span key={k} className="text-[10px] font-mono text-ink-3 bg-subtle px-1.5 py-0.5 rounded">
             {k}
           </span>
         ))}

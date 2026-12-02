@@ -1,4 +1,7 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
+import ProductCta from '../../components/ProductCta'
+import { siteUrl } from '../../lib/site'
 import DnsLeakTool from './DnsLeakTool'
 
 export const metadata: Metadata = {
@@ -11,12 +14,12 @@ export const metadata: Metadata = {
     'dns leak fix', 'check dns leak',
   ],
   openGraph: {
-    title: 'DNS & WebRTC Leak Test — v-proxies Tools',
+    title: 'DNS & WebRTC Leak Test — BuyProxy Tools',
     description: 'Check if your proxy or VPN is leaking your real IP via DNS or WebRTC.',
-    url: 'https://tools.vproxies.app/tools/dns-leak',
+    url: siteUrl('/tools/dns-leak'),
     type: 'website',
   },
-  alternates: { canonical: 'https://tools.vproxies.app/tools/dns-leak' },
+  alternates: { canonical: siteUrl('/tools/dns-leak') },
 }
 
 const FAQ = [
@@ -58,44 +61,42 @@ export default function DnsLeakPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} />
       <main className="flex-1 w-full max-w-5xl mx-auto px-4 md:px-6 py-10 md:py-16">
         <div className="mb-8">
-          <div className="flex items-center gap-2 text-xs text-[#6b7280] font-mono mb-4">
-            <a href="/" className="hover:text-white transition-colors">Tools</a>
+          <div className="flex items-center gap-2 text-xs text-ink-3 font-mono mb-4">
+            <Link href="/" className="hover:text-ink transition-colors">Tools</Link>
             <span>/</span>
-            <span className="text-[#9ca3af]">DNS Leak Test</span>
+            <span className="text-ink-2">DNS Leak Test</span>
           </div>
-          <h1 className="text-2xl md:text-3xl font-bold text-white mb-2">DNS Leak Test</h1>
-          <p className="text-[#9ca3af] text-sm md:text-base max-w-2xl">
+          <h1 className="text-2xl md:text-3xl font-bold text-ink mb-2">DNS Leak Test</h1>
+          <p className="text-ink-2 text-sm md:text-base max-w-2xl">
             Check if your proxy or VPN is leaking your real IP via DNS queries or WebRTC. Compares your HTTP visible IP against WebRTC-discovered IPs.
           </p>
         </div>
 
-        <div className="bg-[#0f0f0f] border border-[#1a1a1a] rounded-2xl p-4 md:p-6 mb-12">
+        <div className="bg-surface border border-line rounded-2xl p-4 md:p-6 mb-12">
           <DnsLeakTool />
         </div>
 
-        <div className="mb-12 p-5 rounded-xl border border-[#22c55e30] bg-[#22c55e08] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div>
-            <p className="text-sm font-semibold text-white mb-0.5">Proxies that don&apos;t leak</p>
-            <p className="text-xs text-[#9ca3af]">Residential IPs · SOCKS5 with remote DNS · Zero proxy headers · Elite anonymity</p>
-          </div>
-          <a
-            href="https://v-proxies.com/residential"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex-shrink-0 px-4 py-2 rounded-lg text-sm font-semibold"
-            style={{ background: '#22c55e', color: '#000' }}
-          >
-            Get Residential →
-          </a>
-        </div>
+        <ProductCta
 
-        <div className="prose prose-invert max-w-none">
-          <h2 className="text-xl font-bold text-white mb-4">Understanding IP Leaks</h2>
+          title="Proxies that don't leak"
+
+          detail="Residential IPs · SOCKS5 with remote DNS (socks5h) · 195+ countries · credits never expire"
+
+          productKey="residential"
+
+          placement="dns-leak-cta"
+
+          label="Get Residential"
+
+        />
+
+        <div className="max-w-none">
+          <h2 className="text-xl font-bold text-ink mb-4">Understanding IP Leaks</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
             {[
               {
                 title: 'DNS Leak',
-                color: '#f59e0b',
+                color: '#b45309',
                 items: [
                   'DNS queries bypass the proxy tunnel',
                   'Your ISP sees which domains you visit',
@@ -104,7 +105,7 @@ export default function DnsLeakPage() {
               },
               {
                 title: 'WebRTC Leak',
-                color: '#ef4444',
+                color: '#dc2626',
                 items: [
                   'Browser WebRTC exposes local/public IPs',
                   'Bypasses HTTP proxy configuration',
@@ -112,12 +113,12 @@ export default function DnsLeakPage() {
                 ],
               },
             ].map(({ title, color, items }) => (
-              <div key={title} className="p-4 rounded-xl border bg-[#0a0a0a]"
+              <div key={title} className="p-4 rounded-xl border bg-muted"
                 style={{ borderColor: `${color}30` }}>
                 <p className="text-sm font-bold mb-2" style={{ color }}>{title}</p>
                 <ul className="space-y-1">
                   {items.map(item => (
-                    <li key={item} className="text-xs text-[#9ca3af] flex gap-2">
+                    <li key={item} className="text-xs text-ink-2 flex gap-2">
                       <span style={{ color }}>›</span>{item}
                     </li>
                   ))}
@@ -126,15 +127,15 @@ export default function DnsLeakPage() {
             ))}
           </div>
 
-          <h2 className="text-xl font-bold text-white mb-6 mt-8">Frequently Asked Questions</h2>
+          <h2 className="text-xl font-bold text-ink mb-6 mt-8">Frequently Asked Questions</h2>
           <div className="space-y-4">
             {FAQ.map(({ q, a }) => (
-              <details key={q} className="group border border-[#1a1a1a] rounded-xl overflow-hidden">
-                <summary className="flex items-center justify-between px-4 py-3 cursor-pointer text-sm font-medium text-white hover:bg-[#0f0f0f] transition-colors list-none">
+              <details key={q} className="group border border-line rounded-xl overflow-hidden">
+                <summary className="flex items-center justify-between px-4 py-3 cursor-pointer text-sm font-medium text-ink hover:bg-muted transition-colors list-none">
                   {q}
-                  <span className="text-[#6b7280] group-open:rotate-180 transition-transform text-lg leading-none ml-2">›</span>
+                  <span className="text-ink-3 group-open:rotate-180 transition-transform text-lg leading-none ml-2">›</span>
                 </summary>
-                <div className="px-4 pb-4 pt-0 text-sm text-[#9ca3af] leading-relaxed border-t border-[#1a1a1a]">
+                <div className="px-4 pb-4 pt-0 text-sm text-ink-2 leading-relaxed border-t border-line">
                   <div className="pt-3">{a}</div>
                 </div>
               </details>

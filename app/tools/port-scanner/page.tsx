@@ -1,4 +1,7 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
+import ProductCta from '../../components/ProductCta'
+import { siteUrl } from '../../lib/site'
 import PortScannerTool from './PortScannerTool'
 
 export const metadata: Metadata = {
@@ -11,12 +14,12 @@ export const metadata: Metadata = {
     'network port scanner', 'port 8080 open',
   ],
   openGraph: {
-    title: 'Free Online Port Scanner — v-proxies Tools',
+    title: 'Free Online Port Scanner — BuyProxy Tools',
     description: 'Check open TCP ports on any host. Free, server-side port scanning.',
-    url: 'https://tools.vproxies.app/tools/port-scanner',
+    url: siteUrl('/tools/port-scanner'),
     type: 'website',
   },
-  alternates: { canonical: 'https://tools.vproxies.app/tools/port-scanner' },
+  alternates: { canonical: siteUrl('/tools/port-scanner') },
 }
 
 const FAQ = [
@@ -62,39 +65,39 @@ export default function PortScannerPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} />
       <main className="flex-1 w-full max-w-5xl mx-auto px-4 md:px-6 py-10 md:py-16">
         <div className="mb-8">
-          <div className="flex items-center gap-2 text-xs text-[#6b7280] font-mono mb-4">
-            <a href="/" className="hover:text-white transition-colors">Tools</a>
+          <div className="flex items-center gap-2 text-xs text-ink-3 font-mono mb-4">
+            <Link href="/" className="hover:text-ink transition-colors">Tools</Link>
             <span>/</span>
-            <span className="text-[#9ca3af]">Port Scanner</span>
+            <span className="text-ink-2">Port Scanner</span>
           </div>
-          <h1 className="text-2xl md:text-3xl font-bold text-white mb-2">Online Port Scanner</h1>
-          <p className="text-[#9ca3af] text-sm md:text-base max-w-2xl">
+          <h1 className="text-2xl md:text-3xl font-bold text-ink mb-2">Online Port Scanner</h1>
+          <p className="text-ink-2 text-sm md:text-base max-w-2xl">
             Test TCP ports on any host or proxy server. Check if ports are open, measure latency, and verify proxy server reachability. Runs server-side — your IP stays private.
           </p>
         </div>
 
-        <div className="bg-[#0f0f0f] border border-[#1a1a1a] rounded-2xl p-4 md:p-6 mb-12">
+        <div className="bg-surface border border-line rounded-2xl p-4 md:p-6 mb-12">
           <PortScannerTool />
         </div>
 
-        <div className="mb-12 p-5 rounded-xl border border-[#22c55e30] bg-[#22c55e08] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div>
-            <p className="text-sm font-semibold text-white mb-0.5">Need proxies on specific ports?</p>
-            <p className="text-xs text-[#9ca3af]">v-proxies supports HTTP, HTTPS, SOCKS4, and SOCKS5 · Custom port routing available</p>
-          </div>
-          <a
-            href="https://v-proxies.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex-shrink-0 px-4 py-2 rounded-lg text-sm font-semibold"
-            style={{ background: '#22c55e', color: '#000' }}
-          >
-            View Plans →
-          </a>
-        </div>
+        <ProductCta
 
-        <div className="prose prose-invert max-w-none">
-          <h2 className="text-xl font-bold text-white mb-4">Common Proxy Server Ports</h2>
+          title="Need proxies on specific ports?"
+
+          detail="BuyProxy supports HTTP, HTTPS & SOCKS5 · residential, ISP, datacenter, mobile & IPv6 networks"
+
+          productKey="residential"
+
+          placement="port-scanner-cta"
+
+          label="View Plans"
+
+          path="/pricing"
+
+        />
+
+        <div className="max-w-none">
+          <h2 className="text-xl font-bold text-ink mb-4">Common Proxy Server Ports</h2>
           <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-6">
             {[
               { port: '3128', name: 'Squid Proxy', desc: 'Default HTTP proxy port for the Squid cache server.' },
@@ -104,25 +107,25 @@ export default function PortScannerPage() {
               { port: '443', name: 'HTTPS / SSL', desc: 'HTTPS traffic. Many proxies use this to blend in with normal traffic.' },
               { port: '9090', name: 'HTTP Proxy', desc: 'Used by some proxy gateway software and management interfaces.' },
             ].map(({ port, name, desc }) => (
-              <div key={port} className="p-4 rounded-xl border border-[#1a1a1a] bg-[#0a0a0a]">
+              <div key={port} className="p-4 rounded-xl border border-line bg-muted">
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="font-mono text-sm font-bold text-white">{port}</span>
-                  <span className="text-xs text-[#22c55e]">{name}</span>
+                  <span className="font-mono text-sm font-bold text-ink">{port}</span>
+                  <span className="text-xs text-brand-ink">{name}</span>
                 </div>
-                <p className="text-xs text-[#6b7280]">{desc}</p>
+                <p className="text-xs text-ink-3">{desc}</p>
               </div>
             ))}
           </div>
 
-          <h2 className="text-xl font-bold text-white mb-6 mt-8">Frequently Asked Questions</h2>
+          <h2 className="text-xl font-bold text-ink mb-6 mt-8">Frequently Asked Questions</h2>
           <div className="space-y-4">
             {FAQ.map(({ q, a }) => (
-              <details key={q} className="group border border-[#1a1a1a] rounded-xl overflow-hidden">
-                <summary className="flex items-center justify-between px-4 py-3 cursor-pointer text-sm font-medium text-white hover:bg-[#0f0f0f] transition-colors list-none">
+              <details key={q} className="group border border-line rounded-xl overflow-hidden">
+                <summary className="flex items-center justify-between px-4 py-3 cursor-pointer text-sm font-medium text-ink hover:bg-muted transition-colors list-none">
                   {q}
-                  <span className="text-[#6b7280] group-open:rotate-180 transition-transform text-lg leading-none ml-2">›</span>
+                  <span className="text-ink-3 group-open:rotate-180 transition-transform text-lg leading-none ml-2">›</span>
                 </summary>
-                <div className="px-4 pb-4 pt-0 text-sm text-[#9ca3af] leading-relaxed border-t border-[#1a1a1a]">
+                <div className="px-4 pb-4 pt-0 text-sm text-ink-2 leading-relaxed border-t border-line">
                   <div className="pt-3">{a}</div>
                 </div>
               </details>

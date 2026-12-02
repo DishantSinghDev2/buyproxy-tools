@@ -1,4 +1,7 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
+import ProductCta from '../../components/ProductCta'
+import { siteUrl } from '../../lib/site'
 import MyIpTool from './MyIpTool'
 
 export const metadata: Metadata = {
@@ -10,12 +13,12 @@ export const metadata: Metadata = {
     'ip address lookup', 'my ip location', 'ip address checker', 'what is my public ip',
   ],
   openGraph: {
-    title: 'What Is My IP Address — v-proxies Tools',
+    title: 'What Is My IP Address — BuyProxy Tools',
     description: 'Instantly see your public IP, ISP, location, ASN, and proxy/VPN detection.',
-    url: 'https://tools.vproxies.app/tools/my-ip',
+    url: siteUrl('/tools/my-ip'),
     type: 'website',
   },
-  alternates: { canonical: 'https://tools.vproxies.app/tools/my-ip' },
+  alternates: { canonical: siteUrl('/tools/my-ip') },
 }
 
 const FAQ = [
@@ -60,44 +63,42 @@ export default function MyIpPage() {
       />
       <main className="flex-1 w-full max-w-5xl mx-auto px-4 md:px-6 py-10 md:py-16">
         <div className="mb-8">
-          <div className="flex items-center gap-2 text-xs text-[#6b7280] font-mono mb-4">
-            <a href="/" className="hover:text-white transition-colors">Tools</a>
+          <div className="flex items-center gap-2 text-xs text-ink-3 font-mono mb-4">
+            <Link href="/" className="hover:text-ink transition-colors">Tools</Link>
             <span>/</span>
-            <span className="text-[#9ca3af]">What Is My IP</span>
+            <span className="text-ink-2">What Is My IP</span>
           </div>
-          <h1 className="text-2xl md:text-3xl font-bold text-white mb-2">What Is My IP Address?</h1>
-          <p className="text-[#9ca3af] text-sm md:text-base max-w-2xl">
+          <h1 className="text-2xl md:text-3xl font-bold text-ink mb-2">What Is My IP Address?</h1>
+          <p className="text-ink-2 text-sm md:text-base max-w-2xl">
             See your current public IP address, geolocation, ISP, ASN, and whether you appear as a proxy or VPN to websites.
           </p>
         </div>
 
-        <div className="bg-[#0f0f0f] border border-[#1a1a1a] rounded-2xl p-4 md:p-6 mb-12">
+        <div className="bg-surface border border-line rounded-2xl p-4 md:p-6 mb-12">
           <MyIpTool />
         </div>
 
-        <div className="mb-12 p-5 rounded-xl border border-[#22c55e30] bg-[#22c55e08] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div>
-            <p className="text-sm font-semibold text-white mb-0.5">Want a clean residential IP that won&apos;t get flagged?</p>
-            <p className="text-xs text-[#9ca3af]">196+ countries · Undetected by ip-api proxy check · from $0.99/GB</p>
-          </div>
-          <a
-            href="https://v-proxies.com/residential"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex-shrink-0 px-4 py-2 rounded-lg text-sm font-semibold transition-colors"
-            style={{ background: '#22c55e', color: '#000' }}
-          >
-            Get Residential →
-          </a>
-        </div>
+        <ProductCta
 
-        <div className="prose prose-invert max-w-none">
-          <h2 className="text-xl font-bold text-white mb-4">How IP Address Detection Works</h2>
-          <p className="text-[#9ca3af] text-sm leading-relaxed mb-6">
-            Every request your browser makes includes your IP address in the HTTP headers. Our tool reads this directly from the server-side request — so it shows exactly what websites see when you connect to them. We then cross-reference your IP with the <strong className="text-white">ip-api database</strong> to enrich it with geolocation, ISP, ASN, and proxy/VPN flags.
+          title="Want a clean residential IP that won't get flagged?"
+
+          detail="Real home-ISP IPs · 195+ countries · rotating or sticky sessions · credits never expire"
+
+          productKey="residential"
+
+          placement="my-ip-cta"
+
+          label="Get Residential"
+
+        />
+
+        <div className="max-w-none">
+          <h2 className="text-xl font-bold text-ink mb-4">How IP Address Detection Works</h2>
+          <p className="text-ink-2 text-sm leading-relaxed mb-6">
+            Every request your browser makes includes your IP address in the HTTP headers. Our tool reads this directly from the server-side request — so it shows exactly what websites see when you connect to them. We then cross-reference your IP with the <strong className="text-ink">ip-api database</strong> to enrich it with geolocation, ISP, ASN, and proxy/VPN flags.
           </p>
 
-          <h2 className="text-xl font-bold text-white mb-4 mt-8">What the Fields Mean</h2>
+          <h2 className="text-xl font-bold text-ink mb-4 mt-8">What the Fields Mean</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
             {[
               { term: 'ISP', def: 'The company that provides your internet connection. This is what the destination server sees as your network provider.' },
@@ -107,22 +108,22 @@ export default function MyIpPage() {
               { term: 'Hosting Flag', def: 'Set when your IP is registered to a data center or cloud provider (AWS, GCP, Hetzner, etc.) rather than a residential ISP.' },
               { term: 'Mobile Flag', def: 'Set when the IP is assigned by a mobile carrier. Mobile IPs rotate frequently and are hard to block.' },
             ].map(({ term, def }) => (
-              <div key={term} className="p-4 rounded-xl border border-[#1a1a1a] bg-[#0a0a0a]">
-                <p className="text-sm font-bold text-white mb-1">{term}</p>
-                <p className="text-xs text-[#9ca3af] leading-relaxed">{def}</p>
+              <div key={term} className="p-4 rounded-xl border border-line bg-muted">
+                <p className="text-sm font-bold text-ink mb-1">{term}</p>
+                <p className="text-xs text-ink-2 leading-relaxed">{def}</p>
               </div>
             ))}
           </div>
 
-          <h2 className="text-xl font-bold text-white mb-6 mt-8">Frequently Asked Questions</h2>
+          <h2 className="text-xl font-bold text-ink mb-6 mt-8">Frequently Asked Questions</h2>
           <div className="space-y-4">
             {FAQ.map(({ q, a }) => (
-              <details key={q} className="group border border-[#1a1a1a] rounded-xl overflow-hidden">
-                <summary className="flex items-center justify-between px-4 py-3 cursor-pointer text-sm font-medium text-white hover:bg-[#0f0f0f] transition-colors list-none">
+              <details key={q} className="group border border-line rounded-xl overflow-hidden">
+                <summary className="flex items-center justify-between px-4 py-3 cursor-pointer text-sm font-medium text-ink hover:bg-muted transition-colors list-none">
                   {q}
-                  <span className="text-[#6b7280] group-open:rotate-180 transition-transform text-lg leading-none ml-2">›</span>
+                  <span className="text-ink-3 group-open:rotate-180 transition-transform text-lg leading-none ml-2">›</span>
                 </summary>
-                <div className="px-4 pb-4 pt-0 text-sm text-[#9ca3af] leading-relaxed border-t border-[#1a1a1a]">
+                <div className="px-4 pb-4 pt-0 text-sm text-ink-2 leading-relaxed border-t border-line">
                   <div className="pt-3">{a}</div>
                 </div>
               </details>

@@ -1,23 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import * as net from 'net'
+import { resolvePublicHost } from '../../lib/net-guard'
 
 export const runtime = 'nodejs'
 
 const MAX_PORTS = 50
 const MAX_TIMEOUT = 10000
-
-function isBlockedHost(host: string): boolean {
-  if (host === 'localhost' || host === '::1') return true
-  const parts = host.split('.').map(Number)
-  if (parts.length !== 4 || parts.some(isNaN)) return false
-  if (parts[0] === 127) return true
-  if (parts[0] === 10) return true
-  if (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) return true
-  if (parts[0] === 192 && parts[1] === 168) return true
-  if (parts[0] === 169 && parts[1] === 254) return true
-  if (parts[0] === 0) return true
-  return false
-}
 
 function scanPort(host: string, port: number, timeout: number): Promise<{ port: number; open: boolean; ms: number }> {
   return new Promise(resolve => {
@@ -54,8 +42,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Missing host or ports' }, { status: 400 })
   }
 
-  if (isBlockedHost(host)) {
-    return NextResponse.json({ error: 'Private/loopback hosts are not allowed' }, { status: 403 })
+  if (typeof host !== 'string') {
+    return NextResponse.json({ error: 'Missing host or ports' }, { status: 400 })
+  }
+
+  // Resolve once and scan the resolved public address, so DNS can't point the scan elsewhere afterwards.
+  const target = await resolvePublicHost(host)
+  if (!target.ok) {
+    const status = target.error.startsWith('Private') ? 403 : 400
+    return NextResponse.json({ error: target.error }, { status })
   }
 
   const sanitizedPorts = ports
@@ -67,7 +62,7 @@ export async function POST(req: NextRequest) {
   }
 
   const clampedTimeout = Math.min(Math.max(timeout, 200), MAX_TIMEOUT)
-  const results = await Promise.all(sanitizedPorts.map(p => scanPort(host, p, clampedTimeout)))
+  const results = await Promise.all(sanitizedPorts.map(p => scanPort(target.address, p, clampedTimeout)))
 
   return NextResponse.json({ host, results })
 }

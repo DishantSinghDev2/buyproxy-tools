@@ -94,10 +94,10 @@ export default function DnsLeakTool() {
   }
 
   const statusConfig = {
-    secure: { label: 'No Leaks Detected', color: '#22c55e', desc: 'Your DNS and WebRTC appear consistent. No IP leak detected.' },
-    warning: { label: 'VPN/Proxy Detected', color: '#f59e0b', desc: 'Your IP is flagged as a proxy or hosting provider. DNS consistency looks OK.' },
-    leak: { label: 'Potential Leak', color: '#ef4444', desc: 'Your WebRTC public IP differs from your HTTP IP. This may expose your real IP.' },
-    loading: { label: 'Checking…', color: '#6b7280', desc: 'Running DNS and WebRTC checks…' },
+    secure: { label: 'No Leaks Detected', color: '#15803d', desc: 'Your DNS and WebRTC appear consistent. No IP leak detected.' },
+    warning: { label: 'VPN/Proxy Detected', color: '#b45309', desc: 'Your IP is flagged as a proxy or hosting provider. DNS consistency looks OK.' },
+    leak: { label: 'Potential Leak', color: '#dc2626', desc: 'Your WebRTC public IP differs from your HTTP IP. This may expose your real IP.' },
+    loading: { label: 'Checking…', color: '#6b6b75', desc: 'Running DNS and WebRTC checks…' },
   }[overallStatus]
 
   return (
@@ -114,13 +114,13 @@ export default function DnsLeakTool() {
           </div>
         )}
         <div>
-          <p className="font-bold text-white">{statusConfig.label}</p>
-          <p className="text-xs text-[#9ca3af] mt-0.5">{statusConfig.desc}</p>
+          <p className="font-bold text-ink">{statusConfig.label}</p>
+          <p className="text-xs text-ink-2 mt-0.5">{statusConfig.desc}</p>
         </div>
         <button
           onClick={run}
           disabled={loading || webrtcLoading}
-          className="ml-auto text-xs px-3 py-1.5 rounded-lg border border-[#2a2a2a] text-[#9ca3af] hover:text-white hover:border-[#444] transition-colors disabled:opacity-40"
+          className="ml-auto text-xs px-3 py-1.5 rounded-lg border border-line-strong text-ink-2 hover:text-ink hover:border-ink-4 transition-colors disabled:opacity-40"
         >
           Re-run
         </button>
@@ -128,47 +128,47 @@ export default function DnsLeakTool() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
         {/* HTTP IP */}
-        <div className="p-4 rounded-xl border border-[#1a1a1a] bg-[#0a0a0a]">
-          <p className="text-xs font-mono text-[#6b7280] mb-2 uppercase tracking-wider">HTTP Visible IP</p>
+        <div className="p-4 rounded-xl border border-line bg-muted">
+          <p className="text-xs font-mono text-ink-3 mb-2 uppercase tracking-wider">HTTP Visible IP</p>
           {loading ? (
-            <div className="h-8 bg-[#1a1a1a] rounded animate-pulse" />
+            <div className="h-8 bg-subtle rounded animate-pulse" />
           ) : (
             <>
-              <p className="text-xl font-bold font-mono text-white">{data?.clientIp ?? '—'}</p>
+              <p className="text-xl font-bold font-mono text-ink">{data?.clientIp ?? '—'}</p>
               {data?.geo?.country && (
-                <p className="text-xs text-[#9ca3af] mt-1">
+                <p className="text-xs text-ink-2 mt-1">
                   <FlagEmoji code={data.geo.countryCode} />
                   {data.geo.country}
                 </p>
               )}
-              {data?.geo?.isp && <p className="text-xs text-[#6b7280] mt-0.5">{data.geo.isp}</p>}
-              {data?.reverseDns && <p className="text-xs text-[#6b7280] mt-0.5 font-mono truncate">{data.reverseDns}</p>}
+              {data?.geo?.isp && <p className="text-xs text-ink-3 mt-0.5">{data.geo.isp}</p>}
+              {data?.reverseDns && <p className="text-xs text-ink-3 mt-0.5 font-mono truncate">{data.reverseDns}</p>}
             </>
           )}
         </div>
 
         {/* WebRTC IPs */}
-        <div className="p-4 rounded-xl border border-[#1a1a1a] bg-[#0a0a0a]">
-          <p className="text-xs font-mono text-[#6b7280] mb-2 uppercase tracking-wider">WebRTC IPs</p>
+        <div className="p-4 rounded-xl border border-line bg-muted">
+          <p className="text-xs font-mono text-ink-3 mb-2 uppercase tracking-wider">WebRTC IPs</p>
           {webrtcLoading ? (
-            <div className="h-8 bg-[#1a1a1a] rounded animate-pulse" />
+            <div className="h-8 bg-subtle rounded animate-pulse" />
           ) : webrtcIPs.length === 0 ? (
-            <p className="text-sm text-[#6b7280]">None detected (WebRTC may be disabled)</p>
+            <p className="text-sm text-ink-3">None detected (WebRTC may be disabled)</p>
           ) : (
             <div className="space-y-1.5">
               {publicWebRTCIPs.map(({ ip }) => (
                 <div key={ip} className="flex items-center gap-2">
-                  <span className="text-sm font-mono text-white">{ip}</span>
+                  <span className="text-sm font-mono text-ink">{ip}</span>
                   <span className="text-[10px] px-1.5 py-0.5 rounded font-mono"
-                    style={{ color: ip !== data?.clientIp ? '#ef4444' : '#22c55e', background: ip !== data?.clientIp ? '#ef444418' : '#22c55e18', border: ip !== data?.clientIp ? '1px solid #ef444430' : '1px solid #22c55e30' }}>
+                    style={{ color: ip !== data?.clientIp ? '#dc2626' : '#15803d', background: ip !== data?.clientIp ? '#dc262618' : '#15803d18', border: ip !== data?.clientIp ? '1px solid #dc262630' : '1px solid #15803d30' }}>
                     {ip !== data?.clientIp ? 'Different IP!' : 'Matches'}
                   </span>
                 </div>
               ))}
               {localWebRTCIPs.map(({ ip }) => (
                 <div key={ip} className="flex items-center gap-2">
-                  <span className="text-sm font-mono text-[#6b7280]">{ip}</span>
-                  <span className="text-[10px] text-[#6b7280] font-mono">local</span>
+                  <span className="text-sm font-mono text-ink-3">{ip}</span>
+                  <span className="text-[10px] text-ink-3 font-mono">local</span>
                 </div>
               ))}
             </div>
@@ -178,18 +178,18 @@ export default function DnsLeakTool() {
 
       {/* DoH Tests */}
       {data?.dohTests && (
-        <div className="p-4 rounded-xl border border-[#1a1a1a] bg-[#0a0a0a] mb-6">
-          <p className="text-xs font-mono text-[#6b7280] mb-3 uppercase tracking-wider">DNS-over-HTTPS Resolution (example.com)</p>
+        <div className="p-4 rounded-xl border border-line bg-muted mb-6">
+          <p className="text-xs font-mono text-ink-3 mb-3 uppercase tracking-wider">DNS-over-HTTPS Resolution (example.com)</p>
           <div className="space-y-2">
             {data.dohTests.map(t => (
               <div key={t.label} className="flex items-center justify-between text-sm">
-                <span className="text-[#9ca3af] font-mono text-xs">{t.label}</span>
-                <span className="font-mono text-xs text-white">{t.resolved ?? 'Failed'}</span>
-                <span className="font-mono text-xs text-[#6b7280]">{t.latency} ms</span>
+                <span className="text-ink-2 font-mono text-xs">{t.label}</span>
+                <span className="font-mono text-xs text-ink">{t.resolved ?? 'Failed'}</span>
+                <span className="font-mono text-xs text-ink-3">{t.latency} ms</span>
               </div>
             ))}
           </div>
-          <p className="text-xs text-[#4b5563] mt-3">These are server-side DNS lookups, not your browser&apos;s DNS resolver.</p>
+          <p className="text-xs text-ink-3 mt-3">These are server-side DNS lookups, not your browser&apos;s DNS resolver.</p>
         </div>
       )}
     </div>

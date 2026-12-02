@@ -20,11 +20,11 @@ interface UAData {
 function InfoRow({ label, value }: { label: string; value: string | boolean | undefined }) {
   if (value === undefined) return null
   const display = typeof value === 'boolean' ? (value ? 'Yes' : 'No') : value
-  const color = typeof value === 'boolean' ? (value ? '#f59e0b' : '#22c55e') : undefined
+  const color = typeof value === 'boolean' ? (value ? '#b45309' : '#15803d') : undefined
   return (
-    <div className="flex items-start gap-3 py-3 border-b border-[#111] last:border-0">
-      <span className="text-xs font-mono text-[#6b7280] w-32 flex-shrink-0 pt-0.5">{label}</span>
-      <span className="text-sm font-mono break-all" style={{ color: color ?? '#e5e7eb' }}>{display}</span>
+    <div className="flex items-start gap-3 py-3 border-b border-line last:border-0">
+      <span className="text-xs font-mono text-ink-3 w-32 flex-shrink-0 pt-0.5">{label}</span>
+      <span className="text-sm font-mono break-all" style={{ color: color ?? '#0a0a0a' }}>{display}</span>
     </div>
   )
 }
@@ -69,36 +69,36 @@ export default function UserAgentTool() {
     <div className="w-full max-w-3xl mx-auto">
       {loading && (
         <div className="flex justify-center py-10">
-          <div className="w-6 h-6 border-2 border-[#22c55e] border-t-transparent rounded-full animate-spin" />
+          <div className="w-6 h-6 border-2 border-brand border-t-transparent rounded-full animate-spin" />
         </div>
       )}
 
       {!loading && data && (
         <>
           {/* UA string */}
-          <div className="mb-6 p-4 rounded-xl border border-[#1a1a1a] bg-[#0a0a0a]">
+          <div className="mb-6 p-4 rounded-xl border border-line bg-muted">
             <div className="flex items-center justify-between mb-2">
-              <p className="text-xs font-mono text-[#6b7280] uppercase tracking-wider">Your User Agent String</p>
+              <p className="text-xs font-mono text-ink-3 uppercase tracking-wider">Your User Agent String</p>
               <button
                 onClick={copyUA}
-                className="text-xs px-2 py-0.5 rounded border border-[#2a2a2a] text-[#6b7280] hover:text-white hover:border-[#444] transition-colors"
+                className="text-xs px-2 py-0.5 rounded border border-line-strong text-ink-3 hover:text-ink hover:border-ink-4 transition-colors"
               >
                 {copied ? '✓ Copied' : 'Copy'}
               </button>
             </div>
-            <p className="text-xs font-mono text-[#22c55e] break-all leading-relaxed">{data.ua || '(empty)'}</p>
+            <p className="text-xs font-mono text-brand-ink break-all leading-relaxed">{data.ua || '(empty)'}</p>
           </div>
 
           {/* Tabs */}
-          <div className="flex gap-1 mb-4 bg-[#1a1a1a] rounded-lg p-1 w-fit">
+          <div className="flex gap-1 mb-4 bg-subtle rounded-lg p-1 w-fit">
             {(['browser', 'headers'] as const).map(t => (
               <button
                 key={t}
                 onClick={() => setTab(t)}
                 className="px-4 py-1.5 rounded-md text-sm font-medium transition-colors capitalize"
                 style={tab === t
-                  ? { background: '#22c55e', color: '#000' }
-                  : { color: '#9ca3af' }
+                  ? { background: '#0c0a0b', color: '#ffffff' }
+                  : { color: '#52525c' }
                 }
               >
                 {t === 'browser' ? 'Parsed Info' : 'Raw Headers'}
@@ -107,7 +107,7 @@ export default function UserAgentTool() {
           </div>
 
           {tab === 'browser' && parsed && (
-            <div className="rounded-xl border border-[#1a1a1a] bg-[#0a0a0a] px-4 mb-6">
+            <div className="rounded-xl border border-line bg-muted px-4 mb-6">
               <InfoRow label="Browser" value={parsed.browser} />
               <InfoRow label="Version" value={parsed.version} />
               <InfoRow label="Engine" value={parsed.engine} />
@@ -118,11 +118,11 @@ export default function UserAgentTool() {
           )}
 
           {tab === 'headers' && (
-            <div className="rounded-xl border border-[#1a1a1a] bg-[#0a0a0a] px-4 mb-6">
+            <div className="rounded-xl border border-line bg-muted px-4 mb-6">
               {Object.entries(data.headers).map(([k, v]) => (
-                <div key={k} className="flex items-start gap-3 py-3 border-b border-[#111] last:border-0">
-                  <span className="text-xs font-mono text-[#6b7280] w-48 flex-shrink-0 pt-0.5 break-all">{k}</span>
-                  <span className="text-xs font-mono text-[#e5e7eb] break-all leading-relaxed">{v}</span>
+                <div key={k} className="flex items-start gap-3 py-3 border-b border-line last:border-0">
+                  <span className="text-xs font-mono text-ink-3 w-48 flex-shrink-0 pt-0.5 break-all">{k}</span>
+                  <span className="text-xs font-mono text-ink break-all leading-relaxed">{v}</span>
                 </div>
               ))}
             </div>
@@ -131,21 +131,20 @@ export default function UserAgentTool() {
       )}
 
       {/* Custom UA parser */}
-      <div className="p-4 rounded-xl border border-[#1a1a1a] bg-[#0a0a0a]">
-        <p className="text-xs font-mono text-[#6b7280] mb-2 uppercase tracking-wider">Parse a Custom User Agent</p>
+      <div className="p-4 rounded-xl border border-line bg-muted">
+        <p className="text-xs font-mono text-ink-3 mb-2 uppercase tracking-wider">Parse a Custom User Agent</p>
         <div className="flex gap-2 mb-3">
           <input
             value={customUA}
             onChange={e => setCustomUA(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') parseCustom() }}
             placeholder="Paste any user agent string here…"
-            className="flex-1 bg-[#111] border border-[#2a2a2a] rounded-lg px-3 py-2 text-xs font-mono text-white placeholder-[#3a3a3a] focus:outline-none focus:border-[#22c55e] transition-colors"
+            className="flex-1 bg-white border border-line-strong rounded-lg px-3 py-2 text-xs font-mono text-ink placeholder-ink-4 focus:outline-none focus:border-brand transition-colors"
           />
           <button
             onClick={parseCustom}
             disabled={!customUA.trim()}
-            className="px-4 py-2 rounded-lg text-xs font-semibold transition-colors disabled:opacity-40"
-            style={{ background: '#22c55e', color: '#000' }}
+            className="btn-primary px-4 py-2 rounded-lg text-xs font-semibold transition-colors disabled:opacity-40"
           >
             Parse
           </button>
@@ -161,8 +160,8 @@ export default function UserAgentTool() {
               ['Bot', customParsed.isBot ? 'Yes' : 'No'],
             ].map(([k, v]) => (
               <div key={k} className="flex items-center gap-3 text-xs font-mono">
-                <span className="text-[#6b7280] w-20 flex-shrink-0">{k}</span>
-                <span className="text-[#e5e7eb]">{v}</span>
+                <span className="text-ink-3 w-20 flex-shrink-0">{k}</span>
+                <span className="text-ink">{v}</span>
               </div>
             ))}
           </div>

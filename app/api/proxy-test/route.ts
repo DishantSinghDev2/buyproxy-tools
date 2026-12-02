@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { decryptPayload } from '@/app/lib/crypto'
 import { testProxy } from '@/app/lib/tester'
 import type { Protocol } from '@/app/lib/tester'
+import { resolvePublicHost } from '@/app/lib/net-guard'
+import { isIP } from 'net'
 
 export const runtime = 'nodejs'
 
@@ -52,6 +54,17 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Missing required fields' }, { status: 400 })
   }
 
-  const result = await testProxy(host, port, username, password, timeout, protocol)
+  // Proxies must be public: never let the tester reach the server's own network.
+  const target = await resolvePublicHost(String(host))
+  if (!target.ok) {
+    return NextResponse.json(
+      { ok: false, error: target.error.startsWith('Private') ? 'Blocked' : 'DNS Failed', errorDetail: target.error.startsWith('Private') ? 'Private, loopback and reserved addresses cannot be tested' : 'Could not resolve proxy hostname' },
+      { status: target.error.startsWith('Private') ? 403 : 400 },
+    )
+  }
+  // Connect to the address that was checked (IPv4 only; IPv6 literals would need brackets in the proxy URI).
+  const connectHost = isIP(target.address) === 4 ? target.address : host
+
+  const result = await testProxy(connectHost, port, username, password, timeout, protocol)
   return NextResponse.json(result)
 }

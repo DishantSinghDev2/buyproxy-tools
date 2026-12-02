@@ -1,4 +1,7 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
+import ProductCta from '../../components/ProductCta'
+import { siteUrl } from '../../lib/site'
 import HeadersTool from './HeadersTool'
 
 export const metadata: Metadata = {
@@ -10,12 +13,12 @@ export const metadata: Metadata = {
     'http header analyzer', 'proxy anonymity headers', 'browser headers', 'what headers does my proxy send',
   ],
   openGraph: {
-    title: 'HTTP Headers Inspector — v-proxies Tools',
+    title: 'HTTP Headers Inspector — BuyProxy Tools',
     description: 'See every HTTP header your proxy or browser sends. Detect headers that reveal proxy usage.',
-    url: 'https://tools.vproxies.app/tools/headers',
+    url: siteUrl('/tools/headers'),
     type: 'website',
   },
-  alternates: { canonical: 'https://tools.vproxies.app/tools/headers' },
+  alternates: { canonical: siteUrl('/tools/headers') },
 }
 
 const FAQ = [
@@ -57,44 +60,42 @@ export default function HeadersPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} />
       <main className="flex-1 w-full max-w-5xl mx-auto px-4 md:px-6 py-10 md:py-16">
         <div className="mb-8">
-          <div className="flex items-center gap-2 text-xs text-[#6b7280] font-mono mb-4">
-            <a href="/" className="hover:text-white transition-colors">Tools</a>
+          <div className="flex items-center gap-2 text-xs text-ink-3 font-mono mb-4">
+            <Link href="/" className="hover:text-ink transition-colors">Tools</Link>
             <span>/</span>
-            <span className="text-[#9ca3af]">HTTP Headers Inspector</span>
+            <span className="text-ink-2">HTTP Headers Inspector</span>
           </div>
-          <h1 className="text-2xl md:text-3xl font-bold text-white mb-2">HTTP Headers Inspector</h1>
-          <p className="text-[#9ca3af] text-sm md:text-base max-w-2xl">
-            See every HTTP header your browser or proxy sends to destination servers. Highlights proxy-revealing headers like <code className="text-[#22c55e]">X-Forwarded-For</code> and <code className="text-[#22c55e]">Via</code>.
+          <h1 className="text-2xl md:text-3xl font-bold text-ink mb-2">HTTP Headers Inspector</h1>
+          <p className="text-ink-2 text-sm md:text-base max-w-2xl">
+            See every HTTP header your browser or proxy sends to destination servers. Highlights proxy-revealing headers like <code className="text-brand-ink">X-Forwarded-For</code> and <code className="text-brand-ink">Via</code>.
           </p>
         </div>
 
-        <div className="bg-[#0f0f0f] border border-[#1a1a1a] rounded-2xl p-4 md:p-6 mb-12">
+        <div className="bg-surface border border-line rounded-2xl p-4 md:p-6 mb-12">
           <HeadersTool />
         </div>
 
-        <div className="mb-12 p-5 rounded-xl border border-[#22c55e30] bg-[#22c55e08] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div>
-            <p className="text-sm font-semibold text-white mb-0.5">Use proxies that send zero proxy headers</p>
-            <p className="text-xs text-[#9ca3af]">Elite residential proxies · No X-Forwarded-For · No Via · Fully anonymous</p>
-          </div>
-          <a
-            href="https://v-proxies.com/residential"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex-shrink-0 px-4 py-2 rounded-lg text-sm font-semibold"
-            style={{ background: '#22c55e', color: '#000' }}
-          >
-            Get Elite Proxies →
-          </a>
-        </div>
+        <ProductCta
 
-        <div className="prose prose-invert max-w-none">
-          <h2 className="text-xl font-bold text-white mb-4">What Are HTTP Request Headers?</h2>
-          <p className="text-[#9ca3af] text-sm leading-relaxed mb-6">
-            Every HTTP request your browser sends includes a set of <strong className="text-white">headers</strong> — key-value pairs that provide metadata about the request. They tell the server what content types you accept, what language you prefer, whether the connection can be kept alive, and which browser you&apos;re using. When you use a proxy, the proxy may add additional headers that reveal the proxy&apos;s presence.
+          title="Use proxies that send zero proxy headers"
+
+          detail="Residential IPs from real home connections · HTTP, HTTPS & SOCKS5 · check any line with this inspector"
+
+          productKey="residential"
+
+          placement="headers-cta"
+
+          label="Get Residential"
+
+        />
+
+        <div className="max-w-none">
+          <h2 className="text-xl font-bold text-ink mb-4">What Are HTTP Request Headers?</h2>
+          <p className="text-ink-2 text-sm leading-relaxed mb-6">
+            Every HTTP request your browser sends includes a set of <strong className="text-ink">headers</strong> — key-value pairs that provide metadata about the request. They tell the server what content types you accept, what language you prefer, whether the connection can be kept alive, and which browser you&apos;re using. When you use a proxy, the proxy may add additional headers that reveal the proxy&apos;s presence.
           </p>
 
-          <h2 className="text-xl font-bold text-white mb-4 mt-8">Proxy Headers That Reveal Anonymity Leaks</h2>
+          <h2 className="text-xl font-bold text-ink mb-4 mt-8">Proxy Headers That Reveal Anonymity Leaks</h2>
           <div className="space-y-3 mb-6">
             {[
               { header: 'X-Forwarded-For', risk: 'Critical', desc: 'Contains the original client IP. If set to your real IP by the proxy, the server sees it.' },
@@ -103,33 +104,33 @@ export default function HeadersPage() {
               { header: 'X-Real-IP', risk: 'High', desc: 'Often added by reverse proxies (nginx) to pass the client\'s real IP to the backend.' },
               { header: 'Proxy-Connection', risk: 'Medium', desc: 'Non-standard header that signals proxy usage. Elite proxies strip this.' },
             ].map(({ header, risk, desc }) => {
-              const color = risk === 'Critical' ? '#ef4444' : risk === 'High' ? '#f59e0b' : '#3b82f6'
+              const color = risk === 'Critical' ? '#dc2626' : risk === 'High' ? '#b45309' : '#2563eb'
               return (
-                <div key={header} className="flex gap-4 p-4 rounded-xl border border-[#1a1a1a] bg-[#0a0a0a]">
+                <div key={header} className="flex gap-4 p-4 rounded-xl border border-line bg-muted">
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="font-mono text-sm text-white">{header}</span>
+                      <span className="font-mono text-sm text-ink">{header}</span>
                       <span className="text-[10px] px-1.5 py-0.5 rounded font-mono"
                         style={{ color, background: `${color}18`, border: `1px solid ${color}30` }}>
                         {risk}
                       </span>
                     </div>
-                    <p className="text-xs text-[#9ca3af]">{desc}</p>
+                    <p className="text-xs text-ink-2">{desc}</p>
                   </div>
                 </div>
               )
             })}
           </div>
 
-          <h2 className="text-xl font-bold text-white mb-6 mt-8">Frequently Asked Questions</h2>
+          <h2 className="text-xl font-bold text-ink mb-6 mt-8">Frequently Asked Questions</h2>
           <div className="space-y-4">
             {FAQ.map(({ q, a }) => (
-              <details key={q} className="group border border-[#1a1a1a] rounded-xl overflow-hidden">
-                <summary className="flex items-center justify-between px-4 py-3 cursor-pointer text-sm font-medium text-white hover:bg-[#0f0f0f] transition-colors list-none">
+              <details key={q} className="group border border-line rounded-xl overflow-hidden">
+                <summary className="flex items-center justify-between px-4 py-3 cursor-pointer text-sm font-medium text-ink hover:bg-muted transition-colors list-none">
                   {q}
-                  <span className="text-[#6b7280] group-open:rotate-180 transition-transform text-lg leading-none ml-2">›</span>
+                  <span className="text-ink-3 group-open:rotate-180 transition-transform text-lg leading-none ml-2">›</span>
                 </summary>
-                <div className="px-4 pb-4 pt-0 text-sm text-[#9ca3af] leading-relaxed border-t border-[#1a1a1a]">
+                <div className="px-4 pb-4 pt-0 text-sm text-ink-2 leading-relaxed border-t border-line">
                   <div className="pt-3">{a}</div>
                 </div>
               </details>

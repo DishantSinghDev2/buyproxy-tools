@@ -1,14 +1,35 @@
+import { buyproxyUrl } from '../lib/site'
+import { post as p_dns_leak_test } from './articles/dns-leak-test'
+import { post as p_webrtc_leak } from './articles/webrtc-leak'
+import { post as p_user_agent } from './articles/user-agent'
+import { post as p_proxy_headers } from './articles/proxy-headers'
+import { post as p_proxy_ports } from './articles/proxy-ports'
+import { post as p_ip_geolocation } from './articles/ip-geolocation'
+import { post as p_slow_proxy } from './articles/slow-proxy'
+import { post as p_rotating_vs_sticky } from './articles/rotating-vs-sticky'
+
 export interface BlogPost {
   slug: string
   title: string
   description: string
   date: string
+  /** Last substantive edit, for dateModified in the Article schema. */
+  updated?: string
   readTime: string
   tags: string[]
   content: string
 }
 
+/** Newest first: the blog index, sitemap and related-post lists read this order. */
 export const POSTS: BlogPost[] = [
+  p_dns_leak_test,
+  p_webrtc_leak,
+  p_user_agent,
+  p_proxy_headers,
+  p_proxy_ports,
+  p_ip_geolocation,
+  p_slow_proxy,
+  p_rotating_vs_sticky,
   {
     slug: 'how-to-test-if-your-proxy-is-working',
     title: 'How to Test If Your Proxy Is Working (2024 Guide)',
@@ -27,10 +48,10 @@ export const POSTS: BlogPost[] = [
 <p>Skipping this step is how people get banned, leak real IPs, or waste bandwidth on dead proxies.</p>
 
 <h2>Method 1: Use an Online Proxy Checker (Recommended)</h2>
-<p>The fastest way is to use a server-side proxy tester like <a href="/tools/proxy-tester">v-proxies Proxy Tester</a>. Unlike browser-based tools, server-side testers actually route a request through your proxy — which is the only real way to verify it works.</p>
+<p>The fastest way is to use a server-side proxy tester like <a href="/tools/proxy-tester">BuyProxy Proxy Tester</a>. Unlike browser-based tools, server-side testers actually route a request through your proxy — which is the only real way to verify it works.</p>
 <p>Steps:</p>
 <ol>
-  <li>Go to <a href="/tools/proxy-tester">tools.vproxies.app/tools/proxy-tester</a></li>
+  <li>Open the free <a href="/tools/proxy-tester">BuyProxy Proxy Tester</a></li>
   <li>Enter your proxy host, port, username, and password</li>
   <li>Click <strong>Test Proxy</strong></li>
   <li>Check the exit IP, latency, and anonymity level</li>
@@ -86,7 +107,7 @@ export const POSTS: BlogPost[] = [
 </ul>
 
 <h2>Need Proxies That Actually Pass?</h2>
-<p>If your proxy list has a high failure rate, it might be time to switch providers. <a href="https://v-proxies.com" target="_blank" rel="noopener">v-proxies</a> offers residential, mobile, and datacenter proxies with 99.97% uptime and support for HTTP, HTTPS, SOCKS4, and SOCKS5. Start testing immediately — no contract required.</p>
+<p>If your proxy list has a high failure rate, it might be time to switch providers. <a href="${buyproxyUrl('/residential-proxies', 'blog-how-to-test')}" target="_blank" rel="noopener">BuyProxy</a> offers residential, mobile, ISP, and datacenter proxies over HTTP, HTTPS, and SOCKS5, with residential from $0.99/GB and credits that never expire. Start testing immediately — no contract required.</p>
 `,
   },
   {
@@ -168,7 +189,7 @@ export const POSTS: BlogPost[] = [
 <p>If your target site uses basic bot detection or none at all — use datacenter proxies for the speed and cost savings.</p>
 <p>If your target uses advanced fingerprinting (Cloudflare Bot Management, Akamai Bot Manager) — you need residential proxies. Datacenter IPs will get blocked regardless of headers or rotation strategy.</p>
 <p>If you're doing mobile app testing or need maximum trustworthiness — mobile proxies are worth the premium cost.</p>
-<p><a href="https://v-proxies.com" target="_blank" rel="noopener">v-proxies</a> offers all three types starting from $0.50/GB, with coverage in 196+ countries.</p>
+<p><a href="${buyproxyUrl('/pricing', 'blog-residential-vs-datacenter')}" target="_blank" rel="noopener">BuyProxy</a> offers all three types: <a href="${buyproxyUrl('/datacenter-proxies', 'blog-residential-vs-datacenter')}" target="_blank" rel="noopener">datacenter from $0.99/GB</a>, <a href="${buyproxyUrl('/residential-proxies', 'blog-residential-vs-datacenter')}" target="_blank" rel="noopener">residential from $0.99/GB</a> in 195+ countries, and <a href="${buyproxyUrl('/mobile-proxies', 'blog-residential-vs-datacenter')}" target="_blank" rel="noopener">mobile from $3.99/GB</a>.</p>
 `,
   },
   {

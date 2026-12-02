@@ -1,25 +1,43 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Instrument_Sans, JetBrains_Mono } from "next/font/google";
 import Image from "next/image";
 import Link from "next/link";
 import "./globals.css";
+import { EXTENSION_URL, GITHUB_URL, PER_GB_PRODUCTS, SITE_NAME, SITE_URL, buyproxyUrl } from "./lib/site";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// BuyProxy's fonts: Instrument Sans for text, JetBrains Mono for labels and code.
+const instrument = Instrument_Sans({
+  variable: "--font-instrument",
   subsets: ["latin"],
+  display: "swap",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const jet = JetBrains_Mono({
+  variable: "--font-jet",
   subsets: ["latin"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: { default: "v-proxies Tools", template: "%s | v-proxies Tools" },
-  description: "Free proxy tools — proxy tester, IP checker, DNS leak test and more.",
-  metadataBase: new URL("https://tools.vproxies.app"),
-  icons: { icon: "/logo.svg", shortcut: "/logo.svg" },
+  title: { default: SITE_NAME, template: `%s | ${SITE_NAME}` },
+  description:
+    "Free proxy tools by BuyProxy: proxy tester, IP checker, DNS leak test and more. Residential proxies from $0.99/GB.",
+  metadataBase: new URL(SITE_URL),
+  applicationName: SITE_NAME,
+  openGraph: { siteName: SITE_NAME, type: "website" },
+  twitter: { card: "summary", site: "@buyproxyorg" },
 };
+
+const TOOL_LINKS = [
+  { href: "/tools/proxy-tester", label: "Proxy Tester" },
+  { href: "/tools/my-ip", label: "What Is My IP" },
+  { href: "/tools/dns-leak", label: "DNS Leak Test" },
+  { href: "/tools/ip-lookup", label: "IP Lookup" },
+  { href: "/tools/headers", label: "HTTP Headers" },
+  { href: "/tools/user-agent", label: "User Agent" },
+  { href: "/tools/port-scanner", label: "Port Scanner" },
+  { href: "/tools/speed-test", label: "Speed Test" },
+];
 
 export default function RootLayout({
   children,
@@ -29,46 +47,48 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${instrument.variable} ${jet.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
-        <header className="sticky top-0 z-50 w-full border-b border-[#111] bg-[#0d0d0d]/90 backdrop-blur-sm">
+      <body className="min-h-full flex flex-col font-sans">
+        <header className="sticky top-0 z-50 w-full border-b border-line bg-white/85 backdrop-blur-md">
           <div className="max-w-5xl mx-auto px-4 md:px-6 h-14 flex items-center justify-between">
-            <Link href="/" className="flex items-center gap-2 group">
-              <Image src="/logo.svg" alt="v-proxies logo" width={22} height={22} className="rounded-md" />
-              <span className="text-sm font-bold text-white">v-proxies</span>
-              <span
-                className="text-[10px] font-mono px-1.5 py-0.5 rounded"
-                style={{ background: '#22c55e20', color: '#22c55e', border: '1px solid #22c55e30' }}
-              >
-                tools
-              </span>
+            <Link href="/" className="flex items-center gap-2 group" aria-label="BuyProxy Tools home">
+              <Image src="/logo.png" alt="" width={26} height={26} priority />
+              <span className="text-[15px] font-semibold text-ink tracking-tight">BuyProxy</span>
+              <span className="tag text-[10px] font-mono px-1.5 py-0.5 rounded">tools</span>
             </Link>
             <nav className="flex items-center gap-4">
               <Link
                 href="/tools/proxy-tester"
-                className="text-xs text-[#9ca3af] hover:text-white transition-colors font-medium hidden sm:block"
+                className="text-sm text-ink-2 hover:text-ink transition-colors font-medium hidden sm:block"
               >
                 Proxy Tester
               </Link>
               <Link
                 href="/tools/my-ip"
-                className="text-xs text-[#9ca3af] hover:text-white transition-colors font-medium hidden md:block"
+                className="text-sm text-ink-2 hover:text-ink transition-colors font-medium hidden md:block"
               >
                 My IP
               </Link>
               <Link
                 href="/blog"
-                className="text-xs text-[#9ca3af] hover:text-white transition-colors font-medium hidden sm:block"
+                className="text-sm text-ink-2 hover:text-ink transition-colors font-medium hidden sm:block"
               >
                 Blog
               </Link>
               <a
-                href="https://v-proxies.com"
+                href={buyproxyUrl("/pricing", "header")}
                 target="_blank"
-                rel="noopener noreferrer"
-                className="text-xs px-3 py-1.5 rounded-lg font-semibold transition-colors"
-                style={{ background: '#22c55e', color: '#000' }}
+                rel="noopener"
+                className="text-sm text-ink-2 hover:text-ink transition-colors font-medium hidden md:block"
+              >
+                Pricing
+              </a>
+              <a
+                href={buyproxyUrl("/residential-proxies", "header")}
+                target="_blank"
+                rel="noopener"
+                className="btn-primary text-sm px-3.5 py-1.5 rounded-lg font-semibold"
               >
                 Get Proxies
               </a>
@@ -78,57 +98,91 @@ export default function RootLayout({
 
         {children}
 
-        <footer className="border-t border-[#111] py-8 mt-auto">
-          <div className="max-w-5xl mx-auto px-4 md:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#6b7280]">
-            <p>
-              &copy; {new Date().getFullYear()}{" "}
-              <a
-                href="https://v-proxies.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-white transition-colors"
-              >
-                v-proxies
-              </a>
-              {" "}— Free proxy tools, no sign-up required.
-            </p>
-            <div className="flex flex-wrap justify-center sm:justify-end gap-4">
-              <Link href="/blog" className="hover:text-white transition-colors">
-                Blog
+        <footer className="border-t border-line bg-muted mt-auto">
+          <div className="max-w-5xl mx-auto px-4 md:px-6 py-12 grid grid-cols-2 md:grid-cols-4 gap-8 text-sm">
+            <div className="col-span-2 md:col-span-1">
+              <Link href="/" className="flex items-center gap-2 mb-3">
+                <Image src="/logo.png" alt="" width={24} height={24} />
+                <span className="font-semibold text-ink">BuyProxy Tools</span>
               </Link>
-              <a
-                href="https://github.com/DishantSinghDev2/v-proxies-tools"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-white transition-colors"
-              >
-                Open Source
-              </a>
-              <a
-                href="https://github.com/DishantSinghDev2/vp-proxy-switcher"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-white transition-colors"
-              >
-                Browser Extension
-              </a>
-              <a
-                href="https://v-proxies.com/privacy"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-white transition-colors"
-              >
-                Privacy
-              </a>
-              <a
-                href="https://v-proxies.com/terms"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-white transition-colors"
-              >
-                Terms
-              </a>
+              <p className="text-xs text-ink-3 leading-relaxed max-w-[16rem]">
+                Free, server-side proxy and network tools by{" "}
+                <a href={buyproxyUrl("/", "footer")} target="_blank" rel="noopener" className="text-ink-2 hover:text-ink underline underline-offset-2">
+                  BuyProxy
+                </a>
+                . No sign-up required.
+              </p>
             </div>
+
+            <div>
+              <p className="text-[11px] font-mono uppercase tracking-wider text-ink-3 mb-3">Tools</p>
+              <ul className="space-y-2">
+                {TOOL_LINKS.map(t => (
+                  <li key={t.href}>
+                    <Link href={t.href} className="text-ink-2 hover:text-ink transition-colors">
+                      {t.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div>
+              <p className="text-[11px] font-mono uppercase tracking-wider text-ink-3 mb-3">Proxies</p>
+              <ul className="space-y-2">
+                {PER_GB_PRODUCTS.map(p => (
+                  <li key={p.key}>
+                    <a
+                      href={buyproxyUrl(p.path, "footer")}
+                      target="_blank"
+                      rel="noopener"
+                      className="text-ink-2 hover:text-ink transition-colors"
+                    >
+                      {p.name} <span className="text-ink-3">· {p.price}{p.unit}</span>
+                    </a>
+                  </li>
+                ))}
+                <li>
+                  <a href={buyproxyUrl("/pricing", "footer")} target="_blank" rel="noopener" className="text-ink-2 hover:text-ink transition-colors">
+                    All pricing
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <p className="text-[11px] font-mono uppercase tracking-wider text-ink-3 mb-3">Resources</p>
+              <ul className="space-y-2">
+                <li>
+                  <Link href="/blog" className="text-ink-2 hover:text-ink transition-colors">Blog</Link>
+                </li>
+                <li>
+                  <a href={EXTENSION_URL} target="_blank" rel="noopener" className="text-ink-2 hover:text-ink transition-colors">
+                    Browser Extension
+                  </a>
+                </li>
+                <li>
+                  <a href={GITHUB_URL} target="_blank" rel="noopener" className="text-ink-2 hover:text-ink transition-colors">
+                    Open Source
+                  </a>
+                </li>
+                <li>
+                  <a href={buyproxyUrl("/privacy", "footer")} target="_blank" rel="noopener" className="text-ink-2 hover:text-ink transition-colors">
+                    Privacy
+                  </a>
+                </li>
+                <li>
+                  <a href={buyproxyUrl("/legal/terms", "footer")} target="_blank" rel="noopener" className="text-ink-2 hover:text-ink transition-colors">
+                    Terms
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </div>
+          <div className="border-t border-line">
+            <p className="max-w-5xl mx-auto px-4 md:px-6 py-5 text-xs text-ink-3">
+              &copy; {new Date().getFullYear()} BuyProxy — Free proxy tools, no sign-up required.
+            </p>
           </div>
         </footer>
       </body>

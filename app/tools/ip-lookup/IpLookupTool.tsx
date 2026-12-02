@@ -86,13 +86,12 @@ export default function IpLookupTool() {
           onChange={e => setQuery(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter') lookup() }}
           placeholder="Enter IP address or domain — e.g. 1.1.1.1"
-          className="flex-1 bg-[#111] border border-[#2a2a2a] rounded-lg px-4 py-2.5 text-sm text-white font-mono placeholder-[#3a3a3a] focus:outline-none focus:border-[#22c55e] transition-colors"
+          className="flex-1 bg-white border border-line-strong rounded-lg px-4 py-2.5 text-sm text-ink font-mono placeholder-ink-4 focus:outline-none focus:border-brand transition-colors"
         />
         <button
           onClick={() => lookup()}
           disabled={loading || !query.trim()}
-          className="px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors disabled:opacity-40"
-          style={{ background: '#22c55e', color: '#000' }}
+          className="btn-primary px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors disabled:opacity-40"
         >
           {loading ? '…' : 'Lookup'}
         </button>
@@ -100,12 +99,12 @@ export default function IpLookupTool() {
 
       {/* Examples */}
       <div className="flex items-center gap-2 flex-wrap mb-6">
-        <span className="text-xs text-[#6b7280] font-mono">Try:</span>
+        <span className="text-xs text-ink-3 font-mono">Try:</span>
         {EXAMPLES.map(ip => (
           <button
             key={ip}
             onClick={() => { setQuery(ip); lookup(ip) }}
-            className="text-xs font-mono text-[#22c55e] hover:underline"
+            className="text-xs font-mono text-brand-ink hover:underline"
           >
             {ip}
           </button>
@@ -115,15 +114,15 @@ export default function IpLookupTool() {
       {/* Loading */}
       {loading && (
         <div className="flex justify-center py-10">
-          <div className="w-6 h-6 border-2 border-[#22c55e] border-t-transparent rounded-full animate-spin" />
+          <div className="w-6 h-6 border-2 border-brand border-t-transparent rounded-full animate-spin" />
         </div>
       )}
 
       {/* Error */}
       {!loading && result?.status === 'fail' && (
-        <div className="p-4 rounded-xl border border-[#ef444430] bg-[#ef444408]">
-          <p className="text-sm text-[#ef4444]">{result.message ?? 'Lookup failed'}</p>
-          {result.query && <p className="text-xs text-[#6b7280] mt-1 font-mono">Query: {result.query}</p>}
+        <div className="p-4 rounded-xl border border-bad/30 bg-bad/5">
+          <p className="text-sm text-bad">{result.message ?? 'Lookup failed'}</p>
+          {result.query && <p className="text-xs text-ink-3 mt-1 font-mono">Query: {result.query}</p>}
         </div>
       )}
 
@@ -131,25 +130,25 @@ export default function IpLookupTool() {
       {!loading && result?.status === 'success' && (
         <div className="space-y-4">
           {/* Header */}
-          <div className="flex items-center gap-3 p-4 rounded-xl border border-[#22c55e30] bg-[#22c55e08]">
+          <div className="flex items-center gap-3 p-4 rounded-xl border border-ok/30 bg-ok/5">
             <span className="text-2xl"><FlagEmoji code={result.countryCode} /></span>
             <div>
-              <p className="text-lg font-bold font-mono text-white">{result.query}</p>
-              <p className="text-sm text-[#9ca3af]">{[result.city, result.regionName, result.country].filter(Boolean).join(', ')}</p>
+              <p className="text-lg font-bold font-mono text-ink">{result.query}</p>
+              <p className="text-sm text-ink-2">{[result.city, result.regionName, result.country].filter(Boolean).join(', ')}</p>
             </div>
             <div className="ml-auto flex gap-2 flex-wrap">
-              <Tag label="Proxy/VPN" active={!!result.proxy} color="#f59e0b" />
-              <Tag label="Hosting" active={!!result.hosting} color="#3b82f6" />
-              <Tag label="Mobile" active={!!result.mobile} color="#22c55e" />
+              <Tag label="Proxy/VPN" active={!!result.proxy} color="#b45309" />
+              <Tag label="Hosting" active={!!result.hosting} color="#2563eb" />
+              <Tag label="Mobile" active={!!result.mobile} color="#15803d" />
             </div>
           </div>
 
           {/* Fields grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {FIELDS.filter(f => f.value).map(({ label, value, prefix }) => (
-              <div key={label} className="p-4 rounded-xl border border-[#1a1a1a] bg-[#0a0a0a]">
-                <p className="text-xs text-[#6b7280] font-mono mb-1">{label}</p>
-                <p className="text-sm text-white font-medium flex items-center gap-1.5">{prefix}{value}</p>
+              <div key={label} className="p-4 rounded-xl border border-line bg-muted">
+                <p className="text-xs text-ink-3 font-mono mb-1">{label}</p>
+                <p className="text-sm text-ink font-medium flex items-center gap-1.5">{prefix}{value}</p>
               </div>
             ))}
           </div>

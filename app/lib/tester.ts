@@ -38,9 +38,12 @@ function getErrnoCode(err: unknown): string | undefined {
 
 function categorizeError(err: unknown): { error: string; errorDetail: string } {
   const code = getErrnoCode(err)
-  const msg = err instanceof Error ? err.message : String(err)
+  // undici's fetch wraps every network error as "fetch failed"; the useful message is on the cause.
+  const cause = err instanceof Error ? (err as { cause?: unknown }).cause : undefined
+  const msg = cause instanceof Error && cause.message ? cause.message : err instanceof Error ? err.message : String(err)
   const lmsg = msg.toLowerCase()
 
+  if (msg.includes('(407)'))    return { error: 'Auth Required', errorDetail: 'Proxy requires authentication (HTTP 407) — check the username and password' }
   if (code === 'ECONNREFUSED')  return { error: 'Refused',     errorDetail: 'Connection refused — proxy port is closed or server is offline' }
   if (code === 'ENOTFOUND')     return { error: 'DNS Failed',  errorDetail: 'Could not resolve proxy hostname' }
   if (code === 'ECONNRESET')    return { error: 'Reset',       errorDetail: 'Connection was reset by the proxy server' }
@@ -87,7 +90,9 @@ function createDispatcher(
             command: 'connect',
             destination: {
               host: options.hostname!,
-              port: typeof options.port === 'string' ? parseInt(options.port) : (options.port ?? 80),
+              // undici passes port "" when the URL uses its scheme's default port; parseInt("") is NaN, which the
+              // socks library rejects as "invalid destination", so every SOCKS test failed.
+              port: Number(options.port) || (options.protocol === 'https:' ? 443 : 80),
             },
           })
           callback(null, socket as Socket)
@@ -100,11 +105,39 @@ function createDispatcher(
   const auth = username && password
     ? `${encodeURIComponent(username)}:${encodeURIComponent(password)}@`
     : ''
-  return new ProxyAgent({ uri: `http://${auth}${host}:${port}` })
+  // proxyTunnel: false sends plain-HTTP requests to the proxy as `GET http://host/path`, the way browsers do, instead of
+  // opening a CONNECT tunnel. Inside a tunnel the proxy can't add headers (so every proxy graded "elite"), and many
+  // proxies only allow CONNECT to port 443 (so they showed as dead).
+  return new ProxyAgent({ uri: `http://${auth}${host}:${port}`, proxyTunnel: false })
 }
 
 async function proxyFetch(dispatcher: Agent | ProxyAgent, targetUrl: string, timeoutMs: number) {
   return uFetch(targetUrl, { dispatcher, signal: AbortSignal.timeout(timeoutMs) })
+}
+
+const ECHO_URLS = ['http://httpbin.org/headers', 'http://postman-echo.com/headers']
+/** After the first echo answers, how long to wait for the other one before grading with what we have. */
+const ECHO_GRACE_MS = 1500
+
+/**
+ * Fetches the header-echo services through the proxy and returns the header names each one saw (lowercased).
+ * Both are asked and their answers combined, because each hides some proxy headers behind its own load balancer
+ * (httpbin drops Via, both drop X-Forwarded-For); grading on whichever answered first made the result random.
+ * Waits for both, but no longer than ECHO_GRACE_MS after the first answer, so one slow service can't stall every test.
+ */
+async function collectEchoedHeaders(dispatcher: Agent | ProxyAgent, timeoutMs: number): Promise<string[][]> {
+  const seen: string[][] = []
+  let firstAnswered: () => void = () => {}
+  const first = new Promise<void>(resolve => { firstAnswered = resolve })
+  const all = Promise.allSettled(ECHO_URLS.map(async url => {
+    const res = await proxyFetch(dispatcher, url, timeoutMs)
+    if (!res.ok) { await res.body?.cancel().catch(() => {}); return }
+    const json = await res.json() as { headers?: Record<string, string> }
+    seen.push(Object.keys(json.headers ?? {}).map(k => k.toLowerCase()))
+    firstAnswered()
+  }))
+  await Promise.race([all, first.then(() => new Promise(resolve => setTimeout(resolve, ECHO_GRACE_MS)))])
+  return [...seen]
 }
 
 export async function testProxy(
@@ -121,14 +154,11 @@ export async function testProxy(
   const start = Date.now()
   let ms = 0
 
-  const [ipSettled, anonResp] = await Promise.all([
+  const [ipSettled, echoes] = await Promise.all([
     Promise.allSettled([
       proxyFetch(dispatcher, 'http://ip-api.com/json', timeoutMs).then(r => { ms = Date.now() - start; return r }),
     ]).then(([r]) => r),
-    Promise.any([
-      proxyFetch(dispatcher, 'http://httpbin.org/headers', anonTimeout),
-      proxyFetch(dispatcher, 'http://postman-echo.com/headers', anonTimeout),
-    ]).catch(() => null),
+    collectEchoedHeaders(dispatcher, anonTimeout),
   ])
 
   if (ipSettled.status === 'rejected') {
@@ -144,18 +174,15 @@ export async function testProxy(
   }
 
   let anonymity: 'elite' | 'anonymous' | 'transparent' | 'unknown' = 'unknown'
-  if (anonResp?.ok) {
-    try {
-      const anonData = await anonResp.json() as { headers?: Record<string, string> }
-      const keys = Object.keys(anonData.headers ?? {}).map(k => k.toLowerCase())
-      if (keys.some(k => ['x-forwarded-for', 'x-real-ip', 'forwarded'].includes(k))) {
-        anonymity = 'transparent'
-      } else if (keys.some(k => k === 'via' || k.startsWith('proxy-') || k === 'x-proxy-id')) {
-        anonymity = 'anonymous'
-      } else {
-        anonymity = 'elite'
-      }
-    } catch { /* best-effort */ }
+  if (echoes.length > 0) {
+    const keys = echoes.flat()
+    if (keys.some(k => ['x-forwarded-for', 'x-real-ip', 'forwarded'].includes(k))) {
+      anonymity = 'transparent'
+    } else if (keys.some(k => k === 'via' || k.startsWith('proxy-') || k === 'x-proxy-id')) {
+      anonymity = 'anonymous'
+    } else {
+      anonymity = 'elite'
+    }
   }
 
   return {
