@@ -3,6 +3,7 @@ import Link from 'next/link'
 import ProductCta from '../../components/ProductCta'
 import { siteUrl } from '../../lib/site'
 import HeadersTool from './HeadersTool'
+import { chipStyle } from '../../lib/tint'
 
 export const metadata: Metadata = {
   title: 'HTTP Headers Inspector — See What Your Proxy Sends',
@@ -104,14 +105,14 @@ export default function HeadersPage() {
               { header: 'X-Real-IP', risk: 'High', desc: 'Often added by reverse proxies (nginx) to pass the client\'s real IP to the backend.' },
               { header: 'Proxy-Connection', risk: 'Medium', desc: 'Non-standard header that signals proxy usage. Elite proxies strip this.' },
             ].map(({ header, risk, desc }) => {
-              const color = risk === 'Critical' ? '#dc2626' : risk === 'High' ? '#b45309' : '#2563eb'
+              const color = risk === 'Critical' ? 'var(--bad)' : risk === 'High' ? 'var(--warn)' : 'var(--brand-ink)'
               return (
                 <div key={header} className="flex gap-4 p-4 rounded-xl border border-line bg-muted">
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-1">
                       <span className="font-mono text-sm text-ink">{header}</span>
                       <span className="text-[10px] px-1.5 py-0.5 rounded font-mono"
-                        style={{ color, background: `${color}18`, border: `1px solid ${color}30` }}>
+                        style={chipStyle(color)}>
                         {risk}
                       </span>
                     </div>

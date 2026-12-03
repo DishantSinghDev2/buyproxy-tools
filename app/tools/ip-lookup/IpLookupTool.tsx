@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { chipStyle } from '../../lib/tint'
 
 interface GeoResult {
   status: string
@@ -34,7 +35,7 @@ function Tag({ label, active, color }: { label: string; active: boolean; color: 
   if (!active) return null
   return (
     <span className="text-xs px-2 py-0.5 rounded-full font-mono"
-      style={{ color, background: `${color}18`, border: `1px solid ${color}30` }}>
+      style={chipStyle(color)}>
       {label}
     </span>
   )
@@ -86,7 +87,7 @@ export default function IpLookupTool() {
           onChange={e => setQuery(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter') lookup() }}
           placeholder="Enter IP address or domain — e.g. 1.1.1.1"
-          className="flex-1 bg-white border border-line-strong rounded-lg px-4 py-2.5 text-sm text-ink font-mono placeholder-ink-4 focus:outline-none focus:border-brand transition-colors"
+          className="flex-1 bg-background border border-line-strong rounded-lg px-4 py-2.5 text-sm text-ink font-mono placeholder-ink-4 focus:outline-none focus:border-brand transition-colors"
         />
         <button
           onClick={() => lookup()}
@@ -137,9 +138,9 @@ export default function IpLookupTool() {
               <p className="text-sm text-ink-2">{[result.city, result.regionName, result.country].filter(Boolean).join(', ')}</p>
             </div>
             <div className="ml-auto flex gap-2 flex-wrap">
-              <Tag label="Proxy/VPN" active={!!result.proxy} color="#b45309" />
-              <Tag label="Hosting" active={!!result.hosting} color="#2563eb" />
-              <Tag label="Mobile" active={!!result.mobile} color="#15803d" />
+              <Tag label="Proxy/VPN" active={!!result.proxy} color="var(--warn)" />
+              <Tag label="Hosting" active={!!result.hosting} color="var(--brand-ink)" />
+              <Tag label="Mobile" active={!!result.mobile} color="var(--ok)" />
             </div>
           </div>
 

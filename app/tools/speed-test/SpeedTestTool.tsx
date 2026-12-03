@@ -14,7 +14,7 @@ function Gauge({ label, value, unit, color }: { label: string; value: number | n
   return (
     <div className="flex flex-col items-center p-6 rounded-xl border border-line bg-muted">
       <p className="text-xs font-mono text-ink-3 mb-2 uppercase tracking-wider">{label}</p>
-      <p className="text-4xl font-bold font-mono" style={{ color: value !== null ? color : '#a1a1aa' }}>
+      <p className="text-4xl font-bold font-mono" style={{ color: value !== null ? color : 'var(--ink-4)' }}>
         {value !== null ? (value >= 100 ? value.toFixed(0) : value.toFixed(1)) : '—'}
       </p>
       <p className="text-xs text-ink-3 mt-1 font-mono">{unit}</p>
@@ -124,18 +124,18 @@ export default function SpeedTestTool() {
     <div className="w-full max-w-3xl mx-auto">
       {/* Gauges */}
       <div className="grid grid-cols-3 gap-4 mb-8">
-        <Gauge label="Ping" value={results.ping} unit="ms" color="#15803d" />
+        <Gauge label="Ping" value={results.ping} unit="ms" color="var(--ok)" />
         <Gauge
           label="Download"
           value={running && phase === 'download' ? liveDownload : results.download}
           unit="Mbps"
-          color="#2563eb"
+          color="var(--brand-ink)"
         />
         <Gauge
           label="Upload"
           value={running && phase === 'upload' ? liveUpload : results.upload}
           unit="Mbps"
-          color="#9333ea"
+          color="var(--purple)"
         />
       </div>
 
@@ -167,7 +167,7 @@ export default function SpeedTestTool() {
       </div>
 
       {/* Note */}
-      <p className="text-xs text-ink-4 font-mono text-center mt-6">
+      <p className="text-xs text-ink-3 font-mono text-center mt-6">
         Tests run against our server · 5 MB download · 2 MB upload · Results reflect your connection to this server
       </p>
 
@@ -183,7 +183,7 @@ export default function SpeedTestTool() {
                 className="h-full rounded-full transition-all"
                 style={{
                   width: `${Math.min(100, (results.download / 100) * 100)}%`,
-                  background: results.download > 50 ? '#15803d' : results.download > 10 ? '#b45309' : '#dc2626',
+                  background: results.download > 50 ? 'var(--ok)' : results.download > 10 ? 'var(--warn)' : 'var(--bad)',
                 }}
               />
             </div>

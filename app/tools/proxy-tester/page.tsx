@@ -3,6 +3,7 @@ import Link from 'next/link'
 import ProductCta from '../../components/ProductCta'
 import { siteUrl } from '../../lib/site'
 import ProxyTesterTool from './ProxyTesterTool'
+import { tint } from '../../lib/tint'
 
 export const metadata: Metadata = {
   title: 'Proxy Tester — Free Online Proxy Checker',
@@ -146,21 +147,21 @@ export default function ProxyTesterPage() {
             {[
               {
                 level: 'Elite',
-                color: '#15803d',
+                color: 'var(--ok)',
                 desc: 'Also called "high anonymity" proxies. The destination server cannot tell a proxy is being used — no proxy-related headers are forwarded.',
               },
               {
                 level: 'Anonymous',
-                color: '#2563eb',
+                color: 'var(--brand-ink)',
                 desc: 'The server knows a proxy is in use (via headers like "Via") but your real IP address is not revealed.',
               },
               {
                 level: 'Transparent',
-                color: '#b45309',
+                color: 'var(--warn)',
                 desc: 'The server can see both that a proxy is in use AND your real IP via X-Forwarded-For. Provides no privacy.',
               },
             ].map(({ level, color, desc }) => (
-              <div key={level} className="p-4 rounded-xl border" style={{ borderColor: `${color}30`, background: `${color}08` }}>
+              <div key={level} className="p-4 rounded-xl border" style={{ borderColor: tint(color, 19), background: tint(color, 3) }}>
                 <p className="text-sm font-bold mb-1" style={{ color }}>{level}</p>
                 <p className="text-xs text-ink-2 leading-relaxed">{desc}</p>
               </div>

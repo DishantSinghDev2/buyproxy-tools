@@ -3,6 +3,7 @@ import { Instrument_Sans, JetBrains_Mono } from "next/font/google";
 import Image from "next/image";
 import Link from "next/link";
 import "./globals.css";
+import ThemeToggle from "./components/ThemeToggle";
 import { EXTENSION_URL, GITHUB_URL, PER_GB_PRODUCTS, SITE_NAME, SITE_URL, buyproxyUrl } from "./lib/site";
 
 // BuyProxy's fonts: Instrument Sans for text, JetBrains Mono for labels and code.
@@ -28,6 +29,12 @@ export const metadata: Metadata = {
   twitter: { card: "summary", site: "@buyproxyorg" },
 };
 
+/*
+ * Runs before the page paints: applies a light/dark pick saved by ThemeToggle, so a visitor who chose a theme that
+ * differs from their system never sees a flash of the other one. With no pick, globals.css follows the system.
+ */
+const THEME_SCRIPT = `try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;
+
 const TOOL_LINKS = [
   { href: "/tools/proxy-tester", label: "Proxy Tester" },
   { href: "/tools/my-ip", label: "What Is My IP" },
@@ -48,12 +55,18 @@ export default function RootLayout({
     <html
       lang="en"
       className={`${instrument.variable} ${jet.variable} h-full antialiased`}
+      // The inline script sets data-theme before React hydrates, so the attribute can differ from the server HTML.
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col font-sans">
-        <header className="sticky top-0 z-50 w-full border-b border-line bg-white/85 backdrop-blur-md">
+        <header className="sticky top-0 z-50 w-full border-b border-line bg-background/85 backdrop-blur-md">
           <div className="max-w-5xl mx-auto px-4 md:px-6 h-14 flex items-center justify-between">
             <Link href="/" className="flex items-center gap-2 group" aria-label="BuyProxy Tools home">
-              <Image src="/logo.png" alt="" width={26} height={26} priority />
+              <Image src="/logo.png" alt="" width={26} height={26} priority className="dark:hidden" />
+              <Image src="/logo-on-dark.png" alt="" width={26} height={26} priority className="hidden dark:block" />
               <span className="text-[15px] font-semibold text-ink tracking-tight">BuyProxy</span>
               <span className="tag text-[10px] font-mono px-1.5 py-0.5 rounded">tools</span>
             </Link>
@@ -84,6 +97,7 @@ export default function RootLayout({
               >
                 Pricing
               </a>
+              <ThemeToggle />
               <a
                 href={buyproxyUrl("/residential-proxies", "header")}
                 target="_blank"
@@ -102,7 +116,8 @@ export default function RootLayout({
           <div className="max-w-5xl mx-auto px-4 md:px-6 py-12 grid grid-cols-2 md:grid-cols-4 gap-8 text-sm">
             <div className="col-span-2 md:col-span-1">
               <Link href="/" className="flex items-center gap-2 mb-3">
-                <Image src="/logo.png" alt="" width={24} height={24} />
+                <Image src="/logo.png" alt="" width={24} height={24} className="dark:hidden" />
+                <Image src="/logo-on-dark.png" alt="" width={24} height={24} className="hidden dark:block" />
                 <span className="font-semibold text-ink">BuyProxy Tools</span>
               </Link>
               <p className="text-xs text-ink-3 leading-relaxed max-w-[16rem]">

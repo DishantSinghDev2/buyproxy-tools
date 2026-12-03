@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { chipStyle, tint } from '../../lib/tint'
 
 interface DohTest {
   label: string
@@ -94,22 +95,22 @@ export default function DnsLeakTool() {
   }
 
   const statusConfig = {
-    secure: { label: 'No Leaks Detected', color: '#15803d', desc: 'Your DNS and WebRTC appear consistent. No IP leak detected.' },
-    warning: { label: 'VPN/Proxy Detected', color: '#b45309', desc: 'Your IP is flagged as a proxy or hosting provider. DNS consistency looks OK.' },
-    leak: { label: 'Potential Leak', color: '#dc2626', desc: 'Your WebRTC public IP differs from your HTTP IP. This may expose your real IP.' },
-    loading: { label: 'Checking…', color: '#6b6b75', desc: 'Running DNS and WebRTC checks…' },
+    secure: { label: 'No Leaks Detected', color: 'var(--ok)', desc: 'Your DNS and WebRTC appear consistent. No IP leak detected.' },
+    warning: { label: 'VPN/Proxy Detected', color: 'var(--warn)', desc: 'Your IP is flagged as a proxy or hosting provider. DNS consistency looks OK.' },
+    leak: { label: 'Potential Leak', color: 'var(--bad)', desc: 'Your WebRTC public IP differs from your HTTP IP. This may expose your real IP.' },
+    loading: { label: 'Checking…', color: 'var(--ink-3)', desc: 'Running DNS and WebRTC checks…' },
   }[overallStatus]
 
   return (
     <div className="w-full max-w-3xl mx-auto">
       {/* Status banner */}
       <div className="flex items-center gap-4 p-5 rounded-xl border mb-6"
-        style={{ borderColor: `${statusConfig.color}30`, background: `${statusConfig.color}08` }}>
+        style={{ borderColor: tint(statusConfig.color, 19), background: tint(statusConfig.color, 3) }}>
         {loading || webrtcLoading ? (
           <div className="w-5 h-5 border-2 border-current border-t-transparent rounded-full animate-spin" style={{ color: statusConfig.color }} />
         ) : (
           <div className="w-10 h-10 rounded-full flex items-center justify-center text-lg"
-            style={{ background: `${statusConfig.color}20`, border: `2px solid ${statusConfig.color}40` }}>
+            style={{ background: tint(statusConfig.color, 13), border: `2px solid ${tint(statusConfig.color, 25)}` }}>
             {overallStatus === 'secure' ? '✓' : overallStatus === 'leak' ? '!' : '⚠'}
           </div>
         )}
@@ -160,7 +161,7 @@ export default function DnsLeakTool() {
                 <div key={ip} className="flex items-center gap-2">
                   <span className="text-sm font-mono text-ink">{ip}</span>
                   <span className="text-[10px] px-1.5 py-0.5 rounded font-mono"
-                    style={{ color: ip !== data?.clientIp ? '#dc2626' : '#15803d', background: ip !== data?.clientIp ? '#dc262618' : '#15803d18', border: ip !== data?.clientIp ? '1px solid #dc262630' : '1px solid #15803d30' }}>
+                    style={chipStyle(ip !== data?.clientIp ? 'var(--bad)' : 'var(--ok)')}>
                     {ip !== data?.clientIp ? 'Different IP!' : 'Matches'}
                   </span>
                 </div>

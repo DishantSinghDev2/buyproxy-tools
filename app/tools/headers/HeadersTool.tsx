@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { chipStyle } from '../../lib/tint'
 
 interface JudgeData {
   ip: string
@@ -15,7 +16,7 @@ const PROXY_HEADERS = new Set([
 
 function headerRisk(key: string): { label: string; color: string } | null {
   if (PROXY_HEADERS.has(key.toLowerCase())) {
-    return { label: 'Proxy header', color: '#b45309' }
+    return { label: 'Proxy header', color: 'var(--warn)' }
   }
   return null
 }
@@ -67,7 +68,7 @@ export default function HeadersTool() {
               <p className="text-xs text-ink-3 mt-1 font-mono">Total Headers</p>
             </div>
             <div className="p-4 rounded-xl border border-line bg-muted text-center">
-              <p className="text-2xl font-bold font-mono" style={{ color: proxyHeaderCount > 0 ? '#b45309' : '#15803d' }}>
+              <p className="text-2xl font-bold font-mono" style={{ color: proxyHeaderCount > 0 ? 'var(--warn)' : 'var(--ok)' }}>
                 {proxyHeaderCount}
               </p>
               <p className="text-xs text-ink-3 mt-1 font-mono">Proxy Headers</p>
@@ -99,7 +100,7 @@ export default function HeadersTool() {
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Filter headers…"
-            className="w-full mb-4 bg-white border border-line-strong rounded-lg px-3 py-2 text-sm text-ink placeholder-ink-4 focus:outline-none focus:border-brand transition-colors font-mono"
+            className="w-full mb-4 bg-background border border-line-strong rounded-lg px-3 py-2 text-sm text-ink placeholder-ink-4 focus:outline-none focus:border-brand transition-colors font-mono"
           />
 
           {/* Headers table */}
@@ -122,7 +123,7 @@ export default function HeadersTool() {
                           <span className="font-mono text-ink-2" style={risk ? { color: risk.color } : {}}>{k}</span>
                           {risk && (
                             <span className="text-[10px] px-1.5 py-0.5 rounded font-mono"
-                              style={{ color: risk.color, background: `${risk.color}18`, border: `1px solid ${risk.color}30` }}>
+                              style={chipStyle(risk.color)}>
                               {risk.label}
                             </span>
                           )}
@@ -132,7 +133,7 @@ export default function HeadersTool() {
                       <td className="pr-3 py-2.5 align-top">
                         <button
                           onClick={() => copy(v, k)}
-                          className="text-ink-4 hover:text-ink-2 transition-colors"
+                          className="text-ink-3 hover:text-ink transition-colors"
                           title="Copy value"
                         >
                           {copied === k ? '✓' : '⧉'}
@@ -143,7 +144,7 @@ export default function HeadersTool() {
                 })}
                 {entries.length === 0 && (
                   <tr>
-                    <td colSpan={3} className="px-4 py-8 text-center text-ink-4 font-mono">No headers match</td>
+                    <td colSpan={3} className="px-4 py-8 text-center text-ink-3 font-mono">No headers match</td>
                   </tr>
                 )}
               </tbody>

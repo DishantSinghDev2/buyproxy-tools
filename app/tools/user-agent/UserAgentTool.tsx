@@ -20,11 +20,11 @@ interface UAData {
 function InfoRow({ label, value }: { label: string; value: string | boolean | undefined }) {
   if (value === undefined) return null
   const display = typeof value === 'boolean' ? (value ? 'Yes' : 'No') : value
-  const color = typeof value === 'boolean' ? (value ? '#b45309' : '#15803d') : undefined
+  const color = typeof value === 'boolean' ? (value ? 'var(--warn)' : 'var(--ok)') : undefined
   return (
     <div className="flex items-start gap-3 py-3 border-b border-line last:border-0">
       <span className="text-xs font-mono text-ink-3 w-32 flex-shrink-0 pt-0.5">{label}</span>
-      <span className="text-sm font-mono break-all" style={{ color: color ?? '#0a0a0a' }}>{display}</span>
+      <span className="text-sm font-mono break-all" style={{ color: color ?? 'var(--ink)' }}>{display}</span>
     </div>
   )
 }
@@ -97,8 +97,8 @@ export default function UserAgentTool() {
                 onClick={() => setTab(t)}
                 className="px-4 py-1.5 rounded-md text-sm font-medium transition-colors capitalize"
                 style={tab === t
-                  ? { background: '#0c0a0b', color: '#ffffff' }
-                  : { color: '#52525c' }
+                  ? { background: 'var(--btn)', color: 'var(--btn-ink)' }
+                  : { color: 'var(--ink-2)' }
                 }
               >
                 {t === 'browser' ? 'Parsed Info' : 'Raw Headers'}
@@ -139,7 +139,7 @@ export default function UserAgentTool() {
             onChange={e => setCustomUA(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') parseCustom() }}
             placeholder="Paste any user agent string here…"
-            className="flex-1 bg-white border border-line-strong rounded-lg px-3 py-2 text-xs font-mono text-ink placeholder-ink-4 focus:outline-none focus:border-brand transition-colors"
+            className="flex-1 bg-background border border-line-strong rounded-lg px-3 py-2 text-xs font-mono text-ink placeholder-ink-4 focus:outline-none focus:border-brand transition-colors"
           />
           <button
             onClick={parseCustom}

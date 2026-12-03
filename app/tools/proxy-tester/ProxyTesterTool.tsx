@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useRef, useCallback, useEffect } from 'react'
+import { chipStyle } from '../../lib/tint'
 
 async function fetchServerPublicKey(): Promise<CryptoKey | null> {
   try {
@@ -121,10 +122,10 @@ function parseProxy(line: string): ParsedProxy | null {
 }
 
 const ANON_STYLE: Record<Anonymity, { label: string; color: string }> = {
-  elite:       { label: 'Elite',       color: '#15803d' },
-  anonymous:   { label: 'Anonymous',   color: '#2563eb' },
-  transparent: { label: 'Transparent', color: '#b45309' },
-  unknown:     { label: 'Unknown',     color: '#6b6b75' },
+  elite:       { label: 'Elite',       color: 'var(--ok)' },
+  anonymous:   { label: 'Anonymous',   color: 'var(--brand-ink)' },
+  transparent: { label: 'Transparent', color: 'var(--warn)' },
+  unknown:     { label: 'Unknown',     color: 'var(--ink-3)' },
 }
 
 function AnonBadge({ level }: { level?: Anonymity }) {
@@ -133,7 +134,7 @@ function AnonBadge({ level }: { level?: Anonymity }) {
   return (
     <span
       className="text-xs px-1.5 py-0.5 rounded font-mono"
-      style={{ color: s.color, background: `${s.color}18`, border: `1px solid ${s.color}30` }}
+      style={chipStyle(s.color)}
     >
       {s.label}
     </span>
@@ -403,8 +404,8 @@ export default function ProxyTesterTool() {
             onClick={() => setMode(m)}
             className="px-4 py-1.5 rounded-md text-sm font-medium transition-colors capitalize"
             style={mode === m
-              ? { background: '#0c0a0b', color: '#ffffff' }
-              : { color: '#52525c' }
+              ? { background: 'var(--btn)', color: 'var(--btn-ink)' }
+              : { color: 'var(--ink-2)' }
             }
           >
             {m}
@@ -423,7 +424,7 @@ export default function ProxyTesterTool() {
                 onChange={e => setSHost(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter' && sHost && sPort && !sTesting) testSingle() }}
                 placeholder="proxy.example.com"
-                className="w-full bg-white border border-line-strong rounded-lg px-3 py-2 text-sm text-ink placeholder-ink-4 focus:outline-none focus:border-brand transition-colors"
+                className="w-full bg-background border border-line-strong rounded-lg px-3 py-2 text-sm text-ink placeholder-ink-4 focus:outline-none focus:border-brand transition-colors"
               />
             </div>
             <div>
@@ -434,7 +435,7 @@ export default function ProxyTesterTool() {
                 onKeyDown={e => { if (e.key === 'Enter' && sHost && sPort && !sTesting) testSingle() }}
                 placeholder="8080"
                 type="number"
-                className="w-full bg-white border border-line-strong rounded-lg px-3 py-2 text-sm text-ink placeholder-ink-4 focus:outline-none focus:border-brand transition-colors"
+                className="w-full bg-background border border-line-strong rounded-lg px-3 py-2 text-sm text-ink placeholder-ink-4 focus:outline-none focus:border-brand transition-colors"
               />
             </div>
             <div>
@@ -442,7 +443,7 @@ export default function ProxyTesterTool() {
               <select
                 value={sProto}
                 onChange={e => setSProto(e.target.value as Protocol)}
-                className="w-full bg-white border border-line-strong rounded-lg px-3 py-2 text-sm text-ink focus:outline-none focus:border-brand transition-colors"
+                className="w-full bg-background border border-line-strong rounded-lg px-3 py-2 text-sm text-ink focus:outline-none focus:border-brand transition-colors"
               >
                 <option value="http">HTTP/S</option>
                 <option value="socks4">SOCKS4</option>
@@ -455,7 +456,7 @@ export default function ProxyTesterTool() {
                 value={sUser}
                 onChange={e => setSUser(e.target.value)}
                 placeholder="optional"
-                className="w-full bg-white border border-line-strong rounded-lg px-3 py-2 text-sm text-ink placeholder-ink-4 focus:outline-none focus:border-brand transition-colors"
+                className="w-full bg-background border border-line-strong rounded-lg px-3 py-2 text-sm text-ink placeholder-ink-4 focus:outline-none focus:border-brand transition-colors"
               />
             </div>
             <div>
@@ -465,7 +466,7 @@ export default function ProxyTesterTool() {
                 onChange={e => setSPass(e.target.value)}
                 placeholder="optional"
                 type="password"
-                className="w-full bg-white border border-line-strong rounded-lg px-3 py-2 text-sm text-ink placeholder-ink-4 focus:outline-none focus:border-brand transition-colors"
+                className="w-full bg-background border border-line-strong rounded-lg px-3 py-2 text-sm text-ink placeholder-ink-4 focus:outline-none focus:border-brand transition-colors"
               />
             </div>
             <div>
@@ -476,7 +477,7 @@ export default function ProxyTesterTool() {
                 type="number"
                 min={1}
                 max={60}
-                className="w-full bg-white border border-line-strong rounded-lg px-3 py-2 text-sm text-ink focus:outline-none focus:border-brand transition-colors"
+                className="w-full bg-background border border-line-strong rounded-lg px-3 py-2 text-sm text-ink focus:outline-none focus:border-brand transition-colors"
               />
             </div>
             <div className="flex items-end gap-2">
@@ -505,18 +506,18 @@ export default function ProxyTesterTool() {
                 <span
                   className="w-2.5 h-2.5 rounded-full flex-shrink-0"
                   style={{
-                    background: sResult.status === 'alive' ? '#15803d'
-                      : sResult.status === 'dead' ? '#dc2626'
-                      : '#b45309',
+                    background: sResult.status === 'alive' ? 'var(--ok)'
+                      : sResult.status === 'dead' ? 'var(--bad)'
+                      : 'var(--warn)',
                   }}
                 />
                 <span className="font-mono text-sm text-ink">{sResult.raw}</span>
                 <span
                   className="text-xs font-mono ml-auto"
                   style={{
-                    color: sResult.status === 'alive' ? '#15803d'
-                      : sResult.status === 'dead' ? '#dc2626'
-                      : '#b45309',
+                    color: sResult.status === 'alive' ? 'var(--ok)'
+                      : sResult.status === 'dead' ? 'var(--bad)'
+                      : 'var(--warn)',
                   }}
                 >
                   {sResult.status === 'testing' ? 'Testing…' : sResult.status.toUpperCase()}
@@ -564,7 +565,7 @@ export default function ProxyTesterTool() {
                 type="number"
                 min={1}
                 max={50}
-                className="w-20 bg-white border border-line-strong rounded-lg px-3 py-2 text-sm text-ink focus:outline-none focus:border-brand transition-colors"
+                className="w-20 bg-background border border-line-strong rounded-lg px-3 py-2 text-sm text-ink focus:outline-none focus:border-brand transition-colors"
               />
             </div>
             <div>
@@ -575,7 +576,7 @@ export default function ProxyTesterTool() {
                 type="number"
                 min={1}
                 max={60}
-                className="w-20 bg-white border border-line-strong rounded-lg px-3 py-2 text-sm text-ink focus:outline-none focus:border-brand transition-colors"
+                className="w-20 bg-background border border-line-strong rounded-lg px-3 py-2 text-sm text-ink focus:outline-none focus:border-brand transition-colors"
               />
             </div>
             <div>
@@ -583,7 +584,7 @@ export default function ProxyTesterTool() {
               <select
                 value={delay}
                 onChange={e => setDelay(parseInt(e.target.value) as DelayOption)}
-                className="bg-white border border-line-strong rounded-lg px-3 py-2 text-sm text-ink focus:outline-none focus:border-brand transition-colors"
+                className="bg-background border border-line-strong rounded-lg px-3 py-2 text-sm text-ink focus:outline-none focus:border-brand transition-colors"
               >
                 {(Object.entries(DELAY_LABELS) as [string, string][]).map(([v, l]) => (
                   <option key={v} value={v}>{l}</option>
@@ -610,7 +611,7 @@ export default function ProxyTesterTool() {
               ) : (
                 <button
                   onClick={stopBulk}
-                  className="px-5 py-2 rounded-lg text-sm font-semibold bg-bad text-white"
+                  className="px-5 py-2 rounded-lg text-sm font-semibold bg-bad text-background"
                 >
                   Stop
                 </button>
@@ -633,7 +634,7 @@ export default function ProxyTesterTool() {
               onChange={e => setBulkText(e.target.value)}
               rows={6}
               placeholder={'192.168.1.1:8080\n192.168.1.2:8080:user:pass\nuser:pass@192.168.1.3:8080'}
-              className="w-full bg-white border border-line-strong rounded-lg px-3 py-2 text-sm text-ink font-mono placeholder-ink-4 focus:outline-none focus:border-brand transition-colors resize-y"
+              className="w-full bg-background border border-line-strong rounded-lg px-3 py-2 text-sm text-ink font-mono placeholder-ink-4 focus:outline-none focus:border-brand transition-colors resize-y"
             />
           </div>
 
@@ -667,21 +668,21 @@ export default function ProxyTesterTool() {
                 <div className="w-full h-1 bg-subtle rounded-full overflow-hidden">
                   <div
                     className="h-full rounded-full transition-all duration-300"
-                    style={{ width: `${total > 0 ? (progress / total) * 100 : 0}%`, background: '#15803d' }}
+                    style={{ width: `${total > 0 ? (progress / total) * 100 : 0}%`, background: 'var(--ok)' }}
                   />
                 </div>
               )}
 
               {/* Filter tabs */}
-              <div className="flex gap-1 bg-white rounded-lg p-1 w-fit">
+              <div className="flex gap-1 bg-surface rounded-lg p-1 w-fit">
                 {(['all', 'alive', 'dead'] as FilterMode[]).map(f => (
                   <button
                     key={f}
                     onClick={() => setFilter(f)}
                     className="px-3 py-1 rounded-md text-xs font-medium transition-colors capitalize"
                     style={filter === f
-                      ? { background: f === 'alive' ? '#15803d' : f === 'dead' ? '#dc2626' : '#0a0a0a', color: '#ffffff' }
-                      : { color: '#6b6b75' }
+                      ? { background: f === 'alive' ? 'var(--ok)' : f === 'dead' ? 'var(--bad)' : 'var(--ink)', color: 'var(--background)' }
+                      : { color: 'var(--ink-3)' }
                     }
                   >
                     {f} {f === 'alive' ? `(${aliveCount})` : f === 'dead' ? `(${deadCount})` : `(${total})`}
@@ -708,26 +709,26 @@ export default function ProxyTesterTool() {
                       <tr
                         key={r.id}
                         className="border-b border-line hover:bg-muted transition-colors"
-                        style={{ background: i % 2 === 0 ? 'transparent' : '#fafafa' }}
+                        style={{ background: i % 2 === 0 ? 'transparent' : 'var(--muted)' }}
                       >
                         <td className="px-4 py-2.5 font-mono text-xs text-ink-2 max-w-[180px] truncate">{r.raw}</td>
                         <td className="px-3 py-2.5">
                           <span
                             className="flex items-center gap-1.5 text-xs font-mono"
                             style={{
-                              color: r.status === 'alive' ? '#15803d'
-                                : r.status === 'dead' ? '#dc2626'
-                                : r.status === 'testing' ? '#b45309'
-                                : '#6b6b75',
+                              color: r.status === 'alive' ? 'var(--ok)'
+                                : r.status === 'dead' ? 'var(--bad)'
+                                : r.status === 'testing' ? 'var(--warn)'
+                                : 'var(--ink-3)',
                             }}
                           >
                             <span
                               className="w-1.5 h-1.5 rounded-full flex-shrink-0"
                               style={{
-                                background: r.status === 'alive' ? '#15803d'
-                                  : r.status === 'dead' ? '#dc2626'
-                                  : r.status === 'testing' ? '#b45309'
-                                  : '#d4d4d8',
+                                background: r.status === 'alive' ? 'var(--ok)'
+                                  : r.status === 'dead' ? 'var(--bad)'
+                                  : r.status === 'testing' ? 'var(--warn)'
+                                  : 'var(--line-strong)',
                               }}
                             />
                             {r.status === 'testing' ? 'Testing'
@@ -736,7 +737,7 @@ export default function ProxyTesterTool() {
                                 r.errorDetail ? (
                                   <span className="relative group cursor-help">
                                     <span className="underline decoration-dotted underline-offset-2">{r.error ?? 'Dead'}</span>
-                                    <span className="pointer-events-none absolute bottom-full left-0 mb-1.5 z-20 w-56 rounded-lg border border-line-strong bg-white p-2.5 text-[11px] font-sans leading-relaxed text-ink-2 opacity-0 group-hover:opacity-100 transition-opacity shadow-xl">
+                                    <span className="pointer-events-none absolute bottom-full left-0 mb-1.5 z-20 w-56 rounded-lg border border-line-strong bg-surface p-2.5 text-[11px] font-sans leading-relaxed text-ink-2 opacity-0 group-hover:opacity-100 transition-opacity shadow-xl">
                                       {r.errorDetail}
                                     </span>
                                   </span>
@@ -762,7 +763,7 @@ export default function ProxyTesterTool() {
                     ))}
                     {visibleResults.length === 0 && (
                       <tr>
-                        <td colSpan={7} className="px-4 py-8 text-center text-xs text-ink-4 font-mono">
+                        <td colSpan={7} className="px-4 py-8 text-center text-xs text-ink-3 font-mono">
                           No results yet
                         </td>
                       </tr>

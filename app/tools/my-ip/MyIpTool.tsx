@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { chipStyle } from '../../lib/tint'
 
 interface GeoData {
   clientIp: string
@@ -35,8 +36,8 @@ function Badge({ label, value, color }: { label: string; value: boolean | undefi
     <span
       className="text-xs px-2 py-0.5 rounded-full font-mono"
       style={value
-        ? { color, background: `${color}18`, border: `1px solid ${color}30` }
-        : { color: '#6b6b75', background: '#1a1a1a', border: '1px solid #d4d4d8' }
+        ? chipStyle(color)
+        : { color: 'var(--ink-3)', background: 'var(--subtle)', border: '1px solid var(--line)' }
       }
     >
       {value ? label : `Not ${label}`}
@@ -118,9 +119,9 @@ export default function MyIpTool() {
             )}
             {data?.status === 'success' && (
               <div className="flex items-center gap-2 mt-3 flex-wrap justify-center">
-                <Badge label="Proxy/VPN" value={data.proxy} color="#b45309" />
-                <Badge label="Hosting" value={data.hosting} color="#2563eb" />
-                <Badge label="Mobile" value={data.mobile} color="#15803d" />
+                <Badge label="Proxy/VPN" value={data.proxy} color="var(--warn)" />
+                <Badge label="Hosting" value={data.hosting} color="var(--brand-ink)" />
+                <Badge label="Mobile" value={data.mobile} color="var(--ok)" />
               </div>
             )}
           </>

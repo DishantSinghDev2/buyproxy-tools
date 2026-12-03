@@ -94,7 +94,7 @@ export default function PortScannerTool() {
             onChange={e => setHost(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') scan() }}
             placeholder="example.com or 1.2.3.4"
-            className="w-full bg-white border border-line-strong rounded-lg px-3 py-2 text-sm text-ink placeholder-ink-4 focus:outline-none focus:border-brand transition-colors font-mono"
+            className="w-full bg-background border border-line-strong rounded-lg px-3 py-2 text-sm text-ink placeholder-ink-4 focus:outline-none focus:border-brand transition-colors font-mono"
           />
         </div>
         <div>
@@ -103,7 +103,7 @@ export default function PortScannerTool() {
             value={timeout}
             onChange={e => setTimeout_(Math.min(10, Math.max(1, parseInt(e.target.value) || 3)))}
             type="number" min={1} max={10}
-            className="w-full bg-white border border-line-strong rounded-lg px-3 py-2 text-sm text-ink focus:outline-none focus:border-brand transition-colors"
+            className="w-full bg-background border border-line-strong rounded-lg px-3 py-2 text-sm text-ink focus:outline-none focus:border-brand transition-colors"
           />
         </div>
       </div>
@@ -111,14 +111,14 @@ export default function PortScannerTool() {
       <div className="mb-3">
         <label className="block text-xs text-ink-3 mb-1 font-mono">
           PORTS — comma-separated or ranges (max 50) &nbsp;
-          <span className="text-ink-4">{parsePorts(portInput).length}/50 ports</span>
+          <span className="text-ink-3">{parsePorts(portInput).length}/50 ports</span>
         </label>
         <input
           value={portInput}
           onChange={e => setPortInput(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter') scan() }}
           placeholder="80,443,8080-8090"
-          className="w-full bg-white border border-line-strong rounded-lg px-3 py-2 text-sm text-ink font-mono placeholder-ink-4 focus:outline-none focus:border-brand transition-colors"
+          className="w-full bg-background border border-line-strong rounded-lg px-3 py-2 text-sm text-ink font-mono placeholder-ink-4 focus:outline-none focus:border-brand transition-colors"
         />
       </div>
 
@@ -181,8 +181,8 @@ export default function PortScannerTool() {
                     <td className="px-4 py-2.5 font-mono text-ink font-bold">{r.port}</td>
                     <td className="px-4 py-2.5">
                       <span className="flex items-center gap-1.5 text-xs font-mono"
-                        style={{ color: r.open ? '#15803d' : '#dc2626' }}>
-                        <span className="w-1.5 h-1.5 rounded-full" style={{ background: r.open ? '#15803d' : '#dc2626' }} />
+                        style={{ color: r.open ? 'var(--ok)' : 'var(--bad)' }}>
+                        <span className="w-1.5 h-1.5 rounded-full" style={{ background: r.open ? 'var(--ok)' : 'var(--bad)' }} />
                         {r.open ? 'Open' : 'Closed'}
                       </span>
                     </td>

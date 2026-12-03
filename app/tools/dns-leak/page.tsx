@@ -3,6 +3,7 @@ import Link from 'next/link'
 import ProductCta from '../../components/ProductCta'
 import { siteUrl } from '../../lib/site'
 import DnsLeakTool from './DnsLeakTool'
+import { tint } from '../../lib/tint'
 
 export const metadata: Metadata = {
   title: 'DNS Leak Test — Free WebRTC & DNS Leak Checker',
@@ -96,7 +97,7 @@ export default function DnsLeakPage() {
             {[
               {
                 title: 'DNS Leak',
-                color: '#b45309',
+                color: 'var(--warn)',
                 items: [
                   'DNS queries bypass the proxy tunnel',
                   'Your ISP sees which domains you visit',
@@ -105,7 +106,7 @@ export default function DnsLeakPage() {
               },
               {
                 title: 'WebRTC Leak',
-                color: '#dc2626',
+                color: 'var(--bad)',
                 items: [
                   'Browser WebRTC exposes local/public IPs',
                   'Bypasses HTTP proxy configuration',
@@ -114,7 +115,7 @@ export default function DnsLeakPage() {
               },
             ].map(({ title, color, items }) => (
               <div key={title} className="p-4 rounded-xl border bg-muted"
-                style={{ borderColor: `${color}30` }}>
+                style={{ borderColor: tint(color, 19) }}>
                 <p className="text-sm font-bold mb-2" style={{ color }}>{title}</p>
                 <ul className="space-y-1">
                   {items.map(item => (

@@ -2,10 +2,12 @@
 
 /*
  * BuyProxy design tokens (from buyproxy.org): white ground, black ink, black primary buttons,
- * thin grey lines and the logo's blue (#2563eb) as the one accent.
- * Status colours are a shade darker than the usual 500s so small text stays readable on white.
+ * thin grey lines and the logo's blue (#2563eb) as the one accent; text in that blue uses --brand-ink.
+ * Status colours sit between Tailwind's 600 and 700 shades so the small text in status chips stays readable
+ * (4.5:1 or better) on white and on the chip's own tint.
  */
 :root {
+  color-scheme: light;
   --background: #ffffff;
   --foreground: #0a0a0a;
 
@@ -28,9 +30,89 @@
   --btn-hover: #27272a;
   --btn-ink: #ffffff;
 
-  --ok: #15803d;
-  --warn: #b45309;
-  --bad: #dc2626;
+  --ok: #13773a;
+  --warn: #a14a08;
+  --bad: #c81e1e;
+  --purple: #9333ea;
+}
+
+/*
+ * Dark theme, on BuyProxy's dark palette (neutral greys on #0a0a0a, light primary buttons). It follows the system
+ * setting unless the visitor picked a theme with the header switch, which sets data-theme on <html> (ThemeToggle and
+ * the inline script in layout.tsx). Surfaces get lighter as they nest, and the blue and status colours are the lighter
+ * 400s so text in them stays readable on dark. The two blocks below hold the same values; change them together.
+ */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #0a0a0a;
+  --foreground: #fafafa;
+
+  --surface: #121212;
+  --muted: #171717;
+  --subtle: #232323;
+
+  --ink: #fafafa;
+  --ink-2: #c8c8cd;
+  --ink-3: #a1a1aa;
+  --ink-4: #80808a;
+
+  --line: #262626;
+  --line-strong: #3d3d40;
+
+  --brand: #60a5fa;
+  --brand-ink: #60a5fa;
+
+  --btn: #fafafa;
+  --btn-hover: #e4e4e7;
+  --btn-ink: #0a0a0a;
+
+  --ok: #4ade80;
+  --warn: #fbbf24;
+  --bad: #f87171;
+  --purple: #c084fc;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --background: #0a0a0a;
+    --foreground: #fafafa;
+
+    --surface: #121212;
+    --muted: #171717;
+    --subtle: #232323;
+
+    --ink: #fafafa;
+    --ink-2: #c8c8cd;
+    --ink-3: #a1a1aa;
+    --ink-4: #80808a;
+
+    --line: #262626;
+    --line-strong: #3d3d40;
+
+    --brand: #60a5fa;
+    --brand-ink: #60a5fa;
+
+    --btn: #fafafa;
+    --btn-hover: #e4e4e7;
+    --btn-ink: #0a0a0a;
+
+    --ok: #4ade80;
+    --warn: #fbbf24;
+    --bad: #f87171;
+    --purple: #c084fc;
+  }
+}
+
+/* `dark:` utilities follow the same rule as the tokens: the visitor's pick first, then the system setting. */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="light"]), :root:not([data-theme="light"]) *) {
+      @slot;
+    }
+  }
 }
 
 @theme inline {
@@ -52,6 +134,7 @@
   --color-ok: var(--ok);
   --color-warn: var(--warn);
   --color-bad: var(--bad);
+  --color-purple: var(--purple);
   --font-sans: var(--font-instrument), "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jet), "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
@@ -72,7 +155,7 @@ body {
 
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #d4d4d8; border-radius: 3px; }
+::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 3px; }
 
 /* Primary button: BuyProxy's black pill-ish button. */
 .btn-primary {

@@ -3,6 +3,7 @@ import Link from 'next/link'
 import ProductCta from '../../components/ProductCta'
 import { siteUrl } from '../../lib/site'
 import SpeedTestTool from './SpeedTestTool'
+import { tint } from '../../lib/tint'
 
 export const metadata: Metadata = {
   title: 'Proxy Speed Test — Free Online Internet Speed Checker',
@@ -93,12 +94,12 @@ export default function SpeedTestPage() {
           <h2 className="text-xl font-bold text-ink mb-4">Speed Benchmarks for Proxy Types</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
             {[
-              { type: 'Datacenter', dl: '100–1000 Mbps', ping: '< 20 ms', use: 'Scraping, data collection, high-volume automation', color: '#15803d' },
-              { type: 'Residential', dl: '5–50 Mbps', ping: '50–200 ms', use: 'Social media, e-commerce, anti-detect browsers', color: '#2563eb' },
-              { type: 'Mobile (4G/5G)', dl: '10–100 Mbps', ping: '30–150 ms', use: 'App testing, carrier-level bypass, mobile targets', color: '#9333ea' },
+              { type: 'Datacenter', dl: '100–1000 Mbps', ping: '< 20 ms', use: 'Scraping, data collection, high-volume automation', color: 'var(--ok)' },
+              { type: 'Residential', dl: '5–50 Mbps', ping: '50–200 ms', use: 'Social media, e-commerce, anti-detect browsers', color: 'var(--brand-ink)' },
+              { type: 'Mobile (4G/5G)', dl: '10–100 Mbps', ping: '30–150 ms', use: 'App testing, carrier-level bypass, mobile targets', color: 'var(--purple)' },
             ].map(({ type, dl, ping, use, color }) => (
               <div key={type} className="p-4 rounded-xl border bg-muted"
-                style={{ borderColor: `${color}30` }}>
+                style={{ borderColor: tint(color, 19) }}>
                 <p className="text-sm font-bold mb-2" style={{ color }}>{type}</p>
                 <div className="space-y-1.5 text-xs text-ink-2">
                   <p>Download: <span className="text-ink">{dl}</span></p>
