@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { HEADERS, fill, type HeadersStrings } from '../../i18n/tool-strings'
+import { getJson } from '../../lib/early'
 import { chipStyle } from '../../lib/tint'
 
 interface JudgeData {
@@ -29,8 +30,7 @@ export default function HeadersTool({ t = HEADERS }: { t?: HeadersStrings }) {
   const [copied, setCopied] = useState<string | null>(null)
 
   useEffect(() => {
-    fetch('/api/proxy-judge')
-      .then(r => r.json())
+    getJson<JudgeData>('/api/proxy-judge')
       .then(setData)
       .catch(() => setData(null))
       .finally(() => setLoading(false))
@@ -54,9 +54,17 @@ export default function HeadersTool({ t = HEADERS }: { t?: HeadersStrings }) {
 
   return (
     <div className="w-full max-w-3xl mx-auto">
+      {/* Empty boxes the size of the result, so the page doesn't move when it arrives */}
       {loading && (
-        <div className="flex justify-center py-10">
-          <div className="w-6 h-6 border-2 border-brand border-t-transparent rounded-full animate-spin" />
+        <div>
+          <div className="grid grid-cols-3 gap-3 mb-6" aria-hidden="true">
+            {[0, 1, 2].map(i => <div key={i} className="h-[86px] rounded-xl border border-line bg-muted" />)}
+          </div>
+          <div className="h-[42px] mb-4 rounded-lg border border-line bg-muted" aria-hidden="true" />
+          <div className="h-[38px] mb-4 rounded-lg border border-line" aria-hidden="true" />
+          <div className="min-h-[1060px] rounded-xl border border-line flex justify-center items-start py-10">
+            <div className="w-6 h-6 border-2 border-brand border-t-transparent rounded-full animate-spin" />
+          </div>
         </div>
       )}
 

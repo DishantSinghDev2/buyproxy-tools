@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { lookupGeo } from '../../lib/geo'
 
 export const runtime = 'nodejs'
 
@@ -9,12 +10,7 @@ export async function GET(req: NextRequest) {
     '8.8.8.8'
 
   try {
-    const fields = 'status,message,country,countryCode,region,regionName,city,zip,lat,lon,timezone,isp,org,as,asname,mobile,proxy,hosting,query'
-    const r = await fetch(`http://ip-api.com/json/${ip}?fields=${fields}`, {
-      signal: AbortSignal.timeout(5000),
-    })
-    const geo = await r.json()
-    return NextResponse.json({ ...geo, clientIp: ip })
+    return NextResponse.json({ ...await lookupGeo(ip), clientIp: ip })
   } catch {
     return NextResponse.json({ status: 'fail', clientIp: ip, message: 'Geo lookup failed' })
   }

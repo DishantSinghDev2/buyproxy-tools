@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import ProductCta from '../../../components/ProductCta'
 import { siteUrl } from '../../../lib/site'
+import MyIpEarly from '../../../components/tools/MyIpEarly'
 import MyIpTool from '../../../components/tools/MyIpTool'
 
 export const metadata: Metadata = {
@@ -76,6 +77,7 @@ export default function MyIpPage() {
 
         <div className="bg-surface border border-line rounded-2xl p-4 md:p-6 mb-12">
           <MyIpTool />
+          <MyIpEarly />
         </div>
 
         <ProductCta

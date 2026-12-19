@@ -1,10 +1,12 @@
-import Image from 'next/image'
+/* eslint-disable @next/next/no-img-element -- a fixed 64px file needs no resizing on request, and its hashed URL is cached for good */
 import Link from 'next/link'
 import { CHROME, TOOL_SLUGS, type ChromeStrings } from '../i18n/chrome-strings'
 import { localPath } from '../i18n/locales'
 import { localBuyproxyUrl, localProduct, type ProductStrings } from '../i18n/products'
 import { EXTENSION_URL, GITHUB_URL, PER_GB_PRODUCTS } from '../lib/site'
 import LanguageMenu from './LanguageMenu'
+import logo from './logo-64.webp'
+import logoOnDark from './logo-on-dark-64.webp'
 
 /** Site footer. With no `lang` it is the English one. */
 export default function SiteFooter({ lang, t = CHROME, productText, languagesToHome }: { lang?: string; t?: ChromeStrings; productText?: ProductStrings; languagesToHome?: boolean }) {
@@ -15,8 +17,8 @@ export default function SiteFooter({ lang, t = CHROME, productText, languagesToH
       <div className="max-w-5xl mx-auto px-4 md:px-6 py-12 grid grid-cols-2 md:grid-cols-4 gap-8 text-sm">
         <div className="col-span-2 md:col-span-1">
           <Link href={localPath(lang, '/')} className="flex items-center gap-2 mb-3">
-            <Image src="/logo.png" alt="" width={24} height={24} className="dark:hidden" />
-            <Image src="/logo-on-dark.png" alt="" width={24} height={24} className="hidden dark:block" />
+            <img src={logo.src} alt="" width={24} height={24} className="dark:hidden" />
+            <img src={logoOnDark.src} alt="" width={24} height={24} className="hidden dark:block" />
             <span className="font-semibold text-ink">BuyProxy Tools</span>
           </Link>
           <p className="text-xs text-ink-3 leading-relaxed max-w-[16rem]">

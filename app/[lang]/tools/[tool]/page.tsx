@@ -1,9 +1,11 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import EarlyFetch from '../../../components/EarlyFetch'
 import { LocalProductCta } from '../../../components/LocalProducts'
 import DnsLeakTool from '../../../components/tools/DnsLeakTool'
 import HeadersTool from '../../../components/tools/HeadersTool'
 import IpLookupTool from '../../../components/tools/IpLookupTool'
+import MyIpEarly from '../../../components/tools/MyIpEarly'
 import MyIpTool from '../../../components/tools/MyIpTool'
 import PortScannerTool from '../../../components/tools/PortScannerTool'
 import ProxyTesterTool from '../../../components/tools/ProxyTesterTool'
@@ -38,12 +40,12 @@ const CTA_PRODUCT: Record<ToolSlug, { key: string; path?: string }> = {
 function Tool({ tool, lang, dict: { tools, errors } }: { tool: ToolSlug; lang: string; dict: Dictionary }) {
   switch (tool) {
     case 'proxy-tester': return <ProxyTesterTool t={tools.proxyTester} errors={errors} lang={lang} />
-    case 'my-ip': return <MyIpTool t={tools.myIp} lang={lang} />
-    case 'dns-leak': return <DnsLeakTool t={tools.dnsLeak} lang={lang} />
+    case 'my-ip': return <><MyIpTool t={tools.myIp} lang={lang} /><MyIpEarly t={tools.myIp} /></>
+    case 'dns-leak': return <><DnsLeakTool t={tools.dnsLeak} lang={lang} /><EarlyFetch url="/api/dns-check" /></>
     case 'ip-lookup': return <IpLookupTool t={tools.ipLookup} errors={errors} lang={lang} />
-    case 'user-agent': return <UserAgentTool t={tools.userAgent} />
+    case 'user-agent': return <><UserAgentTool t={tools.userAgent} /><EarlyFetch url="/api/user-agent" /></>
     case 'port-scanner': return <PortScannerTool t={tools.portScanner} errors={errors} />
-    case 'headers': return <HeadersTool t={tools.headers} />
+    case 'headers': return <><HeadersTool t={tools.headers} /><EarlyFetch url="/api/proxy-judge" /></>
     case 'speed-test': return <SpeedTestTool t={tools.speedTest} />
   }
 }

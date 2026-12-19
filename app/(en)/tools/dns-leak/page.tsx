@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import EarlyFetch from '../../../components/EarlyFetch'
 import ProductCta from '../../../components/ProductCta'
 import { siteUrl } from '../../../lib/site'
 import DnsLeakTool from '../../../components/tools/DnsLeakTool'
@@ -75,6 +76,7 @@ export default function DnsLeakPage() {
 
         <div className="bg-surface border border-line rounded-2xl p-4 md:p-6 mb-12">
           <DnsLeakTool />
+          <EarlyFetch url="/api/dns-check" />
         </div>
 
         <ProductCta

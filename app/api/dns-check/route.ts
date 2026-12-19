@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import dns from 'dns/promises'
+import { lookupGeo } from '../../lib/geo'
 
 export const runtime = 'nodejs'
 
@@ -36,10 +37,8 @@ export async function GET(req: NextRequest) {
     reverseCheck(clientIp),
     dohCheck('https://cloudflare-dns.com/dns-query', 'Cloudflare'),
     dohCheck('https://dns.google/resolve', 'Google'),
-    fetch(`http://ip-api.com/json/${clientIp}?fields=country,countryCode,isp,org,as,proxy,hosting,status`, {
-      signal: AbortSignal.timeout(4000),
-    })
-      .then(r => r.json())
+    lookupGeo(clientIp, 4000)
+      .then(({ status, country, countryCode, isp, org, as, proxy, hosting }) => ({ status, country, countryCode, isp, org, as, proxy, hosting }))
       .catch(() => ({})),
   ])
 

@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { MY_IP, countryName, type MyIpStrings } from '../../i18n/tool-strings'
+import { getJson } from '../../lib/early'
+import { COPY_BUTTON, EARLY_IP_ID, IP_HEADING, IP_ROW, IP_TEXT } from '../../lib/my-ip-view'
 import { chipStyle } from '../../lib/tint'
 
 interface GeoData {
@@ -54,9 +56,7 @@ export default function MyIpTool({ t = MY_IP, lang }: { t?: MyIpStrings; lang?: 
   const load = async () => {
     setLoading(true)
     try {
-      const r = await fetch('/api/my-ip')
-      const d = await r.json()
-      setData(d)
+      setData(await getJson<GeoData>('/api/my-ip'))
     } catch {
       setData({ clientIp: 'Error', status: 'fail', message: 'Failed to fetch IP data' })
     } finally {
@@ -91,22 +91,26 @@ export default function MyIpTool({ t = MY_IP, lang }: { t?: MyIpStrings; lang?: 
   return (
     <div className="w-full max-w-3xl mx-auto">
       {/* IP Display */}
-      <div className="flex flex-col items-center py-10 mb-6">
+      <div className={`flex flex-col items-center py-10 mb-6${loading ? ' min-h-[210px] md:min-h-[220px]' : ''}`}>
         {loading ? (
-          <div className="flex flex-col items-center gap-4">
-            <div className="w-8 h-8 border-2 border-brand border-t-transparent rounded-full animate-spin" />
-            <p className="text-sm text-ink-3 font-mono">{t.detecting}</p>
-          </div>
+          <>
+            {/* MyIpEarly's inline script writes the address in here before React starts; React leaves it alone. */}
+            <div id={EARLY_IP_ID} className="peer flex flex-col items-center" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: '' }} />
+            <div className="flex flex-col items-center gap-4 peer-[:not(:empty)]:hidden">
+              <div className="w-8 h-8 border-2 border-brand border-t-transparent rounded-full animate-spin" />
+              <p className="text-sm text-ink-3 font-mono">{t.detecting}</p>
+            </div>
+          </>
         ) : (
           <>
-            <p className="text-xs font-mono text-ink-3 mb-2 tracking-widest uppercase">{t.heading}</p>
-            <div className="flex items-center gap-3">
-              <span className="text-3xl md:text-5xl font-bold font-mono text-ink tracking-tight">
+            <p className={IP_HEADING}>{t.heading}</p>
+            <div className={IP_ROW}>
+              <span className={IP_TEXT}>
                 {data?.clientIp ?? '—'}
               </span>
               <button
                 onClick={copyIp}
-                className="p-2 rounded-lg border border-line-strong text-ink-3 hover:text-ink hover:border-ink-4 transition-colors text-sm"
+                className={COPY_BUTTON}
                 title={t.copy}
               >
                 {copied ? '✓' : '⧉'}
@@ -130,6 +134,13 @@ export default function MyIpTool({ t = MY_IP, lang }: { t?: MyIpStrings; lang?: 
           </>
         )}
       </div>
+
+      {/* Empty cards the size of the details, so the page doesn't move when those arrive */}
+      {loading && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6" aria-hidden="true">
+          {Array.from({ length: 10 }, (_, i) => <div key={i} className="h-[74px] rounded-xl border border-line bg-muted" />)}
+        </div>
+      )}
 
       {/* Details grid */}
       {!loading && data?.status === 'success' && (

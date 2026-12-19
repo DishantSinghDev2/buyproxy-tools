@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import EarlyFetch from '../../../components/EarlyFetch'
 import ProductCta from '../../../components/ProductCta'
 import { siteUrl } from '../../../lib/site'
 import HeadersTool from '../../../components/tools/HeadersTool'
@@ -74,6 +75,7 @@ export default function HeadersPage() {
 
         <div className="bg-surface border border-line rounded-2xl p-4 md:p-6 mb-12">
           <HeadersTool />
+          <EarlyFetch url="/api/proxy-judge" />
         </div>
 
         <ProductCta

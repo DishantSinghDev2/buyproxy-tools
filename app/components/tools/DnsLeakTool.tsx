@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { DNS_LEAK, countryName, type DnsLeakStrings } from '../../i18n/tool-strings'
+import { getJson } from '../../lib/early'
 import { chipStyle, tint } from '../../lib/tint'
 
 interface DohTest {
@@ -69,13 +70,16 @@ export default function DnsLeakTool({ t = DNS_LEAK, lang }: { t?: DnsLeakStrings
     setData(null)
     setWebrtcIPs([])
 
-    const [apiData, rtcIPs] = await Promise.all([
-      fetch('/api/dns-check').then(r => r.json()).catch(() => null),
+    // The server's answer is shown as soon as it is here. The WebRTC addresses are judged against it, so they and the
+    // verdict wait for both.
+    const [rtcIPs] = await Promise.all([
       getWebRTCIPs().catch(() => [] as WebRTCIP[]),
+      getJson<CheckData>('/api/dns-check').catch(() => null).then(apiData => {
+        setData(apiData)
+        setLoading(false)
+      }),
     ])
 
-    setData(apiData)
-    setLoading(false)
     setWebrtcIPs(rtcIPs)
     setWebrtcLoading(false)
   }
@@ -105,10 +109,12 @@ export default function DnsLeakTool({ t = DNS_LEAK, lang }: { t?: DnsLeakStrings
   return (
     <div className="w-full max-w-3xl mx-auto">
       {/* Status banner */}
-      <div className="flex items-center gap-4 p-5 rounded-xl border mb-6"
+      <div className={`flex items-center gap-4 p-5 rounded-xl border mb-6${webrtcLoading ? ' min-h-[116px] sm:min-h-[84px]' : ''}`}
         style={{ borderColor: tint(statusConfig.color, 19), background: tint(statusConfig.color, 3) }}>
         {loading || webrtcLoading ? (
-          <div className="w-5 h-5 border-2 border-current border-t-transparent rounded-full animate-spin" style={{ color: statusConfig.color }} />
+          <div className="w-10 h-10 flex-shrink-0 flex items-center justify-center">
+            <div className="w-5 h-5 border-2 border-current border-t-transparent rounded-full animate-spin" style={{ color: statusConfig.color }} />
+          </div>
         ) : (
           <div className="w-10 h-10 rounded-full flex items-center justify-center text-lg"
             style={{ background: tint(statusConfig.color, 13), border: `2px solid ${tint(statusConfig.color, 25)}` }}>
@@ -133,7 +139,9 @@ export default function DnsLeakTool({ t = DNS_LEAK, lang }: { t?: DnsLeakStrings
         <div className="p-4 rounded-xl border border-line bg-muted">
           <p className="text-xs font-mono text-ink-3 mb-2 uppercase tracking-wider">{t.httpIp}</p>
           {loading ? (
-            <div className="h-8 bg-subtle rounded animate-pulse" />
+            <div className="min-h-[84px]">
+              <div className="h-8 bg-subtle rounded animate-pulse" />
+            </div>
           ) : (
             <>
               <p className="text-xl font-bold font-mono text-ink">{data?.clientIp ?? '—'}</p>
@@ -153,7 +161,7 @@ export default function DnsLeakTool({ t = DNS_LEAK, lang }: { t?: DnsLeakStrings
         <div className="p-4 rounded-xl border border-line bg-muted">
           <p className="text-xs font-mono text-ink-3 mb-2 uppercase tracking-wider">{t.webrtcIps}</p>
           {webrtcLoading ? (
-            <div className="h-8 bg-subtle rounded animate-pulse" />
+            <div className="h-[21px] bg-subtle rounded animate-pulse" />
           ) : webrtcIPs.length === 0 ? (
             <p className="text-sm text-ink-3">{t.noneDetected}</p>
           ) : (
@@ -177,6 +185,9 @@ export default function DnsLeakTool({ t = DNS_LEAK, lang }: { t?: DnsLeakStrings
           )}
         </div>
       </div>
+
+      {/* Keeps the place of the DoH tests, so the page doesn't move when they arrive */}
+      {loading && <div className="h-[162px] sm:h-[130px] rounded-xl border border-line bg-muted mb-6" aria-hidden="true" />}
 
       {/* DoH Tests */}
       {data?.dohTests && (

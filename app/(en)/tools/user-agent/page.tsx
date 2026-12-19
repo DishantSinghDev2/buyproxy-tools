@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import EarlyFetch from '../../../components/EarlyFetch'
 import ProductCta from '../../../components/ProductCta'
 import { siteUrl } from '../../../lib/site'
 import UserAgentTool from '../../../components/tools/UserAgentTool'
@@ -73,6 +74,7 @@ export default function UserAgentPage() {
 
         <div className="bg-surface border border-line rounded-2xl p-4 md:p-6 mb-12">
           <UserAgentTool />
+          <EarlyFetch url="/api/user-agent" />
         </div>
 
         <ProductCta

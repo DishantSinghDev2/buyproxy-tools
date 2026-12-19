@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { USER_AGENT, type UserAgentStrings } from '../../i18n/tool-strings'
+import { getJson } from '../../lib/early'
 
 interface ParsedUA {
   browser: string
@@ -44,8 +45,7 @@ export default function UserAgentTool({ t = USER_AGENT }: { t?: UserAgentStrings
   const [tab, setTab] = useState<'browser' | 'headers'>('browser')
 
   useEffect(() => {
-    fetch('/api/user-agent')
-      .then(r => r.json())
+    getJson<UAData>('/api/user-agent')
       .then(setData)
       .catch(() => setData(null))
       .finally(() => setLoading(false))
@@ -73,9 +73,14 @@ export default function UserAgentTool({ t = USER_AGENT }: { t?: UserAgentStrings
 
   return (
     <div className="w-full max-w-3xl mx-auto">
+      {/* Empty boxes the size of the result, so the page doesn't move when it arrives */}
       {loading && (
-        <div className="flex justify-center py-10">
-          <div className="w-6 h-6 border-2 border-brand border-t-transparent rounded-full animate-spin" />
+        <div>
+          <div className="h-[138px] sm:h-[98px] mb-6 rounded-xl border border-line bg-muted" aria-hidden="true" />
+          <div className="h-[40px] w-60 mb-4 rounded-lg bg-subtle" aria-hidden="true" />
+          <div className="h-[272px] mb-6 rounded-xl border border-line bg-muted flex justify-center items-start py-10">
+            <div className="w-6 h-6 border-2 border-brand border-t-transparent rounded-full animate-spin" />
+          </div>
         </div>
       )}
 
