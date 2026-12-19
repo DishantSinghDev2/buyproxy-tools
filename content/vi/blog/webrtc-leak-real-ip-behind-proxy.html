@@ -1,0 +1,146 @@
+<!--
+title: WebRTC leak là gì? Vì sao IP thật lộ khi dùng proxy
+description: WebRTC leak làm lộ IP thật qua STUN dù bạn đã dùng proxy. Test trên Chrome 158 cho thấy policy nào chặn được, cờ khởi chạy nào hiệu quả và cách kiểm tra.
+tags: webrtc leak, quyền riêng tư trình duyệt, cài đặt proxy
+date: 2026-12-19
+-->
+<p>WebRTC leak xảy ra khi một trang web yêu cầu trình duyệt chuẩn bị một kết nối peer-to-peer và trình duyệt gửi một request STUN qua UDP thẳng ra khỏi kết nối bình thường của bạn, đi vòng qua proxy. Máy chủ STUN trả lời bằng IP public mà nó thấy, trình duyệt liệt kê địa chỉ đó như một candidate “server reflexive” (srflx), và JavaScript của trang đọc được nó. Không có hộp thoại xin quyền nào xuất hiện. Cài đặt proxy của trình duyệt chỉ bao gồm HTTP và HTTPS, nên một proxy sạch sẽ ở mức header vẫn có thể trao IP nhà bạn cho website theo cách này.</p>
+<p>Cách sửa là bắt trình duyệt từ chối UDP không đi qua proxy: policy <code>disable_non_proxied_udp</code> trong Chrome và Brave, hoặc <code>media.peerconnection.ice.proxy_only_if_behind_proxy</code> trong Firefox. Các thiết lập nhẹ hơn mà nhiều hướng dẫn gợi ý, kể cả bảo vệ mDNS mà trình duyệt giờ bật mặc định, chỉ giấu địa chỉ LAN và để lộ địa chỉ public. Chúng tôi đã test từng cách vào ngày 2 tháng 12 năm 2026, và kết quả ở dưới.</p>
+
+<h2>Chrome 158 sau proxy: các candidate giống như khi không có proxy</h2>
+<p>Thiết lập: macOS 27.0.1, Google Chrome 158.0.8127.91 chạy headless với profile mới, và một trang trên localhost tạo RTCPeerConnection với máy chủ STUN công cộng của Google (stun.l.google.com:19302), mở một data channel và ghi lại mọi candidate trong sáu giây. Proxy của Chrome trỏ vào một proxy ghi log trên 127.0.0.1 nói được SOCKS5 và HTTP. Địa chỉ public thật của chúng tôi được thay bằng 203.0.113.45, và các trường generation và network ở cuối được cắt khỏi mỗi dòng:</p>
+<pre><code># không dùng proxy
+candidate:1211038799 1 udp 2113937151 d2a9cdd8-beaf-45c3-acb0-7a59aacd04c2.local 49388 typ host
+candidate:2373996918 1 udp 1677729535 203.0.113.45 18156 typ srflx raddr 0.0.0.0 rport 0
+
+# --proxy-server=socks5://127.0.0.1:1080
+candidate:2235577810 1 udp 2113937151 520dc979-4746-4408-836d-52a226963eae.local 57885 typ host
+candidate:2936849866 1 udp 1677729535 203.0.113.45 18589 typ srflx raddr 0.0.0.0 rport 0
+
+# --proxy-server=http://127.0.0.1:1080
+candidate:1227959509 1 udp 2113937151 847df70d-9f0b-4cb6-a7cd-e795b974779b.local 49336 typ host
+candidate:4233478700 1 udp 1677729535 203.0.113.45 18104 typ srflx raddr 0.0.0.0 rport 0</code></pre>
+<p>IP nhà có mặt trong cả ba lần chạy. Log của proxy cho các lần chạy đó không có gì từ WebRTC, chỉ có các lượt tải cập nhật thành phần của chính Chrome. Điều này khớp với tài liệu proxy của Chromium, nói rằng Chrome chỉ dùng SOCKS5 cho các request URL dựa trên TCP và không chuyển tiếp UDP qua nó được. Một website so sánh candidate này với IP mà request HTTP của bạn đến từ đó sẽ thấy hai địa chỉ khác nhau, và địa chỉ thứ hai là của bạn. Sự lệch đó là một tín hiệu phát hiện proxy chuẩn, và nó kích hoạt ngay cả với proxy elite không thêm header nào lộ liễu (phần header được trình bày trong <a href="/blog/proxy-anonymity-levels-explained">proxy ẩn danh là gì</a>).</p>
+
+<h2>Cách đọc một dòng candidate</h2>
+<p>Mỗi dòng là một ICE candidate: một địa chỉ và port nơi trình duyệt có thể được liên lạc. Từ đứng sau <code>typ</code> mới là điều quan trọng.</p>
+<table>
+  <thead>
+    <tr><th>Loại</th><th>Địa chỉ đó là gì</th><th>Khi sau proxy của trình duyệt</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>host</code></td><td>Một địa chỉ trên một trong các giao diện mạng của chính bạn</td><td>Mặc định bị thay bằng một tên .local ngẫu nhiên trong Chrome và Firefox</td></tr>
+    <tr><td><code>srflx</code> (server reflexive)</td><td>IP và port public của bạn, như máy chủ STUN đã thấy</td><td>IP thật của bạn. Đây là chỗ rò rỉ.</td></tr>
+    <tr><td><code>prflx</code> (peer reflexive)</td><td>Một địa chỉ học được từ peer kia trong các lần kiểm tra kết nối</td><td>Chỉ xuất hiện khi một cuộc gọi thật đang được thiết lập</td></tr>
+    <tr><td><code>relay</code></td><td>Một địa chỉ trên máy chủ relay TURN</td><td>Chỉ khi trang cấu hình TURN, và đó là IP của relay, không phải của bạn</td></tr>
+  </tbody>
+</table>
+<p>Các tên .local đến từ một cơ chế trong đó trình duyệt thay IP host bằng một UUID phiên bản 4 ngẫu nhiên kết thúc bằng .local và chỉ trả lời cho tên đó qua multicast DNS trên mạng LAN của bạn. <a href="https://datatracker.ietf.org/doc/html/draft-ietf-mmusic-mdns-ice-candidates-03" target="_blank" rel="noopener noreferrer">Bản draft của IETF về mDNS ICE candidate</a> cũng bắt trình duyệt đặt địa chỉ liên quan (raddr) của candidate srflx là 0.0.0.0, đó là lý do trường đó ở trên không mang thông tin gì. Firefox có cùng cơ chế bảo vệ là <code>media.peerconnection.ice.obfuscate_host_addresses</code>, bật mặc định. Nó tồn tại để ngăn website lấy dấu vân tay từ địa chỉ LAN của bạn. Nó chưa bao giờ được định để giấu địa chỉ public: bản draft coi một địa chỉ vốn đã lộ ra internet là không cần bảo vệ.</p>
+<p>Cơ chế bảo vệ này cũng tắt khi một website được cấp quyền dùng camera hoặc micro. Cùng Chrome, cùng proxy SOCKS5, với trang đã được cấp micro trước khi thu thập:</p>
+<pre><code>candidate:2029392119 1 udp 2122260223 192.168.1.23 50964 typ host
+candidate:3066039664 1 udp 1686052607 203.0.113.45 17716 typ srflx raddr 192.168.1.23 rport 50964
+candidate:225793953 1 tcp 1518280447 192.168.1.23 9 typ host tcptype active</code></pre>
+<p>Giờ trang nhận được cả địa chỉ LAN (192.168.1.23 thay cho địa chỉ của chúng tôi) lẫn địa chỉ public. Mọi website bạn đã cho dùng camera hoặc micro đều nhận được cả hai.</p>
+<p>Có một điều chúng tôi không test được: kết nối này không có IPv6. Trên mạng dual-stack, trình duyệt cũng thu thập các candidate IPv6, và địa chỉ IPv6 thường định tuyến được toàn cầu, nên một candidate srflx IPv6, hoặc một candidate host IPv6 mà trình duyệt không che, có thể là địa chỉ thật của bạn trong khi IPv4 trông sạch. Nếu proxy của bạn chỉ mang IPv4, hãy đọc riêng các dòng IPv6.</p>
+
+<h2>Kiểm tra trình duyệt của bạn trong hai phút</h2>
+<h3>Với bài test rò rỉ của chúng tôi</h3>
+<p>Mở <a href="/tools/dns-leak">Test DNS leak</a> khi proxy đang bật. Dù tên là vậy, phép kiểm tra nó chạy là phép kiểm tra WebRTC. Nó làm như trang test của chúng tôi, với stun.l.google.com:19302, trong tối đa bốn giây, và liệt kê các địa chỉ IPv4 tìm thấy trong các candidate. Các địa chỉ trong 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8 và 169.254.0.0/16 được gắn nhãn nội bộ. Mọi địa chỉ khác được so sánh với IP mà máy chủ của chúng tôi thấy trên request HTTP của bạn và được đánh dấu Khớp hoặc IP khác.</p>
+<ul>
+  <li><strong>IP khác cạnh một địa chỉ public:</strong> WebRTC đang ra internet bên ngoài proxy của bạn. Hãy tắt proxy và so sánh với <a href="/tools/my-ip">IP của tôi</a>; thường đó sẽ là địa chỉ nhà bạn.</li>
+  <li><strong>Khớp:</strong> request STUN đi ra từ cùng IP với traffic HTTP của bạn, đúng thứ mà một VPN full-tunnel nên cho ra.</li>
+  <li><strong>Không phát hiện:</strong> không candidate nào mang địa chỉ IPv4. Hoặc WebRTC bị hạn chế, đúng thứ bạn muốn khi dùng proxy, hoặc mạng của bạn chặn UDP đến máy chủ STUN của Google.</li>
+  <li><strong>Có một địa chỉ nội bộ được liệt kê:</strong> trình duyệt của bạn không giấu địa chỉ LAN trên trang này, thường do một policy không phải mặc định (xem bảng ở phần dưới).</li>
+</ul>
+<p>Hãy biết giới hạn của nó trước khi tin một kết quả sạch. Nó chỉ đọc IPv4, nên các candidate IPv6 bị bỏ qua, và nó bỏ qua các tên .local vì chúng không phải địa chỉ. Nếu trình duyệt của bạn đến máy chủ của chúng tôi qua IPv6, phía HTTP là một địa chỉ IPv6 mà không candidate IPv4 nào khớp được, nên bạn có thể thấy IP khác dù không có proxy nào tham gia. Các địa chỉ trong 100.64.0.0/10 (carrier-grade NAT, và một số VPN overlay) không nằm trong danh sách nội bộ, nên chúng cũng hiện là IP khác. Nó dùng một máy chủ STUN ở một port, nên một website chạy máy chủ STUN hoặc TURN riêng ở port 443 có thể lọt qua chỗ của chúng tôi không lọt. Cuối cùng, biểu ngữ màu hổ phách “Phát hiện VPN/proxy” là một tín hiệu riêng: dữ liệu IP gắn cờ địa chỉ mà request HTTP của bạn đến từ đó là địa chỉ proxy hoặc hosting. Nó không có nghĩa là có gì đó đã rò rỉ.</p>
+
+<h3>Trong console của trình duyệt</h3>
+<pre><code>const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+pc.createDataChannel('');
+pc.onicecandidate = (e) =&gt; { if (e.candidate) console.log(e.candidate.candidate); };
+pc.createOffer().then((o) =&gt; pc.setLocalDescription(o));</code></pre>
+<p>Hãy tìm <code>typ srflx</code>; cách này hiện cả các dòng IPv6. Để xem mọi candidate của mọi kết nối trong lúc một trang chạy, hãy mở <code>chrome://webrtc-internals</code> (<code>edge://webrtc-internals</code> trong Edge) hoặc <code>about:webrtc</code> trong Firefox.</p>
+
+<h2>Bốn policy xử lý IP của Chrome, đã test</h2>
+<p>Các trình duyệt nền Chromium điều khiển việc này bằng một thiết lập, WebRTC IP handling policy. Bốn giá trị của nó tương ứng với bốn chế độ trong <a href="https://www.rfc-editor.org/rfc/rfc8828" target="_blank" rel="noopener noreferrer">RFC 8828, WebRTC IP Address Handling Requirements</a>. Chúng tôi đặt từng giá trị trong một profile mới và chạy cùng một trang qua proxy SOCKS5:</p>
+<table>
+  <thead>
+    <tr><th>Policy</th><th>Chế độ RFC 8828</th><th>Candidate host</th><th>Candidate srflx</th><th>Có chặn rò rỉ khi dùng proxy không?</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>default</code></td><td>1: mọi giao diện</td><td>Tên .local</td><td>IP public thật</td><td>Không</td></tr>
+    <tr><td><code>default_public_and_private_interfaces</code></td><td>2: tuyến mặc định cộng địa chỉ private của nó</td><td>IP LAN thô</td><td>IP public thật, IP LAN ở raddr</td><td>Không, và còn làm lộ nhiều hơn</td></tr>
+    <tr><td><code>default_public_interface_only</code></td><td>3: chỉ tuyến mặc định</td><td>Không có</td><td>IP public thật</td><td>Không</td></tr>
+    <tr><td><code>disable_non_proxied_udp</code></td><td>4: ép dùng proxy</td><td>Không có</td><td>Không có</td><td>Có</td></tr>
+  </tbody>
+</table>
+<p>Hai hàng đáng xem lại. Hàng thứ hai để lộ địa chỉ LAN của máy test dưới dạng văn bản thường, cả ở candidate host lẫn trong trường related-address của srflx, vì trong bài test này Chrome chỉ áp dụng việc thay bằng .local dưới policy mặc định. Vì vậy một tiện ích hay hướng dẫn chọn “public and private interfaces” để riêng tư lại cho trang thấy nhiều hơn so với mặc định. Hàng thứ ba che các giao diện nhưng vẫn báo địa chỉ public, vì sau một proxy cấp trình duyệt, tuyến mặc định của bạn chính là kết nối thật của bạn. Chế độ 2 và 3 có ích khi dùng VPN full-tunnel, nơi tuyến mặc định là đường hầm. Khi dùng proxy, chỉ chế độ 4 hiệu quả.</p>
+<p>Với <code>disable_non_proxied_udp</code>, Chrome không tạo ra candidate nào cả. RFC 8828 nói chế độ 4 quay về TCP qua proxy khi proxy không mang được UDP. Trong thực tế, trang khi đó cần một máy chủ TURN truy cập được qua TCP hoặc TLS, và các cuộc gọi qua đường đó mất một phần chất lượng. Với việc duyệt web qua proxy, đó là sự đánh đổi đúng.</p>
+
+<h2>Đặt policy trong từng trình duyệt</h2>
+<h3>Chrome</h3>
+<p>Trang cài đặt của Chrome không có công tắc nào cho việc này. Có ba cách đặt, từ bền nhất đến kém bền nhất:</p>
+<ul>
+  <li><strong>Enterprise policy.</strong> <a href="https://chromeenterprise.google/policies/#WebRtcIPHandling" target="_blank" rel="noopener noreferrer">WebRtcIPHandling</a> nhận cùng bốn giá trị và được hỗ trợ trên Chrome desktop từ phiên bản 91. WebRtcIPHandlingUrl, từ Chrome 133, đặt policy theo từng website, nên bạn có thể để tên miền gọi video ở mặc định và ép dùng proxy ở mọi nơi khác. Đặt chúng như mọi policy của Chrome: registry trên Windows, configuration profile trên macOS, file JSON trong /etc/opt/chrome/policies/managed trên Linux.</li>
+  <li><strong>Một tiện ích</strong> xây trên API chrome.privacy của Chrome, vốn mở cùng thiết lập đó dưới tên <code>network.webRTCIPHandlingPolicy</code>. Hãy chọn tiện ích ghi rõ “Disable non-proxied UDP” và vẫn còn được duy trì.</li>
+  <li><strong>Một cờ khởi chạy</strong>, cho việc test và tự động hóa. Tên cờ phụ thuộc vào bản Chrome bạn chạy, như phần tiếp theo cho thấy.</li>
+</ul>
+<p>Edge và các trình duyệt Chromium khác dùng chung engine. Hãy xem danh sách policy riêng của chúng để biết tên chúng dùng, và kiểm chứng bằng bài test rò rỉ.</p>
+
+<h3>Brave</h3>
+<p>Brave đặt bốn giá trị trong cài đặt dưới mục “WebRTC IP handling policy” (tìm WebRTC trong cài đặt). Hãy chọn “Disable non-proxied UDP”.</p>
+
+<h3>Firefox</h3>
+<p>Firefox mở các điều khiển trong <code>about:config</code>:</p>
+<ul>
+  <li><code>media.peerconnection.ice.proxy_only_if_behind_proxy</code> đặt là true: khi đã cấu hình proxy, WebRTC phải dùng nó. Đây là thiết lập nên đặt cho việc duyệt qua proxy, và các cuộc gọi vẫn chạy bình thường khi không có proxy nào được cấu hình.</li>
+  <li><code>media.peerconnection.ice.proxy_only</code> đặt là true: lúc nào cũng chỉ qua proxy. <code>media.peerconnection.ice.proxy_only_if_pbmode</code> làm điều tương tự chỉ cho cửa sổ riêng tư.</li>
+  <li><code>media.peerconnection.ice.default_address_only</code> và <code>media.peerconnection.ice.no_host</code>: giới hạn candidate ở tuyến mặc định và bỏ các candidate host, cách làm của Firefox cho chế độ 2 và 3. Chúng có cùng điểm yếu khi dùng proxy như các hàng giữa của Chrome.</li>
+  <li><code>media.peerconnection.enabled</code> đặt là false: tắt WebRTC. Cách này chạy được, nhưng mọi cuộc gọi trong trình duyệt đều hỏng, và một trình duyệt không có RTCPeerConnection nào cũng nổi bật.</li>
+</ul>
+<p>Mozilla đã gặp đúng kiểu rò rỉ này ở chính sản phẩm của mình trong năm nay. <a href="https://bugzilla.mozilla.org/show_bug.cgi?id=2026571" target="_blank" rel="noopener noreferrer">Mozilla bug 2026571</a> (CVE-2026-6782) báo rằng khi VPN tích hợp của Firefox, IP Protection, được bật ở Firefox 149, một trang vẫn có thể biết IP public thật qua STUN. Bản sửa, được đưa vào Firefox 151 và chuyển ngược về 150, bật tùy chọn WebRTC chỉ-qua-proxy trong khi một phiên VPN đang hoạt động. Nếu proxy của chính hãng làm trình duyệt còn cần thiết lập đó, proxy của bạn cũng cần.</p>
+
+<h3>Safari</h3>
+<p>Safari không có thiết lập người dùng nào ép WebRTC đi qua proxy. <a href="https://webkit.org/blog/7763/a-closer-look-into-webrtc/" target="_blank" rel="noopener noreferrer">Mô tả của WebKit về việc lọc ICE candidate</a> nói rằng các trang không có quyền camera hoặc micro chỉ nhận candidate server-reflexive và relay. Điều đó giấu địa chỉ LAN của bạn và để lại đúng candidate gây rò rỉ. Nếu địa chỉ WebRTC của Safari phải khớp với exit proxy của bạn, hãy định tuyến cả máy (một VPN full-tunnel, hoặc VPN đặt trên router) để request STUN đi ra từ cùng IP. Nếu không, hãy dùng một trình duyệt mà bạn khóa chặt được cho công việc qua proxy.</p>
+
+<h3>Công cụ chặn nội dung</h3>
+<p>Tùy chọn cũ của uBlock Origin để ngăn WebRTC làm rò rỉ địa chỉ IP cục bộ không còn trong các trình duyệt desktop. Nó đã bị gỡ ở phiên bản 1.38 vì giờ trình duyệt tự giấu địa chỉ LAN, và <a href="https://github.com/gorhill/uBlock/wiki/Prevent-WebRTC-from-leaking-local-IP-address" target="_blank" rel="noopener noreferrer">wiki của uBlock Origin</a> nói nó chưa bao giờ được định để giấu IP hướng ra internet của bạn. Đừng coi một công cụ chặn nội dung là bảo vệ WebRTC khi dùng proxy.</p>
+
+<h2>Cờ tự động hóa lặng lẽ không làm gì cả</h2>
+<p>Đa số hướng dẫn đưa <code>--force-webrtc-ip-handling-policy=disable_non_proxied_udp</code> làm cờ khởi chạy cho trình duyệt headless. Trong các bài test của chúng tôi, nó có hiệu quả hay không phụ thuộc vào bản build:</p>
+<table>
+  <thead>
+    <tr><th>Bản build</th><th><code>--webrtc-ip-handling-policy</code></th><th><code>--force-webrtc-ip-handling-policy</code></th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Google Chrome 158.0.8127.91</td><td>Có áp dụng: không có candidate</td><td>Bị bỏ qua: IP thật trong srflx</td></tr>
+    <tr><td>Chrome for Testing 159.0.8154.6</td><td>Có áp dụng</td><td>Bị bỏ qua</td></tr>
+    <tr><td>chrome-headless-shell 159.0.8154.6</td><td>Bị bỏ qua</td><td>Có áp dụng</td></tr>
+  </tbody>
+</table>
+<p>Mã nguồn Chromium giải thích điều này. Chrome đầy đủ giữ policy dưới dạng một preference của profile, và công tắc dòng lệnh cho preference đó là <code>--webrtc-ip-handling-policy</code>. Biến thể force- là một công tắc cấp thấp hơn mà chrome-headless-shell, một bản build riêng đã lược bớt, đọc thay thế. Bạn đang chạy bản build nào tùy vào công cụ. Chế độ headless mặc định của Puppeteer chạy Chrome for Testing đầy đủ, Playwright cũng vậy khi chạy có giao diện hoặc khởi chạy với <code>channel: 'chromium'</code>. Chromium headless mặc định của Playwright, và Puppeteer với <code>headless: 'shell'</code>, chạy chrome-headless-shell. Không bản build nào phàn nàn về một công tắc nó không dùng, nên hãy truyền cả hai:</p>
+<pre><code>const browser = await chromium.launch({
+  proxy: { server: 'http://proxy.example.com:8080', username: 'USER', password: 'PASS' },
+  args: [
+    '--webrtc-ip-handling-policy=disable_non_proxied_udp',
+    '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
+  ],
+});</code></pre>
+<p>Với cả hai cờ, Chrome 158 và chrome-headless-shell đều trả về không candidate nào. Hãy chạy lại một phép kiểm tra rò rỉ bên trong trình duyệt tự động sau mỗi lần nâng cấp trình duyệt, vì một cờ ngừng có hiệu lực sẽ hỏng mà không báo lỗi. Với Firefox dưới Playwright, hãy đặt preference qua <code>firefoxUserPrefs: { 'media.peerconnection.ice.proxy_only_if_behind_proxy': true }</code>.</p>
+
+<h2>Chặn DNS không ngăn được nó</h2>
+<p>Một lối tắt hấp dẫn là ngăn trình duyệt phân giải bất cứ thứ gì cục bộ bằng cờ <code>--host-resolver-rules</code> của Chromium, cách sửa mà <a href="/blog/dns-leak-test-what-it-is-and-how-to-fix-it">hướng dẫn về DNS leak</a> của chúng tôi dùng cho các lookup lạc. Cách đó có làm hỏng bước STUN, nhưng chỉ khi máy chủ STUN được đưa dưới dạng tên host:</p>
+<pre><code># --host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE localhost"
+# STUN được đưa dưới dạng stun:stun.l.google.com:19302
+candidate:1968809625 1 udp 2113937151 7cf9eeb5-4e16-46c1-961a-05ae3ff23031.local 57392 typ host
+
+# cùng các cờ, STUN được đưa dưới dạng stun:74.125.250.129:19302
+candidate:3558043903 1 udp 2113937151 25c2bf56-9acf-4fd4-ad6e-69a5ae6d8ddc.local 52136 typ host
+candidate:1357309069 1 udp 1677729535 203.0.113.45 18888 typ srflx raddr 0.0.0.0 rport 0</code></pre>
+<p>Một script phát hiện chỉ cần dùng địa chỉ IP cho máy chủ STUN của nó. Hãy sửa chính policy WebRTC.</p>
+
+<h2>Thay địa chỉ thay vì giấu nó</h2>
+<p>Một số profile trình duyệt dùng cho QA và xác minh quảng cáo không chặn WebRTC. Chúng báo IP exit của proxy làm candidate public, vì một trình duyệt không trả candidate nào cũng là điều bất thường. Điều đó chỉ đúng khi exit giữ nguyên. Nếu profile tra exit một lần lúc khởi chạy và proxy xoay sau đó, địa chỉ WebRTC và địa chỉ HTTP sẽ trôi xa nhau, và bạn đã tự dựng đúng sự lệch mà bạn muốn tránh. Hãy dùng sticky session kéo dài hơn phiên duyệt web (các đánh đổi nằm trong <a href="/blog/rotating-vs-sticky-proxy-sessions">proxy xoay và sticky session</a>), và chạy bài test rò rỉ bên trong profile trước khi làm việc thật.</p>
+
+<h2>BuyProxy làm được và không làm được gì ở đây</h2>
+<p>Không proxy nào, kể cả của chúng tôi, sửa được WebRTC leak; policy của trình duyệt làm việc đó. Điều proxy kiểm soát là IP exit được giữ bao lâu, điều này quan trọng khi một profile báo exit làm địa chỉ WebRTC của nó. Proxy <a href="https://www.buyproxy.org/premium-residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-webrtc-leak-real-ip-behind-proxy" target="_blank" rel="noopener">Premium Residential</a>, từ $1.99/GB, cho phép bạn đặt độ dài sticky từ 3 phút đến 24 giờ, kèm nhắm theo bang, thành phố và ASN. Chúng là kết nối gia đình thật, nên một IP có thể đổi trước khi phiên kết thúc nếu thiết bị offline; hãy chạy lại bài test rò rỉ sau các quãng nhàn rỗi dài. <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-webrtc-leak-real-ip-behind-proxy" target="_blank" rel="noopener">Proxy dân cư</a> Core, từ $0.99/GB ở hơn 195 quốc gia, hoặc xoay, hoặc giữ một IP trong khoảng 10 phút. BuyProxy hỗ trợ HTTP, HTTPS và SOCKS5 với xác thực bằng username và password. Nạp tối thiểu là $5, credit không hết hạn, và bạn có thể trả bằng thẻ hoặc crypto. Mọi mức giá đều có trên <a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-webrtc-leak-real-ip-behind-proxy" target="_blank" rel="noopener">trang bảng giá</a>.</p>

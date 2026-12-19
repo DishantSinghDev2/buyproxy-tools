@@ -1,0 +1,130 @@
+<!--
+title: IP com localização errada: causas e correção
+description: Por que a geolocalização por IP põe você na cidade errada, com consultas reais em que bancos de dados divergem em 3.860 km, e onde pedir uma correção duradoura.
+tags: geolocalização de ip, endereço ip, geofeed
+date: 2026-12-19
+-->
+<p>Um endereço IP não carrega nenhuma localização embutida. Todo site que mostra uma cidade a você consulta o seu endereço em um banco de dados de geolocalização, e esse banco é uma estimativa: certa sobre o país em mais de 99% das vezes, muitas vezes errada sobre a cidade e, em redes móveis, em geral errada por bem mais de 100 km. Se um site coloca você no lugar errado, descubra qual banco de dados ele usa e corrija lá. Se todos os sites concordam na mesma cidade errada, a correção está com o seu provedor de internet.</p>
+<p>Você pode ver agora o que um banco de dados diz sobre a sua conexão com <a href="/tools/my-ip">Qual é o meu IP</a> e verificar qualquer outro endereço ou domínio com <a href="/tools/ip-lookup">Consultar IP</a>.</p>
+
+<h2>O mesmo endereço, três fontes, respostas a 3.860 km de distância</h2>
+<p>O jeito mais rápido de ver o problema é consultar endereços cujos operadores são públicos. Em 2 de dezembro de 2026 consultamos os três resolvedores DNS públicos mais conhecidos em dois serviços gratuitos de geolocalização, o ip-api.com e o ipinfo.io, e no RDAP, o substituto estruturado do whois nos registros. Estas são as localizações que cada fonte devolveu:</p>
+<table>
+  <thead>
+    <tr><th>Endereço</th><th>ip-api.com</th><th>ipinfo.io</th><th>Registro (RDAP)</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>1.1.1.1 (Cloudflare)</td><td>South Brisbane, Austrália</td><td>Brisbane, Austrália</td><td>APNIC Research and Development, South Brisbane, AU</td></tr>
+    <tr><td>8.8.8.8 (Google Public DNS)</td><td>Ashburn, Virgínia</td><td>Mountain View, Califórnia</td><td>Google LLC, Mountain View, CA</td></tr>
+    <tr><td>9.9.9.9 (Quad9)</td><td>Berkeley, Califórnia</td><td>Ashburn, Virgínia</td><td>Quad9, Berkeley, CA</td></tr>
+  </tbody>
+</table>
+<p>As respostas brutas para 8.8.8.8, obtidas com curl 8.7.1 no macOS (saída resumida):</p>
+<pre><code>$ curl -s "http://ip-api.com/json/8.8.8.8?fields=status,country,countryCode,regionName,city,lat,lon,isp,org,as,hosting,proxy,mobile,query"
+{"status":"success","country":"United States","countryCode":"US","regionName":"Virginia","city":"Ashburn",
+ ...,"as":"AS15169 Google LLC","mobile":false,"proxy":true,"hosting":true,"query":"8.8.8.8"}
+
+$ curl -s https://ipinfo.io/8.8.8.8/json
+{ "ip": "8.8.8.8", "hostname": "dns.google", "city": "Mountain View", "region": "California",
+  "country": "US", ..., "org": "AS15169 Google LLC", ..., "anycast": true }</code></pre>
+<p>Para 8.8.8.8 e 9.9.9.9, os dois serviços trocam as costas dos EUA, a cerca de 3.860 km uma da outra. Outras três coisas se destacam:</p>
+<ul>
+  <li><strong>Várias respostas são simplesmente o endereço postal do titular do registro.</strong> O “South Brisbane” do ip-api para 1.1.1.1 é onde fica o escritório da APNIC. O “Berkeley” dele para 9.9.9.9 é a sede registrada da Quad9, e o “Mountain View” do ipinfo para 8.8.8.8 é a sede do Google. Quando um banco de dados não tem nada melhor, o registro cadastral é o que você recebe.</li>
+  <li><strong>Os três endereços são anycast.</strong> O mesmo endereço é anunciado de muitas cidades ao mesmo tempo, e você chega à cópia mais próxima. O ipinfo marca cada um com <code>"anycast": true</code>. O ip-api não tem campo anycast e marca o 8.8.8.8 como <code>"proxy": true</code>. As marcações de proxy e VPN são a opinião de um fornecedor, não uma propriedade do endereço.</li>
+  <li><strong>As respostas não podem estar todas certas, e provavelmente nenhuma está.</strong> A luz em fibra percorre cerca de 100 km por milissegundo de tempo de ida e volta, então uma resposta rápida impõe um limite rígido a quão longe o servidor pode estar.</li>
+</ul>
+<p>Veja essa verificação feita no Mac em que este texto foi escrito (macOS, dezembro de 2026, saída resumida à linha final):</p>
+<pre><code>$ ping -c 5 8.8.8.8 | tail -1
+round-trip min/avg/max/stddev = 4.620/5.831/6.692/0.793 ms
+$ ping -c 5 9.9.9.9 | tail -1
+round-trip min/avg/max/stddev = 6.560/7.841/11.316/1.751 ms</code></pre>
+<p>Um melhor caso de 4,6 ms significa que o servidor que responde pelo 8.8.8.8 está a cerca de 460 km de nós. Ashburn e Mountain View não podem estar as duas a 460 km do mesmo lugar, então pelo menos um banco de dados erra sobre por onde os nossos pacotes realmente vão, e é bem possível que os dois errem. Os resolvedores públicos são um caso extremo, mas a mesma mecânica leva conexões residenciais para a cidade errada.</p>
+
+<h2>De onde um banco de dados tira o palpite</h2>
+<p>Não existe um banco de dados de geolocalização central. A ARIN, o registro da América do Norte, diz isso por conta própria e observa que não controla como terceiros usam os registros dela. Cada fornecedor (MaxMind, IPinfo, IP2Location, DB-IP, ip-api.com e muitos outros) monta o seu a partir de quatro tipos de evidência, ponderadas do seu jeito e atualizadas no seu ritmo.</p>
+
+<h3>Registros cadastrais</h3>
+<p>Os cinco Registros Regionais de Internet (ARIN, RIPE NCC, APNIC, LACNIC e AFRINIC) publicam quem detém cada bloco de endereços, com um país e um endereço postal. É uma boa evidência para o país e uma evidência fraca para a cidade, porque um provedor nacional costuma registrar os blocos na matriz enquanto os clientes moram em todo lugar. Os blocos também mudam de mãos: os provedores os deslocam entre regiões, blocos IPv4 são vendidos entre empresas e países, e os bancos de dados demoram a saber.</p>
+
+<h3>Geofeeds publicados pela própria rede</h3>
+<p>Um geofeed é um arquivo CSV em que uma rede declara onde os próprios prefixos são usados. O formato é definido na <a href="https://www.rfc-editor.org/rfc/rfc8805.html" target="_blank" rel="noopener noreferrer">RFC 8805, o formato de geofeed autopublicado</a>: prefixo, país, região ISO 3166-2, cidade e um campo de código postal que a RFC desaconselha. Estas são as primeiras linhas do feed da Apple para o iCloud Private Relay, baixado em 2 de dezembro de 2026:</p>
+<pre><code>172.224.226.0/27,GB,GB-EN,London,
+172.224.226.32/31,GB,GB-SC,Aberdeen,
+172.224.226.34/31,GB,GB-EN,Oxford,
+172.224.226.36/31,GB,GB-EN,Luton,</code></pre>
+<p>Esse arquivo tem 285.204 linhas cobrindo 235 códigos de país, a maioria prefixos IPv6, e atribui uma cidade a blocos de apenas dois endereços. A Starlink também publica um, com cerca de 13.700 prefixos, cada um fixado em uma única cidade. Como um geofeed vem da rede que de fato roteia os endereços, é a evidência de nível de cidade mais forte que um fornecedor pode obter.</p>
+<p>Os fornecedores encontram os feeds pelos registros. A <a href="https://www.rfc-editor.org/rfc/rfc9632.html" target="_blank" rel="noopener noreferrer">RFC 9632, Finding and Using Geofeed Data</a> (agosto de 2024, no lugar da RFC 9092) permite que o titular acrescente um atributo <code>geofeed:</code>, ou uma linha de observações que comece com “Geofeed”, ao registro do bloco e exige que o arquivo seja servido por HTTPS. O registro da ARIN para o bloco da Quad9 usa a forma de observações (saída do RDAP resumida e reformatada):</p>
+<pre><code>$ curl -sL https://rdap.org/ip/9.9.9.9
+{ "handle": "NET-9-9-9-0-1", "startAddress": "9.9.9.0", "endAddress": "9.9.9.255", "name": "CLEAN-97",
+  "remarks": [ { "title": "Registration Comments",
+                 "description": [ "Geofeed https://www.pch.net/geofeed.csv" ] } ], ... }</code></pre>
+<p>Siga esse link e você obtém um feed de 695 linhas sem nenhuma entrada para 9.9.9.0/24. Para um bloco anycast, essa é a resposta honesta, já que os endereços não têm um único lar. Isso também deixa cada fornecedor recorrer ao próprio palpite, e é assim que o 9.9.9.9 acaba em Berkeley em um banco de dados e em Ashburn em outro.</p>
+
+<h3>Latência e nomes de roteadores</h3>
+<p>Os fornecedores fazem ping e traceroute nos endereços a partir de sondas em lugares conhecidos. O tempo de ida e volta não prova onde um host está, mas descarta lugares: uma resposta de 2 ms a uma sonda em Frankfurt não pode vir de Madri. Os nomes de host dos roteadores dão pistas, já que muitos contêm códigos de cidade ou de aeroporto, como fra, lhr ou ord.</p>
+
+<h3>Correções e dados de dispositivos</h3>
+<p>Os fornecedores aceitam correções de usuários e de provedores de internet. As grandes plataformas também têm posições de GPS e Wi-Fi de dispositivos cujos donos permitiram, e por isso um buscador pode saber a sua cidade enquanto um site pequeno coloca você a 200 km de distância.</p>
+
+<h2>Quanto a cidade costuma errar</h2>
+<p>A MaxMind estima a precisão dela em nível de país em 99,8%, a em nível de estado nos EUA em cerca de 80% e a de cidade nos EUA em 66%, em que uma cidade conta como correta se estiver a até 50 km. Os produtos dela de nível de cidade devolvem um raio de precisão a cada resposta e deixam o campo da cidade vazio quando a evidência não sustenta uma.</p>
+<p>Um estudo independente publicado em agosto de 2026 pela <a href="https://pulse.internetsociety.org/en/blog/why-ip-geolocation-cant-be-trusted-for-mobile-networks-and-the-global-south/" target="_blank" rel="noopener noreferrer">pesquisa Pulse da Internet Society sobre o erro de geolocalização em redes móveis</a> testou quatro fornecedores (MaxMind GeoLite2, IPinfo, IP2Location e DB-IP) contra mais de 37.000 medições com localização conhecida em 175 países. O erro mediano foi de 3 a 16 km em banda larga fixa e de 179 a 207 km em redes móveis, e cerca de 70% dos prefixos que atendem usuários móveis abrangiam mais de 100 km. Os quatro fornecedores falharam em taxas parecidas, então trocar de banco de dados não resolve o que é um problema estrutural.</p>
+<p>Tenha isso em mente quando uma ferramenta mostrar coordenadas com quatro casas decimais, como as nossas: cerca de 11 m de precisão em um ponto que é apenas o centro da área que o banco de dados escolheu. Durante anos, o ponto de reserva da MaxMind para endereços dos EUA que ela não conseguia situar era 38, -97, que ficava em uma fazenda perto de Potwin, no Kansas. Os donos da fazenda processaram, e o padrão passou para o meio de um lago.</p>
+
+<h2>Conexões colocadas na cidade errada por projeto</h2>
+<h3>Dados móveis e CGNAT</h3>
+<p>As operadoras roteiam dados de grandes regiões por poucos gateways e compartilham cada endereço IPv4 público entre muitos assinantes com o CGNAT (carrier-grade NAT). Um banco de dados só consegue ver o gateway. Em uma conexão residencial você mesmo pode identificar o CGNAT: se o endereço WAN do seu roteador cai entre 100.64.0.0 e 100.127.255.255, a faixa 100.64.0.0/10 que a RFC 6598 reserva para isso, o seu IP público é compartilhado e a localização dele reflete onde o seu provedor colocou o NAT. O estudo acima cita o CGNAT como causa provável dos números móveis.</p>
+<h3>Redes de trabalho</h3>
+<p>O tráfego de escritório e de notebooks gerenciados costuma sair pela matriz ou por um gateway de segurança na nuvem, então você aparece naquela cidade, às vezes em outro país.</p>
+<h3>VPNs, proxies e iCloud Private Relay</h3>
+<p>Aqui você vê a localização do servidor, por definição. A Apple diz que o Private Relay preserva a sua região e, por padrão, associa você a uma cidade próxima, e publica o feed mostrado acima para que os bancos de dados acompanhem. Algumas VPNs vendem “localizações virtuais” cujos IPs têm geofeed em um país enquanto o servidor fica em outro, e os bancos de dados se dividem sobre eles. Se um site ainda vê a sua região de origem enquanto você está conectado, ele pode estar lendo o seu endereço real pelo WebRTC. A nossa página <a href="/tools/dns-leak">Teste de vazamento de DNS</a> compara o IP que o seu navegador envia por HTTP com os endereços que o WebRTC expõe, e o <a href="/blog/webrtc-leak-real-ip-behind-proxy">guia sobre vazamentos de WebRTC atrás de um proxy</a> trata das correções.</p>
+<h3>Satélite</h3>
+<p>O tráfego de satélite chega à internet em uma estação terrestre ou ponto de presença que pode ficar longe da antena, e o feed do operador dá a um bloco inteiro uma só cidade. No feed da Starlink, por exemplo, uma /24 está rotulada como Hope Bay, Nunavut.</p>
+
+<h2>De onde vêm os dados do Qual é o meu IP e do Consultar IP</h2>
+<p>As duas ferramentas usam uma única fonte: a API JSON gratuita do ip-api.com. O nosso servidor faz a consulta quando você carrega Qual é o meu IP ou clica em Consultar. Não guardamos a resposta em cache, não misturamos um segundo banco de dados nem editamos os resultados.</p>
+<ul>
+  <li><strong>Qual é o meu IP</strong> lê o seu endereço do header X-Forwarded-For que o balanceador de carga da nossa hospedagem acrescenta (o primeiro endereço dele) e pergunta ao ip-api.com sobre esse endereço.</li>
+  <li><strong>Consultar IP</strong> repassa o que você digitar. O ip-api.com aceita um endereço IPv4, um endereço IPv6 ou um nome de domínio. Para um domínio, ele resolve o nome por conta própria e mostra o IP que usou, que pode diferir do que o seu próprio resolvedor devolve para um site em uma CDN.</li>
+  <li>As duas mostram país, região, cidade, CEP, coordenadas, fuso horário, ISP, organização, número do AS e nome do AS, além de três marcações: <strong>Proxy/VPN</strong>, <strong>Hospedagem</strong> e <strong>Móvel</strong>. As marcações são classificações do ip-api, as mesmas que rotularam o resolvedor do Google como proxy.</li>
+  <li>O endpoint gratuito do ip-api não oferece HTTPS, então a consulta entre o nosso servidor e o ip-api trafega por HTTP simples. Ela leva só o endereço ou nome consultado, nada mais do seu navegador.</li>
+</ul>
+<p>O nosso <a href="/tools/proxy-tester">verificador de proxy</a> pergunta à mesma fonte: ele busca http://ip-api.com/json pelo proxy que você testa e informa o país, a cidade e o ISP da saída. As nossas três ferramentas, portanto, concordam entre si, e nenhuma delas necessariamente concordará com o seu banco, um serviço de streaming ou o Google, que usam outros fornecedores ou dados próprios. Se as nossas ferramentas mostram a cidade errada para a sua conexão, essa é a resposta do ip-api e não podemos mudá-la. Envie o pedido pelo <a href="https://ip-api.com/docs/correction" target="_blank" rel="noopener noreferrer">formulário de correção de dados do ip-api</a>; o ip-api diz que verifica cada pedido manualmente e que isso pode levar até 7 dias.</p>
+
+<h2>Corrigindo uma localização errada: descubra primeiro qual banco de dados está errado</h2>
+<ol>
+  <li><strong>Confirme o endereço que o site vê.</strong> Desligue qualquer VPN, proxy ou Private Relay e anote o IP, o número do AS e a cidade que o Qual é o meu IP informa. Se você tem IPv6, um site que você acessa por IPv6 vê um endereço diferente do de um acessado por IPv4, e os dois podem ser situados em cidades diferentes.</li>
+  <li><strong>Compare dois ou três bancos de dados.</strong> Se todos mostram a mesma cidade errada, o erro provavelmente começa no registro ou no geofeed do seu provedor. Se só um erra, é esse fornecedor que você deve contatar.</li>
+  <li><strong>Peça a correção ao fornecedor por trás do site que está errado.</strong> Muitos sites citam o fornecedor em uma página de ajuda ou de privacidade. Se o seu não cita, a MaxMind é muito usada e uma primeira tentativa sensata.</li>
+  <li><strong>Dê tempo ao site para atualizar.</strong> Os sites que licenciam um banco de dados atualizam a cópia deles no seu próprio ritmo, então um registro corrigido pode levar semanas para chegar a eles. Enquanto isso, permitir o acesso à localização do navegador ou definir a sua localização nas configurações da conta no site muitas vezes resolve mais cedo.</li>
+</ol>
+<table>
+  <thead>
+    <tr><th>De quem são os dados</th><th>Onde pedir</th><th>O que o fornecedor diz sobre o prazo</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>MaxMind (GeoIP e GeoLite)</td><td><a href="https://www.maxmind.com/en/correction" target="_blank" rel="noopener noreferrer">Página de correção da MaxMind</a>, formulário de localização avulso</td><td>Em geral revisado em 1 a 2 dias úteis; as correções aceitas saem na próxima versão do banco de dados. Sem conta, você precisa confirmar o e-mail em até 24 horas.</td></tr>
+    <tr><td>ip-api.com (usado pelas nossas ferramentas)</td><td>O formulário de correção indicado acima</td><td>Verificado manualmente; pode levar até 7 dias</td></tr>
+    <tr><td>Google (Busca e outros produtos)</td><td><a href="https://support.google.com/websearch/contact/ip" target="_blank" rel="noopener noreferrer">Formulário Report IP problems do Google</a></td><td>Feito para problemas de país errado. As atualizações podem levar mais de um mês, e o Google não responde individualmente.</td></tr>
+    <tr><td>Outros fornecedores</td><td>A maioria tem uma página de correção ou de “informar dados incorretos”</td><td>Varia</td></tr>
+  </tbody>
+</table>
+<p>Algumas coisas nenhuma correção muda. Uma saída de VPN, um gateway de operadora ou um endereço anycast é usado de muitos lugares ao mesmo tempo, e a MaxMind diz que correções para endereços muito compartilhados podem não ser aceitas.</p>
+
+<h2>Se você administra a rede, publique um geofeed</h2>
+<p>Quando os clientes não param de relatar a cidade errada, a correção duradoura é um geofeed. Escreva uma linha por prefixo, com país, região ISO 3166-2 e cidade. Deixe o campo postal vazio, já que a RFC 8805 diz que os feeds novos não devem usá-lo. Sirva o arquivo por HTTPS e aponte para ele no registro de cada bloco, como descreve a RFC 9632:</p>
+<pre><code>inetnum:  192.0.2.0/24
+geofeed:  https://example.net/geofeed.csv
+
+# geofeed.csv
+192.0.2.0/25,US,US-OH,Columbus,
+192.0.2.128/25,US,US-KY,Louisville,
+2001:db8:100::/48,US,US-OH,Cincinnati,</code></pre>
+<p>A MaxMind aceita feeds das RFCs 8805 e 9632 pelo programa GeoIP Exchange e os importa uma vez por dia útil. Atualize o feed na mesma mudança de qualquer renumeração e confira se todo prefixo nele é um que você realmente anuncia; um feed que fica desatualizado é como a cidade errada volta.</p>
+
+<h2>Comprando proxies por localização: o que cada nível de seleção entrega</h2>
+<p>Tudo isso vale também para as saídas de proxy: o provedor situa um IP com os dados dele, e o site que você visita o situa com os de outra pessoa. A seleção por país é confiável, porque os bancos de dados quase sempre concordam no país. A seleção por estado em geral se sustenta, com divergências perto de fronteiras e em IPs móveis. A seleção por cidade entrega IPs que os dados do provedor situam naquela cidade, que o site de destino pode situar em um subúrbio, na cidade vizinha ou só no estado. A seleção por ASN é precisa de outro modo, já que o número do AS vem de dados de roteamento e não de inferência (as nossas ferramentas o mostram como, por exemplo, AS15169 Google LLC). Os sistemas antibot muitas vezes pesam mais a rede que a cidade, e isso é o núcleo da <a href="/blog/residential-vs-datacenter-proxies">diferença entre proxies residenciais e de datacenter</a>.</p>
+<p>Para trabalho local, como verificar as suas próprias páginas na busca local, preços regionais ou a exibição de anúncios em uma região metropolitana, selecione a cidade ou o estado, confira a saída com o verificador de proxy e trate os resultados localizados do próprio site de destino como a palavra final. Depois que um IP for conferido, mantenha-o com uma sessão sticky em vez de rotacionar para um que você não verificou; o <a href="/blog/rotating-vs-sticky-proxy-sessions">guia de sessões rotativas e sticky</a> trata de por quanto tempo mantê-lo.</p>
+
+<h2>Planos da BuyProxy com seleção por país, cidade e ASN</h2>
+<p>Se o país basta, o <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-why-does-my-ip-show-the-wrong-location" target="_blank" rel="noopener">Residencial da BuyProxy</a> começa em $0.99/GB, com IPs residenciais rotativos ou sticky e seleção por país em mais de 195 países. Para trabalho no nível de cidade, o <a href="https://www.buyproxy.org/premium-residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-why-does-my-ip-show-the-wrong-location" target="_blank" rel="noopener">Residencial premium</a> começa em $1.99/GB e acrescenta seleção por estado, cidade e ASN, com uma duração de sessão sticky que você define de 3 minutos a 24 horas, tempo suficiente para verificar a localização de um IP antes de depender dele. São conexões domésticas reais, então um IP pode mudar antes do tempo se o dispositivo por trás dele ficar offline. Os dois aceitam HTTP, HTTPS e SOCKS5 com usuário e senha, as recargas começam em $5 e os créditos não expiram. A <a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-why-does-my-ip-show-the-wrong-location" target="_blank" rel="noopener">página de preços</a> lista todos os planos.</p>

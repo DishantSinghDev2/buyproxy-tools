@@ -1,0 +1,167 @@
+<!--
+title: Cek User Agent Saya: Cara Membaca dan Mengubahnya
+description: User agent string memberi tahu situs browser dan OS Anda. Lihat apa yang dikirim Chrome 158, curl, dan Python, peran Client Hints, dan cara menggantinya.
+tags: user agent, client hints, browser fingerprint
+date: 2026-12-19
+-->
+<p>User agent string adalah nilai header permintaan <code>User-Agent</code>: satu baris teks yang dikirim browser, aplikasi, atau skrip Anda pada setiap permintaan HTTP untuk menyebut perangkat lunak apa dirinya. Server memakainya untuk memilih tata letak, menghitung browser, dan menyaring bot. Pada Chrome saat ini, string itu juga sengaja dibuat samar, karena detail yang presisi (versi OS persis, jenis CPU, nomor build lengkap) pindah ke header terpisah bernama User-Agent Client Hints.</p>
+<p>Semua yang di bawah ini ditangkap pada satu Mac pada Desember 2026: Apple M1 Pro dengan macOS 27.0.1, memakai Chrome 158, curl 8.7.1 dan requests 2.32.5 dari Python. Keluarannya dipangkas, dan tidak ada yang di dalamnya mengidentifikasi jaringan mesin ini.</p>
+
+<h2>Apa yang dikirim curl, Python, dan Chrome dari Mac yang sama</h2>
+<p>curl mencetak setiap header permintaan yang dikirimnya saat Anda menambahkan <code>-v</code>. Baris yang diawali <code>&gt;</code> adalah yang keluar:</p>
+<pre><code>$ curl -v https://httpbin.org/headers
+&gt; GET /headers HTTP/2
+&gt; Host: httpbin.org
+&gt; User-Agent: curl/8.7.1
+&gt; Accept: */*</code></pre>
+<p>Pustaka requests dari Python menyimpan header yang dikirimnya pada objek respons:</p>
+<pre><code>import requests
+r = requests.get("https://httpbin.org/headers", timeout=10)
+print(r.request.headers)
+
+{'User-Agent': 'python-requests/2.32.5', 'Accept-Encoding': 'gzip, deflate', 'Accept': '*/*', 'Connection': 'keep-alive'}</code></pre>
+<p>Untuk Chrome, kami menjalankan Chrome 158 yang terpasang dalam mode headless terhadap server Python lokal kecil yang mencetak setiap header yang diterimanya. Ini permintaan halaman lengkap, tanpa <code>Accept-Language</code>:</p>
+<pre><code>GET / HTTP/1.1
+Host: 127.0.0.1:18766
+Connection: keep-alive
+sec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"
+sec-ch-ua-mobile: ?0
+sec-ch-ua-platform: "macOS"
+Upgrade-Insecure-Requests: 1
+User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36
+Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7
+Sec-Fetch-Site: none
+Sec-Fetch-Mode: navigate
+Sec-Fetch-User: ?1
+Sec-Fetch-Dest: document
+Accept-Encoding: gzip, deflate, br, zstd</code></pre>
+<p>Tiga hal menonjol. Skrip menyebut dirinya apa adanya, itulah sebabnya <code>curl/</code> dan <code>python-requests/</code> adalah string pertama yang dicari filter bot. Chrome menggambarkan Mac Intel dengan macOS 10.15.7 padahal berjalan di Apple Silicon dengan macOS 27. Dan Chrome headless menulis <code>HeadlessChrome</code> di user agent-nya sementara header <code>sec-ch-ua</code>-nya masih berkata "Google Chrome", kontradiksi yang dibawanya secara bawaan. Chrome berjendela biasa mengirim baris yang sama dengan <code>Chrome/158.0.0.0</code> di posisi itu.</p>
+
+<h2>Membaca string token demi token</h2>
+<p>Tata bahasanya berasal dari spesifikasi HTTP, RFC 9110: token produk seperti <code>name/version</code>, masing-masing boleh diikuti komentar dalam tanda kurung, dengan yang paling penting di depan. RFC yang sama meminta implementasi tidak meminjam token produk lain untuk mengaku kompatibel. Browser justru melakukannya selama dua puluh tahun, dan string Chrome sebagian besar berisi token pinjaman:</p>
+<table>
+  <thead>
+    <tr><th>Token</th><th>Arti sebenarnya</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>Mozilla/5.0</code></td><td>Warisan lama. Pada 1990-an, server mengirim frame dan fitur kaya lainnya hanya ke browser yang mengaku sebagai Mozilla (Netscape), sehingga setiap browser lain mulai mengaku Mozilla dan tidak pernah berhenti.</td></tr>
+    <tr><td><code>(Macintosh; Intel Mac OS X 10_15_7)</code></td><td>Komentar platform. Dibekukan oleh UA reduction, dijelaskan di bawah.</td></tr>
+    <tr><td><code>AppleWebKit/537.36</code></td><td>Token mesin, dibekukan pada nilai ini sejak mesin Blink milik Chrome memisah dari WebKit pada 2013.</td></tr>
+    <tr><td><code>(KHTML, like Gecko)</code></td><td>WebKit tumbuh dari mesin KHTML milik KDE, dan "like Gecko" membuatnya mendapat halaman yang ditulis untuk Firefox.</td></tr>
+    <tr><td><code>Chrome/158.0.0.0</code></td><td>Browser dan versi mayor yang sebenarnya. Nomor minor, build, dan patch kini selalu nol.</td></tr>
+    <tr><td><code>Safari/537.36</code></td><td>Membuat situs yang mencari "Safari" memperlakukan Chrome sebagai browser WebKit.</td></tr>
+  </tbody>
+</table>
+<p>Browser Chromium lain mempertahankan dasar itu dan menambahkan tokennya sendiri: <code>Edg/</code> untuk Edge, <code>OPR/</code> untuk Opera, dan Chrome di iPhone memakai <code>CriOS/</code>. Firefox punya format sendiri. Di Windows, rilis saat ini (Firefox 161) mengirim:</p>
+<pre><code>Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:161.0) Gecko/20100101 Firefox/161.0</code></pre>
+<p>Crawler yang ingin dikenali menaruh nama dan URL kontak di komentar, seperti Googlebot dengan <code>Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)</code>. Situs yang berhati-hati memverifikasi klaim seperti itu lewat reverse DNS, bukan dengan memercayai string-nya.</p>
+<p>Karena setiap browser Chromium mengandung <code>Chrome/</code> dan setiap browser WebKit mengandung <code>Safari/</code>, parser harus menguji token yang paling spesifik lebih dulu. <a href="/tools/user-agent">Cek User Agent</a> kami memeriksa nama bot dan skrip lebih dulu (curl, python-requests, wget, Scrapy, apa pun yang mengandung "bot", "crawl" atau "spider"), lalu <code>Edg/</code>, <code>OPR/</code>, <code>Chrome/</code>, <code>Chromium/</code> dan <code>Firefox/</code>, dan menyebut sebuah string Safari hanya jika ia juga membawa token <code>Version/</code>. <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/User-Agent" target="_blank" rel="noopener noreferrer">Referensi User-Agent di MDN</a> menyimpan contoh string terkini untuk setiap browser jika Anda butuh lebih banyak.</p>
+
+<h2>Mengapa Chrome melaporkan Intel Mac OS X 10_15_7 di Mac Apple Silicon</h2>
+<p>Itu User-Agent reduction, yang diluncurkan Chromium bertahap antara Chrome 101 dan Chrome 113, pada 2022 dan 2023. <a href="https://www.chromium.org/updates/ua-reduction/" target="_blank" rel="noopener noreferrer">Halaman UA reduction Chromium</a> mencantumkan apa yang dibekukan:</p>
+<ul>
+  <li>Versi minor, build, dan patch selalu <code>0.0.0</code> (sejak Chrome 101).</li>
+  <li>Setiap OS desktop melaporkan satu platform tetap (sejak Chrome 107): <code>Windows NT 10.0; Win64; x64</code>, <code>Macintosh; Intel Mac OS X 10_15_7</code>, <code>X11; Linux x86_64</code> atau <code>X11; CrOS x86_64 14541.0.0</code>.</li>
+  <li>Android melaporkan <code>Linux; Android 10; K</code> apa pun versi dan model ponselnya yang sebenarnya (sejak Chrome 110).</li>
+  <li>Sejak Chrome 113, setiap pemuatan halaman mendapat string yang sudah dikurangi. Uji coba opt-out untuk situs sudah berakhir.</li>
+</ul>
+<p>Dua konsekuensi praktis. Anda tidak bisa membedakan Windows 11 dari Windows 10 dengan string itu; Microsoft menyatakan terang-terangan bahwa string itu tidak akan diperbarui untuk membedakannya. Dan parser mana pun yang membaca token platform melaporkan nilai yang dibekukan itu. Parser kami menampilkan setiap Mac saat ini sebagai macOS 10.15.7 dan setiap mesin Chromium-di-Windows sebagai "Windows 10 / 11". Parser membaca dengan benar; browserlah yang samar.</p>
+
+<h2>Ke mana detailnya pergi: User-Agent Client Hints</h2>
+<p>Informasi yang dibuang dari string kini berjalan di header permintaan <code>Sec-CH-UA-*</code>. Browser Chromium mengirim tiga di antaranya secara bawaan pada koneksi aman: <code>Sec-CH-UA</code> (merek dan versi mayor), <code>Sec-CH-UA-Mobile</code> dan <code>Sec-CH-UA-Platform</code>, ketiganya bisa Anda lihat pada tangkapan di atas. Apa pun yang lebih presisi harus diminta server lewat header respons <code>Accept-CH</code>, seperti dijelaskan <a href="https://developer.chrome.com/docs/privacy-security/user-agent-client-hints" target="_blank" rel="noopener noreferrer">dokumentasi Client Hints Chrome</a>.</p>
+<p>Untuk melihat putaran itu, kami mengubah server lokal agar menjawab dengan:</p>
+<pre><code>Accept-CH: Sec-CH-UA-Platform-Version, Sec-CH-UA-Full-Version-List, Sec-CH-UA-Arch, Sec-CH-UA-Bitness, Sec-CH-UA-Model
+Critical-CH: Sec-CH-UA-Platform-Version</code></pre>
+<p><code>Critical-CH</code> memberi tahu Chrome bahwa halaman bergantung pada hint itu, jadi alih-alih menunggu pemuatan halaman berikutnya, Chrome mencoba lagi seketika. Server mencatat dua permintaan beruntun (dipangkas ke baris user agent dan hint):</p>
+<pre><code>---- GET / HTTP/1.1
+sec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"
+sec-ch-ua-mobile: ?0
+sec-ch-ua-platform: "macOS"
+User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36
+---- GET / HTTP/1.1
+User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36
+sec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"
+sec-ch-ua-mobile: ?0
+sec-ch-ua-arch: "arm"
+sec-ch-ua-platform: "macOS"
+sec-ch-ua-platform-version: "27.0.1"
+sec-ch-ua-model: ""
+sec-ch-ua-bitness: "64"
+sec-ch-ua-full-version-list: "Chromium";v="158.0.8127.91", "Not.A/Brand";v="24.0.0.0", "Google Chrome";v="158.0.8127.91"</code></pre>
+<p>Browser yang sama, yang menyebut dirinya Mac Intel dengan 10.15.7, melaporkan saat ditanya CPU ARM 64-bit, macOS 27.0.1, dan nomor build lengkap. JavaScript di halaman itu mendapat jawaban yang sama dari <code>navigator.userAgentData.getHighEntropyValues()</code>:</p>
+<pre><code>{"architecture":"arm","bitness":"64","mobile":false,"model":"","platform":"macOS","platformVersion":"27.0.1", ...}</code></pre>
+<p>Servernya adalah <code>http://127.0.0.1</code> biasa; Chrome mengirim hint karena menganggap localhost sebagai konteks aman. Situs publik harus memakai HTTPS untuk menerimanya.</p>
+<p>Tiga detail membantu saat Anda membaca header ini:</p>
+<ul>
+  <li><strong>Merek palsu itu disengaja.</strong> "Not.A/Brand" adalah GREASE: Chrome menyisipkan merek karangan yang nama dan versinya bervariasi, sehingga server tidak bisa memasang daftar merek yang kaku lalu rusak ketika daftarnya berubah.</li>
+  <li><strong>Windows 11 ada di sebuah hint.</strong> Menurut <a href="https://learn.microsoft.com/en-us/microsoft-edge/web-platform/how-to-detect-win11" target="_blank" rel="noopener noreferrer">dokumentasi Edge dari Microsoft</a>, <code>Sec-CH-UA-Platform-Version</code> bernilai 13.0.0 atau lebih tinggi berarti Windows 11, dan 1.0.0 sampai 10.0.0 berarti Windows 10.</li>
+  <li><strong>Hanya Chromium yang mengirimnya.</strong> Firefox dan Safari belum mengimplementasikan User-Agent Client Hints; <a href="https://caniuse.com/wf-ua-client-hints" target="_blank" rel="noopener noreferrer">caniuse</a> menunjukkan tidak ada dukungan sampai Firefox 164 dan Safari 27.3 per Desember 2026. Tidak ada <code>Sec-CH-UA</code> dari Firefox atau Safari itu normal. Tidak ada <code>Sec-CH-UA</code> dari sesuatu yang mengaku Chrome lewat HTTPS adalah sinyal tersendiri.</li>
+</ul>
+
+<h2>Mengubah string meninggalkan hint-nya</h2>
+<p>Di sinilah kebanyakan spoofing user agent berantakan. Kami meluncurkan Chrome yang sama dengan flag <code>--user-agent</code> yang diatur ke string Chrome Windows dan menangkap permintaannya lagi:</p>
+<pre><code>sec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"
+sec-ch-ua-mobile: ?0
+sec-ch-ua-platform: "macOS"
+User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36</code></pre>
+<p>String berkata Windows; hint dua baris di atasnya berkata macOS. Chrome asli tidak pernah mengirim pasangan itu, jadi ini salah satu pengecekan termurah yang bisa dijalankan filter bot. Itu jauh dari satu-satunya:</p>
+<ul>
+  <li><strong>Sisa kumpulan header.</strong> Bandingkan permintaan Chrome dengan curl: tidak ada <code>Sec-Fetch-*</code>, tidak ada <code>Upgrade-Insecure-Requests</code>, dan <code>Accept: */*</code> menggantikan daftar panjang milik Chrome. Menyalin user agent Chrome ke skrip hanya mengubah satu baris dari selusin.</li>
+  <li><strong>Protokolnya.</strong> requests berbicara HTTP/1.1 (<code>r.raw.version</code> mengembalikan 11 pada tes kami), sedangkan curl menegosiasikan HTTP/2 dengan server yang sama, seperti yang lazim dilakukan browser.</li>
+  <li><strong>Handshake TLS.</strong> ClientHello dikirim sebelum header apa pun dan mengidentifikasi pustaka TLS di balik klien. Produk manajemen bot meringkasnya sebagai sidik jari JA3 atau JA4. User agent Chrome yang tiba dengan handshake Python atau curl bertentangan dengan dirinya sendiri sebelum server membaca satu header pun.</li>
+  <li><strong>Lokasi dan bahasa.</strong> JavaScript bisa membaca zona waktu dan bahasa browser lalu membandingkannya dengan lokasi geolokasi IP; baca <a href="/blog/why-does-my-ip-show-the-wrong-location">kenapa lokasi IP bisa salah</a> sebelum menyalahkan proxy atas ketidakcocokan.</li>
+  <li><strong>Jenis IP.</strong> User agent iPhone dari rentang datacenter adalah pasangan yang aneh. Alamat mobile dan residential cocok dengan profil browser konsumen; <a href="/blog/residential-vs-datacenter-proxies">proxy residential vs datacenter</a> membahas perbedaannya.</li>
+</ul>
+<p>Aturan yang kami pegang: jalankan browser sungguhan, pertahankan user agent aslinya, dan ubah apa yang ada di sekelilingnya (IP, zona waktu, locale). Jika Anda perlu tampil sebagai browser lain, misalnya untuk menguji bagaimana situs Anda sendiri melayani pengguna Android, ubah hint bersama string-nya. DevTools dan Puppeteer sama-sama bisa melakukannya, seperti ditunjukkan di bawah.</p>
+
+<h2>Cara mengecek user agent Anda</h2>
+<ul>
+  <li><strong>Di browser:</strong> buka Cek User Agent. Halaman itu menampilkan string mentah Anda dengan tombol salin, tab Hasil Urai (browser, versi, mesin, OS, jenis perangkat, dan penanda Bot / Crawler) dan tab Header Mentah. Tab itu mencantumkan sebelas header dari permintaan latar belakang halaman itu sendiri ke server kami: <code>user-agent</code>, <code>accept</code>, <code>accept-language</code>, <code>accept-encoding</code>, tiga hint <code>sec-ch-ua</code> bawaan, <code>dnt</code>, <code>upgrade-insecure-requests</code>, <code>sec-fetch-site</code> dan <code>sec-fetch-mode</code>. Karena permintaan itu adalah pengambilan skrip, bukan pemuatan halaman, harapkan <code>accept: */*</code> dan <code>sec-fetch-mode: cors</code> di sana, bukan nilai pemuatan halaman yang ditunjukkan sebelumnya. Alat ini tidak meminta hint high-entropy.</li>
+  <li><strong>Di konsol DevTools:</strong> <code>navigator.userAgent</code> mengembalikan string-nya. Di browser Chromium, <code>await navigator.userAgentData.getHighEntropyValues(['platformVersion', 'architecture'])</code> mengembalikan hint yang terperinci. Firefox dan Safari tidak punya <code>navigator.userAgentData</code>.</li>
+  <li><strong>Dari skrip:</strong> <code>curl -v</code> atau <code>r.request.headers</code> di Python, seperti pada bagian pertama, menunjukkan persis apa yang dikirim kode Anda. Arahkan ke echo netral seperti httpbin.org/headers untuk melihat apa yang tiba.</li>
+</ul>
+
+<h2>Cara mengubahnya, klien demi klien</h2>
+<h3>Chrome</h3>
+<p>Buka DevTools, tekan <code>Cmd+Shift+P</code> di Mac atau <code>Ctrl+Shift+P</code> di sistem lain, jalankan "Show Network conditions", hapus centang "Use browser default" di bawah User agent, lalu pilih atau ketik sebuah string dan muat ulang. Bagian "User agent client hints" di bawahnya mengatur merek dan platform yang sesuai, jadi isilah. Panduan Google tentang <a href="https://developer.chrome.com/docs/devtools/device-mode/override-user-agent" target="_blank" rel="noopener noreferrer">menimpa user agent di DevTools</a> menuntunnya. Anggaplah ini alat pengujian, bukan pengaturan browser.</p>
+<h3>Safari</h3>
+<p>Aktifkan Safari &gt; Settings &gt; Advanced &gt; "Show features for web developers". Menu Develop lalu muncul di bilah menu, dan Develop &gt; User Agent mengganti string-nya. Safari tidak mengirim Client Hints, jadi tidak ada yang perlu disinkronkan.</p>
+<h3>Firefox</h3>
+<p>Di Responsive Design Mode, memilih sebuah perangkat mengatur user agent perangkat itu, dan Add Custom Device memungkinkan Anda memasukkan milik sendiri. Untuk penimpaan global, buat preferensi string bernama <code>general.useragent.override</code> di <code>about:config</code>; hapus untuk kembali ke bawaan.</p>
+<h3>curl</h3>
+<pre><code>curl -v -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36" https://httpbin.org/headers</code></pre>
+<p><code>-A ""</code> menghapus header sepenuhnya (sudah kami cek: httpbin lalu hanya menerima Host dan Accept), dan <code>-A " "</code> mengirimnya kosong. Handshake-nya tetap milik curl.</p>
+<h3>Python requests</h3>
+<pre><code>import requests
+
+s = requests.Session()
+s.headers.update({
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "Accept-Language": "en-US,en;q=0.9",
+})
+r = s.get("https://httpbin.org/headers", timeout=10)
+print(r.request.headers["User-Agent"])</code></pre>
+<p>Itu memperbaiki header-nya, bukan versi HTTP atau sidik jari TLS. Untuk target yang memeriksa keduanya, jalankan browser sungguhan.</p>
+<h3>Puppeteer dan flag Chrome</h3>
+<p><code>page.setUserAgent()</code> milik Puppeteer yang terbaru menerima objek opsi, dan field <code>userAgentMetadata</code>-nya mengatur Client Hints bersama string-nya:</p>
+<pre><code>await page.setUserAgent({
+  userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36',
+  userAgentMetadata: {
+    brands: [
+      { brand: 'Chromium', version: '158' },
+      { brand: 'Google Chrome', version: '158' },
+    ],
+    platform: 'Windows',
+    platformVersion: '13.0.0',
+    architecture: 'x86',
+    model: '',
+    mobile: false,
+  },
+});</code></pre>
+<p>Flag peluncuran <code>--user-agent</code> milik Chrome hanya mengganti string-nya, seperti ditunjukkan tangkapan di atas. Opsi konteks <code>userAgent</code> milik Playwright didokumentasikan sebagai penimpaan string tanpa menyebut hint, jadi apa pun yang Anda pakai, muat echo header di browser itu dan baca apa yang benar-benar keluar.</p>
+
+<h2>Proxy mengubah IP Anda, bukan user agent Anda</h2>
+<p>Untuk URL <code>http://</code>, proxy HTTP meneruskan User-Agent Anda apa adanya, kecuali ia dikonfigurasi untuk menulis ulang. Untuk URL <code>https://</code>, ia merelai terowongan terenkripsi dan tidak pernah melihat header di dalamnya. Satu keanehan: curl juga menaruh User-Agent-nya pada permintaan <code>CONNECT</code> yang dikirimnya ke proxy, sehingga operator proxy melihat <code>curl/8.7.1</code> walau header ke situs terenkripsi. Apa yang bisa dan tidak bisa ditambahkan proxy ke permintaan Anda dibahas di <a href="/blog/proxy-headers-x-forwarded-for-via-forwarded">header proxy: X-Forwarded-For, Via, dan Forwarded</a>.</p>
+
+<h2>Mencocokkan IP dengan profil browser</h2>
+<p>Begitu sisi browser konsisten, IP harus cocok dengannya: alamat residential atau mobile untuk profil browser konsumen, di negara yang sesuai dengan zona waktu dan bahasa, dipertahankan selama seluruh sesi. BuyProxy (buyproxy.org) menjual <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-what-is-a-user-agent-string" target="_blank" rel="noopener">proxy residential</a> mulai $0.99/GB dengan penargetan negara di 195+ negara, berotasi atau dengan sesi sticky yang menahan satu IP sekitar 10 menit. <a href="https://www.buyproxy.org/premium-residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-what-is-a-user-agent-string" target="_blank" rel="noopener">Premium Residential</a> ($1.99/GB) menambahkan penargetan negara bagian, kota, dan ASN, dengan panjang sesi sticky yang Anda atur dari 3 menit sampai 24 jam; ini koneksi rumah sungguhan, jadi IP bisa berganti lebih awal jika perangkatnya offline. Untuk user agent seluler tersedia <a href="https://www.buyproxy.org/mobile-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-what-is-a-user-agent-string" target="_blank" rel="noopener">proxy mobile</a> mulai $3.99/GB. Semuanya bekerja lewat HTTP, HTTPS dan SOCKS5 dengan autentikasi username dan password, top-up mulai $5 dengan kartu atau kripto, dan kredit tidak kedaluwarsa. Dengan penyedia mana pun, pastikan IP keluar di <a href="/tools/my-ip">Cek IP Saya</a> dan header keluarnya di echo header sebelum Anda meningkatkan skala.</p>

@@ -1,0 +1,61 @@
+<!--
+title: 住宅代理还是数据中心代理：该选哪一种？
+description: 住宅代理还是数据中心代理？从被识别的概率、速度、价格和适用场景做了实用对比，并教你一个简单的办法，判断目标网站需要哪一种。
+tags: 住宅代理, 数据中心代理, 代理类型
+date: 2026-12-19
+-->
+<p>先用便宜的那种，网站逼你换的时候再升级。这一条规则能帮大多数人省钱，因为两种代理的差别，只有在那些会看 IP 地址归谁所有的网站上才有意义。</p>
+
+<h2>区别在于地址归谁所有</h2>
+<p>每个 IP 地址都属于某一段地址，每一段地址都登记在某个机构名下。<strong>数据中心代理</strong>使用登记在托管服务商名下的地址。<strong>住宅代理</strong>使用网络服务商分配给家庭宽带的地址。代理软件可以完全相同，网站看到的却不一样。</p>
+<p>你可以自己验证。打开 <a href="/tools/ip-lookup">IP 查询</a>，输入代理的出口 IP。数据中心代理的 ISP 字段会显示一家托管服务商，并且带有数据中心标记。住宅代理显示的则是一家家庭网络服务商。</p>
+
+<h2>网站如何发现代理</h2>
+<p>最简单的检查靠名单：哪些地址属于托管服务商？Cloudflare、Akamai 和 DataDome 这类反机器人服务会把这项信息与许多其他信号一起使用。来自数据中心的请求不会在所有地方都被拦截，但一开始获得的信任较少。</p>
+<p>住宅地址能去掉这一个信号，也只去掉这一个。如果你的脚本发送了错误的请求头，带着 Python 库的 TLS 指纹，或者每分钟打开 200 个页面，那么无论用哪种地址都会很显眼。住宅 IP 如果被足够多的人滥用，也可能被列为代理。</p>
+
+<h2>速度</h2>
+<p>数据中心代理接在高速线路上，响应平稳。住宅代理的请求要绕道经过某人的家庭宽带，所以延迟更高，而且因出口而异。大致的参考值：</p>
+<table>
+  <thead>
+    <tr><th>类型</th><th>带宽</th><th>额外延迟</th><th>稳定性</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>数据中心</td><td>100 Mbps 以上</td><td>低，主要来自距离</td><td>平稳</td></tr>
+    <tr><td>住宅</td><td>5 到 50 Mbps</td><td>常常是几百 ms</td><td>因出口而异</td></tr>
+    <tr><td>移动（4G/5G）</td><td>10 到 100 Mbps</td><td>随信号变化</td><td>不固定</td></tr>
+  </tbody>
+</table>
+<p>对大多数脚本来说，往返次数比带宽更重要。<a href="/blog/why-is-my-proxy-slow">代理为什么慢？</a>讲了如何测出时间花在了哪里。</p>
+
+<h2>价格</h2>
+<p>两种代理都按每 GB 出售，数据中心代理还可以按 IP 地址出售。纵观整个市场，住宅流量通常比数据中心流量贵好几倍，移动流量最贵。在 BuyProxy，两者的起步价相同：<a href="https://www.buyproxy.org/datacenter-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-residential-vs-datacenter" target="_blank" rel="noopener">数据中心代理 $0.99/GB 起</a>，<a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-residential-vs-datacenter" target="_blank" rel="noopener">住宅代理 $0.99/GB 起</a>，覆盖 195+ 个国家。<a href="https://www.buyproxy.org/mobile-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-residential-vs-datacenter" target="_blank" rel="noopener">移动代理</a> $3.99/GB 起。</p>
+<p>按 GB 计费的套餐，账单由页面大小决定。在脚本里屏蔽图片、字体和视频，往往比换一个更便宜的单价省得更多。</p>
+
+<h2>什么时候数据中心代理就够了</h2>
+<ul>
+  <li>从没有严格反机器人保护的网站获取公开数据</li>
+  <li>按 IP 地址统计请求数的 API</li>
+  <li>从其他国家测试你自己的网站</li>
+  <li>大文件下载，速度比地址类型更重要</li>
+</ul>
+
+<h2>什么时候需要住宅代理</h2>
+<ul>
+  <li>拒绝托管服务商地址，或对它们返回验证码的网站</li>
+  <li>像本地访客那样查看价格、广告或搜索结果</li>
+  <li>对数据中心和对家庭宽带显示不同内容的网站</li>
+</ul>
+
+<h2>什么时候移动代理值这个价</h2>
+<p>移动运营商会让很多用户共用一个公网地址。网站如果封掉这样的地址，也会把真实用户拒之门外，所以它会三思。移动代理适合测试 App，也适合那些预期访客大多用手机的网站。其他情况下，它通常超出了你的需要。</p>
+
+<h2>十分钟就能弄清楚</h2>
+<ol>
+  <li>从目标网站挑 20 个有代表性的页面。</li>
+  <li>通过数据中心代理打开它们，节奏按你的项目实际需要来。</li>
+  <li>统计结果：完整页面、验证码、403 或 429 错误、空白页面。</li>
+  <li>用住宅代理把同一份列表再跑一遍。</li>
+</ol>
+<p>如果两次的结果看起来一样，就选数据中心代理。如果只有住宅代理那次成功了，你就知道更高的价格买到的是什么。如果两次都失败，问题就不在地址上，你应该先查看自己的请求头、访问节奏和浏览器指纹。</p>
+<p>开始之前，先用<a href="/tools/proxy-tester">代理检测</a>检查这两个代理，免得一个失效的代理破坏了对比。另外，请遵守网站的规则：代理改变的是你的地址，改变不了网站条款允许什么。</p>

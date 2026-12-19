@@ -1,0 +1,61 @@
+<!--
+title: Residential oder Datacenter Proxys: Was brauchen Sie?
+description: Residential oder Datacenter Proxy? Vergleich von Erkennung, Tempo, Preis und Einsatzzweck, mit einem einfachen Test, welcher Typ Ihre Zielseite durchlässt.
+tags: residential proxy, datacenter proxy, proxy typen
+date: 2026-12-19
+-->
+<p>Beginnen Sie mit dem günstigeren Typ und steigen Sie erst um, wenn die Seite Sie dazu zwingt. Diese eine Regel spart den meisten Leuten Geld, denn der Unterschied zwischen den beiden Typen zählt nur bei Seiten, die darauf achten, wem eine IP-Adresse gehört.</p>
+
+<h2>Der Unterschied liegt darin, wem die Adresse gehört</h2>
+<p>Jede IP-Adresse gehört zu einem Block, und jeder Block ist auf jemanden eingetragen. Ein <strong>Datacenter-Proxy</strong> nutzt Adressen, die auf ein Hosting-Unternehmen eingetragen sind. Ein <strong>Residential-Proxy</strong> nutzt Adressen, die ein Internetanbieter einem Heimanschluss zugewiesen hat. Die Proxy-Software kann identisch sein. Was die Website sieht, nicht.</p>
+<p>Das können Sie selbst nachsehen. Öffnen Sie den <a href="/tools/ip-lookup">IP-Lookup</a> und geben Sie die Exit-IP Ihres Proxys ein. Bei einem Datacenter-Proxy nennt das ISP-Feld ein Hosting-Unternehmen, und das Hosting-Kennzeichen ist gesetzt. Bei einem Residential-Proxy nennt es einen Internetanbieter für Privatkunden.</p>
+
+<h2>Woran Websites einen Proxy erkennen</h2>
+<p>Die einfachste Prüfung ist eine Liste: Welche Adressen gehören zu Hosting-Unternehmen? Bot-Schutzdienste wie Cloudflare, Akamai und DataDome nutzen diese Information zusammen mit vielen weiteren Signalen. Eine Anfrage aus einem Rechenzentrum wird nicht überall blockiert, startet aber mit weniger Vertrauen.</p>
+<p>Eine Residential-Adresse beseitigt dieses eine Signal, und nur dieses. Sendet Ihr Skript falsche Header, hat den TLS-Fingerabdruck einer Python-Bibliothek oder ruft 200 Seiten pro Minute ab, fällt es mit jeder Adresse auf. Auch Residential-IPs können als Proxys gelistet werden, wenn genug Leute sie schlecht genutzt haben.</p>
+
+<h2>Tempo</h2>
+<p>Datacenter-Proxys hängen an schnellen Leitungen und antworten gleichmäßig. Bei Residential-Proxys nimmt die Anfrage einen Umweg über den Heimanschluss einer anderen Person, die Latenz ist deshalb höher und schwankt von Exit zu Exit. Grobe Richtwerte:</p>
+<table>
+  <thead>
+    <tr><th>Typ</th><th>Bandbreite</th><th>Zusätzliche Latenz</th><th>Gleichmäßigkeit</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Datacenter</td><td>100 Mbps und mehr</td><td>Niedrig, meist durch die Entfernung</td><td>Gleichmäßig</td></tr>
+    <tr><td>Residential</td><td>5 bis 50 Mbps</td><td>Oft mehrere hundert ms</td><td>Schwankt je nach Exit</td></tr>
+    <tr><td>Mobile (4G/5G)</td><td>10 bis 100 Mbps</td><td>Hängt vom Signal ab</td><td>Schwankt</td></tr>
+  </tbody>
+</table>
+<p>Für die meisten Skripte zählt die Zahl der Roundtrips mehr als die Bandbreite. <a href="/blog/why-is-my-proxy-slow">Warum ist mein Proxy langsam?</a> zeigt, wie Sie messen, wohin die Zeit geht.</p>
+
+<h2>Preis</h2>
+<p>Beide Typen werden pro Gigabyte verkauft, Datacenter-Proxys auch pro IP-Adresse. Auf dem Markt kostet Residential-Verkehr meist ein Mehrfaches von Datacenter-Verkehr, und Mobile-Verkehr kostet am meisten. Bei BuyProxy beginnen beide beim gleichen Preis: <a href="https://www.buyproxy.org/datacenter-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-residential-vs-datacenter" target="_blank" rel="noopener">Datacenter ab $0.99/GB</a> und <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-residential-vs-datacenter" target="_blank" rel="noopener">Residential ab $0.99/GB</a> in über 195 Ländern. <a href="https://www.buyproxy.org/mobile-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-residential-vs-datacenter" target="_blank" rel="noopener">Mobile Proxys</a> beginnen bei $3.99/GB.</p>
+<p>Bei Tarifen pro GB bestimmt das Seitengewicht die Rechnung. Bilder, Schriften und Video in Ihrem Skript zu blockieren spart oft mehr als ein günstigerer Preis.</p>
+
+<h2>Wann ein Datacenter-Proxy reicht</h2>
+<ul>
+  <li>Öffentliche Daten von Seiten ohne strengen Bot-Schutz</li>
+  <li>APIs, die Anfragen pro IP-Adresse zählen</li>
+  <li>Tests der eigenen Website aus anderen Ländern</li>
+  <li>Große Downloads, bei denen Tempo wichtiger ist als die Art der Adresse</li>
+</ul>
+
+<h2>Wann Sie einen Residential-Proxy brauchen</h2>
+<ul>
+  <li>Seiten, die Adressen von Hosting-Unternehmen ablehnen oder mit Captchas beantworten</li>
+  <li>Preise, Anzeigen oder Suchergebnisse so prüfen, wie ein Besucher vor Ort sie sieht</li>
+  <li>Websites, die Rechenzentren andere Inhalte zeigen als Privatanschlüssen</li>
+</ul>
+
+<h2>Wann sich Mobile-Proxys lohnen</h2>
+<p>Mobilfunkanbieter setzen viele Kunden hinter eine öffentliche Adresse. Sperrt eine Website eine solche Adresse, sperrt sie auch echte Kunden aus und überlegt es sich deshalb zweimal. Mobile-Proxys sind sinnvoll für App-Tests und für Seiten, die überwiegend Handys erwarten. Für alles andere sind sie meist mehr, als Sie brauchen.</p>
+
+<h2>In zehn Minuten herausfinden, was Sie brauchen</h2>
+<ol>
+  <li>Nehmen Sie 20 typische Seiten Ihrer Zielwebsite.</li>
+  <li>Rufen Sie sie über einen Datacenter-Proxy auf, in dem Tempo, das Ihr Projekt wirklich braucht.</li>
+  <li>Zählen Sie die Ergebnisse: vollständige Seite, Captcha, Fehler 403 oder 429, leere Seite.</li>
+  <li>Wiederholen Sie dieselbe Liste mit einem Residential-Proxy.</li>
+</ol>
+<p>Sehen beide Durchläufe gleich aus, nehmen Sie den Datacenter-Proxy. Kommt nur der Residential-Durchlauf durch, wissen Sie, wofür Sie den höheren Preis zahlen. Scheitern beide, liegt es nicht an der Adresse, und Sie sollten zuerst Ihre Header, Ihr Tempo und Ihren Browser-Fingerprint prüfen.</p>
+<p>Prüfen Sie vorher beide Proxys mit dem <a href="/tools/proxy-tester">Proxy-Tester</a>, damit ein toter Proxy den Vergleich nicht verfälscht. Und halten Sie sich an die Regeln der Seite: Ein Proxy ändert Ihre Adresse, nicht das, was ihre Nutzungsbedingungen erlauben.</p>

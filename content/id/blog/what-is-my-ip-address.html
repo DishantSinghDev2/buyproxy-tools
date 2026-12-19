@@ -1,0 +1,62 @@
+<!--
+title: Apa Itu IP Address? Cek IP Publik dan Privat Anda
+description: Apa itu alamat IP, cara cek IP saya publik dan privat di Windows, Mac, Linux, iPhone dan Android, apa yang bisa diketahui dari IP Anda, dan cara menggantinya.
+tags: ip address, cek ip, ipv4, ipv6, dasar jaringan
+date: 2026-12-19
+-->
+<p>IP publik Anda adalah alamat yang dilihat situs web, dan halaman <a href="/tools/my-ip">Cek IP Saya</a> kami menampilkannya begitu halaman terbuka. Perangkat Anda juga punya alamat kedua, yaitu alamat privat di dalam jaringan Anda sendiri. Sebagian besar kebingungan soal alamat IP datang dari tertukarnya kedua alamat ini.</p>
+
+<h2>IP publik dan IP privat</h2>
+<p>Penyedia internet memberi koneksi Anda sebuah <strong>alamat publik</strong>. Semua perangkat di rumah memakainya bersama: bagi situs web, ponsel dan laptop Anda di Wi-Fi yang sama tampak seperti satu pengunjung. Di dalam jaringan, router memberi tiap perangkat sebuah <strong>alamat privat</strong> agar bisa membedakannya. Alamat privat berasal dari tiga rentang yang dicadangkan:</p>
+<ul>
+  <li><code>10.0.0.0 – 10.255.255.255</code></li>
+  <li><code>172.16.0.0 – 172.31.255.255</code></li>
+  <li><code>192.168.0.0 – 192.168.255.255</code></li>
+</ul>
+<p>Jika sebuah alamat diawali 192.168, itu bukan alamat yang dilihat situs web, dan jutaan rumah lain memakai alamat yang sama.</p>
+
+<h2>Cara cek IP address Anda</h2>
+<h3>Alamat publik</h3>
+<p>Buka <a href="/tools/my-ip">Cek IP Saya</a>. Halaman itu juga menampilkan penyedia internet Anda, perkiraan lokasi, dan apakah alamat tersebut tercatat sebagai proxy atau VPN. Di command line, perintah ini memberi hasil yang sama:</p>
+<pre><code>curl https://api.ipify.org</code></pre>
+<h3>Alamat privat</h3>
+<table>
+  <thead>
+    <tr><th>Sistem</th><th>Di mana melihatnya</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Windows</td><td>Buka Command Prompt dan ketik <code>ipconfig</code>; cari "IPv4 Address"</td></tr>
+    <tr><td>Mac</td><td>Pengaturan Sistem → Jaringan → koneksi Anda → Detail; atau <code>ipconfig getifaddr en0</code> di Terminal</td></tr>
+    <tr><td>Linux</td><td><code>ip addr</code> atau <code>hostname -I</code></td></tr>
+    <tr><td>iPhone</td><td>Pengaturan → Wi-Fi → ikon (i) di samping jaringan Anda</td></tr>
+    <tr><td>Android</td><td>Setelan → Wi-Fi → jaringan Anda → detail; namanya berbeda menurut pabrikan</td></tr>
+  </tbody>
+</table>
+
+<h2>IPv4 dan IPv6</h2>
+<p>Alamat <strong>IPv4</strong> terdiri dari empat angka dari 0 sampai 255, misalnya <code>203.0.113.45</code>. Itu menghasilkan sekitar 4,3 miliar alamat, lebih sedikit daripada jumlah perangkat yang ada. Blok bebas terakhir diserahkan ke registri regional pada 2011.</p>
+<p>Alamat <strong>IPv6</strong> jauh lebih panjang dan berisi huruf, misalnya <code>2001:db8:85a3::8a2e:370:7334</code>. Jumlahnya begitu banyak sehingga setiap perangkat bisa punya alamat sendiri. Banyak koneksi kini memiliki keduanya, dan browser memilih salah satu untuk setiap situs web. Itu sebabnya dua halaman "cek IP saya" bisa menampilkan dua alamat yang berbeda, dan keduanya benar.</p>
+
+<h2>Mengapa banyak orang berbagi satu alamat</h2>
+<p>Karena alamat IPv4 langka, banyak penyedia menaruh beberapa pelanggan di balik satu alamat publik. Ini disebut carrier-grade NAT, dan lazim di jaringan seluler. Anda menyadarinya saat ingin menjangkau perangkat di rumah dari luar dan port forwarding tidak berfungsi, atau saat sebuah situs web menampilkan captcha gara-gara ulah orang lain.</p>
+
+<h2>Alamat dinamis dan statis</h2>
+<p>Sebagian besar koneksi rumahan memakai alamat <strong>dinamis</strong>. Alamat itu bisa berubah saat router dimulai ulang, atau tetap sama berbulan-bulan. Alamat <strong>statis</strong> tidak pernah berubah. Perusahaan dan server membutuhkannya, dan banyak penyedia mengenakan biaya tambahan.</p>
+
+<h2>Apa yang diungkap alamat IP Anda</h2>
+<ul>
+  <li><strong>Negara</strong>: hampir selalu benar.</li>
+  <li><strong>Kota</strong>: perkiraan yang sering salah, terutama di jaringan seluler. <a href="/blog/why-does-my-ip-show-the-wrong-location">Kenapa lokasi IP saya salah?</a> menjelaskan sebabnya.</li>
+  <li><strong>Penyedia</strong>: ya, karena alamat itu terdaftar atas namanya.</li>
+  <li><strong>Jenis koneksi</strong>: rumahan, jaringan seluler, data center, atau proxy yang dikenal.</li>
+</ul>
+<p>Alamat ini tidak mengungkap nama atau alamat rumah Anda. Hanya penyedia internet yang bisa mengaitkan alamat dengan kontrak, dan ia menyerahkan informasi itu kepada pihak berwenang sesuai hukum negara Anda.</p>
+
+<h2>Cara mengganti alamat IP Anda</h2>
+<ol>
+  <li><strong>Restart router.</strong> Dengan alamat dinamis, Anda mungkin mendapat alamat baru. Sebagian penyedia mengharuskan router dimatikan beberapa saat.</li>
+  <li><strong>Pindah jaringan.</strong> Dengan Wi-Fi dimatikan, ponsel Anda memakai alamat jaringan seluler.</li>
+  <li><strong>Pakai VPN.</strong> Semua lalu lintas perangkat lewat server lain dan memakai alamatnya.</li>
+  <li><strong>Pakai proxy.</strong> Ini mengganti alamat untuk satu browser atau program saja, dan Anda bisa memilih negaranya. <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-what-is-my-ip" target="_blank" rel="noopener">BuyProxy</a> menyediakan alamat rumahan di 195+ negara mulai $0.99/GB.</li>
+</ol>
+<p>Lalu periksa hasilnya. Buka <a href="/tools/my-ip">Cek IP Saya</a> sekali lagi, dan jalankan <a href="/tools/dns-leak">tes kebocoran</a>: browser bisa membocorkan alamat asli Anda lewat WebRTC walaupun halamannya sendiri dimuat lewat proxy.</p>

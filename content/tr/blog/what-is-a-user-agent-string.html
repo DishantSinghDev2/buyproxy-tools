@@ -1,0 +1,167 @@
+<!--
+title: User Agent String: Okuma, Kontrol Etme ve Değiştirme
+description: User agent string sitelere tarayıcınızı ve işletim sisteminizi söyler. Chrome 158, curl ve Python'ın ne gönderdiğini, Client Hints'i ve değiştirmeyi görün.
+tags: user agent, client hints, tarayıcı parmak izi
+date: 2026-12-19
+-->
+<p>User agent string, <code>User-Agent</code> request header'ının değeridir: tarayıcınızın, uygulamanızın ya da betiğinizin her HTTP isteğiyle birlikte hangi yazılım olduğunu söylemek için gönderdiği tek satırlık metin. Sunucular onu düzen seçmek, tarayıcıları saymak ve botları süzmek için kullanır. Güncel Chrome'da string bilerek belirsizdir; çünkü kesin ayrıntılar (tam işletim sistemi sürümü, CPU türü, tam yapı numarası) User-Agent Client Hints denen ayrı header'lara taşındı.</p>
+<p>Aşağıdakilerin hepsi Aralık 2026'da tek bir Mac'te yakalandı: macOS 27.0.1 çalıştıran bir Apple M1 Pro, Chrome 158, curl 8.7.1 ve Python'un requests 2.32.5'i. Çıktılar kısaltıldı ve hiçbirinde makinenin ağını tanımlayan bir şey yok.</p>
+
+<h2>Aynı Mac'ten curl, Python ve Chrome'un gönderdikleri</h2>
+<p>curl, <code>-v</code> eklediğinizde gönderdiği her request header'ını yazdırır. <code>&gt;</code> ile başlayan satırlar giden isteklerdir:</p>
+<pre><code>$ curl -v https://httpbin.org/headers
+&gt; GET /headers HTTP/2
+&gt; Host: httpbin.org
+&gt; User-Agent: curl/8.7.1
+&gt; Accept: */*</code></pre>
+<p>Python'un requests kütüphanesi gönderdiği header'ları yanıt nesnesinde tutar:</p>
+<pre><code>import requests
+r = requests.get("https://httpbin.org/headers", timeout=10)
+print(r.request.headers)
+
+{'User-Agent': 'python-requests/2.32.5', 'Accept-Encoding': 'gzip, deflate', 'Accept': '*/*', 'Connection': 'keep-alive'}</code></pre>
+<p>Chrome için kurulu Chrome 158'i başsız modda, aldığı her header'ı yazdıran küçük bir yerel Python sunucusuna karşı çalıştırdık. Bu, <code>Accept-Language</code> hariç tam sayfa isteğidir:</p>
+<pre><code>GET / HTTP/1.1
+Host: 127.0.0.1:18766
+Connection: keep-alive
+sec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"
+sec-ch-ua-mobile: ?0
+sec-ch-ua-platform: "macOS"
+Upgrade-Insecure-Requests: 1
+User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36
+Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7
+Sec-Fetch-Site: none
+Sec-Fetch-Mode: navigate
+Sec-Fetch-User: ?1
+Sec-Fetch-Dest: document
+Accept-Encoding: gzip, deflate, br, zstd</code></pre>
+<p>Üç şey göze çarpar. Betikler kendilerini açıkça adlandırır; bot süzgeçlerinin ilk aradığı string'lerin <code>curl/</code> ve <code>python-requests/</code> olmasının nedeni budur. Chrome, Apple Silicon üzerinde macOS 27 çalışırken macOS 10.15.7 üzerinde bir Intel Mac tarif eder. Başsız Chrome user agent'ına <code>HeadlessChrome</code> yazar, <code>sec-ch-ua</code> header'ı ise hâlâ “Google Chrome” der; varsayılan olarak bu çelişkiyle gelir. Normal pencereli bir Chrome aynı satırı o yerde <code>Chrome/158.0.0.0</code> ile gönderir.</p>
+
+<h2>String'i token token okumak</h2>
+<p>Dil bilgisi HTTP şartnamesi RFC 9110'dan gelir: <code>name/version</code> gibi ürün token'ları, her birinin ardından isteğe bağlı olarak parantez içinde bir yorum, en önemlisi önce. Aynı RFC, uygulamalardan uyumluluk iddia etmek için başka ürünlerin token'larını ödünç almamalarını ister. Tarayıcılar yirmi yıl boyunca tam olarak bunu yaptı ve bir Chrome string'i çoğunlukla ödünç token'lardır:</p>
+<table>
+  <thead>
+    <tr><th>Token</th><th>Gerçekte ne anlama gelir</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>Mozilla/5.0</code></td><td>Eski miras. 1990'larda sunucular çerçeveleri ve diğer zengin özellikleri yalnızca Mozilla (Netscape) olarak tanımlanan tarayıcılara gönderirdi; bu yüzden diğer tüm tarayıcılar Mozilla olduğunu iddia etmeye başladı ve hiç bırakmadı.</td></tr>
+    <tr><td><code>(Macintosh; Intel Mac OS X 10_15_7)</code></td><td>Platform yorumu. Aşağıda açıklanan UA reduction ile donduruldu.</td></tr>
+    <tr><td><code>AppleWebKit/537.36</code></td><td>Motor token'ı; Chrome'un Blink motoru 2013'te WebKit'ten ayrıldığından beri bu değerde donmuş durumda.</td></tr>
+    <tr><td><code>(KHTML, like Gecko)</code></td><td>WebKit, KDE'nin KHTML motorundan doğdu ve “like Gecko” ona Firefox için yazılmış sayfaları kazandırdı.</td></tr>
+    <tr><td><code>Chrome/158.0.0.0</code></td><td>Gerçek tarayıcı ve ana sürüm. Alt sürüm, yapı ve yama numaraları artık hep sıfırdır.</td></tr>
+    <tr><td><code>Safari/537.36</code></td><td>“Safari” arayan sitelerin Chrome'u bir WebKit tarayıcısı saymasını sağlar.</td></tr>
+  </tbody>
+</table>
+<p>Diğer Chromium tarayıcıları bu tabanı korur ve kendi token'larını ekler: Edge için <code>Edg/</code>, Opera için <code>OPR/</code>; iPhone'daki Chrome ise <code>CriOS/</code> kullanır. Firefox'un kendi düzeni vardır. Windows'ta güncel sürüm (Firefox 161) şunu gönderir:</p>
+<pre><code>Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:161.0) Gecko/20100101 Firefox/161.0</code></pre>
+<p>Tanınmak isteyen tarayıcı botları, Googlebot'un <code>Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)</code> ile yaptığı gibi, yorumun içine bir ad ve iletişim URL'si koyar. Önem veren siteler bu tür iddiaları string'e güvenerek değil, reverse DNS ile doğrular.</p>
+<p>Her Chromium tarayıcısı <code>Chrome/</code>, her WebKit tarayıcısı <code>Safari/</code> içerdiği için bir ayrıştırıcının en belirgin token'ı önce sınaması gerekir. <a href="/tools/user-agent">User Agent Kontrolü</a> aracımız önce bot ve betik adlarına (curl, python-requests, wget, Scrapy, “bot”, “crawl” veya “spider” içeren her şey), sonra <code>Edg/</code>, <code>OPR/</code>, <code>Chrome/</code>, <code>Chromium/</code> ve <code>Firefox/</code>'a bakar; bir string'e yalnızca <code>Version/</code> token'ı da taşıyorsa Safari der. Daha fazlasına ihtiyacınız olursa MDN'nin <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/User-Agent" target="_blank" rel="noopener noreferrer">User-Agent başvurusu</a> her tarayıcı için güncel örnek string'ler tutar.</p>
+
+<h2>Chrome neden Apple Silicon Mac'te Intel Mac OS X 10_15_7 bildirir?</h2>
+<p>Bu, Chromium'un 2022 ve 2023'te Chrome 101 ile Chrome 113 arasında aşama aşama devreye aldığı User-Agent reduction'dır. <a href="https://www.chromium.org/updates/ua-reduction/" target="_blank" rel="noopener noreferrer">Chromium UA reduction sayfası</a> nelerin dondurulduğunu listeler:</p>
+<ul>
+  <li>Alt sürüm, yapı ve yama sürümleri her zaman <code>0.0.0</code>'dır (Chrome 101'den itibaren).</li>
+  <li>Her masaüstü işletim sistemi tek bir sabit platform bildirir (Chrome 107'den itibaren): <code>Windows NT 10.0; Win64; x64</code>, <code>Macintosh; Intel Mac OS X 10_15_7</code>, <code>X11; Linux x86_64</code> veya <code>X11; CrOS x86_64 14541.0.0</code>.</li>
+  <li>Android, gerçek sürüm ve telefon modeli ne olursa olsun <code>Linux; Android 10; K</code> bildirir (Chrome 110'dan itibaren).</li>
+  <li>Chrome 113'ten itibaren her sayfa yüklemesi indirgenmiş string'i alır. Siteler için vazgeçme denemesi sona erdi.</li>
+</ul>
+<p>İki pratik sonuç. String ile Windows 11'i Windows 10'dan ayırt edemezsiniz; Microsoft bunları ayırt etmek için güncellenmeyeceğini açıkça söyler. Ayrıca platform token'ını okuyan her ayrıştırıcı donmuş değeri bildirir. Bizimki her güncel Mac'i macOS 10.15.7, Windows'taki her Chromium makinesini “Windows 10 / 11” olarak gösterir. Ayrıştırıcı doğru okuyor; belirsiz davranan tarayıcıdır.</p>
+
+<h2>Ayrıntının gittiği yer: User-Agent Client Hints</h2>
+<p>String'den çıkarılan bilgi artık <code>Sec-CH-UA-*</code> request header'larında taşınır. Chromium tarayıcıları güvenli bağlantılarda bunlardan üçünü varsayılan olarak gönderir: <code>Sec-CH-UA</code> (markalar ve ana sürümler), <code>Sec-CH-UA-Mobile</code> ve <code>Sec-CH-UA-Platform</code>; yukarıdaki yakalamada görebileceğiniz üçü. Daha kesin her şeyin, <a href="https://developer.chrome.com/docs/privacy-security/user-agent-client-hints" target="_blank" rel="noopener noreferrer">Chrome'un Client Hints belgesinin</a> anlattığı gibi, sunucu tarafından bir <code>Accept-CH</code> yanıt header'ıyla istenmesi gerekir.</p>
+<p>Bu gidiş-dönüşü izlemek için yerel sunucuyu şu yanıtı verecek şekilde değiştirdik:</p>
+<pre><code>Accept-CH: Sec-CH-UA-Platform-Version, Sec-CH-UA-Full-Version-List, Sec-CH-UA-Arch, Sec-CH-UA-Bitness, Sec-CH-UA-Model
+Critical-CH: Sec-CH-UA-Platform-Version</code></pre>
+<p><code>Critical-CH</code>, Chrome'a sayfanın o ipucuna bağlı olduğunu söyler; böylece bir sonraki sayfa yüklemesini beklemek yerine hemen yeniden denedi. Sunucu art arda iki istek kaydetti (user agent ve ipucu satırlarına kısaltıldı):</p>
+<pre><code>---- GET / HTTP/1.1
+sec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"
+sec-ch-ua-mobile: ?0
+sec-ch-ua-platform: "macOS"
+User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36
+---- GET / HTTP/1.1
+User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36
+sec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"
+sec-ch-ua-mobile: ?0
+sec-ch-ua-arch: "arm"
+sec-ch-ua-platform: "macOS"
+sec-ch-ua-platform-version: "27.0.1"
+sec-ch-ua-model: ""
+sec-ch-ua-bitness: "64"
+sec-ch-ua-full-version-list: "Chromium";v="158.0.8127.91", "Not.A/Brand";v="24.0.0.0", "Google Chrome";v="158.0.8127.91"</code></pre>
+<p>Kendini 10.15.7 üzerinde Intel Mac diye tanıtan aynı tarayıcı, sorulduğunda 64 bit ARM CPU'yu, macOS 27.0.1'i ve tam yapı numarasını bildirir. O sayfadaki JavaScript aynı yanıtı <code>navigator.userAgentData.getHighEntropyValues()</code> ile aldı:</p>
+<pre><code>{"architecture":"arm","bitness":"64","mobile":false,"model":"","platform":"macOS","platformVersion":"27.0.1", ...}</code></pre>
+<p>Sunucu düz <code>http://127.0.0.1</code> idi; Chrome ipuçlarını localhost'u güvenli bağlam saydığı için gönderdi. Herkese açık bir sitenin bunları alması için HTTPS'te olması gerekir.</p>
+<p>Bu header'ları okurken üç ayrıntı işe yarar:</p>
+<ul>
+  <li><strong>Sahte marka bilerek konur.</strong> “Not.A/Brand” bir GREASE'tir: Chrome adı ve sürümü değişen uydurma bir marka ekler; böylece sunucular kesin bir marka listesini kodlayamaz ve liste değiştiğinde bozulmaz.</li>
+  <li><strong>Windows 11 bir ipucunda yaşar.</strong> <a href="https://learn.microsoft.com/en-us/microsoft-edge/web-platform/how-to-detect-win11" target="_blank" rel="noopener noreferrer">Microsoft'un Edge belgelerine</a> göre <code>Sec-CH-UA-Platform-Version</code> değeri 13.0.0 veya üzeriyse Windows 11, 1.0.0 ile 10.0.0 arasındaysa Windows 10 demektir.</li>
+  <li><strong>Yalnızca Chromium gönderir.</strong> Firefox ve Safari User-Agent Client Hints'i uygulamadı; <a href="https://caniuse.com/wf-ua-client-hints" target="_blank" rel="noopener noreferrer">caniuse</a>, Aralık 2026 itibarıyla Firefox 164'e ve Safari 27.3'e kadar desteğin olmadığını gösterir. Firefox'tan veya Safari'den <code>Sec-CH-UA</code> gelmemesi normaldir. Chrome olduğunu söyleyen bir şeyden HTTPS üzerinde <code>Sec-CH-UA</code> gelmemesi başlı başına bir sinyaldir.</li>
+</ul>
+
+<h2>String'i değiştirmek ipuçlarını geride bırakır</h2>
+<p>User agent taklidinin çoğu burada çöker. Aynı Chrome'u <code>--user-agent</code> bayrağı bir Windows Chrome string'ine ayarlı olarak başlattık ve isteği yeniden yakaladık:</p>
+<pre><code>sec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"
+sec-ch-ua-mobile: ?0
+sec-ch-ua-platform: "macOS"
+User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36</code></pre>
+<p>String Windows diyor; iki satır yukarıdaki ipucu macOS diyor. Gerçek Chrome bu çifti hiçbir zaman göndermez; bu yüzden bir bot süzgecinin çalıştırabileceği en ucuz kontrollerden biridir. Tek kontrol olmaktan çok uzak:</p>
+<ul>
+  <li><strong>Header kümesinin geri kalanı.</strong> Chrome'un isteğini curl'ünkiyle karşılaştırın: <code>Sec-Fetch-*</code> yok, <code>Upgrade-Insecure-Requests</code> yok ve Chrome'un uzun listesi yerine <code>Accept: */*</code>. Chrome'un user agent'ını bir betiğe kopyalamak, bir düzine satırdan birini değiştirir.</li>
+  <li><strong>Protokol.</strong> requests HTTP/1.1 konuşur (çalıştırmamızda <code>r.raw.version</code> 11 döndürdü); curl ise aynı sunucuyla, tarayıcıların normalde yaptığı gibi HTTP/2 üzerinde anlaştı.</li>
+  <li><strong>TLS el sıkışması.</strong> ClientHello herhangi bir header'dan önce gönderilir ve istemcinin arkasındaki TLS kütüphanesini belirler. Bot yönetim ürünleri onu JA3 veya JA4 parmak izleri olarak özetler. Python veya curl el sıkışmasıyla gelen bir Chrome user agent'ı, sunucu tek bir header okumadan kendi kendisiyle çelişir.</li>
+  <li><strong>Konum ve dil.</strong> JavaScript tarayıcının saat dilimini ve dillerini okuyup IP'nin konumlandığı yerle karşılaştırabilir; bir uyuşmazlık için proxy'yi suçlamadan önce <a href="/blog/why-does-my-ip-show-the-wrong-location">bir IP'nin neden yanlış konum gösterebileceğine</a> bakın.</li>
+  <li><strong>IP türü.</strong> Bir datacenter aralığından gelen iPhone user agent'ı tuhaf bir eşleşmedir. Mobil ve residential adresler tüketici tarayıcı profillerine uyar; farkı <a href="/blog/residential-vs-datacenter-proxies">residential ve datacenter proxy</a> yazısı ele alır.</li>
+</ul>
+<p>Çalışma kuralı şu: gerçek bir tarayıcı çalıştırın, kendi user agent'ını koruyun ve çevresindekileri (IP, saat dilimi, yerel ayar) değiştirin. Farklı bir tarayıcı sunmanız gerekiyorsa, örneğin kendi sitenizin Android kullanıcılarına nasıl sunulduğunu test etmek için, ipuçlarını string'le birlikte değiştirin. Hem DevTools hem Puppeteer bunu yapabilir; aşağıda gösterilmiştir.</p>
+
+<h2>User agent'ınız nasıl kontrol edilir?</h2>
+<ul>
+  <li><strong>Tarayıcıda:</strong> User Agent Kontrolü'nü açın. Ham string'inizi bir kopyala düğmesiyle, bir Çözümlenen Bilgi sekmesini (tarayıcı, sürüm, motor, işletim sistemi, cihaz türü ve Bot / Crawler işareti) ve bir Ham Header'lar sekmesini gösterir. Bu sekme, sayfanın sunucumuza yaptığı kendi arka plan isteğinden on bir header listeler: <code>user-agent</code>, <code>accept</code>, <code>accept-language</code>, <code>accept-encoding</code>, üç varsayılan <code>sec-ch-ua</code> ipucu, <code>dnt</code>, <code>upgrade-insecure-requests</code>, <code>sec-fetch-site</code> ve <code>sec-fetch-mode</code>. Bu istek bir sayfa yüklemesi değil bir betik getirmesi olduğu için orada yukarıda gösterilen sayfa yükleme değerleri değil, <code>accept: */*</code> ve <code>sec-fetch-mode: cors</code> bekleyin. Kontrol aracı yüksek entropili ipuçları istemez.</li>
+  <li><strong>DevTools konsolunda:</strong> <code>navigator.userAgent</code> string'i döndürür. Chromium tarayıcılarında <code>await navigator.userAgentData.getHighEntropyValues(['platformVersion', 'architecture'])</code> ayrıntılı ipuçlarını döndürür. Firefox'ta ve Safari'de <code>navigator.userAgentData</code> yoktur.</li>
+  <li><strong>Bir betikten:</strong> ilk bölümdeki gibi <code>curl -v</code> veya Python'da <code>r.request.headers</code>, kodunuzun tam olarak ne gönderdiğini gösterir. Neyin ulaştığını görmek için onları httpbin.org/headers gibi tarafsız bir echo'ya yöneltin.</li>
+</ul>
+
+<h2>İstemci istemci nasıl değiştirilir?</h2>
+<h3>Chrome</h3>
+<p>DevTools'u açın, Mac'te <code>Cmd+Shift+P</code>, başka yerde <code>Ctrl+Shift+P</code> tuşlarına basın, “Show Network conditions” komutunu çalıştırın, User agent altında “Use browser default” işaretini kaldırın, sonra bir string seçin veya yazın ve sayfayı yenileyin. Altındaki “User agent client hints” bölümü eşleşen markaları ve platformu ayarlar; bu yüzden onu da doldurun. Google'ın <a href="https://developer.chrome.com/docs/devtools/device-mode/override-user-agent" target="_blank" rel="noopener noreferrer">DevTools'ta user agent'ı geçersiz kılma rehberi</a> adım adım anlatır. Onu bir tarayıcı ayarı değil, bir test aracı olarak görün.</p>
+<h3>Safari</h3>
+<p>Safari &gt; Settings &gt; Advanced &gt; “Show features for web developers” seçeneğini açın. Develop menüsü menü çubuğunda belirir ve Develop &gt; User Agent string'i değiştirir. Safari Client Hints göndermez; bu yüzden eşitlenecek bir şey yoktur.</p>
+<h3>Firefox</h3>
+<p>Responsive Design Mode'da bir cihaz seçmek o cihazın user agent'ını ayarlar ve Add Custom Device kendi string'inizi girmenize izin verir. Genel bir geçersiz kılma için <code>about:config</code> içinde <code>general.useragent.override</code> adlı bir string tercihi oluşturun; varsayılana dönmek için silin.</p>
+<h3>curl</h3>
+<pre><code>curl -v -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36" https://httpbin.org/headers</code></pre>
+<p><code>-A ""</code> header'ı tamamen kaldırır (kontrol ettik: httpbin o zaman yalnızca Host ve Accept aldı) ve <code>-A " "</code> onu boş gönderir. El sıkışma yine curl'e aittir.</p>
+<h3>Python requests</h3>
+<pre><code>import requests
+
+s = requests.Session()
+s.headers.update({
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "Accept-Language": "en-US,en;q=0.9",
+})
+r = s.get("https://httpbin.org/headers", timeout=10)
+print(r.request.headers["User-Agent"])</code></pre>
+<p>Bu, header'ı düzeltir; HTTP sürümünü veya TLS parmak izini değil. Bunları kontrol eden hedefler için gerçek bir tarayıcı sürün.</p>
+<h3>Puppeteer ve Chrome bayrakları</h3>
+<p>Puppeteer'ın güncel <code>page.setUserAgent()</code> yöntemi bir seçenekler nesnesi alır ve <code>userAgentMetadata</code> alanı string'le birlikte Client Hints'i de ayarlar:</p>
+<pre><code>await page.setUserAgent({
+  userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36',
+  userAgentMetadata: {
+    brands: [
+      { brand: 'Chromium', version: '158' },
+      { brand: 'Google Chrome', version: '158' },
+    ],
+    platform: 'Windows',
+    platformVersion: '13.0.0',
+    architecture: 'x86',
+    model: '',
+    mobile: false,
+  },
+});</code></pre>
+<p>Chrome'un kendi <code>--user-agent</code> başlatma bayrağı, yukarıdaki yakalamanın gösterdiği gibi yalnızca string'i değiştirir. Playwright'ın <code>userAgent</code> bağlam seçeneği ipuçlarından söz edilmeden bir string geçersiz kılma olarak belgelenmiştir; bu yüzden ne kullanırsanız kullanın, o tarayıcıda bir header echo yükleyin ve gerçekte neyin çıktığını okuyun.</p>
+
+<h2>Proxy IP'nizi değiştirir, user agent'ınızı değil</h2>
+<p><code>http://</code> URL'leri için bir HTTP proxy, yeniden yazmak üzere yapılandırılmadıysa User-Agent'ınızı olduğu gibi iletir. <code>https://</code> URL'leri için şifreli bir tünel aktarır ve iç header'ları hiç görmez. Bir tuhaflık: curl, User-Agent'ını proxy'ye gönderdiği <code>CONNECT</code> isteğine de koyar; bu yüzden sitenin header'ları şifreli olsa bile proxy işletmecisi <code>curl/8.7.1</code> görür. Proxy'lerin isteklerinize neleri ekleyebileceği ve ekleyemeyeceği <a href="/blog/proxy-headers-x-forwarded-for-via-forwarded">proxy header'ları: X-Forwarded-For, Via ve Forwarded</a> yazısında ele alınır.</p>
+
+<h2>IP'yi tarayıcı profiline uydurmak</h2>
+<p>Tarayıcı tarafı tutarlı olunca IP'nin ona uyması gerekir: tüketici tarayıcı profili için residential ya da mobil bir adres, saat dilimiyle ve dille eşleşen bir ülkede, tüm oturum boyunca tutulan. BuyProxy (buyproxy.org), 195'ten fazla ülkede ülke seçimiyle GB başına $0.99'dan <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-what-is-a-user-agent-string" target="_blank" rel="noopener">residential proxy</a> satar; ya rotating ya da tek IP'yi yaklaşık 10 dakika tutan sticky oturumlarla. <a href="https://www.buyproxy.org/premium-residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-what-is-a-user-agent-string" target="_blank" rel="noopener">Premium Residential</a> ($1.99/GB) 3 dakikadan 24 saate ayarlayabileceğiniz sticky oturum süresiyle eyalet, şehir ve ASN seçimi ekler; bunlar gerçek ev bağlantılarıdır, bu yüzden cihaz çevrimdışı olursa bir IP erken değişebilir. Mobil user agent'lar için GB başına $3.99'dan <a href="https://www.buyproxy.org/mobile-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-what-is-a-user-agent-string" target="_blank" rel="noopener">mobil proxy'ler</a> var. Hepsi kullanıcı adı ve şifre doğrulamasıyla HTTP, HTTPS ve SOCKS5 üzerinden çalışır, yüklemeler kartla veya kriptoyla $5'tan başlar ve kredilerin süresi dolmaz. Hangi sağlayıcı olursa olsun, ölçeği büyütmeden önce çıkış IP'sini <a href="/tools/my-ip">IP Adresim Nedir</a> sayfasında, giden header'ları da bir header echo'da doğrulayın.</p>

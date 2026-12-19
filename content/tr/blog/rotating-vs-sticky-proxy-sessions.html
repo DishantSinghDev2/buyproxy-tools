@@ -1,0 +1,172 @@
+<!--
+title: Rotating ve Sticky Proxy: IP Ne Zaman Değişir
+description: Rotating proxy IP'yi istek başına değil bağlantı başına değiştirir. Yerel bir test keep-alive'ın rotasyonu nasıl bozduğunu ve ne zaman sticky seçileceğini gösterir.
+tags: rotating proxy, sticky oturum, proxy temelleri
+date: 2026-12-19
+-->
+<p><strong>Rotating</strong> proxy, gateway üzerinden her yeni bağlantı açtığınızda yeni bir çıkış IP'si verir. <strong>Sticky</strong> oturum ise trafiğinizi belirli bir süre boyunca, sizin seçtiğiniz bir oturum kimliğine bağlı olarak aynı çıkıştan göndermeye devam eder. Sitenin bir adımı sonrakine bağlaması gerektiğinde (giriş, sepet, çok sayfalı form) sticky, her istek tek başına durduğunda rotating kullanın.</p>
+<p>Bir ayrıntı, istemcinizi nasıl yazmanız gerektiğini değiştirir. HTTPS'te rotating gateway IP'nizi yalnızca yeni bir bağlantı açıldığında değiştirebilir; yani “istek başına yeni IP” aslında “bağlantı başına yeni IP” demektir ve bunun ne sıklıkta olacağına HTTP kütüphaneniz karar verir. Aşağıdaki yerel test, rotating gateway üzerindeki bir Python requests.Session'ın ikisine de benzemeyen davrandığını gösteriyor.</p>
+
+<h2>Bir HTTPS sayfası getirdiğinizde gateway ne görür?</h2>
+<p>İstemciniz sayfayı gateway'den hiç istemez. Yalnızca host ve portu belirten bir CONNECT isteği gönderir. Gateway, çıkışlarından birinden o hosta bir TCP bağlantısı açar, 200 yanıtı verir ve ondan sonra okuyamadığı şifreli baytları iletir. Aşağıda, sonraki bölümde anlatılan yerel test gateway'inden geçen curl var (kısaltılmış):</p>
+<pre><code>$ curl -sv -x http://USER-session-a1b2:PASS@127.0.0.1:3129 --cacert cert.pem https://localhost:9443/ip
+&gt; CONNECT localhost:9443 HTTP/1.1
+&gt; Host: localhost:9443
+&gt; Proxy-Authorization: Basic VVNFUi1zZXNzaW9uLWExYjI6UEFTUw==
+&gt; User-Agent: curl/8.7.1
+&gt; Proxy-Connection: Keep-Alive
+&gt;
+&lt; HTTP/1.1 200 Connection established
+&lt;
+* CONNECT tunnel established, response 200
+* (304) (OUT), TLS handshake, Client hello (1):
+...
+&gt; GET /ip HTTP/1.1
+&gt; Host: localhost:9443
+...
+{"ip": "203.0.113.14"}</code></pre>
+<p><a href="https://www.rfc-editor.org/rfc/rfc9110#section-9.3.6" target="_blank" rel="noopener noreferrer">RFC 9110, bölüm 9.3.6 (CONNECT)</a>, başarılı yanıttan sonra proxy'nin kendini “blind forwarding of data, in both directions, until the tunnel is closed” ile sınırladığını söyler. Gateway'in sizin hakkınızda öğrendiği her şey yukarıdaki birkaç header satırından gelir: hedef host ve port ile kullanıcı adı; sağlayıcılar oturum kimliklerini ve hedefleme seçeneklerini buraya koyar. GET satırı, çerezleriniz ve o bağlantıdaki sonraki tüm istekler TLS'nin içinde gider. Gateway'in çıkış seçebildiği tek an, tünelin açıldığı andır.</p>
+<p>Düz http:// URL'leri farklı çalışır. İstemci her isteği, istek satırında tam URL ile proxy'ye gönderir; bu, <a href="https://www.rfc-editor.org/rfc/rfc9112#section-3.2.2" target="_blank" rel="noopener noreferrer">RFC 9112, bölüm 3.2.2</a>'deki mutlak biçimdir. Yani gateway her isteği görür ve bağlantı yeniden kullanılsa bile her biri için yeni bir çıkış seçebilir. Bunu yapıp yapmayacağı sağlayıcıya kalmıştır ve getirmeye değer çok az şey hâlâ düz HTTP ile sunuluyor. SOCKS5 CONNECT gibi davranır: her SOCKS connect komutu tek bir çıkıştan tek bir TCP akışı açar. <a href="/blog/socks5-vs-http-proxy">SOCKS5 ve HTTP proxy karşılaştırması</a> diğer farkları ele alır.</p>
+
+<h2>Bir test: tek rotating gateway, beş farklı şekilde çağrıldı</h2>
+<p>Etkiyi hiçbir sağlayıcının iç işleyişini tahmin etmeden görmek için 127.0.0.1 üzerinde iki sunucu çalıştıran küçük bir Python laboratuvarı yazdık:</p>
+<ul>
+  <li>3129 portunda bir oyuncak gateway. Açılan her yeni CONNECT tüneli, gerçek çıkış IP'lerinin yerine geçen bir dokümantasyon aralığı olan 203.0.113.0/24'ten sıradaki adresi alır. Proxy kullanıcı adı “session-” ve ardından bir kimlik içeriyorsa aynı kimlik hep aynı çıkışı alır; bu bir sticky oturumdur.</li>
+  <li>9443 portunda bir HTTPS origin; isteğin geldiği tünelin çıkış adresiyle yanıt verir. Çoğu gerçek web sunucusu gibi boşta kalan keep-alive bağlantılarını kapatır; burada sınır 5 saniyedir.</li>
+</ul>
+<p>Her şey Aralık 2026'da macOS'ta curl 8.7.1, Python 3.9.6 ve requests 2.32.5 ile çalıştırıldı. Önce curl:</p>
+<pre><code># üç ayrı çalıştırma: üç bağlantı, üç çıkış
+$ for i in 1 2 3; do curl -s -x http://127.0.0.1:3129 --cacert cert.pem https://localhost:9443/ip; echo; done
+{"ip": "203.0.113.10"}
+{"ip": "203.0.113.11"}
+{"ip": "203.0.113.12"}
+
+# tek çalıştırma, iki URL: curl bağlantısını yeniden kullanır, yani tek çıkış
+$ curl -s -x http://127.0.0.1:3129 --cacert cert.pem https://localhost:9443/ip https://localhost:9443/ip
+{"ip": "203.0.113.13"}{"ip": "203.0.113.13"}
+
+# sticky kullanıcı adı, üç ayrı çalıştırma: her seferinde aynı çıkış
+$ for i in 1 2 3; do curl -s -x http://USER-session-a1b2:PASS@127.0.0.1:3129 --cacert cert.pem https://localhost:9443/ip; echo; done
+{"ip": "203.0.113.14"}
+{"ip": "203.0.113.14"}
+{"ip": "203.0.113.14"}</code></pre>
+<p>Sonra Python; gateway'den oturum kimliği olmadan, yani rotating modda geçildi. Yazdırma etiketleri çıkarılınca betiğin Session kısmı şuna iner:</p>
+<pre><code>PROXY = "http://127.0.0.1:3129"
+s = requests.Session()
+s.proxies.update({"http": PROXY, "https": PROXY})
+s.verify = "cert.pem"
+for _ in range(3):
+    print(s.get("https://localhost:9443/ip").json()["ip"])</code></pre>
+<p>Tam betiğin çıktısı:</p>
+<pre><code>requests.get(), 3 calls:
+   203.0.113.15
+   203.0.113.16
+   203.0.113.17
+requests.Session(), 3 calls:
+   203.0.113.18
+   203.0.113.18
+   203.0.113.18
+same Session, different hostname (127.0.0.1):
+   203.0.113.19
+same Session, back to localhost after 6 s idle:
+   203.0.113.20</code></pre>
+<p>Gateway'in log'u altta ne olduğunu gösterir (Session çağrılarına kısaltıldı):</p>
+<pre><code>[gateway   9.1s] tunnel 11: CONNECT localhost:9443 user=- -&gt; exit 203.0.113.18
+[gateway   9.1s] tunnel 12: CONNECT 127.0.0.1:9443 user=- -&gt; exit 203.0.113.19
+[gateway  14.1s] tunnel 11: closed after 2604 bytes
+[gateway  14.1s] tunnel 12: closed after 1832 bytes
+[gateway  15.1s] tunnel 13: CONNECT localhost:9443 user=- -&gt; exit 203.0.113.20</code></pre>
+<p>localhost'a yapılan üç istek tek bir tünelden geçti. İkinci host adı kendi tünelini aldı. İki tünel de, origin boştaki bağlantıları düşürdüğünde, son kullanımlarından tam 5 saniye sonra kapandı ve sonraki istek yeni bir çıkışla 13. tüneli açmak zorunda kaldı.</p>
+
+<h2>Testin gerçek kod için anlamı</h2>
+<ul>
+  <li><strong>Rotating planda bir Session rotasyon yapmaz.</strong> requests her host için bağlantıyı açık tutar ve yeniden kullanır; <a href="https://requests.readthedocs.io/en/latest/user/advanced/#session-objects" target="_blank" rel="noopener noreferrer">requests'in Session nesneleri belgesi</a> de bunu söyler. Bu yüzden üç çağrı tek çıkıştan gitti. Tarayıcılar ve HTTP/2 istemcileri daha da ileri gider; bir siteye giden birçok isteği tek bağlantıyla taşırlar.</li>
+  <li><strong>Sticky de değildir.</strong> Session ikinci bir host adını çağırınca çıkış değişti; çünkü her host kendi havuzlanmış bağlantısını, dolayısıyla kendi tünelini alır. Sunucu boştaki bir bağlantıyı kapattıktan sonra yeniden değişti. Gerçek bir sitede bu zaman aşımını siz belirlemezsiniz; bu yüzden IP sizin seçmediğiniz anlarda değişir: giriş bir çıkışta, sonraki sayfa başka birinde, aynı oturum çerezi ile. Bir sahtekârlık kontrolüne bu, çalınmış bir çerezi çok andırır.</li>
+  <li><strong>Sticky yönlendirme yeni bağlantılardan sağ çıkar.</strong> Kullanıcı adındaki oturum kimliği her tünel açıldığında eşleştirilir; bu yüzden ayrı curl çalıştırmaları tek çıkışı korudu. Çok adımlı akışların ihtiyaç duyduğu özellik budur ve istemcinizin bağlantıları nasıl yönettiğine bağlı değildir.</li>
+  <li><strong>Okunmamış yanıt gövdeleri size bir çıkışa mal olur.</strong> Aynı belge, bir bağlantının yalnızca yanıt gövdesi tamamen okunduktan sonra havuza döndüğünü belirtir. stream=True ile ve hiç bitirmediğiniz bir gövdeyle bir sonraki çağrı yeni bir bağlantı açar; rotating planda bu yeni bir IP demektir.</li>
+</ul>
+
+<h2>İstemciyi seçtiğiniz moda uydurun</h2>
+<p>Her istek için taze bir IP istiyorsanız her istek için taze bir bağlantıyı zorlayın. Ayrı curl çalıştırmaları bunu yapar, Session olmadan requests.get() de. Session ile bir Connection: close header'ı gönderin. Aynı laboratuvarın yeni bir çalıştırmasında:</p>
+<pre><code># s.get("https://localhost:9443/ip", headers={"Connection": "close"}), üç kez
+Session + "Connection: close", 3 calls:
+   203.0.113.11
+   203.0.113.12
+   203.0.113.13</code></pre>
+<p>Bedeli, gateway üzerinden her istekte yeni bir TCP bağlantısı, CONNECT mesajlaşması ve TLS el sıkışmasıdır; bu da gecikmeyi artırır. <a href="/blog/why-is-my-proxy-slow">Proxy'm neden yavaş?</a> bu maliyetleri ayrıntılı gösterir.</p>
+<p>Birkaç host adı ve boşta kalma aralıkları boyunca tek bir IP istiyorsanız keep-alive'a güvenmeyin. Sticky oturum kimliği kullanın. Çoğu sağlayıcı yapışkanlığı proxy kullanıcı adıyla ayarlar: bir oturum parametresi ve uydurduğunuz bir kimlik, bazen de bir süre eklersiniz. Gateway, oturum bitene ya da çıkış ortadan kalkana kadar bu kimliği bir çıkışa eşler. Yeni kimlik yeni IP alır; yani on işçi on kimlikle normalde on farklı IP alır. Tam sözdizimi sağlayıcıya göre değişir; panelinizden kopyalayın ve kullanıcı adını tek bir yerde oluşturun:</p>
+<pre><code>import secrets
+
+GATEWAY = "gateway.example.com:PORT"
+PASSWORD = "PASS"
+# Yalnızca örnek biçim. Sağlayıcınızın belgelediği biçimi kullanın.
+USER_TEMPLATE = "USER-session-{sid}"
+
+def sticky_proxy(sid=None):
+    sid = sid or secrets.token_hex(4)
+    user = USER_TEMPLATE.format(sid=sid)
+    url = f"http://{user}:{PASSWORD}@{GATEWAY}"
+    return sid, {"http": url, "https": url}</code></pre>
+<p>Her göreve kendi kimliğini ve kendi çerez havuzunu verin. Bir kimliği birçok thread arasında paylaşmak hepsini tek IP'ye koyar; bu, IP başına istek sınırına takılmanın en hızlı yoludur.</p>
+
+<h2>Hangi görev hangi modu ister?</h2>
+<table>
+  <thead>
+    <tr><th>Görev</th><th>Mod</th><th>Neden</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Bağımsız sayfa getirmeler (ürün sayfaları, herkese açık listeler, arama sonuçları)</td><td>Rotating, istek başına bir bağlantı</td><td>Her istek tek başına durur ve yük birçok IP'ye dağılır</td></tr>
+    <tr><td>Sayfalama</td><td>Kısa sticky; her sayfanın kendi URL'si varsa rotating</td><td>Bazı siteler sayfa imleçlerini veya token'ları oturuma bağlar ve dizi ortasında IP değişimi yeniden kontrolleri tetikleyebilir</td></tr>
+    <tr><td>Kontrol ettiğiniz bir hesaba giriş</td><td>Sticky</td><td>Oturum çerezleri çoğunlukla IP'ye göre risk puanlanır ve girişin ardından birkaç ülkeden gelen istekler hesabın ele geçirilmesi gibi görünür</td></tr>
+    <tr><td>Sepetler ve ödeme</td><td>Sticky, bitirmeye yetecek kadar uzun</td><td>Sepet durumu oturumda yaşar ve sahtekârlık kontrolleri adımlar arasında IP'leri karşılaştırır</td></tr>
+    <tr><td>Çok adımlı formlar (rezervasyon, başvuru)</td><td>Sticky</td><td>Form token'ları ve adım durumu oturuma bağlıdır</td></tr>
+    <tr><td>Yönetmeye yetkili olduğunuz hesapları, platformun kuralları içinde yönetmek</td><td>Uzun sticky veya static IP</td><td>Hesap başına tutarlı bir IP normal kullanım gibi görünür</td></tr>
+    <tr><td>Konum kontrolleri ve reklam doğrulama</td><td>Ülke seçimli rotating</td><td>Süreklilik değil, çok sayıda gözlem noktası istersiniz</td></tr>
+  </tbody>
+</table>
+<p>Hangi modu kullanırsanız kullanın, istekleri sitenin hız sınırlarına göre ayarlayın ve koşullarına uyun. Hiçbir mod yoğun trafiği kabul edilebilir yapmaz.</p>
+
+<h2>Sticky oturum ne kadar sürmeli?</h2>
+<p>Oturum süresi bir ödünleşmedir. Çok kısaysa IP görevin ortasında değişir: oturumunuz kapanır, sepet boşalır ya da site yeniden doğrulama ister. Çok uzunsa bir çıkışa daha uzun süre bağlı kalırsınız. Residential ve mobil çıkışlar çevrimdışı olabilen gerçek cihazlardır ve oturumdaki her istek tek IP'ye düşer; bu da trafiğinizi o sitenin IP başına sınırlarına karşı yoğunlaştırır.</p>
+<p>Süreyi en uzun göreviniz artı bir pay olarak ayarlayın. Bir girişin ve 20 sayfanın 3 dakika sürdüğü iş 5 ila 10 dakikalık oturuma uyar. Gün boyunca yayılan hesap işleri saatler ya da static IP ister. Oturum kimliğini görevler arasında değiştirin, hiçbir zaman bir görevin ortasında değil.</p>
+
+<h2>Sticky çıkış görevin ortasında kaybolursa</h2>
+<p>Residential ve mobil havuzlarda sticky oturumlar en iyi çaba esasıyla çalışır. Bir ev router'ı yeniden başlar, bir telefon ağ değiştirir, bir çıkış çevrimdışı olur. Sağlayıcıya göre gateway ya bir bağlantı hatası döndürür ya da oturum kimliğinizi sessizce yeni bir IP'ye taşır. İkisine de hazırlıklı olun:</p>
+<ul>
+  <li><strong>Çıkış IP'sini kaydedin.</strong> Her görevin başında, aynı oturum kimliği üzerinden https://api.ipify.org gibi bir IP echo çağırın ve ödeme gibi hassas adımlardan önce yeniden kontrol edin.</li>
+  <li><strong>IP değişirse güvenli bir noktadan yeniden başlayın.</strong> Eski çerezleri ödemenin ortasında yeni bir IP'ye taşımayın. Akışı yeni bir oturum kimliği ve boş bir çerez havuzuyla baştan başlatın.</li>
+  <li><strong>Yeniden denemelerle yüklenmeyin.</strong> Kısa bir geri çekilme ve temiz bir yeniden başlatma, gateway'in bir sonraki verdiği IP üzerinde yapılan on anlık denemeden iyidir.</li>
+</ul>
+
+<h2>Kendi planınızda rotasyonu ve yapışkanlığı kontrol etmek</h2>
+<p>Bir planın tanımına körü körüne güvenmeyin. Bu dört kontrol birkaç dakika sürer ve ilk ikisi için bir terminalden başka bir şey gerekmez.</p>
+<h3>1. Bir IP echo'ya tekrarlı istek</h3>
+<p>Her curl çalıştırması yeni bir bağlantı açar; yani bu, gateway'in bağlantı başına ne yaptığını gösterir:</p>
+<pre><code>for i in 1 2 3 4 5; do curl -s -x http://USER:PASS@gateway.example.com:PORT https://api.ipify.org; echo; sleep 2; done</code></pre>
+<p>Rotating kurulumda çoğunlukla farklı IP'ler görmelisiniz; rotasyon benzersizlik vaat etmez, bu yüzden ara sıra bir tekrar normaldir. Sticky bir kullanıcı adı koyun, aynı IP'yi beş kez görmelisiniz.</p>
+<h3>2. Bir oturumun gerçekte ne kadar sürdüğünü ölçün</h3>
+<p>Bu, tek bir oturum kimliği üzerinden 30 saniyede bir sorgular ve yalnızca IP değiştiğinde yazdırır:</p>
+<pre><code>import time, requests
+
+PROXY = "http://STICKY_USERNAME:PASS@gateway.example.com:PORT"
+proxies = {"http": PROXY, "https": PROXY}
+last, start = None, time.time()
+
+while time.time() - start &lt; 30 * 60:
+    try:
+        ip = requests.get("https://api.ipify.org", proxies=proxies, timeout=15).text.strip()
+    except requests.RequestException as e:
+        ip = f"error: {type(e).__name__}"
+    if ip != last:
+        print(f"{time.time() - start:6.0f}s  {ip}")
+        last = ip
+    time.sleep(30)</code></pre>
+<p>Bilerek Session değil, requests.get() kullanır. Laboratuvarın gösterdiği gibi her requests.get() çağrısı yeni bir bağlantıdır; yani canlı tutulan bir tüneli değil, gateway'in oturum eşlemesini test edersiniz. Birkaç kez çalıştırın. İlk değişiklik, o havuzda oturumların gerçekte ne kadar sürdüğünü söyler; bu, ilan edilen süreden daha önemlidir.</p>
+<h3>3. Toplu modda Proxy Test Aracımızı kullanın</h3>
+<p><a href="/tools/proxy-tester">Proxy Test Aracı</a>, proxy'leri sunucumuzdan, üzerlerinden http://ip-api.com/json getirerek test eder ve HTTP, SOCKS4 ve SOCKS5 proxy'lerini kabul eder. Kod yazmadan rotasyonu kontrol etmek için Toplu moda geçin ve aynı proxy satırını 10 kez yapıştırın (Toplu en fazla 100 satır alır). Thread'i 1, beklemeyi 1 veya 2 saniye yapın. Her satır kendi taze bağlantılarını alır; yani rotating bir satır Çıkış IP'si sütununda adreslerin bir karışımını, sticky bir satır ise her satırda tek bir adres göstermelidir. Konum ve ISP sütunları ülke seçiminizin çalışıp çalışmadığını gösterir ve CSV dışa aktar, test edilen her satırı kaydeder. Bir uyarı: anonimlik notu, header yansıtan servislere yapılan ve her biri kendi bağlantısını kullanan iki ayrı istekten gelir; bu yüzden rotating bir satırda bunlar, Çıkış IP'si sütununda gösterilenden farklı bir çıkıştan gidebilir. Konum verisi ip-api.com'un veritabanından gelir; şehir düzeyindeki sonuçları <a href="/blog/why-does-my-ip-show-the-wrong-location">bir IP'nin neden yanlış konum gösterebileceği</a> yazısındaki uyarılarla okuyun.</p>
+<h3>4. Bir sitenin tarayıcınızda ne gördüğünü kontrol edin</h3>
+<p>Tarayıcı işleri için tarayıcıyı sticky oturumunuzdan geçirin ve <a href="/tools/my-ip">IP Adresim Nedir</a> sayfasını açın. Sitenin gördüğü IP'yi konumu, ISP'si, AS numarası ve Proxy/VPN, Hosting ve Mobil işaretleriyle gösterir. IP'nin tutulduğunu doğrulamak için oturumun başında ve sonunda kontrol edin. Rotasyonu test etmek için sayfa yenilemeyi kullanmayın: tarayıcı açık bir bağlantısı olduğu sürece onu yeniden kullanır, tam olarak laboratuvardaki Session gibi; bu yüzden rotating planda aynı IP'yi görebilirsiniz. Proxy kontrolüne yeniyseniz <a href="/blog/how-to-test-if-your-proxy-is-working">proxy'nizin çalışıp çalışmadığı nasıl test edilir</a> temelleri ele alır.</p>
+
+<h2>Oturum ihtiyacına göre BuyProxy planı seçmek</h2>
+<p>Bağımsız getirmeler ve kısa diziler için <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-rotating-vs-sticky-proxy-sessions" target="_blank" rel="noopener">BuyProxy Residential</a> (GB başına $0.99'dan), 195'ten fazla ülkede ülke seçimli rotating ev IP'leri sunar. Bu Core Residential planında sticky mod, tek bir IP'yi yaklaşık 10 dakika tutan aç/kapat bir ayardır. Bir görev daha uzun ya da öngörülebilir bir süreye ihtiyaç duyduğunda <a href="https://www.buyproxy.org/premium-residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-rotating-vs-sticky-proxy-sessions" target="_blank" rel="noopener">Premium Residential</a> (GB başına $1.99'dan) sticky süresini 3 dakika ile 24 saat arasında ayarlamanıza izin verir ve eyalet, şehir ve ASN seçimi ekler. İkisi de gerçek ev bağlantılarında çalışır; bu yüzden arkasındaki cihaz çevrimdışı olursa sticky bir IP erken değişebilir ve yukarıdaki yeniden başlatma tavsiyesi geçerlidir. Günlerce tek bir adrese ihtiyacınız varsa <a href="https://www.buyproxy.org/static-isp-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-rotating-vs-sticky-proxy-sessions" target="_blank" rel="noopener">Static ISP proxy'ler</a> IP başına $3.98'dan başlar.</p>
+<p>GB başına planlar kullanıcı adı ve şifre doğrulamasıyla HTTP, HTTPS ve SOCKS5 destekler, yüklemeler kartla veya kriptoyla $5'tan başlar ve kredilerin süresi dolmaz. Planları <a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-rotating-vs-sticky-proxy-sessions" target="_blank" rel="noopener">fiyatlar sayfasında</a> karşılaştırın, sonra oturumların sizinkinde nasıl davrandığını doğrulamak için yukarıdaki kontrolleri çalıştırın.</p>

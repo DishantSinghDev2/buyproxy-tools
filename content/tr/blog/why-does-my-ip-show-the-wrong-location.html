@@ -1,0 +1,130 @@
+<!--
+title: IP Yanlış Konum Gösteriyor: Neden ve Çözüm
+description: IP konum veritabanları sizi neden yanlış şehre koyar; veritabanlarının 3.860 km farkla ayrıştığı gerçek sorgular ve kalıcı düzeltmeyi nereye bildireceğiniz.
+tags: ip konumu, ip adresi, geofeed
+date: 2026-12-19
+-->
+<p>Bir IP adresinin içinde yerleşik bir konum yoktur. Size bir şehir gösteren her site adresinizi bir IP konum veritabanında arar ve o veritabanı bir tahmindir: ülkede %99'dan fazla doğru, şehirde çoğunlukla yanlış, mobil ağlarda ise tipik olarak 100 km'nin çok üzerinde sapar. Bir site sizi yanlış yere koyuyorsa hangi veritabanını kullandığını bulun ve düzeltmeyi orada yapın. Her site aynı yanlış şehirde birleşiyorsa çözüm ISP'nizdedir.</p>
+<p>Bir veritabanının bağlantınız hakkında şu an ne söylediğini <a href="/tools/my-ip">IP Adresim Nedir</a> ile görebilir, başka herhangi bir adresi ya da alan adını <a href="/tools/ip-lookup">IP sorgulama</a> ile kontrol edebilirsiniz.</p>
+
+<h2>Aynı adres, üç kaynak, 3.860 km arayla yanıtlar</h2>
+<p>Sorunu görmenin en hızlı yolu, işletmecileri herkese açık olan adresleri sorgulamaktır. 2 Aralık 2026'da en bilinen üç herkese açık DNS çözümleyicisini iki ücretsiz konum servisinde, ip-api.com ve ipinfo.io'da, ve kayıt kuruluşlarının whois'in yapılandırılmış halefi RDAP'ta sorguladık. Her kaynağın döndürdüğü konumlar şunlar:</p>
+<table>
+  <thead>
+    <tr><th>Adres</th><th>ip-api.com</th><th>ipinfo.io</th><th>Kayıt (RDAP)</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>1.1.1.1 (Cloudflare)</td><td>South Brisbane, Avustralya</td><td>Brisbane, Avustralya</td><td>APNIC Research and Development, South Brisbane, AU</td></tr>
+    <tr><td>8.8.8.8 (Google Public DNS)</td><td>Ashburn, Virginia</td><td>Mountain View, California</td><td>Google LLC, Mountain View, CA</td></tr>
+    <tr><td>9.9.9.9 (Quad9)</td><td>Berkeley, California</td><td>Ashburn, Virginia</td><td>Quad9, Berkeley, CA</td></tr>
+  </tbody>
+</table>
+<p>8.8.8.8 için ham yanıtlar, macOS'ta curl 8.7.1 ile (çıktı kısaltıldı):</p>
+<pre><code>$ curl -s "http://ip-api.com/json/8.8.8.8?fields=status,country,countryCode,regionName,city,lat,lon,isp,org,as,hosting,proxy,mobile,query"
+{"status":"success","country":"United States","countryCode":"US","regionName":"Virginia","city":"Ashburn",
+ ...,"as":"AS15169 Google LLC","mobile":false,"proxy":true,"hosting":true,"query":"8.8.8.8"}
+
+$ curl -s https://ipinfo.io/8.8.8.8/json
+{ "ip": "8.8.8.8", "hostname": "dns.google", "city": "Mountain View", "region": "California",
+  "country": "US", ..., "org": "AS15169 Google LLC", ..., "anycast": true }</code></pre>
+<p>8.8.8.8 ve 9.9.9.9 için iki servis ABD kıyılarını değiş tokuş eder; aradaki mesafe kabaca 3.860 km. Üç şey daha göze çarpar:</p>
+<ul>
+  <li><strong>Birkaç yanıt basitçe kayıt sahibinin sokak adresidir.</strong> ip-api'nin 1.1.1.1 için verdiği “South Brisbane”, APNIC ofisinin bulunduğu yerdir. 9.9.9.9 için “Berkeley”, Quad9'un kayıtlı ofisidir ve ipinfo'nun 8.8.8.8 için “Mountain View”u Google'ın genel merkezidir. Bir veritabanında daha iyi bir şey olmadığında elinize geçen kayıt belgesidir.</li>
+  <li><strong>Üç adres de anycast.</strong> Aynı adres aynı anda birçok şehirden duyurulur ve siz en yakın kopyaya ulaşırsınız. ipinfo her birini <code>"anycast": true</code> olarak işaretler. ip-api'nin anycast alanı yok ve 8.8.8.8'i <code>"proxy": true</code> diye işaretler. Proxy ve VPN işaretleri bir sağlayıcının görüşüdür, adresin bir özelliği değil.</li>
+  <li><strong>Yanıtların hepsi doğru olamaz ve muhtemelen hiçbiri değildir.</strong> Fiber içindeki ışık, gidiş-dönüş süresinin her milisaniyesi için kabaca 100 km mesafe kat eder; bu yüzden hızlı bir yanıt, sunucunun ne kadar uzakta olabileceğine kesin bir sınır koyar.</li>
+</ul>
+<p>Bu yazının yazıldığı Mac'ten aynı kontrol (macOS, Aralık 2026, çıktı özet satırına kısaltıldı):</p>
+<pre><code>$ ping -c 5 8.8.8.8 | tail -1
+round-trip min/avg/max/stddev = 4.620/5.831/6.692/0.793 ms
+$ ping -c 5 9.9.9.9 | tail -1
+round-trip min/avg/max/stddev = 6.560/7.841/11.316/1.751 ms</code></pre>
+<p>4,6 ms'lik en iyi değer, 8.8.8.8'e yanıt veren sunucunun bizden yaklaşık 460 km içinde olduğu anlamına gelir. Ashburn ve Mountain View aynı yerin 460 km içinde aynı anda olamaz; yani en az bir veritabanı paketlerimizin gerçekte nereye gittiği konusunda yanlıştır ve belki ikisi de. Herkese açık çözümleyiciler uç bir durumdur, ama aynı mekanizma ev bağlantılarını da yanlış şehre taşır.</p>
+
+<h2>Bir veritabanı tahminini nereden alır?</h2>
+<p>Tek bir ana konum veritabanı yoktur. Kuzey Amerika'nın kayıt kuruluşu ARIN bunu kendisi söyler ve kayıtlarının üçüncü tarafların elinde nasıl kullanıldığı üzerinde hiçbir denetimi olmadığını not eder. Her sağlayıcı (MaxMind, IPinfo, IP2Location, DB-IP, ip-api.com ve çok sayıda başkası) kendi veritabanını dört tür kanıttan, kendi ağırlıklandırmasıyla ve kendi takvimiyle yenileyerek oluşturur.</p>
+
+<h3>Kayıt belgeleri</h3>
+<p>Beş Bölgesel İnternet Kayıt Kuruluşu (ARIN, RIPE NCC, APNIC, LACNIC ve AFRINIC), her adres bloğunun sahibini bir ülke ve posta adresiyle yayımlar. Bu, ülke için iyi, şehir için zayıf bir kanıttır; çünkü ulusal bir ISP bloklarını genellikle genel merkezde kaydeder, müşterileri ise her yerde yaşar. Bloklar da yer değiştirir: ISP'ler onları bölgeler arasında kaydırır, IPv4 blokları şirketler ve ülkeler arasında satılır ve veritabanları geç öğrenir.</p>
+
+<h3>Ağın kendisinin yayımladığı geofeed'ler</h3>
+<p>Geofeed, bir ağın kendi önek bloklarının nerede kullanıldığını belirttiği bir CSV dosyasıdır. Biçim <a href="https://www.rfc-editor.org/rfc/rfc8805.html" target="_blank" rel="noopener noreferrer">RFC 8805, kendi yayımlanan geofeed biçimi</a> ile tanımlanır: önek, ülke, ISO 3166-2 bölgesi, şehir ve RFC'nin kullanımdan kaldırdığı bir posta kodu alanı. Aşağıdakiler Apple'ın iCloud Private Relay için yayımladığı feed'in ilk satırlarıdır; 2 Aralık 2026'da indirildi:</p>
+<pre><code>172.224.226.0/27,GB,GB-EN,London,
+172.224.226.32/31,GB,GB-SC,Aberdeen,
+172.224.226.34/31,GB,GB-EN,Oxford,
+172.224.226.36/31,GB,GB-EN,Luton,</code></pre>
+<p>Bu dosya 235 ülke kodunu kapsayan 285.204 satırdan oluşur; çoğu IPv6 önekidir ve iki adres kadar küçük bloklara şehir atar. Starlink da, her biri tek bir şehre sabitlenmiş yaklaşık 13.700 önekle bir tane yayımlar. Geofeed adresleri gerçekten yönlendiren ağdan geldiği için, bir sağlayıcının edinebileceği en güçlü şehir düzeyi kanıtıdır.</p>
+<p>Sağlayıcılar feed'leri kayıt kuruluşları üzerinden bulur. <a href="https://www.rfc-editor.org/rfc/rfc9632.html" target="_blank" rel="noopener noreferrer">RFC 9632, Finding and Using Geofeed Data</a> (Ağustos 2024, RFC 9092'nin yerine) sahibinin bloğun kayıt belgesine bir <code>geofeed:</code> özniteliği ya da “Geofeed” ile başlayan bir remarks satırı eklemesine izin verir ve dosyanın HTTPS üzerinden sunulmasını şart koşar. ARIN'in Quad9 bloğu için kaydı remarks biçimini kullanır (RDAP çıktısı kısaltıldı ve yeniden biçimlendirildi):</p>
+<pre><code>$ curl -sL https://rdap.org/ip/9.9.9.9
+{ "handle": "NET-9-9-9-0-1", "startAddress": "9.9.9.0", "endAddress": "9.9.9.255", "name": "CLEAN-97",
+  "remarks": [ { "title": "Registration Comments",
+                 "description": [ "Geofeed https://www.pch.net/geofeed.csv" ] } ], ... }</code></pre>
+<p>Bağlantıyı izlerseniz 9.9.9.0/24 için girdisi olmayan 695 satırlık bir feed bulursunuz. Anycast bir blok için bu dürüst yanıttır; çünkü adreslerin tek bir yuvası yoktur. Ayrıca her sağlayıcıyı kendi tahminine bırakır ve 9.9.9.9'un bir veritabanında Berkeley'de, diğerinde Ashburn'de olmasının nedeni budur.</p>
+
+<h3>Gecikme ve router adları</h3>
+<p>Sağlayıcılar adresleri, bilinen yerlerdeki problardan ping'ler ve traceroute'lar. Gidiş-dönüş süresi bir hostun nerede olduğunu kanıtlayamaz ama yerleri eler: Frankfurt'taki bir probdan gelen 2 ms'lik yanıt Madrid'den gelemez. Router host adları da ipucu ekler; çünkü çoğunda fra, lhr veya ord gibi şehir ya da havalimanı kodları bulunur.</p>
+
+<h3>Düzeltmeler ve cihaz verileri</h3>
+<p>Sağlayıcılar kullanıcılardan ve ISP'lerden düzeltme kabul eder. Büyük platformların ayrıca sahiplerinin izin verdiği cihazlardan GPS ve Wi-Fi konumları vardır; bu yüzden bir arama motoru kasabanızı bilirken küçük bir site sizi 200 km uzağa koyabilir.</p>
+
+<h2>Şehir genellikle ne kadar sapar?</h2>
+<p>MaxMind ülke düzeyinde doğruluğunu %99,8, ABD eyalet düzeyinde doğruluğunu yaklaşık %80 ve ABD şehir doğruluğunu %66 olarak tahmin eder; burada şehir, 50 km içindeyse doğru sayılır. Şehir düzeyindeki ürünleri her yanıtla birlikte bir doğruluk yarıçapı döndürür ve kanıt desteklemediğinde şehir alanını boş bırakır.</p>
+<p>Ağustos 2026'da yayımlanan bağımsız bir çalışma, <a href="https://pulse.internetsociety.org/en/blog/why-ip-geolocation-cant-be-trusted-for-mobile-networks-and-the-global-south/" target="_blank" rel="noopener noreferrer">Internet Society'nin mobil konum hatası üzerine Pulse araştırması</a>, dört sağlayıcıyı (MaxMind GeoLite2, IPinfo, IP2Location ve DB-IP) 175 ülkede konumu bilinen 37.000'den fazla ölçüme karşı test etti. Ortanca hata sabit genişbantta 3 ila 16 km, mobil ağlarda 179 ila 207 km idi ve mobil kullanıcılara hizmet eden öneklerin yaklaşık %70'i 100 km'den fazlasına yayılıyordu. Dört sağlayıcı da benzer oranlarda başarısız oldu; yani veritabanı değiştirmek yapısal olan bir sorunu çözmez.</p>
+<p>Bunu, bizimkiler gibi bir araç koordinatları dört ondalık basamakla gösterdiğinde aklınızda tutun: veritabanının seçtiği alanın yalnızca merkezi olan bir nokta üzerinde yaklaşık 11 m'lik hassasiyet. MaxMind'ın yıllarca, yerleştiremediği ABD adresleri için yedek noktası 38, -97'ydi; bu nokta Kansas'ta Potwin yakınındaki bir çiftlikte duruyordu. Çiftliğin sahipleri dava açtı ve varsayılan bir gölün ortasına taşındı.</p>
+
+<h2>Tasarım gereği yanlış şehre konan bağlantılar</h2>
+<h3>Mobil veri ve carrier-grade NAT</h3>
+<p>Operatörler geniş bölgelerin verisini birkaç gateway'den geçirir ve her genel IPv4 adresini carrier-grade NAT (CGNAT) ile birçok aboneye paylaştırır. Bir veritabanı yalnızca gateway'i görebilir. Ev bağlantısında CGNAT'ı kendiniz fark edebilirsiniz: router'ınızın WAN adresi 100.64.0.0 ile 100.127.255.255 arasındaysa, yani RFC 6598'in bunun için ayırdığı 100.64.0.0/10 aralığındaysa, genel IP'niz paylaşılıyordur ve konumu ISP'nizin NAT'ı koyduğu yeri yansıtır. Yukarıdaki çalışma CGNAT'ı mobil sayılarının olası bir nedeni olarak adlandırır.</p>
+<h3>İş ağları</h3>
+<p>Ofis trafiği ve yönetilen dizüstü bilgisayarlar çoğunlukla genel merkezden ya da bir bulut güvenlik gateway'inden çıkar; bu yüzden o şehirde, bazen başka bir ülkede görünürsünüz.</p>
+<h3>VPN'ler, proxy'ler ve iCloud Private Relay</h3>
+<p>Burada tasarım gereği sunucunun konumunu görürsünüz. Apple, Private Relay'in bölgenizi koruduğunu ve varsayılan olarak sizi yakın bir şehirle ilişkilendirdiğini söyler ve veritabanlarının ayak uydurabilmesi için yukarıda gösterilen feed'i yayımlar. Bazı VPN'ler, IP'leri bir ülkeye geofeed'lenmiş ama sunucusu başka bir ülkede olan “sanal konumlar” satar; bu yüzden veritabanları onlar konusunda ikiye ayrılır. Bağlıyken bir site hâlâ ev bölgenizi görüyorsa gerçek adresinizi WebRTC ile okuyor olabilir. <a href="/tools/dns-leak">DNS Leak Test</a> sayfamız tarayıcınızın HTTP üzerinden gönderdiği IP'yi WebRTC'nin açığa çıkardığı adreslerle karşılaştırır ve <a href="/blog/webrtc-leak-real-ip-behind-proxy">proxy arkasında WebRTC sızıntıları rehberi</a> çözümleri ele alır.</p>
+<h3>Uydu</h3>
+<p>Uydu trafiği internete, çanaktan çok uzakta olabilen bir yer istasyonunda ya da erişim noktasında ulaşır ve işletmecinin feed'i bütün bir bloğa tek bir şehir verir. Örneğin Starlink'in feed'inde bir /24, Hope Bay, Nunavut olarak etiketlenmiştir.</p>
+
+<h2>IP Adresim Nedir ve IP sorgulama verimiz nereden geliyor?</h2>
+<p>Her iki araç da tek bir kaynak kullanır: ip-api.com'un ücretsiz JSON API'si. Sorguyu, IP Adresim Nedir'i yüklediğinizde ya da Sorgula'ya tıkladığınızda sunucumuz yapar. Yanıtı önbelleğe almaz, ikinci bir veritabanıyla karıştırmaz ve sonuçları düzenlemeyiz.</p>
+<ul>
+  <li><strong>IP Adresim Nedir</strong>, adresinizi barındırma load balancer'ımızın eklediği X-Forwarded-For header'ından (içindeki ilk adres) okur ve ip-api.com'a o adresi sorar.</li>
+  <li><strong>IP sorgulama</strong>, yazdığınız her şeyi iletir. ip-api.com bir IPv4 adresini, bir IPv6 adresini ya da bir alan adını kabul eder. Alan adı için adı kendisi çözer ve kullandığı IP'yi gösterir; bu, bir CDN'deki site için kendi çözümleyicinizin döndürdüğünden farklı olabilir.</li>
+  <li>İkisi de ülke, bölge, şehir, posta kodu, koordinatlar, saat dilimi, ISP, kuruluş, AS numarası ve AS adını, ayrıca üç işareti gösterir: <strong>Proxy/VPN</strong>, <strong>Hosting</strong> ve <strong>Mobil</strong>. İşaretler ip-api'nin sınıflandırmalarıdır; Google'ın çözümleyicisine proxy diyenle aynıdır.</li>
+  <li>ip-api'nin ücretsiz uç noktası HTTPS sunmaz; bu yüzden sunucumuzla ip-api arasındaki sorgu düz HTTP üzerinden gider. Yalnızca sorgulanan adresi ya da adı taşır, tarayıcınızdan başka hiçbir şeyi değil.</li>
+</ul>
+<p><a href="/tools/proxy-tester">Proxy Test Aracımız</a> aynı kaynağa sorar: test ettiğiniz proxy üzerinden http://ip-api.com/json getirir ve çıkışın ülkesini, şehrini ve ISP'sini bildirir. Yani üç aracımız birbiriyle uyumludur ve hiçbiri bankanızla, bir yayın servisiyle ya da başka sağlayıcılar veya kendi verilerini kullanan Google ile mutlaka uyuşmaz. Araçlarımız bağlantınız için yanlış şehir gösteriyorsa bu ip-api'nin yanıtıdır ve onu değiştiremeyiz. <a href="https://ip-api.com/docs/correction" target="_blank" rel="noopener noreferrer">ip-api'nin veri düzeltme formu</a> ile bildirin; ip-api her talebi elle kontrol ettiğini ve bunun 7 güne kadar sürebileceğini söyler.</p>
+
+<h2>Yanlış konumu düzeltmek: önce hangi veritabanının yanlış olduğunu bulun</h2>
+<ol>
+  <li><strong>Sitenin gördüğü adresi doğrulayın.</strong> Herhangi bir VPN'i, proxy'yi ya da Private Relay'i kapatın, sonra IP Adresim Nedir'in bildirdiği IP'yi, AS numarasını ve şehri not edin. IPv6'nız varsa IPv6 ile eriştiğiniz site, IPv4 ile eriştiğinizden farklı bir adres görür ve ikisi farklı şehirlere konabilir.</li>
+  <li><strong>İki ya da üç veritabanını karşılaştırın.</strong> Hepsi aynı yanlış şehri gösteriyorsa hata muhtemelen ISP'nizin kaydından ya da geofeed'inden başlar. Yalnızca biri yanlışsa iletişime geçeceğiniz o sağlayıcıdır.</li>
+  <li><strong>Yanlış olan sitenin arkasındaki sağlayıcıya bildirin.</strong> Birçok site sağlayıcısını bir yardım ya da gizlilik sayfasında belirtir. Sizinki belirtmiyorsa MaxMind yaygın olarak kullanılır ve makul bir ilk denemedir.</li>
+  <li><strong>Sitenin yenilenmesi için zaman tanıyın.</strong> Bir veritabanı lisanslayan siteler kopyalarını kendi takvimlerine göre günceller; bu yüzden düzeltilmiş bir kaydın onlara ulaşması haftalar sürebilir. Bu sürede tarayıcı konum erişimine izin vermek ya da konumunuzu sitenin hesap ayarlarında belirlemek çoğu zaman daha erken çözer.</li>
+</ol>
+<table>
+  <thead>
+    <tr><th>Kimin verisi</th><th>Nereye bildirilir</th><th>Sağlayıcının süre hakkında söylediği</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>MaxMind (GeoIP ve GeoLite)</td><td><a href="https://www.maxmind.com/en/correction" target="_blank" rel="noopener noreferrer">MaxMind'ın düzeltme sayfası</a>, tek seferlik konum formu</td><td>Genellikle 1 ila 2 iş günü içinde incelenir; kabul edilen düzeltmeler bir sonraki veritabanı sürümüyle çıkar. Hesapsız, e-postanızı 24 saat içinde doğrulamanız gerekir.</td></tr>
+    <tr><td>ip-api.com (araçlarımızın kullandığı)</td><td>Yukarıda bağlantısı verilen düzeltme formu</td><td>Elle kontrol edilir; 7 güne kadar sürebilir</td></tr>
+    <tr><td>Google (Arama ve diğer ürünler)</td><td><a href="https://support.google.com/websearch/contact/ip" target="_blank" rel="noopener noreferrer">Google'ın Report IP problems formu</a></td><td>Yanlış ülke sorunları içindir. Güncellemeler bir aydan fazla sürebilir ve Google tek tek yanıt vermez.</td></tr>
+    <tr><td>Diğer sağlayıcılar</td><td>Çoğunun bir düzeltme ya da “hatalı veriyi bildir” sayfası vardır</td><td>Değişir</td></tr>
+  </tbody>
+</table>
+<p>Bazı şeyleri hiçbir düzeltme değiştirmez. Bir VPN çıkışı, bir operatör gateway'i ya da bir anycast adres aynı anda birçok yerden kullanılır ve MaxMind, yaygın olarak paylaşılan adresler için düzeltmelerin kabul edilmeyebileceğini söyler.</p>
+
+<h2>Ağı siz işletiyorsanız bir geofeed yayımlayın</h2>
+<p>Müşteriler yanlış şehri bildirmeye devam ediyorsa kalıcı çözüm bir geofeed'dir. Önek başına bir satır yazın: ülke, ISO 3166-2 bölgesi ve şehir. RFC 8805 yeni feed'lerin kullanmamasını söylediği için posta alanını boş bırakın. Dosyayı HTTPS üzerinden sunun ve RFC 9632'nin anlattığı gibi her bloğun kayıt belgesinden bağlayın:</p>
+<pre><code>inetnum:  192.0.2.0/24
+geofeed:  https://example.net/geofeed.csv
+
+# geofeed.csv
+192.0.2.0/25,US,US-OH,Columbus,
+192.0.2.128/25,US,US-KY,Louisville,
+2001:db8:100::/48,US,US-OH,Cincinnati,</code></pre>
+<p>MaxMind, RFC 8805 ve RFC 9632 feed'lerini GeoIP Exchange programı aracılığıyla kabul eder ve iş günü başına bir kez içe aktarır. Feed'i, herhangi bir yeniden numaralandırmayla aynı değişiklikte güncelleyin ve içindeki her önekin gerçekten duyurduğunuz bir önek olduğunu kontrol edin; eskiyen bir feed yanlış şehrin geri gelme yoludur.</p>
+
+<h2>Konuma göre proxy satın almak: her hedefleme düzeyi size ne verir</h2>
+<p>Bunların hepsi proxy çıkışları için de geçerlidir: sağlayıcı bir IP'yi kendi verisiyle konumlar, ziyaret ettiğiniz site ise başkasının verisiyle. Ülke hedeflemesi güvenilirdir; çünkü veritabanları ülke konusunda neredeyse her zaman hemfikirdir. Eyalet hedeflemesi genellikle tutar; sınırlarda ve mobil IP'lerde anlaşmazlıklar olur. Şehir hedeflemesi, sağlayıcının verisinin o şehre koyduğu IP'leri verir; hedef site bunları bir banliyöye, yan şehre ya da yalnızca eyalete koyabilir. ASN hedeflemesi farklı bir biçimde kesindir; çünkü AS numarası çıkarımdan değil, yönlendirme verisinden gelir (araçlarımız onu örneğin AS15169 Google LLC olarak gösterir). Bot karşıtı sistemler çoğunlukla şehirden çok ağa ağırlık verir; bu da <a href="/blog/residential-vs-datacenter-proxies">residential ve datacenter proxy arasındaki farkın</a> özüdür.</p>
+<p>Yerel arama sonuçlarında kendi sayfalarınızı kontrol etmek, bölgesel fiyatlar ya da tek bir metropoldeki reklam yerleşimi gibi yerel işler için şehri ya da eyaleti hedefleyin, çıkışı Proxy Test Aracı ile kontrol edin ve hedef sitenin kendi yerelleştirilmiş sonuçlarını son söz sayın. Bir IP kontrolden geçince, kontrol etmediğiniz bir IP'ye dönmek yerine onu sticky oturumla tutun; ne kadar tutacağınızı <a href="/blog/rotating-vs-sticky-proxy-sessions">rotating ve sticky oturumlar rehberi</a> ele alır.</p>
+
+<h2>Ülke, şehir ve ASN hedeflemeli BuyProxy planları</h2>
+<p>Ülke yeterliyse <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-why-does-my-ip-show-the-wrong-location" target="_blank" rel="noopener">BuyProxy Residential</a> GB başına $0.99'dan başlar; 195'ten fazla ülkede rotating ya da sticky ev IP'leri ve ülke hedeflemesiyle. Şehir düzeyi iş için <a href="https://www.buyproxy.org/premium-residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-why-does-my-ip-show-the-wrong-location" target="_blank" rel="noopener">Premium Residential</a> GB başına $1.99'dan başlar ve eyalet, şehir ve ASN hedeflemesi ekler; sticky oturum süresini 3 dakikadan 24 saate ayarlarsınız, bir IP'nin konumunu güvenmeden önce doğrulamaya yetecek kadar uzun. Bunlar gerçek ev bağlantılarıdır; bu yüzden arkasındaki cihaz çevrimdışı olursa bir IP erken değişebilir. İkisi de kullanıcı adı ve şifre doğrulamasıyla HTTP, HTTPS ve SOCKS5 destekler, yüklemeler $5'tan başlar ve kredilerin süresi dolmaz. <a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-why-does-my-ip-show-the-wrong-location" target="_blank" rel="noopener">Fiyatlar sayfası</a> her planı listeler.</p>

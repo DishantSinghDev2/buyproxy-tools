@@ -1,0 +1,130 @@
+<!--
+title: IP hiện sai vị trí? Nguyên nhân và cách sửa
+description: Vì sao định vị IP đặt bạn sai thành phố, kèm các lần tra cứu thực tế nơi cơ sở dữ liệu lệch nhau 3.860 km, và nơi gửi yêu cầu sửa để thay đổi được giữ lại.
+tags: định vị ip, địa chỉ ip, geofeed
+date: 2026-12-19
+-->
+<p>Địa chỉ IP không có sẵn vị trí bên trong nó. Mọi website hiện thành phố của bạn đều tra địa chỉ trong một cơ sở dữ liệu định vị, và cơ sở dữ liệu đó chỉ là ước đoán: đúng về quốc gia hơn 99% số lần, thường sai về thành phố, và trên mạng di động thường lệch xa hơn 100 km. Nếu một website đặt bạn sai chỗ, hãy tìm xem nó dùng cơ sở dữ liệu của ai và sửa ở đó. Nếu mọi website đều đồng ý về cùng một thành phố sai, thì cách sửa nằm ở ISP của bạn.</p>
+<p>Bạn có thể xem ngay một cơ sở dữ liệu nói gì về kết nối của bạn bằng <a href="/tools/my-ip">IP của tôi</a>, và kiểm tra bất kỳ địa chỉ hay tên miền nào khác bằng <a href="/tools/ip-lookup">Tra cứu IP</a>.</p>
+
+<h2>Cùng một địa chỉ, ba nguồn, đáp án cách nhau 3.860 km</h2>
+<p>Cách nhanh nhất để thấy vấn đề là tra các địa chỉ mà đơn vị vận hành đã được công bố. Ngày 2 tháng 12 năm 2026, chúng tôi đã tra ba DNS resolver công cộng nổi tiếng nhất trong hai dịch vụ định vị miễn phí, ip-api.com và ipinfo.io, cùng RDAP, bản thay thế có cấu trúc của whois do các tổ chức đăng ký cung cấp. Đây là vị trí mà từng nguồn trả về:</p>
+<table>
+  <thead>
+    <tr><th>Địa chỉ</th><th>ip-api.com</th><th>ipinfo.io</th><th>Bản ghi đăng ký (RDAP)</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>1.1.1.1 (Cloudflare)</td><td>South Brisbane, Australia</td><td>Brisbane, Australia</td><td>APNIC Research and Development, South Brisbane, AU</td></tr>
+    <tr><td>8.8.8.8 (Google Public DNS)</td><td>Ashburn, Virginia</td><td>Mountain View, California</td><td>Google LLC, Mountain View, CA</td></tr>
+    <tr><td>9.9.9.9 (Quad9)</td><td>Berkeley, California</td><td>Ashburn, Virginia</td><td>Quad9, Berkeley, CA</td></tr>
+  </tbody>
+</table>
+<p>Kết quả thô cho 8.8.8.8, chạy bằng curl 8.7.1 trên macOS (đã rút gọn):</p>
+<pre><code>$ curl -s "http://ip-api.com/json/8.8.8.8?fields=status,country,countryCode,regionName,city,lat,lon,isp,org,as,hosting,proxy,mobile,query"
+{"status":"success","country":"United States","countryCode":"US","regionName":"Virginia","city":"Ashburn",
+ ...,"as":"AS15169 Google LLC","mobile":false,"proxy":true,"hosting":true,"query":"8.8.8.8"}
+
+$ curl -s https://ipinfo.io/8.8.8.8/json
+{ "ip": "8.8.8.8", "hostname": "dns.google", "city": "Mountain View", "region": "California",
+  "country": "US", ..., "org": "AS15169 Google LLC", ..., "anycast": true }</code></pre>
+<p>Với 8.8.8.8 và 9.9.9.9, hai dịch vụ đổi chỗ hai bờ biển nước Mỹ cho nhau, cách nhau khoảng 3.860 km. Còn ba điều nữa đáng chú ý:</p>
+<ul>
+  <li><strong>Nhiều đáp án chỉ đơn giản là địa chỉ văn phòng của chủ đăng ký.</strong> “South Brisbane” mà ip-api đưa cho 1.1.1.1 là nơi đặt văn phòng của APNIC. “Berkeley” cho 9.9.9.9 là trụ sở đăng ký của Quad9, và “Mountain View” của ipinfo cho 8.8.8.8 là trụ sở Google. Khi cơ sở dữ liệu không có gì tốt hơn, bạn nhận được bản ghi đăng ký.</li>
+  <li><strong>Cả ba địa chỉ đều là anycast.</strong> Cùng một địa chỉ được công bố từ nhiều thành phố cùng lúc, và bạn đến bản sao nào gần nhất. ipinfo đánh dấu từng địa chỉ bằng <code>"anycast": true</code>. ip-api không có trường anycast và gắn cờ 8.8.8.8 là <code>"proxy": true</code>. Cờ proxy và VPN là ý kiến của nhà cung cấp, không phải thuộc tính của địa chỉ.</li>
+  <li><strong>Các đáp án không thể đều đúng, và có lẽ chẳng cái nào đúng.</strong> Ánh sáng trong cáp quang đi được khoảng 100 km cho mỗi mili giây thời gian khứ hồi, nên một phản hồi nhanh đặt ra giới hạn cứng về việc máy chủ có thể ở xa đến đâu.</li>
+</ul>
+<p>Đây là phép kiểm tra đó từ chiếc Mac dùng để viết bài này (macOS, tháng 12 năm 2026, kết quả rút gọn còn dòng tóm tắt):</p>
+<pre><code>$ ping -c 5 8.8.8.8 | tail -1
+round-trip min/avg/max/stddev = 4.620/5.831/6.692/0.793 ms
+$ ping -c 5 9.9.9.9 | tail -1
+round-trip min/avg/max/stddev = 6.560/7.841/11.316/1.751 ms</code></pre>
+<p>Kết quả tốt nhất là 4,6 ms nghĩa là máy chủ trả lời 8.8.8.8 nằm trong khoảng 460 km quanh chiếc Mac đó. Ashburn và Mountain View không thể cùng nằm trong 460 km quanh một chỗ, nên ít nhất một cơ sở dữ liệu sai về nơi các gói tin của chúng tôi thật sự đến, và rất có thể cả hai đều sai. Resolver công cộng là trường hợp cực đoan, nhưng cơ chế tương tự cũng đẩy các kết nối gia đình sang sai thành phố.</p>
+
+<h2>Cơ sở dữ liệu lấy ước đoán từ đâu</h2>
+<p>Không có cơ sở dữ liệu định vị gốc nào. ARIN, tổ chức đăng ký của Bắc Mỹ, tự nói như vậy và lưu ý rằng họ không kiểm soát cách bên thứ ba dùng các bản ghi của mình. Mỗi nhà cung cấp (MaxMind, IPinfo, IP2Location, DB-IP, ip-api.com và nhiều nơi khác) tự xây dựng cơ sở dữ liệu của mình từ bốn loại bằng chứng, đánh trọng số theo cách riêng và làm mới theo lịch riêng.</p>
+
+<h3>Bản ghi của tổ chức đăng ký</h3>
+<p>Năm Regional Internet Registry (ARIN, RIPE NCC, APNIC, LACNIC và AFRINIC) công bố ai nắm giữ từng dải địa chỉ, kèm quốc gia và địa chỉ bưu chính. Đó là bằng chứng tốt cho quốc gia và bằng chứng yếu cho thành phố, vì một ISP toàn quốc thường đăng ký các dải ở trụ sở chính trong khi khách hàng sống khắp nơi. Các dải cũng di chuyển: ISP chuyển chúng giữa các vùng, dải IPv4 được bán giữa các công ty và quốc gia, và cơ sở dữ liệu biết chậm.</p>
+
+<h3>Geofeed do chính nhà mạng công bố</h3>
+<p>Geofeed là một file CSV trong đó nhà mạng tự khai báo các prefix của mình được dùng ở đâu. Định dạng này được quy định trong <a href="https://www.rfc-editor.org/rfc/rfc8805.html" target="_blank" rel="noopener noreferrer">RFC 8805, định dạng geofeed tự công bố</a>: prefix, quốc gia, vùng theo ISO 3166-2, thành phố, và một trường mã bưu chính mà RFC đã đánh dấu là không nên dùng. Đây là những dòng đầu tiên trong feed của Apple cho iCloud Private Relay, tải về ngày 2 tháng 12 năm 2026:</p>
+<pre><code>172.224.226.0/27,GB,GB-EN,London,
+172.224.226.32/31,GB,GB-SC,Aberdeen,
+172.224.226.34/31,GB,GB-EN,Oxford,
+172.224.226.36/31,GB,GB-EN,Luton,</code></pre>
+<p>File đó có 285.204 dòng, bao gồm 235 mã quốc gia, phần lớn là prefix IPv6, và nó gán thành phố cho cả những dải chỉ có hai địa chỉ. Starlink cũng công bố một file, với khoảng 13.700 prefix, mỗi prefix gắn với đúng một thành phố. Vì geofeed đến từ chính nhà mạng định tuyến các địa chỉ, nó là bằng chứng cấp thành phố mạnh nhất mà một nhà cung cấp có thể có.</p>
+<p>Các nhà cung cấp tìm feed qua các tổ chức đăng ký. <a href="https://www.rfc-editor.org/rfc/rfc9632.html" target="_blank" rel="noopener noreferrer">RFC 9632, Finding and Using Geofeed Data</a> (tháng 8 năm 2024, thay thế RFC 9092) cho phép chủ sở hữu thêm thuộc tính <code>geofeed:</code>, hoặc một dòng remarks bắt đầu bằng “Geofeed”, vào bản ghi đăng ký của dải, và yêu cầu file phải được phục vụ qua HTTPS. Bản ghi ARIN cho dải của Quad9 dùng dạng remarks (kết quả RDAP đã rút gọn và định dạng lại):</p>
+<pre><code>$ curl -sL https://rdap.org/ip/9.9.9.9
+{ "handle": "NET-9-9-9-0-1", "startAddress": "9.9.9.0", "endAddress": "9.9.9.255", "name": "CLEAN-97",
+  "remarks": [ { "title": "Registration Comments",
+                 "description": [ "Geofeed https://www.pch.net/geofeed.csv" ] } ], ... }</code></pre>
+<p>Theo liên kết đó, bạn nhận một feed 695 dòng không có mục nào cho 9.9.9.0/24. Với một dải anycast thì đó là câu trả lời trung thực, vì các địa chỉ không có một nơi cư trú duy nhất. Nó cũng khiến mọi nhà cung cấp phải quay về ước đoán của riêng mình, và đó là lý do 9.9.9.9 nằm ở Berkeley trong cơ sở dữ liệu này và ở Ashburn trong cơ sở dữ liệu khác.</p>
+
+<h3>Độ trễ và tên router</h3>
+<p>Các nhà cung cấp ping và traceroute các địa chỉ từ những trạm đo đặt ở nơi đã biết. Thời gian khứ hồi không chứng minh được một host ở đâu, nhưng loại trừ được những nơi nó không thể ở: phản hồi 2 ms đến trạm ở Frankfurt không thể đến từ Madrid. Tên host của router bổ sung gợi ý, vì nhiều tên chứa mã thành phố hoặc sân bay như fra, lhr hay ord.</p>
+
+<h3>Sửa lỗi và dữ liệu từ thiết bị</h3>
+<p>Các nhà cung cấp nhận yêu cầu sửa từ người dùng và ISP. Các nền tảng lớn còn có vị trí GPS và Wi-Fi từ những thiết bị mà chủ của chúng cho phép, đó là lý do một công cụ tìm kiếm có thể biết thị trấn của bạn trong khi một website nhỏ đặt bạn cách 200 km.</p>
+
+<h2>Thành phố thường lệch bao xa</h2>
+<p>MaxMind ước tính độ chính xác cấp quốc gia của họ là 99,8%, cấp bang ở Mỹ khoảng 80%, và cấp thành phố ở Mỹ là 66%, trong đó một thành phố được tính là đúng nếu nằm trong bán kính 50 km. Các sản phẩm cấp thành phố của họ trả về bán kính chính xác kèm mỗi đáp án và để trống trường thành phố khi bằng chứng không đủ.</p>
+<p>Một nghiên cứu độc lập công bố tháng 8 năm 2026 qua <a href="https://pulse.internetsociety.org/en/blog/why-ip-geolocation-cant-be-trusted-for-mobile-networks-and-the-global-south/" target="_blank" rel="noopener noreferrer">nghiên cứu Pulse của Internet Society về sai số định vị trên mạng di động</a> đã thử bốn nhà cung cấp (MaxMind GeoLite2, IPinfo, IP2Location và DB-IP) với hơn 37.000 phép đo có vị trí đã biết ở 175 quốc gia. Sai số trung vị là 3 đến 16 km với băng thông rộng cố định và 179 đến 207 km với mạng di động, và khoảng 70% prefix phục vụ người dùng di động trải rộng hơn 100 km. Cả bốn nhà cung cấp đều thất bại với tỷ lệ tương tự, nên đổi cơ sở dữ liệu không sửa được một vấn đề mang tính cấu trúc.</p>
+<p>Hãy nhớ điều đó khi một công cụ hiện tọa độ đến bốn chữ số thập phân, như công cụ của chúng tôi: độ chính xác khoảng 11 m cho một điểm mà thực chất chỉ là trung tâm của vùng nào đó mà cơ sở dữ liệu đã chọn. Trong nhiều năm, điểm dự phòng của MaxMind cho các địa chỉ Mỹ mà họ không xác định được là 38, -97, nằm trên một trang trại gần Potwin, Kansas. Chủ trang trại đã kiện, và điểm mặc định được dời vào giữa một cái hồ.</p>
+
+<h2>Những kết nối bị đặt sai thành phố ngay từ thiết kế</h2>
+<h3>Dữ liệu di động và carrier-grade NAT</h3>
+<p>Nhà mạng định tuyến dữ liệu của các vùng rộng lớn qua vài gateway và cho nhiều thuê bao dùng chung mỗi địa chỉ IPv4 public bằng carrier-grade NAT (CGNAT). Cơ sở dữ liệu chỉ có thể thấy gateway. Trên kết nối gia đình, bạn tự nhận ra CGNAT được: nếu địa chỉ WAN của router nằm giữa 100.64.0.0 và 100.127.255.255, dải 100.64.0.0/10 mà RFC 6598 dành riêng cho việc này, thì IP public của bạn đang được dùng chung và vị trí của nó phản ánh nơi ISP đặt NAT. Nghiên cứu nêu trên chỉ ra CGNAT là nguyên nhân có thể của các số liệu di động.</p>
+<h3>Mạng nơi làm việc</h3>
+<p>Traffic văn phòng và laptop được quản lý thường đi ra qua trụ sở hoặc một cloud security gateway, nên bạn xuất hiện ở thành phố đó, đôi khi ở một quốc gia khác.</p>
+<h3>VPN, proxy và iCloud Private Relay</h3>
+<p>Ở đây bạn thấy vị trí của máy chủ theo đúng thiết kế. Apple nói Private Relay giữ vùng của bạn và theo mặc định gán bạn với một thành phố gần đó, và công bố feed nêu trên để các cơ sở dữ liệu theo kịp. Một số VPN bán “vị trí ảo” có IP được geofeed về một quốc gia trong khi máy chủ nằm ở nước khác, nên các cơ sở dữ liệu chia rẽ về chúng. Nếu một website vẫn thấy vùng nhà bạn khi đang kết nối, có thể nó đang đọc địa chỉ thật của bạn qua WebRTC. Trang <a href="/tools/dns-leak">Test DNS leak</a> của chúng tôi so sánh IP mà trình duyệt gửi qua HTTP với các địa chỉ WebRTC để lộ, và <a href="/blog/webrtc-leak-real-ip-behind-proxy">hướng dẫn về WebRTC leak khi dùng proxy</a> trình bày cách sửa.</p>
+<h3>Vệ tinh</h3>
+<p>Traffic vệ tinh ra internet ở một trạm mặt đất hoặc điểm hiện diện có thể cách xa chảo thu, và feed của nhà vận hành gán cả một dải cho một thành phố. Chẳng hạn trong feed của Starlink, một dải /24 được gắn nhãn Hope Bay, Nunavut.</p>
+
+<h2>Dữ liệu của IP của tôi và Tra cứu IP đến từ đâu</h2>
+<p>Cả hai công cụ dùng một nguồn duy nhất: API JSON miễn phí của ip-api.com. Máy chủ của chúng tôi thực hiện lượt tra khi bạn tải IP của tôi hoặc bấm Tra cứu. Chúng tôi không cache câu trả lời, không trộn thêm cơ sở dữ liệu thứ hai và không chỉnh sửa kết quả.</p>
+<ul>
+  <li><strong>IP của tôi</strong> đọc địa chỉ của bạn từ header X-Forwarded-For mà load balancer của hosting chúng tôi thêm vào (địa chỉ đầu tiên trong đó) và hỏi ip-api.com về địa chỉ đó.</li>
+  <li><strong>Tra cứu IP</strong> chuyển tiếp bất cứ thứ gì bạn gõ. ip-api.com chấp nhận địa chỉ IPv4, địa chỉ IPv6 hoặc tên miền. Với tên miền, nó tự phân giải tên và hiện IP đã dùng, có thể khác với IP mà resolver của bạn trả về cho một website nằm sau CDN.</li>
+  <li>Cả hai hiện quốc gia, vùng, thành phố, mã bưu chính, tọa độ, múi giờ, ISP, tổ chức, số AS và tên AS, cùng ba cờ: <strong>Proxy/VPN</strong>, <strong>Hosting</strong> và <strong>Di động</strong>. Các cờ là phân loại của ip-api, chính những phân loại đã gắn nhãn proxy cho resolver của Google.</li>
+  <li>Endpoint miễn phí của ip-api không hỗ trợ HTTPS, nên lượt tra giữa máy chủ của chúng tôi và ip-api đi qua HTTP thường. Nó chỉ mang địa chỉ hoặc tên đang được tra, không có gì khác từ trình duyệt của bạn.</li>
+</ul>
+<p><a href="/tools/proxy-tester">Check proxy</a> của chúng tôi hỏi cùng nguồn đó: nó lấy http://ip-api.com/json qua proxy bạn đang test và báo quốc gia, thành phố và ISP của exit. Vì vậy ba công cụ của chúng tôi khớp nhau, và không công cụ nào nhất thiết khớp với ngân hàng, dịch vụ streaming hay Google của bạn, những nơi dùng nhà cung cấp khác hoặc dữ liệu riêng. Nếu công cụ của chúng tôi hiện sai thành phố cho kết nối của bạn, đó là đáp án của ip-api và chúng tôi không đổi được. Hãy gửi qua <a href="https://ip-api.com/docs/correction" target="_blank" rel="noopener noreferrer">biểu mẫu sửa dữ liệu của ip-api</a>; ip-api cho biết họ kiểm tra từng yêu cầu bằng tay và việc này có thể mất đến 7 ngày.</p>
+
+<h2>Sửa vị trí sai: trước hết tìm xem cơ sở dữ liệu của ai sai</h2>
+<ol>
+  <li><strong>Xác nhận địa chỉ mà website thấy.</strong> Tắt mọi VPN, proxy hay Private Relay, rồi ghi lại IP, số AS và thành phố mà IP của tôi báo. Nếu bạn có IPv6, website mà bạn truy cập qua IPv6 thấy một địa chỉ khác với website truy cập qua IPv4, và hai địa chỉ có thể bị đặt ở hai thành phố khác nhau.</li>
+  <li><strong>So sánh hai hoặc ba cơ sở dữ liệu.</strong> Nếu tất cả cùng hiện một thành phố sai, lỗi có lẽ bắt đầu từ bản ghi đăng ký hoặc geofeed của ISP bạn. Nếu chỉ một cái lệch, nhà cung cấp đó là nơi cần liên hệ.</li>
+  <li><strong>Gửi yêu cầu cho nhà cung cấp đứng sau website bị sai.</strong> Nhiều website nêu tên nhà cung cấp của họ trong trang trợ giúp hoặc quyền riêng tư. Nếu website của bạn không nêu, MaxMind được dùng rộng rãi và là lần thử đầu hợp lý.</li>
+  <li><strong>Cho website thời gian để làm mới.</strong> Các website mua giấy phép một cơ sở dữ liệu cập nhật bản sao của họ theo lịch riêng, nên một bản ghi đã sửa có thể mất vài tuần mới đến nơi. Trong lúc đó, cho phép trình duyệt truy cập vị trí hoặc đặt vị trí trong cài đặt tài khoản của website thường giải quyết nhanh hơn.</li>
+</ol>
+<table>
+  <thead>
+    <tr><th>Dữ liệu của ai</th><th>Gửi ở đâu</th><th>Nhà cung cấp nói gì về thời gian</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>MaxMind (GeoIP và GeoLite)</td><td><a href="https://www.maxmind.com/en/correction" target="_blank" rel="noopener noreferrer">Trang sửa dữ liệu của MaxMind</a>, biểu mẫu vị trí một lần</td><td>Thường được xem xét trong 1 đến 2 ngày làm việc; các sửa đổi được chấp nhận sẽ có trong bản phát hành cơ sở dữ liệu kế tiếp. Nếu không có tài khoản, bạn phải xác minh email trong vòng 24 giờ.</td></tr>
+    <tr><td>ip-api.com (công cụ của chúng tôi dùng)</td><td>Biểu mẫu sửa dữ liệu ở liên kết phía trên</td><td>Kiểm tra bằng tay; có thể mất đến 7 ngày</td></tr>
+    <tr><td>Google (Tìm kiếm và các sản phẩm khác)</td><td><a href="https://support.google.com/websearch/contact/ip" target="_blank" rel="noopener noreferrer">Biểu mẫu Report IP problems của Google</a></td><td>Dành cho lỗi sai quốc gia. Việc cập nhật có thể mất hơn một tháng, và Google không trả lời riêng từng người.</td></tr>
+    <tr><td>Nhà cung cấp khác</td><td>Đa số có trang sửa dữ liệu hoặc “báo cáo dữ liệu không chính xác”</td><td>Tùy nơi</td></tr>
+  </tbody>
+</table>
+<p>Có những thứ không yêu cầu sửa nào thay đổi được. Một exit VPN, một gateway nhà mạng hay một địa chỉ anycast được dùng từ nhiều nơi cùng lúc, và MaxMind cho biết các yêu cầu sửa cho địa chỉ được dùng chung rộng rãi có thể không được chấp nhận.</p>
+
+<h2>Nếu bạn vận hành mạng, hãy công bố geofeed</h2>
+<p>Khi khách hàng liên tục báo sai thành phố, cách sửa lâu dài là geofeed. Viết mỗi prefix một dòng với quốc gia, vùng theo ISO 3166-2 và thành phố. Để trống trường mã bưu chính, vì RFC 8805 nói các feed mới không nên dùng nó. Phục vụ file qua HTTPS và liên kết từ bản ghi đăng ký của từng dải, như RFC 9632 mô tả:</p>
+<pre><code>inetnum:  192.0.2.0/24
+geofeed:  https://example.net/geofeed.csv
+
+# geofeed.csv
+192.0.2.0/25,US,US-OH,Columbus,
+192.0.2.128/25,US,US-KY,Louisville,
+2001:db8:100::/48,US,US-OH,Cincinnati,</code></pre>
+<p>MaxMind chấp nhận các feed theo RFC 8805 và RFC 9632 qua chương trình GeoIP Exchange và nhập chúng mỗi ngày làm việc một lần. Hãy cập nhật feed trong cùng thay đổi với bất kỳ lần đánh số lại nào, và kiểm tra mọi prefix trong đó đều là prefix bạn thật sự công bố; một feed lỗi thời là cách thành phố sai quay trở lại.</p>
+
+<h2>Mua proxy theo vị trí: mỗi mức nhắm mục tiêu cho bạn điều gì</h2>
+<p>Tất cả những điều này cũng áp dụng cho exit của proxy: nhà cung cấp đặt một IP bằng dữ liệu của họ, còn website bạn truy cập đặt nó bằng dữ liệu của người khác. Nhắm theo quốc gia thì đáng tin, vì các cơ sở dữ liệu hầu như luôn đồng ý về quốc gia. Nhắm theo bang thường giữ được, với bất đồng gần biên giới và ở IP di động. Nhắm theo thành phố cho bạn những IP mà dữ liệu của nhà cung cấp đặt ở thành phố đó, còn website đích có thể đặt chúng ở vùng ngoại ô, thành phố bên cạnh hoặc chỉ ở cấp bang. Nhắm theo ASN chính xác theo cách khác, vì số AS đến từ dữ liệu định tuyến chứ không phải suy đoán (công cụ của chúng tôi hiện nó như AS15169 Google LLC chẳng hạn). Hệ thống chống bot thường coi trọng mạng hơn thành phố, và đó là cốt lõi của <a href="/blog/residential-vs-datacenter-proxies">khác biệt giữa proxy dân cư và proxy datacenter</a>.</p>
+<p>Với công việc địa phương, như kiểm tra trang của bạn trong tìm kiếm địa phương, giá theo vùng hay vị trí quảng cáo trong một đô thị, hãy nhắm theo thành phố hoặc bang, kiểm tra exit bằng Check proxy, và coi kết quả bản địa hóa của chính website đích là lời cuối cùng. Khi một IP đã đạt, hãy giữ nó bằng sticky session thay vì xoay sang một IP bạn chưa kiểm tra; <a href="/blog/rotating-vs-sticky-proxy-sessions">hướng dẫn về proxy xoay và sticky session</a> nêu nên giữ trong bao lâu.</p>
+
+<h2>Các gói BuyProxy có nhắm theo quốc gia, thành phố và ASN</h2>
+<p>Nếu quốc gia là đủ, <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-why-does-my-ip-show-the-wrong-location" target="_blank" rel="noopener">BuyProxy Residential</a> bắt đầu từ $0.99/GB, với IP nhà dân xoay hoặc sticky và nhắm theo quốc gia ở hơn 195 quốc gia. Cho công việc cấp thành phố, <a href="https://www.buyproxy.org/premium-residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-why-does-my-ip-show-the-wrong-location" target="_blank" rel="noopener">Premium Residential</a> bắt đầu từ $1.99/GB và thêm nhắm theo bang, thành phố và ASN, với thời lượng sticky session do bạn đặt từ 3 phút đến 24 giờ, đủ dài để xác minh vị trí của một IP trước khi bạn dựa vào nó. Đây là các kết nối gia đình thật, nên một IP có thể đổi sớm nếu thiết bị đứng sau nó offline. Cả hai hỗ trợ HTTP, HTTPS và SOCKS5 với xác thực bằng username và password, nạp tối thiểu từ $5, và credit không hết hạn. <a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-why-does-my-ip-show-the-wrong-location" target="_blank" rel="noopener">Trang bảng giá</a> liệt kê mọi gói.</p>

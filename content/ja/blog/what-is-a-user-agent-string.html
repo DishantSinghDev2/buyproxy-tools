@@ -1,0 +1,167 @@
+<!--
+title: ユーザーエージェントとは: 読み方・確認・変更の方法
+description: ユーザーエージェント文字列は、ブラウザとOSをサイトに伝えます。Chrome 158、curl、Pythonが実際に送る内容、Client Hintsによる変化、変更方法を解説します。
+tags: ユーザーエージェント, client hints, ブラウザ フィンガープリント
+date: 2026-12-19
+-->
+<p>ユーザーエージェント文字列は、リクエストヘッダー<code>User-Agent</code>の値です。ブラウザ、アプリ、スクリプトが、どんなソフトウェアかを伝えるために、HTTPリクエストのたびに送る1行のテキストです。サーバーはこれを、レイアウトの選択、ブラウザの集計、ボットの除外に使います。現在のChromeでは、この文字列はわざと曖昧にされています。正確な詳細（OSの細かいバージョン、CPUの種類、ビルド番号の全体）が、User-Agent Client Hintsと呼ばれる別のヘッダーに移ったからです。</p>
+<p>以下はすべて、2026年12月に1台のMacで取得しました。Apple M1 ProのmacOS 27.0.1で、Chrome 158、curl 8.7.1、Pythonのrequests 2.32.5を使っています。出力は一部を省略しており、この端末のネットワークを特定できる情報は含まれていません。</p>
+
+<h2>同じMacからcurl、Python、Chromeが送ったもの</h2>
+<p>curlは、<code>-v</code>を付けると、送信したリクエストヘッダーをすべて表示します。<code>&gt;</code>で始まる行が送信です。</p>
+<pre><code>$ curl -v https://httpbin.org/headers
+&gt; GET /headers HTTP/2
+&gt; Host: httpbin.org
+&gt; User-Agent: curl/8.7.1
+&gt; Accept: */*</code></pre>
+<p>Pythonのrequestsライブラリは、送ったヘッダーをレスポンスオブジェクトに保持しています。</p>
+<pre><code>import requests
+r = requests.get("https://httpbin.org/headers", timeout=10)
+print(r.request.headers)
+
+{'User-Agent': 'python-requests/2.32.5', 'Accept-Encoding': 'gzip, deflate', 'Accept': '*/*', 'Connection': 'keep-alive'}</code></pre>
+<p>Chromeでは、インストール済みのChrome 158をヘッドレスモードで動かし、受け取ったヘッダーをすべて表示する小さなローカルのPythonサーバーに向けました。<code>Accept-Language</code>を除いた、ページのリクエスト全体です。</p>
+<pre><code>GET / HTTP/1.1
+Host: 127.0.0.1:18766
+Connection: keep-alive
+sec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"
+sec-ch-ua-mobile: ?0
+sec-ch-ua-platform: "macOS"
+Upgrade-Insecure-Requests: 1
+User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36
+Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7
+Sec-Fetch-Site: none
+Sec-Fetch-Mode: navigate
+Sec-Fetch-User: ?1
+Sec-Fetch-Dest: document
+Accept-Encoding: gzip, deflate, br, zstd</code></pre>
+<p>目につく点が3つあります。スクリプトは、素直に名乗っています。ボットのフィルターが最初に探す文字列が<code>curl/</code>と<code>python-requests/</code>なのはこのためです。Chromeは、Apple SiliconのmacOS 27で動いているのに、macOS 10.15.7のIntel Macだと説明しています。そして、ヘッドレスのChromeは、ユーザーエージェントに<code>HeadlessChrome</code>と書きながら、<code>sec-ch-ua</code>ヘッダーでは「Google Chrome」と言っています。これは標準の状態で出荷される矛盾です。通常のウィンドウ付きのChromeは、同じ行で、その位置が<code>Chrome/158.0.0.0</code>になります。</p>
+
+<h2>文字列をトークンごとに読む</h2>
+<p>文法の出どころはHTTPの仕様、RFC 9110です。<code>name/version</code>という形の製品トークンが並び、それぞれの後ろに括弧つきのコメントが付くことがあり、重要なものが先に来ます。同じRFCは、互換性を主張するために他の製品のトークンを借りないよう実装に求めています。ブラウザは20年にわたってまさにそれをしてきたため、Chromeの文字列は、ほとんどが借り物のトークンです。</p>
+<table>
+  <thead>
+    <tr><th>トークン</th><th>本当の意味</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>Mozilla/5.0</code></td><td>過去の名残です。1990年代、サーバーはフレームなどの高度な機能を、Mozilla（Netscape）を名乗るブラウザにしか送りませんでした。そのため、ほかのブラウザもみなMozillaを名乗り始め、やめませんでした。</td></tr>
+    <tr><td><code>(Macintosh; Intel Mac OS X 10_15_7)</code></td><td>プラットフォームのコメント。次に説明するUA reductionで固定されています。</td></tr>
+    <tr><td><code>AppleWebKit/537.36</code></td><td>エンジンのトークン。ChromeのBlinkエンジンが2013年にWebKitから分岐して以来、この値で固定されています。</td></tr>
+    <tr><td><code>(KHTML, like Gecko)</code></td><td>WebKitはKDEのKHTMLエンジンから育ち、「like Gecko」によって、Firefox向けに書かれたページを受け取れるようになりました。</td></tr>
+    <tr><td><code>Chrome/158.0.0.0</code></td><td>実際のブラウザと、メジャーバージョンです。マイナー、ビルド、パッチの番号は、いまは常にゼロです。</td></tr>
+    <tr><td><code>Safari/537.36</code></td><td>「Safari」を探すサイトに、ChromeをWebKit系ブラウザとして扱わせます。</td></tr>
+  </tbody>
+</table>
+<p>ほかのChromium系ブラウザは、この基本形を保ち、自分のトークンを後ろに足します。Edgeは<code>Edg/</code>、Operaは<code>OPR/</code>、iPhoneのChromeは<code>CriOS/</code>です。Firefoxは独自の形式です。Windowsでの現行版（Firefox 161）は、次を送ります。</p>
+<pre><code>Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:161.0) Gecko/20100101 Firefox/161.0</code></pre>
+<p>認識されたいクローラーは、コメントに名前と連絡先のURLを入れます。Googlebotの<code>Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)</code>がその例です。気にするサイトは、こうした主張を、文字列を信じるのではなく、逆引きDNSで確かめます。</p>
+<p>Chromium系のブラウザはすべて<code>Chrome/</code>を、WebKit系のブラウザはすべて<code>Safari/</code>を含むため、解析では最も限定されたトークンから先に判定する必要があります。当社の<a href="/tools/user-agent">ユーザーエージェント確認</a>は、まずボットとスクリプトの名前（curl、python-requests、wget、Scrapy、「bot」「crawl」「spider」を含むもの）を調べ、次に<code>Edg/</code>、<code>OPR/</code>、<code>Chrome/</code>、<code>Chromium/</code>、<code>Firefox/</code>を調べます。<code>Version/</code>トークンも持つ文字列だけを、Safariと判定します。各ブラウザの最新の文字列の例は、MDNの<a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/User-Agent" target="_blank" rel="noopener noreferrer">User-Agentのリファレンス</a>にあります。</p>
+
+<h2>Apple SiliconのMacで、ChromeがIntel Mac OS X 10_15_7と名乗る理由</h2>
+<p>これは、2022年から2023年にかけて、Chrome 101からChrome 113まで段階的に導入された、User-Agent reductionです。固定された内容は、<a href="https://www.chromium.org/updates/ua-reduction/" target="_blank" rel="noopener noreferrer">ChromiumのUA reductionのページ</a>に一覧があります。</p>
+<ul>
+  <li>マイナー、ビルド、パッチのバージョンは、常に<code>0.0.0</code>です（Chrome 101から）。</li>
+  <li>デスクトップOSは、それぞれ固定のプラットフォームを報告します（Chrome 107から）。<code>Windows NT 10.0; Win64; x64</code>、<code>Macintosh; Intel Mac OS X 10_15_7</code>、<code>X11; Linux x86_64</code>、<code>X11; CrOS x86_64 14541.0.0</code>です。</li>
+  <li>Androidは、実際のバージョンや機種にかかわらず、<code>Linux; Android 10; K</code>を報告します（Chrome 110から）。</li>
+  <li>Chrome 113からは、すべてのページの読み込みで、簡略化された文字列が使われます。サイト向けのオプトアウトの試験は終わりました。</li>
+</ul>
+<p>実用上の結論が2つあります。文字列からは、Windows 11とWindows 10を区別できません。Microsoftは、区別できるように更新することはないと明言しています。そして、プラットフォームのトークンを読む解析は、どれも固定された値を報告します。当社のツールでは、現行のMacはすべてmacOS 10.15.7、WindowsのChromium系はすべて「Windows 10 / 11」と表示されます。解析は正しく読んでいて、曖昧にしているのはブラウザのほうです。</p>
+
+<h2>詳細の行き先: User-Agent Client Hints</h2>
+<p>文字列から取り除かれた情報は、いまは<code>Sec-CH-UA-*</code>リクエストヘッダーで運ばれます。Chromium系のブラウザは、安全な接続で、標準で3つを送ります。<code>Sec-CH-UA</code>（ブランドとメジャーバージョン）、<code>Sec-CH-UA-Mobile</code>、<code>Sec-CH-UA-Platform</code>で、上のキャプチャで確認できる3つです。それ以上に細かい情報は、<a href="https://developer.chrome.com/docs/privacy-security/user-agent-client-hints" target="_blank" rel="noopener noreferrer">ChromeのClient Hintsのドキュメント</a>にあるとおり、サーバーが<code>Accept-CH</code>レスポンスヘッダーで要求する必要があります。</p>
+<p>そのやり取りを見るため、ローカルのサーバーを、次のように応答させました。</p>
+<pre><code>Accept-CH: Sec-CH-UA-Platform-Version, Sec-CH-UA-Full-Version-List, Sec-CH-UA-Arch, Sec-CH-UA-Bitness, Sec-CH-UA-Model
+Critical-CH: Sec-CH-UA-Platform-Version</code></pre>
+<p><code>Critical-CH</code>は、ページがそのヒントに依存することをChromeに伝えるので、Chromeは次のページの読み込みを待たず、すぐにやり直しました。サーバーのログには、2つのリクエストが続けて記録されました（ユーザーエージェントとヒントの行だけに絞っています）。</p>
+<pre><code>---- GET / HTTP/1.1
+sec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"
+sec-ch-ua-mobile: ?0
+sec-ch-ua-platform: "macOS"
+User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36
+---- GET / HTTP/1.1
+User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36
+sec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"
+sec-ch-ua-mobile: ?0
+sec-ch-ua-arch: "arm"
+sec-ch-ua-platform: "macOS"
+sec-ch-ua-platform-version: "27.0.1"
+sec-ch-ua-model: ""
+sec-ch-ua-bitness: "64"
+sec-ch-ua-full-version-list: "Chromium";v="158.0.8127.91", "Not.A/Brand";v="24.0.0.0", "Google Chrome";v="158.0.8127.91"</code></pre>
+<p>自分をmacOS 10.15.7のIntel Macと名乗っていた同じブラウザが、尋ねられると、64ビットのARM CPU、macOS 27.0.1、完全なビルド番号を報告しました。そのページのJavaScriptも、<code>navigator.userAgentData.getHighEntropyValues()</code>から同じ答えを得ました。</p>
+<pre><code>{"architecture":"arm","bitness":"64","mobile":false,"model":"","platform":"macOS","platformVersion":"27.0.1", ...}</code></pre>
+<p>サーバーは通常の<code>http://127.0.0.1</code>でしたが、Chromeはlocalhostを安全なコンテキストとして扱うため、ヒントを送りました。公開サイトでヒントを受け取るには、HTTPSである必要があります。</p>
+<p>これらのヘッダーを読むときに助けになる点が3つあります。</p>
+<ul>
+  <li><strong>偽のブランドは意図的。</strong>「Not.A/Brand」はGREASEです。Chromeは、名前とバージョンが変わる架空のブランドを混ぜることで、サーバーが正確なブランド一覧を決め打ちして、変更時に壊れることがないようにしています。</li>
+  <li><strong>Windows 11はヒントの中にある。</strong><a href="https://learn.microsoft.com/en-us/microsoft-edge/web-platform/how-to-detect-win11" target="_blank" rel="noopener noreferrer">MicrosoftのEdgeのドキュメント</a>によると、<code>Sec-CH-UA-Platform-Version</code>が13.0.0以上ならWindows 11、1.0.0から10.0.0ならWindows 10です。</li>
+  <li><strong>送るのはChromium系だけ。</strong>FirefoxとSafariは、User-Agent Client Hintsを実装していません。<a href="https://caniuse.com/wf-ua-client-hints" target="_blank" rel="noopener noreferrer">caniuse</a>では、2026年12月時点で、Firefox 164、Safari 27.3まで未対応です。FirefoxやSafariから<code>Sec-CH-UA</code>が来ないのは普通です。Chromeを名乗るものが、HTTPSで<code>Sec-CH-UA</code>を送ってこなければ、それ自体が手がかりになります。</li>
+</ul>
+
+<h2>文字列を変えても、ヒントは置き去りになる</h2>
+<p>ユーザーエージェントの偽装の多くは、ここで破綻します。同じChromeを、WindowsのChromeの文字列を<code>--user-agent</code>フラグで指定して起動し、リクエストをもう一度取得しました。</p>
+<pre><code>sec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"
+sec-ch-ua-mobile: ?0
+sec-ch-ua-platform: "macOS"
+User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36</code></pre>
+<p>文字列はWindowsと言い、2行上のヒントはmacOSと言っています。本物のChromeがこの組み合わせを送ることはないので、ボットのフィルターが実行できる最も安価な確認の1つです。確認はこれだけではありません。</p>
+<ul>
+  <li><strong>残りのヘッダー一式。</strong>Chromeのリクエストとcurlのリクエストを比べると、curlには<code>Sec-Fetch-*</code>も<code>Upgrade-Insecure-Requests</code>もなく、<code>Accept: */*</code>で、Chromeの長い一覧ではありません。スクリプトにChromeのユーザーエージェントをコピーしても、変わるのは十数行のうちの1行です。</li>
+  <li><strong>プロトコル。</strong>requestsはHTTP/1.1を話します（実行では<code>r.raw.version</code>が11を返しました）。curlは同じサーバーとHTTP/2をネゴシエートし、ブラウザも通常はそうします。</li>
+  <li><strong>TLSハンドシェイク。</strong>ClientHelloはどのヘッダーよりも先に送られ、クライアントの背後にあるTLSライブラリを特定します。ボット管理の製品は、これをJA3やJA4のフィンガープリントとして要約します。ChromeのユーザーエージェントがPythonやcurlのハンドシェイクで届くと、サーバーがヘッダーを1つも読まないうちに、自己矛盾しています。</li>
+  <li><strong>場所と言語。</strong>JavaScriptは、ブラウザのタイムゾーンと言語を読み取り、IPの位置情報と突き合わせられます。不一致をプロキシのせいにする前に、<a href="/blog/why-does-my-ip-show-the-wrong-location">IPの場所が実際と違う理由</a>を読んでください。</li>
+  <li><strong>IPの種類。</strong>データセンターの範囲から届くiPhoneのユーザーエージェントは、奇妙な組み合わせです。モバイルとレジデンシャルのアドレスは、一般消費者のブラウザのプロファイルに合います。両者の違いは<a href="/blog/residential-vs-datacenter-proxies">レジデンシャルとデータセンターのプロキシ</a>で扱っています。</li>
+</ul>
+<p>当社の基本方針は、本物のブラウザを動かし、そのブラウザ自身のユーザーエージェントを保ち、その周りのもの（IP、タイムゾーン、ロケール）を変えることです。別のブラウザに見せる必要がある場合、たとえば自分のサイトがAndroidのユーザーにどう表示されるかをテストするなら、文字列とあわせてヒントも変えてください。DevToolsもPuppeteerもそれができます。下で示します。</p>
+
+<h2>ユーザーエージェントの確認方法</h2>
+<ul>
+  <li><strong>ブラウザで:</strong> ユーザーエージェント確認を開きます。生の文字列がコピーボタン付きで表示され、「解析結果」タブ（ブラウザ、バージョン、エンジン、OS、デバイスの種類、ボット / クローラーの判定）と、「生のヘッダー」タブがあります。このタブには、ページ自身が当社のサーバーに送ったバックグラウンドのリクエストから、11個のヘッダーが並びます。<code>user-agent</code>、<code>accept</code>、<code>accept-language</code>、<code>accept-encoding</code>、標準の3つの<code>sec-ch-ua</code>ヒント、<code>dnt</code>、<code>upgrade-insecure-requests</code>、<code>sec-fetch-site</code>、<code>sec-fetch-mode</code>です。このリクエストはページの読み込みではなくスクリプトによる取得なので、ここでは、先に示したページ読み込みの値ではなく、<code>accept: */*</code>と<code>sec-fetch-mode: cors</code>が出るはずです。このツールは、高エントロピーのヒントは要求しません。</li>
+  <li><strong>DevToolsのコンソールで:</strong> <code>navigator.userAgent</code>が文字列を返します。Chromium系のブラウザでは、<code>await navigator.userAgentData.getHighEntropyValues(['platformVersion', 'architecture'])</code>が詳細なヒントを返します。FirefoxとSafariには<code>navigator.userAgentData</code>がありません。</li>
+  <li><strong>スクリプトで:</strong> 最初の節のように、<code>curl -v</code>やPythonの<code>r.request.headers</code>で、コードが送る内容がそのまま分かります。httpbin.org/headersのような中立のエコーに向ければ、届いたものが見えます。</li>
+</ul>
+
+<h2>クライアント別の変更方法</h2>
+<h3>Chrome</h3>
+<p>DevToolsを開き、Macでは<code>Cmd+Shift+P</code>、それ以外では<code>Ctrl+Shift+P</code>を押して、「Show Network conditions」を実行します。User agentの「Use browser default」のチェックを外し、文字列を選ぶか入力して、再読み込みします。下の「User agent client hints」の欄が、一致するブランドとプラットフォームを設定するので、そこも埋めてください。Googleの<a href="https://developer.chrome.com/docs/devtools/device-mode/override-user-agent" target="_blank" rel="noopener noreferrer">DevToolsでユーザーエージェントを上書きするガイド</a>が手順を説明しています。ブラウザの設定ではなく、テスト用のツールとして扱ってください。</p>
+<h3>Safari</h3>
+<p>Safari &gt; 設定 &gt; 詳細で、「Webデベロッパ用の機能を表示」をオンにします。メニューバーに「開発」メニューが現れ、「開発」&gt;「ユーザエージェント」で文字列を切り替えられます。SafariはClient Hintsを送らないので、同期すべきものはありません。</p>
+<h3>Firefox</h3>
+<p>レスポンシブデザインモードでは、デバイスを選ぶとそのデバイスのユーザーエージェントになり、「カスタムデバイスを追加」で自分の文字列を入力できます。全体を上書きするには、<code>about:config</code>で<code>general.useragent.override</code>という名前の文字列の設定を作ります。削除すれば元に戻ります。</p>
+<h3>curl</h3>
+<pre><code>curl -v -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36" https://httpbin.org/headers</code></pre>
+<p><code>-A ""</code>はヘッダーを完全に取り除き（確認したところ、httpbinにはHostとAcceptだけが届きました）、<code>-A " "</code>は空白のヘッダーを送ります。ハンドシェイクは、依然としてcurlのものです。</p>
+<h3>Python requests</h3>
+<pre><code>import requests
+
+s = requests.Session()
+s.headers.update({
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "Accept-Language": "en-US,en;q=0.9",
+})
+r = s.get("https://httpbin.org/headers", timeout=10)
+print(r.request.headers["User-Agent"])</code></pre>
+<p>これで直るのはヘッダーだけで、HTTPのバージョンもTLSのフィンガープリントもそのままです。それらを確認する対象には、本物のブラウザを動かしてください。</p>
+<h3>PuppeteerとChromeのフラグ</h3>
+<p>Puppeteerの現在の<code>page.setUserAgent()</code>はオプションのオブジェクトを受け取り、その<code>userAgentMetadata</code>フィールドで、文字列と一緒にClient Hintsを設定します。</p>
+<pre><code>await page.setUserAgent({
+  userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36',
+  userAgentMetadata: {
+    brands: [
+      { brand: 'Chromium', version: '158' },
+      { brand: 'Google Chrome', version: '158' },
+    ],
+    platform: 'Windows',
+    platformVersion: '13.0.0',
+    architecture: 'x86',
+    model: '',
+    mobile: false,
+  },
+});</code></pre>
+<p>Chrome自身の<code>--user-agent</code>起動フラグは、上のキャプチャのとおり、文字列を置き換えるだけです。Playwrightの<code>userAgent</code>コンテキストオプションは、文字列の上書きとして説明されていて、ヒントについては何も書かれていません。どれを使うにしても、そのブラウザでヘッダーのエコーを読み込み、実際に何が出ていくかを確認してください。</p>
+
+<h2>プロキシが変えるのはIPで、ユーザーエージェントではない</h2>
+<p><code>http://</code>のURLでは、HTTPプロキシは、書き換えるよう設定されていない限り、User-Agentをそのまま転送します。<code>https://</code>のURLでは、暗号化されたトンネルを中継するだけで、中のヘッダーは見えません。癖が1つあります。curlは、プロキシに送る<code>CONNECT</code>リクエストにも自分のUser-Agentを載せます。サイトのヘッダーが暗号化されていても、プロキシの運用者には<code>curl/8.7.1</code>が見えます。プロキシがリクエストに付け足せるもの、付け足せないものは、<a href="/blog/proxy-headers-x-forwarded-for-via-forwarded">プロキシヘッダー: X-Forwarded-For、Via、Forwarded</a>で扱っています。</p>
+
+<h2>IPをブラウザのプロファイルに合わせる</h2>
+<p>ブラウザ側の辻褄が合ったら、次はIPをそれに合わせる番です。一般消費者のブラウザのプロファイルにはレジデンシャルかモバイルのアドレスを使い、タイムゾーンと言語に合う国のもので、セッションの間は保持します。BuyProxy（buyproxy.org）は、<a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-what-is-a-user-agent-string" target="_blank" rel="noopener">レジデンシャルプロキシ</a>を$0.99/GBから販売しており、195以上の国と地域を指定できます。ローテーションか、1つのIPを約10分保持するスティッキーセッションです。<a href="https://www.buyproxy.org/premium-residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-what-is-a-user-agent-string" target="_blank" rel="noopener">プレミアム・レジデンシャル</a>（$1.99/GB）は、州、市、ASNの指定が加わり、スティッキーセッションの長さを3分から24時間の間で設定できます。実際の家庭回線なので、端末がオフラインになると、IPが早めに変わることがあります。モバイルのユーザーエージェントには、<a href="https://www.buyproxy.org/mobile-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-what-is-a-user-agent-string" target="_blank" rel="noopener">モバイルプロキシ</a>が$3.99/GBからあります。どれもユーザー名とパスワードで、HTTP、HTTPS、SOCKS5に対応しており、チャージは$5から、カードか暗号資産で、クレジットは失効しません。どの提供元でも、規模を広げる前に、<a href="/tools/my-ip">グローバルIP確認</a>で出口IPを、ヘッダーのエコーで送信ヘッダーを確認してください。</p>

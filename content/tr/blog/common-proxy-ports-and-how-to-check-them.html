@@ -1,0 +1,160 @@
+<!--
+title: Proxy Portları (3128, 8080, 1080) ve Port Kontrolü
+description: IANA kaydıyla karşılaştırılmış yaygın proxy portları, açık, reddedilen ve filtrelenen portları gösteren gerçek nc ve curl çıktıları, açık portun yanıltma nedeni.
+tags: proxy portları, port kontrol, sorun giderme
+date: 2026-12-19
+-->
+<p>En sık karşınıza çıkacak proxy portları 8080, 3128, 1080 ve 8888'dir; bir de olağan web portları 80 ve 443. Bunlardan yalnızca biri, SOCKS için 1080, bir proxy protokolüne kayıtlıdır; gerisi yazılımların varsayılanlarından kalan alışkanlıklardır, bu yüzden numaranın tek başına dinleyenin ne olduğu hakkında söylediği az şeydir. Sağlayıcınızın verdiği host ve portu aynen kullanın, portun yanıt verdiğini <code>nc</code> ile kontrol edin, sonra proxy'nin çalıştığını <code>curl -x</code> ile kanıtlayın.</p>
+
+<h2>Olağan proxy portları, IANA kaydıyla karşılaştırıldı</h2>
+<p>“Yaygın proxy portları” listelerinin çoğu birbirini tekrarlar. Biz her portu Aralık 2026'da <a href="https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml" target="_blank" rel="noopener noreferrer">IANA service name and port number registry</a> kaydında aradık ve resmi girdiyi proxy alışkanlığının gerçekte nereden geldiğiyle karşılaştırdık.</p>
+<table>
+  <thead>
+    <tr><th>Port</th><th>Proxy'ler neden kullanır</th><th>IANA'nın kaydettiği</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>1080</td><td>SOCKS4 ve SOCKS5. SOCKS5 şartnamesi <a href="https://www.rfc-editor.org/rfc/rfc1928" target="_blank" rel="noopener noreferrer">RFC 1928</a>, servisin “conventionally located on TCP port 1080” olduğunu söyler.</td><td>socks</td></tr>
+    <tr><td>3128</td><td>Squid'in belgeleri Squid'in “normally listens to port 3128” olduğunu söyler ve birçok başka HTTP proxy bunu kopyalamıştır.</td><td>ndl-aas, “Active API Server Port”. Squid ile ilgisi yok.</td></tr>
+    <tr><td>8080</td><td>Varsayılan alternatif HTTP portu. mitmproxy'nin normal HTTP proxy modu varsayılan olarak bunda başlar.</td><td>http-alt, “HTTP Alternate (see port 80)”</td></tr>
+    <tr><td>8888</td><td>Popüler bir ikinci tercih. Fiddler Classic belgeleri proxy'sinin genellikle 8888'de olduğunu söyler.</td><td>ddi-tcp-1, “NewsEDGE server TCP”. İlgisi yok.</td></tr>
+    <tr><td>8118</td><td>Privoxy, süzen bir HTTP proxy.</td><td>privoxy. Kendi girdisi olan az sayıdaki proxy ürününden biri.</td></tr>
+    <tr><td>9050</td><td>Tor'un varsayılan SocksPort'u. localhost'a bağlanır, bu yüzden başka makineler kullanamaz.</td><td>versiera, “Versiera Agent Listener”. İlgisi yok.</td></tr>
+    <tr><td>80 ve 443</td><td>Düz web portları. Kısıtlayıcı ağlar giden trafikte bunları nadiren engellediği için bazı gateway'ler burayı dinler.</td><td>http ve https</td></tr>
+  </tbody>
+</table>
+<p>Bundan iki pratik sonuç çıkar.</p>
+<p>Birincisi, bir portu numarasıyla adlandıran her şey tahmin yürütür. macOS'taki <code>nc</code>, 8080'in yanına <code>[tcp/http-alt]</code> yazar; çünkü IANA listesinin yerel bir kopyası olan <code>/etc/services</code> dosyasını okur. Kendi Port Tarama aracımız 3128'i sabit bir arama tablosundan “Squid/HTTP Proxy” diye etiketler. İkisi de servisle hiç konuşmamıştır.</p>
+<p>İkincisi, protokol işletmecinin ayarladığı neyse odur. Bir gateway 8080'de SOCKS5, 1080'de HTTP çalıştırabilir; ticari gateway'ler de çoğu zaman hiçbir listede olmayan numaralar kullanır, bazen protokole veya oturum türüne göre ayrı portla. Şemayı numaradan çıkarmak yerine istemcinizde açıkça belirtin (curl'de <code>http://</code> veya <code>socks5h://</code>). Hangi protokole ihtiyacınız olduğundan emin değilseniz <a href="/blog/socks5-vs-http-proxy">SOCKS5 ve HTTP proxy karşılaştırması</a> artıları ve eksileri anlatır.</p>
+<p>Protokol uyuşmazlığı kendine özgü, tanınabilir bir şekilde başarısız olur. Burada curl'ün SOCKS5 istemcisini HTTP ile yanıt veren yerel bir porta yönelttik (curl 8.7.1, macOS, Aralık 2026):</p>
+<pre><code>$ curl -sS -x socks5h://127.0.0.1:8898 https://example.com/ -o /dev/null
+curl: (97) Received invalid version in initial SOCKS5 response.</code></pre>
+<p>Port açıktı ve bir şey yanıt verdi. Sadece yanlış protokolü konuşuyordu. 97 çıkış kodu curl'ün “proxy handshake error” hatasıdır ve portu değil, şemayı değiştirmeniz gerektiği anlamına gelir.</p>
+
+<h2>İkinci port: proxy'nin bağlanmanıza izin verdiği yer</h2>
+<p>Proxy üzerinden yapılan her bağlantıda iki port vardır: proxy'nin dinlediği port ve hedefteki port. İnsanlar birincisini kontrol eder, ikincisini unutur.</p>
+<p>HTTPS için istemciniz proxy'den <code>CONNECT host:port</code> ile bir tünel açmasını ister. <a href="https://www.rfc-editor.org/rfc/rfc9110#section-9.3.6" target="_blank" rel="noopener noreferrer">RFC 9110</a>'un 9.3.6 bölümü, herhangi bir porta açık tünelin proxy'yi spam rölesine çevirebileceği konusunda uyarır ve proxy'lerin CONNECT'i sınırlı bir bilinen portlar kümesine kısıtlaması gerektiğini (SHOULD) söyler. Squid'in <a href="https://www.squid-cache.org/Doc/config/http_access/" target="_blank" rel="noopener noreferrer">önerilen http_access kuralları</a> tam olarak bunu yapar: <code>acl SSL_ports port 443</code> artı <code>http_access deny CONNECT !SSL_ports</code>. Ayrı bir Safe_ports listesi de 1025'in altındaki çoğu porta giden düz istekleri reddeder.</p>
+<p>Sonuç, her normal HTTPS sitesi için çalışan ama <code>https://host:8443</code>, 993'teki TLS üzerinden IMAP ya da CONNECT ile tünellenen SSH için başarısız olan bir proxy'dir. Bunun nasıl göründüğünü göstermek için 127.0.0.1 üzerinde, Squid'in önerilen yapılandırmasındaki kuralın aynısıyla 40 satırlık bir Python proxy çalıştırdık:</p>
+<pre><code>$ curl -v -x http://127.0.0.1:8899 https://example.com:8443/
+* Establish HTTP proxy tunnel to example.com:8443
+&gt; CONNECT example.com:8443 HTTP/1.1
+&lt; HTTP/1.1 403 Forbidden
+* CONNECT tunnel failed, response 403
+$ echo $?
+56</code></pre>
+<p>Proxy portu sağlam; hedef port reddediliyor. curl HTTPS URL'lerini CONNECT ile tüneller, ama <code>--proxytunnel</code> eklemezseniz düz bir <code>http://</code> URL'sini HTTP proxy'ye tam URL taşıyan sıradan bir istek olarak gönderir; bu yüzden aynı proxy düz HTTP testini geçip 8443'e giden trafiğinizi yine de reddedebilir.</p>
+<p><a href="/tools/proxy-tester">Proxy test aracımızın</a> sonuçlarını okurken bunu aklınızda tutun. HTTP proxy için <code>http://ip-api.com/json</code> adresini, bir tarayıcının yaptığı gibi tam URL taşıyan sıradan bir istek olarak gönderir; bu yüzden yalnızca 443'e tünele izin veren bir proxy'de de geçer. Orada geçmek, proxy portunun yanıt verdiğini ve düz HTTP ilettiğini söyler. Proxy'nin kendi trafiğinizin ihtiyaç duyduğu porta tünel açacağını kanıtlamaz; o hedefi yukarıdaki gibi curl ile test edin.</p>
+
+<h2>Terminalden açık, reddedilen ve filtrelenen nasıl görünür?</h2>
+<p>TCP bağlantısı bir SYN ile başlar. Portta bir şey dinliyorsa host SYN-ACK ile yanıt verir. Hiçbir şey dinlemiyorsa <a href="https://www.rfc-editor.org/rfc/rfc9293" target="_blank" rel="noopener noreferrer">RFC 9293</a> uyarınca host bir reset gönderir; istemciler bunu “connection refused” diye bildirir. Bir güvenlik duvarı SYN'i sessizce düşürürse hiçbir şey dönmez ve istemci zaman aşımına kadar bekler.</p>
+<p>Bunlar macOS'la gelen <code>nc</code> ile, bir zamanlayıcıya sarılarak çalıştırıldı. Hedefler, Nmap projesinin insanların tarama pratiği yapması için işlettiği scanme.nmap.org (günde birkaç tarama istiyorlar, döngü değil) ve example.com.</p>
+<pre><code>$ nc -vz -G 5 scanme.nmap.org 22
+Connection to scanme.nmap.org port 22 [tcp/ssh] succeeded!
+  elapsed 0.35s
+
+$ nc -vz -G 5 scanme.nmap.org 3128
+nc: connectx to scanme.nmap.org port 3128 (tcp) failed: Connection refused
+  elapsed 0.34s
+
+$ nc -vz -G 5 example.com 8081
+nc: connectx to example.com port 8081 (tcp) failed: Operation timed out
+nc: connectx to example.com port 8081 (tcp) failed: Operation timed out
+  elapsed 10.06s</code></pre>
+<p>Sürelere bakın. Ret, başarı kadar hızlı geldi; çünkü reset de tıpkı SYN-ACK gibi tek gidiş-dönüşte döner. Filtrelenen port on saniye sürdü; çünkü example.com'un iki IPv4 adresi var ve nc her birine beş saniyenin tamamını verdi. Yani evet de olsa hayır da olsa hızlı bir yanıt, hosta ulaştığınız anlamına gelir. Zaman aşımı sürenizle örtüşen bir bekleme ise bir şeyin paketleri düşürdüğü anlamına gelir.</p>
+<p>İstisna, düşürmek yerine reddedecek şekilde ayarlanmış bir güvenlik duvarıdır. Bir reset ya da ICMP hatası geri gönderir; böylece engellenmiş bir port kapalı görünebilir ya da “No route to host” üretebilir.</p>
+<p>curl aynı kontrolü telnet şemasıyla yapabilir ve daha fazla ayrıntı bildirir:</p>
+<pre><code>$ curl -v --connect-timeout 5 telnet://scanme.nmap.org:3128
+*   Trying 45.33.32.156:3128...
+* connect to 45.33.32.156 port 3128 from 192.0.2.10 port 51685 failed: Connection refused
+* Failed to connect to scanme.nmap.org port 3128 after 292 ms: Couldn't connect to server
+(exit code 7)
+
+$ curl -v --connect-timeout 5 telnet://example.com:8081
+*   Trying 104.20.23.154:8081...
+* ipv4 connect timeout after 2498ms, move on!
+*   Trying 172.66.147.243:8081...
+* ipv4 connect timeout after 2495ms, move on!
+* Failed to connect to example.com port 8081 after 5005 ms: Timeout was reached
+(exit code 28)</code></pre>
+<p>Aynı port, aynı beş saniyelik ayar, yarı yarıya bekleme: curl bütçesini iki adrese böldü, nc ise her birine tüm bütçeyi harcadı. (Çıktı kısaltıldı; kaynak adres bir dokümantasyon adresiyle değiştirildi.)</p>
+
+<h2>Açık bir port her zaman amaçladığınız sunucu değildir</h2>
+<p>Aynı çalıştırmada example.com'un 8080 portu sağlıklı görünüyordu:</p>
+<pre><code>$ nc -vz -G 5 example.com 8080
+Connection to example.com port 8080 [tcp/http-alt] succeeded!
+  elapsed 0.05s
+
+$ curl -v --max-time 8 http://example.com:8080/
+* Connected to example.com (104.20.23.154) port 8080
+&gt; GET / HTTP/1.1
+&gt; Host: example.com:8080
+* Operation timed out after 8004 milliseconds with 0 bytes received</code></pre>
+<p>El sıkışma 50 ms'de başarılı oldu, sonra istek sekiz saniye boyunca hiçbir şey döndürmedi. example.com Cloudflare üzerinden sunuluyor; Cloudflare'in <a href="https://developers.cloudflare.com/fundamentals/reference/network-ports/" target="_blank" rel="noopener noreferrer">ağ portları belgesi</a> 8080'i proxy'lediği portlar arasında sayar ve güvenlik tarayıcılarının 80 ve 443 dışındaki portları kendi ağında açık olarak bildirebileceği konusunda uyarır. El sıkışma bir CDN edge'iyle yapıldı; site sahibinin 8080'de çalıştırdığı herhangi bir şeyle değil.</p>
+<p>Bir sunucu adına el sıkışmayı tamamlayan load balancer'lar ve DDoS korumaları da aynı şeyi yapar. “Açık”ı, “o adreste bir şey TCP bağlantısını kabul etti” diye okuyun ve ardından gerçek bir proxy isteğiyle doğrulayın.</p>
+
+<h2>Proxy portunu adım adım kontrol etmek</h2>
+<h3>1. Port bulunduğunuz yerden erişilebilir mi?</h3>
+<ul>
+  <li><strong>macOS:</strong> <code>nc -vz -G 5 HOST PORT</code>. macOS sürümünde <code>-G</code> bağlantı zaman aşımıdır; man sayfası <code>-w</code>'yi boşta kalma zaman aşımı olarak belgeler, bu yüzden bağlantı denemesini sınırlamak için <code>-G</code> kullanın.</li>
+  <li><strong>Linux (OpenBSD netcat):</strong> <code>nc -vz -w 5 HOST PORT</code>. Mesajların ifadesi macOS'tan biraz farklıdır.</li>
+  <li><strong>Windows PowerShell:</strong> <code>Test-NetConnection -ComputerName HOST -Port PORT</code>, sonra <code>TcpTestSucceeded</code> satırını okuyun. Reddedileni zaman aşımına uğrayandan ayırmaz, ama yavaş bir başarısızlık yukarıdakiyle aynı ipucudur.</li>
+  <li><strong>curl olan her yerde:</strong> <code>curl -v --connect-timeout 5 telnet://HOST:PORT</code>.</li>
+</ul>
+<p>Yalnızca sahibi olduğunuz ya da test etmenize izin verilen hostları tarayın; örneğin kendi sunucunuzu ya da ödediğiniz bir gateway'i.</p>
+
+<h3>2. O porttaki proxy çalışıyor mu?</h3>
+<pre><code>curl -v --connect-timeout 10 -x http://USER:PASS@HOST:PORT https://api.ipify.org
+curl -v --connect-timeout 10 -x socks5h://USER:PASS@HOST:PORT https://api.ipify.org</code></pre>
+<p>Çalışan bir proxy yanıt gövdesinde çıkış IP'sini döndürür. Döndürmüyorsa curl'ün çıkış kodu ve son satırları sorunu daraltır:</p>
+<table>
+  <thead>
+    <tr><th>curl'ün bildirdiği</th><th>Anlamı</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Birkaç yüz ms sonra çıkış 7, “Couldn't connect to server”</td><td>Reddedildi veya ulaşılamıyor: yanlış port, servis kapalı ya da yalnızca localhost'ta dinliyor</td></tr>
+    <tr><td>Çıkış 28, “Timeout was reached”</td><td>Filtrelenmiş: iki taraftan birindeki güvenlik duvarı ya da host kapalı</td></tr>
+    <tr><td>“CONNECT tunnel failed, response 407” (çıkış 56)</td><td>Port ve protokol doğru; giriş bilgileri yanlış veya eksik</td></tr>
+    <tr><td>“CONNECT tunnel failed, response 403” (çıkış 56)</td><td>Proxy o hedefi reddetti, çoğunlukla 443 dışı bir port</td></tr>
+    <tr><td>Çıkış 97, SOCKS handshake hatası</td><td>O port için yanlış protokol, yukarıdaki örnekteki gibi</td></tr>
+    <tr><td>Çıkış 0 ve gövdede bir IP</td><td>Çalışıyor. IP'nin sizinki olmadığını kontrol edin.</td></tr>
+  </tbody>
+</table>
+<p>Çıkış kodlarının anlamları <code>curl</code> kılavuzundan gelir. Konuma ve sızıntılara kadar giden tam bir kontrol listesi için <a href="/blog/how-to-test-if-your-proxy-is-working">proxy'nizin çalışıp çalışmadığı nasıl test edilir</a> yazısına bakın.</p>
+
+<h2>Port Tarama aracımız neden yalnızca Açık veya Kapalı der?</h2>
+<p><a href="/tools/port-scanner">Port Tarama</a> aracı her porta sunucumuzdan bir TCP bağlantısı açar; yani dizüstü bilgisayarınızdaki <code>nc</code>'den farklı bir soruyu yanıtlar: bu porta genel internetten ulaşılabiliyor mu? Tam olarak ne yaptığı şöyle:</p>
+<ul>
+  <li>Tarama başına en fazla 50 port alır; tek port ya da 8080-8090 gibi aralık olarak, 1 ile 10 saniye arası zaman aşımıyla. Proxy hazır ayarı 3128, 8080, 8888, 1080, 3129 ve 9090'ı doldurur.</li>
+  <li>Host adını bir kez çözer ve dönen ilk adresi tarar. Birden çok adresi olan bir gateway, bunlardan birinde test edilir.</li>
+  <li>Tamamlanan el sıkışma, milisaniye cinsinden bağlantı süresiyle <strong>Açık</strong> görünür. Diğer her şey (reddedilen, düşürülen, zaman aşımına uğrayan veya ulaşılamayan) süre gösterilmeden <strong>Kapalı</strong> görünür. Hangi tür başarısızlık olduğunu söyleyemez.</li>
+  <li>Yalnızca TCP'yi kontrol eder, HTTP veya SOCKS konuşmaz ve giriş bilgilerini test etmez.</li>
+  <li>localhost'u, 10.x, 172.16-31.x ve 192.168.x gibi özel aralıkları ve 203.0.113.10 gibi örneklerde kullanılan dokümantasyon adresleri dahil diğer ayrılmış aralıkları reddeder.</li>
+</ul>
+<p>Kendi makinenizden yaptığınız bir kontrolle birleştirin; iki sonuç birlikte sorunun yerini bulur:</p>
+<table>
+  <thead>
+    <tr><th>Port Tarama</th><th>Makinenizden nc</th><th>Olası neden</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Açık</td><td>Başarılı</td><td>Port sağlam. Sırada protokolü ve giriş bilgilerini kontrol edin.</td></tr>
+    <tr><td>Açık</td><td>Zaman aşımı</td><td>Ağınız o porta giden trafiği engelliyor.</td></tr>
+    <tr><td>Kapalı</td><td>Reddedildi, hızlı</td><td>Servis kapalı, yanlış port ya da localhost'a bağlı.</td></tr>
+    <tr><td>Kapalı</td><td>Zaman aşımı</td><td>Sunucunun önünde bir güvenlik duvarı var ya da host çevrimdışı.</td></tr>
+    <tr><td>Kapalı</td><td>Başarılı</td><td>Sunucu yalnızca sizinki gibi belirli kaynak IP'lerini kabul ediyor. İzin listesi kurduysanız beklenen durum.</td></tr>
+  </tbody>
+</table>
+
+<h2>Reddedilen, zaman aşımına uğrayan ve engellenen portları düzeltmek</h2>
+<h3>Reddedildi: portu, servisi ve bağlanılan adresi kontrol edin</h3>
+<p>Hosta ulaştınız ve o portta hiçbir şey dinlemiyor. Önce port numarasını yeniden kontrol edin; 8080 yerine 8800 klasik bir yazım hatasıdır. Kendi sunucunuzda servisin çalıştığını doğrulayın, sonra hangi adrese bağlı olduğuna bakın. Bu, daha önceki test proxy'sidir:</p>
+<pre><code>$ lsof -nP -iTCP:8899 -sTCP:LISTEN
+COMMAND  ...  NAME
+Python   ...  TCP 127.0.0.1:8899 (LISTEN)</code></pre>
+<p><code>127.0.0.1:8899</code>, yalnızca bu makineden bağlantı kabul ettiği anlamına gelir; bir test için istenen buydu, ama başka makinelerin kullanacağı bir proxy için tam tersi yanlış. <code>0.0.0.0</code> veya genel bir adreste dinlemesi gerekir. Linux'ta <code>sudo ss -tlnp</code> aynı bilgiyi gösterir.</p>
+<h3>Zaman aşımı: paketleri düşüren güvenlik duvarını bulun</h3>
+<p>Paketler düşürülüyor. Sırayla kontrol edin: host ayakta mı, bulut güvenlik duvarı (AWS security groups, Google Cloud firewall rules, Azure network security groups) o porta gelen trafiğe, mümkünse yalnızca sizin IP'nizden izin veriyor mu ve host güvenlik duvarı da izin veriyor mu: Ubuntu'da <code>sudo ufw allow 3128/tcp</code>, RHEL ailesi sistemlerde <code>firewall-cmd</code>.</p>
+<h3>Sizin tarafınızda engellendi: çıkış filtreleme</h3>
+<p>Şirket, okul, otel ve herkese açık Wi-Fi ağları çoğu zaman giden trafiğe yalnızca 80 ve 443 gibi birkaç porta izin verir. Belirtisi, Port Tarama aracının açık gördüğü ama dizüstü bilgisayarınızdan zaman aşımına uğrayan bir porttur. Telefon hotspot'uyla doğrulayın, sonra ağın izin verdiği bir port kullanın ya da yöneticisine sorun.</p>
+
+<h2>BuyProxy gateway'ine bağlanmak</h2>
+<p>BuyProxy proxy'leri kullanıcı adı ve şifre doğrulamasıyla HTTP, HTTPS ve SOCKS5 konuşur. SOCKS4 yoktur; ikisini de sunan istemcilerde SOCKS5'i, curl'de ise <code>socks5h://</code> seçin. Yukarıdaki tablodaki bir varsayılan yerine BuyProxy'nin verdiği host ve portu kullanın, sonra iki kontrolü çalıştırın: port için <code>nc</code>, proxy için <code>curl -x</code>.</p>
+<p><a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-common-proxy-ports-and-how-to-check-them" target="_blank" rel="noopener">Residential</a> ve <a href="https://www.buyproxy.org/datacenter-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-common-proxy-ports-and-how-to-check-them" target="_blank" rel="noopener">datacenter</a> proxy'ler GB başına $0.99'dan, rotating ISP $1.49/GB'den ve IPv6 $0.29/GB'den başlar. En düşük yükleme $5'tır, kredilerin süresi dolmaz ve kartla ya da kriptoyla ödeyebilirsiniz. Tüm planlar <a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-common-proxy-ports-and-how-to-check-them" target="_blank" rel="noopener">fiyatlar sayfasında</a>.</p>

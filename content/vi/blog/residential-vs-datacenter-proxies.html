@@ -1,0 +1,61 @@
+<!--
+title: Proxy dân cư và proxy datacenter: nên chọn loại nào
+description: Nên dùng proxy dân cư hay proxy datacenter? So sánh thực tế về khả năng bị phát hiện, tốc độ, giá và cách dùng, kèm cách đơn giản để biết website đích cần loại nào.
+tags: proxy dân cư, proxy datacenter, các loại proxy
+date: 2026-12-19
+-->
+<p>Hãy bắt đầu với loại rẻ hơn và chỉ nâng cấp khi website buộc bạn phải làm vậy. Chỉ một quy tắc này đã giúp đa số mọi người tiết kiệm tiền, vì sự khác biệt giữa hai loại chỉ có ý nghĩa ở những website xem xét ai là chủ của một địa chỉ IP.</p>
+
+<h2>Khác biệt nằm ở chỗ ai sở hữu địa chỉ</h2>
+<p>Mỗi địa chỉ IP thuộc về một dải, và mỗi dải đều được đăng ký cho một bên nào đó. <strong>Proxy datacenter</strong> dùng các địa chỉ đăng ký cho một công ty hosting. <strong>Proxy dân cư</strong> dùng các địa chỉ mà nhà cung cấp internet đã cấp cho một kết nối gia đình. Phần mềm proxy có thể giống hệt nhau. Điều website thấy thì không.</p>
+<p>Bạn có thể tự xem điều này. Mở <a href="/tools/ip-lookup">tra cứu IP</a> và nhập IP đầu ra của proxy. Với proxy datacenter, trường ISP nêu tên một công ty hosting và cờ hosting được bật. Với proxy dân cư, nó nêu tên một nhà cung cấp internet gia đình.</p>
+
+<h2>Website nhận ra proxy bằng cách nào</h2>
+<p>Cách kiểm tra đơn giản nhất là dùng danh sách: những địa chỉ nào thuộc về công ty hosting? Các dịch vụ chống bot như Cloudflare, Akamai và DataDome dùng thông tin đó cùng với rất nhiều tín hiệu khác. Một request từ data center không bị chặn ở mọi nơi, nhưng nó bắt đầu với mức tin cậy thấp hơn.</p>
+<p>Địa chỉ dân cư loại bỏ đúng một tín hiệu đó, và chỉ một. Nếu script của bạn gửi sai header, có dấu vân tay TLS của một thư viện Python hoặc mở 200 trang mỗi phút, thì nó nổi bật dù dùng địa chỉ nào. IP dân cư cũng có thể bị đưa vào danh sách proxy khi đã có đủ nhiều người dùng chúng không tốt.</p>
+
+<h2>Tốc độ</h2>
+<p>Proxy datacenter nằm trên đường truyền nhanh và phản hồi đều. Với proxy dân cư, request phải đi vòng qua kết nối gia đình của ai đó, nên độ trễ cao hơn và thay đổi theo từng exit. Các giá trị tham khảo gần đúng:</p>
+<table>
+  <thead>
+    <tr><th>Loại</th><th>Băng thông</th><th>Độ trễ thêm</th><th>Độ ổn định</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Datacenter</td><td>100 Mbps trở lên</td><td>Thấp, chủ yếu do khoảng cách</td><td>Đều</td></tr>
+    <tr><td>Dân cư</td><td>5 đến 50 Mbps</td><td>Thường vài trăm ms</td><td>Thay đổi theo từng exit</td></tr>
+    <tr><td>Di động (4G/5G)</td><td>10 đến 100 Mbps</td><td>Thay đổi theo sóng</td><td>Thay đổi</td></tr>
+  </tbody>
+</table>
+<p>Với hầu hết script, số vòng request quan trọng hơn băng thông. Bài <a href="/blog/why-is-my-proxy-slow">Vì sao proxy của tôi chậm?</a> chỉ cách đo xem thời gian mất ở đâu.</p>
+
+<h2>Giá</h2>
+<p>Cả hai loại đều bán theo gigabyte, và proxy datacenter còn bán theo từng địa chỉ IP. Nhìn chung thị trường, traffic dân cư thường đắt gấp nhiều lần traffic datacenter, còn traffic di động đắt nhất. Ở BuyProxy, hai loại này bắt đầu cùng một mức giá: <a href="https://www.buyproxy.org/datacenter-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-residential-vs-datacenter" target="_blank" rel="noopener">datacenter từ $0.99/GB</a> và <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-residential-vs-datacenter" target="_blank" rel="noopener">proxy dân cư từ $0.99/GB</a> ở hơn 195 quốc gia. <a href="https://www.buyproxy.org/mobile-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-residential-vs-datacenter" target="_blank" rel="noopener">Proxy di động</a> bắt đầu từ $3.99/GB.</p>
+<p>Với gói tính theo GB, dung lượng trang quyết định hóa đơn. Chặn hình ảnh, font và video trong script thường tiết kiệm hơn là tìm mức giá rẻ hơn.</p>
+
+<h2>Khi nào proxy datacenter là đủ</h2>
+<ul>
+  <li>Dữ liệu công khai từ các website không có chống bot nghiêm ngặt</li>
+  <li>API đếm request theo từng địa chỉ IP</li>
+  <li>Test website của chính bạn từ các quốc gia khác</li>
+  <li>Tải file lớn, khi tốc độ quan trọng hơn loại địa chỉ</li>
+</ul>
+
+<h2>Khi nào bạn cần proxy dân cư</h2>
+<ul>
+  <li>Các website từ chối địa chỉ của công ty hosting hoặc trả lời chúng bằng captcha</li>
+  <li>Kiểm tra giá, quảng cáo hoặc kết quả tìm kiếm đúng như một khách truy cập tại địa phương thấy</li>
+  <li>Các website hiển thị nội dung khác cho data center so với cho hộ gia đình</li>
+</ul>
+
+<h2>Khi nào proxy di động đáng giá</h2>
+<p>Nhà mạng di động cho nhiều khách hàng dùng chung một địa chỉ public. Website chặn một địa chỉ như vậy sẽ chặn luôn cả khách hàng thật, nên họ phải cân nhắc. Proxy di động hợp lý để test ứng dụng và cho các website mong đợi phần lớn khách dùng điện thoại. Với mọi việc khác, chúng thường là quá mức cần thiết.</p>
+
+<h2>Biết câu trả lời trong mười phút</h2>
+<ol>
+  <li>Lấy 20 trang tiêu biểu của website đích.</li>
+  <li>Mở chúng qua proxy datacenter, với tốc độ mà dự án của bạn thật sự cần.</li>
+  <li>Đếm kết quả: trang đầy đủ, captcha, lỗi 403 hoặc 429, trang trống.</li>
+  <li>Lặp lại cùng danh sách đó với proxy dân cư.</li>
+</ol>
+<p>Nếu hai lần chạy cho kết quả như nhau, hãy lấy proxy datacenter. Nếu chỉ lần chạy bằng proxy dân cư qua được, bạn biết mức giá cao hơn mua về điều gì. Nếu cả hai đều lỗi, địa chỉ không phải vấn đề, và bạn nên xem header, tốc độ gửi request và dấu vân tay trình duyệt của mình trước.</p>
+<p>Trước khi bắt đầu, hãy check cả hai proxy bằng <a href="/tools/proxy-tester">công cụ check proxy</a>, để một proxy đã die không làm hỏng phép so sánh. Và hãy tuân thủ quy tắc của website: proxy đổi địa chỉ của bạn, không đổi những gì điều khoản của họ cho phép.</p>

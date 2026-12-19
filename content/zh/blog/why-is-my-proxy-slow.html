@@ -1,0 +1,139 @@
+<!--
+title: 代理为什么慢？用 curl 逐段计时排查
+description: 代理为什么慢？用真实的 curl 计时数据看清时间花在哪里：握手、距离、连接复用和出口类型，以及测速工具测不出来的那一部分，附可直接运行的命令。
+tags: 代理速度, 故障排查, 性能
+date: 2026-12-19
+-->
+<p>代理慢，通常是因为每条新连接在第一个字节到达之前，要在更长的路径上走三四个往返，而很多配置会为每个请求都新建一条连接。距离会把这个代价成倍放大，住宅和移动出口还会带来缓慢且不可预测的最后一公里，拦截和重试则可能被误认为慢。curl 的计时变量几分钟内就能告诉你属于哪一种，而该怎么解决，完全取决于哪个数字大。</p>
+
+<h2>先数往返次数，再去怪带宽</h2>
+<p>多数“代理慢”的抱怨说的是延迟，而不是带宽。下面是一个冷的 HTTPS 请求经过 HTTP 代理时，在你看到页面的第一个字节之前必须完成的事。“你这一段”指你到网关，“完整路径”指你、网关、出口和网站的端到端全程。</p>
+<table>
+  <thead>
+    <tr><th>步骤</th><th>往返次数</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>与网关的 TCP 握手</td><td>你这一段 1 次</td></tr>
+    <tr><td>CONNECT 请求；网关选择一个出口，由出口向网站建立 TCP 连接</td><td>你这一段 1 次，另加出口自己的 DNS 查询和与网站的握手</td></tr>
+    <tr><td>通过隧道与网站进行 TLS 1.3 握手</td><td>完整路径 1 次</td></tr>
+    <tr><td>你的请求和应答的第一个字节</td><td>完整路径 1 次，再加服务器处理时间</td></tr>
+  </tbody>
+</table>
+<p>隧道已经打开时，一个请求只需要最后一行。关键就在这里：路径只有 10 ms 的话，没人会注意到差别，路径有 380 ms 的话，每个请求就差出一秒多，下面的测试会说明这一点。</p>
+<p>带用户名和密码的 SOCKS5，在你这一段的开销更大。客户端先发出它支持的认证方式列表，等服务器选择；再发送凭据，等待批准；然后才发送连接请求（<a href="https://www.rfc-editor.org/rfc/rfc1928" target="_blank" rel="noopener noreferrer">RFC 1928</a>，密码这一步由 RFC 1929 定义）。在隧道建立之前，这就是与网关之间的三个往返。HTTP 代理则把凭据放在 CONNECT 请求本身的 Proxy-Authorization 头里，<a href="https://www.rfc-editor.org/rfc/rfc9110#section-9.3.6" target="_blank" rel="noopener noreferrer">RFC 9110 第 9.3.6 节</a>里的示例就是这样，所以只需要一个往返。如果你离网关很远，又要打开大量短连接，这个差别是可以测出来的。</p>
+
+<h2>我们的测量：同一个请求，近与远，冷与复用</h2>
+<p>为了直接看到这些往返，我们用计时的方式对两个 AWS 区域 API 端点各发了一个小的 HTTPS 请求：同一项服务，一个在附近的区域，一个在另一个大洲的区域。测试在 2026 年 12 月于 macOS 上用 curl 8.7.1 进行，同一条命令里给出两次 URL，这样第二次传输会复用第一次的连接。下面是单行的格式文件，保存为 <code>t.txt</code>：</p>
+<pre><code>dns %{time_namelookup}  tcp %{time_connect}  tls %{time_appconnect}  ttfb %{time_starttransfer}  total %{time_total}  new_conns %{num_connects}</code></pre>
+<p>数值的单位是秒，从每次传输开始累计。curl 新建连接时 <code>new_conns</code> 为 1，复用连接时为 0。输出已精简为：近处两次运行、远处三次运行：</p>
+<pre><code># 较近的区域
+dns 0.004266  tcp 0.032621  tls 0.066395  ttfb 0.096760  total 0.096834  new_conns 1
+dns 0.000010  tcp 0.000000  tls 0.000000  ttfb 0.029415  total 0.029483  new_conns 0
+dns 0.010828  tcp 0.038750  tls 0.074363  ttfb 0.109585  total 0.109677  new_conns 1
+dns 0.000009  tcp 0.000000  tls 0.000000  ttfb 0.029818  total 0.029947  new_conns 0
+
+# 另一个大洲的区域
+dns 0.002630  tcp 0.391333  tls 0.783852  ttfb 1.176519  total 1.176748  new_conns 1
+dns 0.000394  tcp 0.000000  tls 0.000000  ttfb 0.394720  total 0.395455  new_conns 0
+dns 0.002365  tcp 0.378261  tls 1.110314  ttfb 1.479188  total 1.479638  new_conns 1
+dns 0.000044  tcp 0.000000  tls 0.000000  ttfb 0.378319  total 0.378759  new_conns 0
+dns 0.005862  tcp 0.372198  tls 0.743212  ttfb 1.120396  total 1.121040  new_conns 1
+dns 0.000082  tcp 0.000000  tls 0.000000  ttfb 0.385913  total 0.389975  new_conns 0</code></pre>
+<p>在远处的端点上，TCP 握手花了一个往返，约 0.38 秒。TLS 1.3 握手（<a href="https://www.rfc-editor.org/rfc/rfc8446" target="_blank" rel="noopener noreferrer">RFC 8446</a>）又加了大约一个往返，请求本身再加一个，所以冷请求花了 1.12 到 1.18 秒。中间那次运行的握手用了两个往返而不是一个，把总时间推到了 1.48 秒，所以永远不要凭一个样本去评判一条线路。每个复用连接的请求都在 0.38 到 0.39 秒内完成：一个往返。</p>
+<p>近处的端点显示出同样的三比一，但 0.1 秒对 0.03 秒很难感觉出来。距离并不是增加一个固定的惩罚，而是把每一个往返都成倍放大，连接复用则去掉了其中的大部分。把你的流量送到很远的地方、又为每个请求新建一条隧道的代理，两样的最坏情况都占全了。</p>
+
+<h2>经过代理时，time_connect 只描述第一跳</h2>
+<p>接着，我们让远处那个请求经过一个用 Python 写的 40 行 HTTP CONNECT 代理，代理就跑在同一台 Mac 上，所以到代理这一跳几乎没有开销，其他条件保持不变：</p>
+<pre><code>$ curl -s -o /dev/null -o /dev/null -x http://127.0.0.1:8899 -w @t.txt https://FAR-ENDPOINT/ https://FAR-ENDPOINT/
+dns 0.000073  tcp 0.000296  tls 0.770886  ttfb 1.163515  total 1.163610  new_conns 1
+dns 0.000011  tcp 0.000000  tls 0.000000  ttfb 0.385398  total 0.385504  new_conns 0
+
+# 该请求在代理自己日志里的记录
+CONNECT FAR-ENDPOINT:443 HTTP/1.1 -&gt; upstream TCP connect 380 ms</code></pre>
+<p>总时间几乎没变，各列却变了。<code>tcp</code> 降到了 0.0003 秒，因为 <a href="https://curl.se/docs/manpage.html" target="_blank" rel="noopener noreferrer">curl 手册</a>把 <code>time_connect</code> 定义为到“远程主机（或代理）”的 TCP 连接。经过代理时，它指的就是代理。网站的 DNS 查询和 TCP 握手，也就是代理完成的那 380 ms，现在和 TLS 一起藏进了 <code>time_appconnect</code>。<code>time_namelookup</code> 同样只涵盖代理的主机名。下面是 <code>curl -v</code> 里的交互过程：</p>
+<pre><code>*   Trying 127.0.0.1:8899...
+* Connected to 127.0.0.1 (127.0.0.1) port 8899
+* Establish HTTP proxy tunnel to FAR-ENDPOINT:443
+&gt; CONNECT FAR-ENDPOINT:443 HTTP/1.1
+&lt; HTTP/1.1 200 Connection established
+* CONNECT tunnel established, response 200
+* SSL connection using TLSv1.3 / AEAD-CHACHA20-POLY1305-SHA256 / [blank] / UNDEF
+&lt; HTTP/1.1 200 OK</code></pre>
+<p>所以，对经过代理的请求，要这样读各列之间的差值：</p>
+<ul>
+  <li><strong>connect 减 dns：</strong>你到网关的往返，仅此而已。</li>
+  <li><strong>tls 减 connect：</strong>CONNECT 的交互、出口的 DNS 查询和与网站的握手，以及贯穿整条路径的 TLS。这一部分取决于你拿到的是哪个出口。</li>
+  <li><strong>ttfb 减 tls：</strong>一个完整路径的往返，加上网站的处理时间。</li>
+  <li><strong>total 减 ttfb：</strong>响应体的传输，受最慢的那一段链路限制，住宅出口上通常就是出口自己的那条线路。</li>
+</ul>
+<p>复用的第二个请求经过代理用了 0.385 秒，与直连相同。隧道一旦打开，近处的代理几乎不增加任何开销。真实的网关会带来它自己的距离，但规律不变：代价在于打开隧道。</p>
+
+<h2>用你自己的代理跑同样的测试</h2>
+<p>把下面的内容保存为 <code>timing.txt</code>（每行一个值，换行会原样输出）：</p>
+<pre><code>dns      %{time_namelookup}
+connect  %{time_connect}
+tls      %{time_appconnect}
+ttfb     %{time_starttransfer}
+total    %{time_total}
+new      %{num_connects}
+status   %{http_code}
+</code></pre>
+<p>然后对同一个目标分别在使用和不使用代理时各跑一次，每条命令请求两次，这样你能看到一个冷请求和一个复用的请求：</p>
+<pre><code>curl -s -o /dev/null -o /dev/null -w @timing.txt -x http://USER:PASS@GATEWAY:PORT https://example.com/ https://example.com/
+curl -s -o /dev/null -o /dev/null -w @timing.txt https://example.com/ https://example.com/</code></pre>
+<p>请用你真正关心的那个网站的 URL，因为 CDN 和源站的表现各不相同。重复 10 到 20 次，把中位数与最差的一次比较；在轮换套餐上，每次运行可能落在不同的出口。然后对照最大的那个差值：</p>
+<table>
+  <thead>
+    <tr><th>最大的差值</th><th>说明</th><th>先试这个</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>connect 减 dns</td><td>你离网关很远，或者你自己的网络慢</td><td>把任务放到离网关更近的地方运行；检查直连的基准</td></tr>
+    <tr><td>tls 减 connect，并且每次运行波动很大</td><td>出口遥远或缓慢，或者离网站很远</td><td>复用隧道；选一个靠近网站的出口国家；放宽过窄的定位</td></tr>
+    <tr><td>ttfb 减 tls</td><td>网站慢、在限制你，或者返回了验证页面</td><td>检查状态码和响应内容；放慢速度</td></tr>
+    <tr><td>total 减 ttfb</td><td>出口的带宽低</td><td>减小响应体，或换一种出口类型</td></tr>
+    <tr><td>你的应用里每个请求的 new 都是 1</td><td>没有连接复用</td><td>使用会话和 keep-alive（见下文）</td></tr>
+  </tbody>
+</table>
+<p>如果直连同样慢，那问题就不在代理上。</p>
+
+<h2>各种原因，按我们建议的检查顺序</h2>
+<h3>每个请求都新建一条隧道</h3>
+<p>这是最常见的一种，而且往往来自看似无害的代码：在循环里调用 <code>requests.get()</code>，每个任务新建一个 HTTP 客户端，或者每个请求都向网关要一个新 IP。打开的隧道绑定在一个出口上，所以新 IP 必然意味着新隧道，也就是上面测试里的冷路径。如果任务并不需要每次都换 IP，就保持连接打开，并使用粘性会话，让新连接落在同一个出口上。<a href="/blog/rotating-vs-sticky-proxy-sessions">轮换与粘性会话</a>讲了哪些任务需要哪一种。</p>
+<pre><code>import requests
+from requests.adapters import HTTPAdapter
+
+PROXY = "http://USER:PASS@GATEWAY:PORT"
+
+s = requests.Session()
+s.proxies = {"http": PROXY, "https": PROXY}
+s.mount("https://", HTTPAdapter(pool_maxsize=40))  # 至少等于线程数
+
+r = s.get("https://example.com/", timeout=(10, 30))  # (连接, 读取)，单位为秒</code></pre>
+<p>如果网站支持 HTTP/2，还能进一步改善，因为许多请求可以共用一条隧道。它们也会共用一个出口 IP。</p>
+
+<h3>很长的路径：你、网关、出口、网站</h3>
+<p>一个经过代理的请求要穿过四个点。欧洲的客户端使用美国的网关，出口在巴西，去访问托管在弗吉尼亚的网站，会多次穿越大西洋和赤道，而上表里的每个往返都要为这一切付出代价。让你的客户端靠近网关，内容允许的话，选一个靠近网站的出口国家。城市或 ASN 定位在你需要时很有用，但它会缩小网关可选的出口范围。</p>
+
+<h3>出口是别人的家庭宽带</h3>
+<p>住宅出口是一台真实的家用设备。网关通过公网访问它，响应从这户人家的上行链路发出，而在许多有线和 DSL 套餐里，上行比下行慢得多。它还要和这户人家的其他一切共用这条线路，往往挂在 Wi-Fi 后面，并且可能在你的会话进行到一半时下线。移动出口再加上无线网络的调度延迟，以及随手机移动而变化的网络状况。数据中心代理，以及托管在数据中心的 ISP 代理，运行在带有保障链路的服务器上，所以它们的计时要稳定得多。目标网站接受它们时，这种稳定性就是选择它们的主要原因；<a href="/blog/residential-vs-datacenter-proxies">住宅代理还是数据中心代理</a>讲了什么情况下它们不被接受。</p>
+
+<h3>SOCKS 握手，以及 DNS 在哪里解析</h3>
+<p>除了上面说的额外往返，SOCKS 还会改变网站主机名在哪里被解析。在 curl 里用 <code>socks5h://</code>，由代理解析；用 <code>socks5://</code>，则由你的机器解析，再把 IP 地址发给代理。对于用 DNS 调度的 CDN 网站，本地解析可能返回离你近的边缘节点，而不是离出口近的，结果出口要去和一台很远的服务器通信。它还会把你的查询发给你自己的解析器，<a href="/blog/dns-leak-test-what-it-is-and-how-to-fix-it">DNS 泄漏测试</a>能看出这一点。HTTP 代理在 CONNECT 请求里收到主机名，然后自己解析。</p>
+
+<h3>并发、连接池和队列</h3>
+<p>工作线程太少，延迟就会限制吞吐量：5 个线程、每个请求 2 秒，不管带宽多大，都是每秒 2.5 个请求。线程太多，请求就会排在套餐的并发上限、网站的速率限制或你自己的连接池后面。<code>requests</code> 的适配器默认每个主机最多保留 10 条连接。用 40 个线程去跑，urllib3 会记录“Connection pool is full, discarding connection”，意思是连接用完就被丢弃，下一个请求又从冷启动开始。像上面的代码片段那样，让连接池大小与线程数相当，然后分阶段提高并发（5、10、20、40），在每秒请求数不再上升的地方停下。</p>
+
+<h3>看起来像慢的拦截和重试</h3>
+<p>300 ms 内返回的 403、429 或验证页面并不快，它是在迅速失败，而立即重试会让耗时翻倍，按 GB 计费的套餐里流量也会翻倍。检查状态码和响应内容，带抖动地退避，遵守 Retry-After 头，并保持在网站的速率限制和条款之内。也要设置超时。在 requests 里，<code>timeout=(10, 30)</code> 把连接限制在 10 秒，把两次收到字节之间的等待限制在 30 秒。<a href="https://requests.readthedocs.io/en/latest/user/advanced/" target="_blank" rel="noopener noreferrer">requests 文档</a>指出，这两者都不是总耗时（wall-clock）限制，而且连接超时是对每个 IP 地址分别计算的，所以一个有两个失效地址的主机，可能要花两倍的时间才报失败。</p>
+
+<h3>你自己的客户端</h3>
+<p>有时慢的部分在本地：下载线程上的重度 CPU 解析，无头浏览器去取你根本用不上的图片和字体，代理底下还跑着 VPN，或者 Wi-Fi 信号太弱。把任务放到靠近网关的服务器上运行，可以一次去掉其中好几项。</p>
+
+<h2>我们的测速工具和代理检测到底测的是什么</h2>
+<p>这两个工具都能用来排查这个问题，前提是你清楚每个数字里包含什么。</p>
+<p><a href="/tools/speed-test">代理测速</a>在你的浏览器里运行，与我们的服务器通信。Ping 是四个小请求（服务器每次返回 1 KB），去掉最快和最慢的，对其余两个取平均。由于页面刚刚就是从同一台服务器加载的，这些请求通常走的是已打开的连接，所以这个数字大致是一次热往返加一点服务器时间。下载是一次 5 MB 的传输，从请求发出的那一刻开始计时，所以等待第一个字节的时间也包含在内。上传是一次 2 MB 的 POST，计时到我们的服务器作出回复为止。用它来测代理时，先在浏览器里设置好代理，到<a href="/tools/my-ip">我的 IP 地址</a>确认出口 IP 变了，再运行一次。前后的差别，就是代理这条路径通往我们服务器的代价。它测的是通向我们服务器的一条数据流，不是你的目标网站，也不能衡量并行吞吐量。</p>
+<p><a href="/tools/proxy-tester">代理检测</a>则在我们的服务器上运行。它的延迟，是从检测开始到 <code>http://ip-api.com/json</code> 的响应头经过你的代理返回为止的时间，每次都在一条全新的连接上。这包括从我们的服务器到你的代理的 TCP 握手、SOCKS4 和 SOCKS5 的 SOCKS 握手（HTTP 代理直接收到请求，没有 CONNECT 交互，就像浏览器发送普通 HTTP 请求那样）、代理到 ip-api.com 的连接，以及一个请求。它始终是冷请求，所以要和你 curl 测试的第一行比较，而不是复用的那一行。批量模式最多检测 100 个代理，线程数、超时和延迟都可以调整，还能导出 CSV，便于并排比较不同国家或网关。如果检测工具里的延迟看起来正常，而你自己的请求却很慢，就去查你到网关之间的路径。</p>
+
+<h2>什么时候换一种代理类型才是解决办法</h2>
+<p>如果在复用连接、缩短路径之后，tls 这一列仍然很大且跳动，那么出口的最后一公里很可能就是瓶颈。网站接受非住宅 IP 的话，就用同一个脚本通过数据中心或 ISP 出口再跑一遍，比较同样的各列，再做决定。</p>
+<p>BuyProxy 出售<a href="https://www.buyproxy.org/isp-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-why-is-my-proxy-slow" target="_blank" rel="noopener">轮换 ISP 代理</a>（$1.49/GB 起）和<a href="https://www.buyproxy.org/datacenter-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-why-is-my-proxy-slow" target="_blank" rel="noopener">数据中心代理</a>（$0.99/GB 起）。基础版<a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-why-is-my-proxy-slow" target="_blank" rel="noopener">住宅代理</a>同样 $0.99/GB 起，支持按国家定位，并可选开粘性会话，让一个 IP 保持约 10 分钟。高级住宅代理 $1.99/GB 起，增加按州、城市和 ASN 定位，粘性会话时长可设为 3 分钟到 24 小时；这些都是真实的家庭宽带，所以设备下线时 IP 可能提前变化。所有套餐都支持带用户名和密码的 HTTP、HTTPS 和 SOCKS5。最低充值 $5，额度永不过期，所以你可以先少买一点，用上面的测量方法在自己的目标上跑一遍。所有套餐都列在<a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-why-is-my-proxy-slow" target="_blank" rel="noopener">价格页</a>上。</p>

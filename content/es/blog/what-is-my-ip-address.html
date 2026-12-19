@@ -1,0 +1,62 @@
+<!--
+title: Cuál es mi IP: pública, privada, IPv4 e IPv6
+description: Qué es una dirección IP, cómo ver tu IP pública y privada en Windows, Mac, Linux, iPhone y Android, qué revela de ti y cómo cambiarla.
+tags: ip pública, ipv4, ipv6, redes
+date: 2026-12-19
+-->
+<p>Tu IP pública es la que ven las webs, y nuestra página <a href="/tools/my-ip">Cuál es mi IP</a> la muestra en cuanto carga. Tu dispositivo tiene además una segunda, la dirección privada dentro de tu propia red. Casi toda la confusión con las direcciones IP viene de mezclar las dos.</p>
+
+<h2>Dirección IP pública y privada</h2>
+<p>Tu proveedor de internet asigna a tu conexión una <strong>dirección pública</strong>. Todos los dispositivos de tu casa la comparten: para una web, tu teléfono y tu laptop en la misma wifi parecen un solo visitante. Dentro de la red, el router da a cada dispositivo una <strong>dirección privada</strong> para poder distinguirlos. Las direcciones privadas salen de tres rangos reservados:</p>
+<ul>
+  <li><code>10.0.0.0 – 10.255.255.255</code></li>
+  <li><code>172.16.0.0 – 172.31.255.255</code></li>
+  <li><code>192.168.0.0 – 192.168.255.255</code></li>
+</ul>
+<p>Si una dirección empieza por 192.168, no es la que ven las webs, y millones de hogares más usan la misma.</p>
+
+<h2>Cómo ver tu dirección IP</h2>
+<h3>Dirección pública</h3>
+<p>Abre <a href="/tools/my-ip">Cuál es mi IP</a>. También muestra tu proveedor, la ubicación aproximada y si la dirección figura como proxy o VPN. En la línea de comandos, esto hace lo mismo:</p>
+<pre><code>curl https://api.ipify.org</code></pre>
+<h3>Dirección privada</h3>
+<table>
+  <thead>
+    <tr><th>Sistema</th><th>Dónde mirar</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Windows</td><td>Abre el Símbolo del sistema y escribe <code>ipconfig</code>; busca «Dirección IPv4»</td></tr>
+    <tr><td>Mac</td><td>Ajustes del Sistema (Configuración del Sistema en Latinoamérica) → Red → tu conexión → Detalles; o <code>ipconfig getifaddr en0</code> en la Terminal</td></tr>
+    <tr><td>Linux</td><td><code>ip addr</code> o <code>hostname -I</code></td></tr>
+    <tr><td>iPhone</td><td>Ajustes (Configuración) → Wi-Fi → la (i) junto a tu red</td></tr>
+    <tr><td>Android</td><td>Ajustes (Configuración) → Wi-Fi → tu red → detalles; los nombres varían según el fabricante</td></tr>
+  </tbody>
+</table>
+
+<h2>IPv4 e IPv6</h2>
+<p>Una dirección <strong>IPv4</strong> tiene cuatro números del 0 al 255, por ejemplo <code>203.0.113.45</code>. Eso da unos 4300 millones de direcciones, menos que dispositivos hay. Los últimos bloques libres se entregaron a los registros regionales en 2011.</p>
+<p>Una dirección <strong>IPv6</strong> es mucho más larga y contiene letras, por ejemplo <code>2001:db8:85a3::8a2e:370:7334</code>. Hay tantas que cada dispositivo puede tener la suya. Muchas conexiones tienen ya los dos tipos, y el navegador elige uno para cada web. Por eso dos páginas de «cuál es mi IP» pueden mostrarte dos direcciones distintas, y las dos son correctas.</p>
+
+<h2>Por qué mucha gente comparte una dirección</h2>
+<p>Como las direcciones IPv4 escasean, muchos proveedores ponen a varios clientes detrás de una sola dirección pública. Es lo que se llama CGNAT (carrier-grade NAT) y es normal en las redes móviles. Lo notas cuando quieres acceder desde fuera a un dispositivo de casa y la redirección de puertos no funciona, o cuando una web te muestra un captcha por algo que ha hecho un desconocido.</p>
+
+<h2>Direcciones dinámicas y estáticas</h2>
+<p>La mayoría de las conexiones domésticas tienen una dirección <strong>dinámica</strong>. Puede cambiar al reiniciar el router, o seguir igual durante meses. Una dirección <strong>estática</strong> no cambia nunca. Las empresas y los servidores necesitan una, y muchos proveedores cobran un extra por ella.</p>
+
+<h2>Qué revela tu dirección IP</h2>
+<ul>
+  <li><strong>País</strong>: casi siempre correcto.</li>
+  <li><strong>Ciudad</strong>: una estimación que a menudo falla, sobre todo en redes móviles. <a href="/blog/why-does-my-ip-show-the-wrong-location">¿Por qué mi IP muestra una ubicación incorrecta?</a> explica el motivo.</li>
+  <li><strong>Proveedor</strong>: sí, porque la dirección está registrada a su nombre.</li>
+  <li><strong>Tipo de conexión</strong>: doméstica, red móvil, datacenter o proxy conocido.</li>
+</ul>
+<p>No revela tu nombre ni tu dirección postal. Solo tu proveedor puede relacionar la dirección con un contrato, y entrega esa información a las autoridades conforme a la ley de tu país.</p>
+
+<h2>Cómo cambiar tu dirección IP</h2>
+<ol>
+  <li><strong>Reinicia el router.</strong> Con una dirección dinámica puede que te den una nueva. Algunos proveedores necesitan que el router permanezca apagado un rato.</li>
+  <li><strong>Cambia de red.</strong> Con la wifi desactivada, tu teléfono usa la dirección de la red móvil.</li>
+  <li><strong>Usa una VPN.</strong> Todo el tráfico del dispositivo pasa por otro servidor y toma su dirección.</li>
+  <li><strong>Usa un proxy.</strong> Cambia la dirección de un solo navegador o programa, y puedes elegir el país. <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-what-is-my-ip" target="_blank" rel="noopener">BuyProxy</a> ofrece direcciones domésticas en más de 195 países desde $0.99/GB.</li>
+</ol>
+<p>Después, comprueba el resultado. Abre otra vez <a href="/tools/my-ip">Cuál es mi IP</a> y ejecuta el <a href="/tools/dns-leak">test de fuga</a>: un navegador puede delatar tu dirección real por WebRTC aunque la propia página cargue a través del proxy.</p>

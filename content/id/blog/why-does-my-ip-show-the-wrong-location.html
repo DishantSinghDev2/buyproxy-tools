@@ -1,0 +1,130 @@
+<!--
+title: Lokasi IP Salah? Penyebab dan Cara Memperbaikinya
+description: Mengapa geolokasi IP menempatkan Anda di kota yang salah, dengan pencarian nyata saat database berbeda 3.860 km, dan ke mana mengajukan koreksi yang bertahan.
+tags: geolokasi ip, alamat ip, lokasi ip, geofeed
+date: 2026-12-19
+-->
+<p>Alamat IP tidak membawa lokasi di dalam dirinya. Setiap situs yang menampilkan kota Anda mencari alamat Anda di database geolokasi, dan database itu hanyalah perkiraan: benar soal negara lebih dari 99% kasus, sering salah soal kota, dan di jaringan seluler biasanya meleset jauh di atas 100 km. Jika satu situs menempatkan Anda di tempat yang salah, cari tahu database siapa yang dipakainya dan perbaiki di sana. Jika semua situs sepakat pada kota salah yang sama, perbaikannya ada pada ISP Anda.</p>
+<p>Anda bisa melihat apa kata database tentang koneksi Anda sekarang lewat <a href="/tools/my-ip">Cek IP Saya</a>, dan mengecek alamat atau domain lain dengan <a href="/tools/ip-lookup">Cek Lokasi IP</a>.</p>
+
+<h2>Alamat yang sama, tiga sumber, jawaban berbeda 3.860 km</h2>
+<p>Cara tercepat melihat masalahnya adalah mencari alamat yang operatornya diketahui publik. Pada 2 Desember 2026, kami mencari tiga resolver DNS publik yang paling dikenal di dua layanan geolokasi gratis, ip-api.com dan ipinfo.io, dan di RDAP, pengganti terstruktur whois dari para registri. Inilah lokasi yang dikembalikan tiap sumber:</p>
+<table>
+  <thead>
+    <tr><th>Alamat</th><th>ip-api.com</th><th>ipinfo.io</th><th>Catatan registri (RDAP)</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>1.1.1.1 (Cloudflare)</td><td>South Brisbane, Australia</td><td>Brisbane, Australia</td><td>APNIC Research and Development, South Brisbane, AU</td></tr>
+    <tr><td>8.8.8.8 (Google Public DNS)</td><td>Ashburn, Virginia</td><td>Mountain View, California</td><td>Google LLC, Mountain View, CA</td></tr>
+    <tr><td>9.9.9.9 (Quad9)</td><td>Berkeley, California</td><td>Ashburn, Virginia</td><td>Quad9, Berkeley, CA</td></tr>
+  </tbody>
+</table>
+<p>Jawaban mentah untuk 8.8.8.8, dijalankan dengan curl 8.7.1 di macOS (keluaran dipangkas):</p>
+<pre><code>$ curl -s "http://ip-api.com/json/8.8.8.8?fields=status,country,countryCode,regionName,city,lat,lon,isp,org,as,hosting,proxy,mobile,query"
+{"status":"success","country":"United States","countryCode":"US","regionName":"Virginia","city":"Ashburn",
+ ...,"as":"AS15169 Google LLC","mobile":false,"proxy":true,"hosting":true,"query":"8.8.8.8"}
+
+$ curl -s https://ipinfo.io/8.8.8.8/json
+{ "ip": "8.8.8.8", "hostname": "dns.google", "city": "Mountain View", "region": "California",
+  "country": "US", ..., "org": "AS15169 Google LLC", ..., "anycast": true }</code></pre>
+<p>Untuk 8.8.8.8 dan 9.9.9.9, kedua layanan saling menukar pesisir AS, berjarak kira-kira 3.860 km. Tiga hal lain menonjol:</p>
+<ul>
+  <li><strong>Beberapa jawaban hanyalah alamat jalan pendaftarnya.</strong> "South Brisbane" dari ip-api untuk 1.1.1.1 adalah lokasi kantor APNIC. "Berkeley" untuk 9.9.9.9 adalah kantor terdaftar Quad9, dan "Mountain View" dari ipinfo untuk 8.8.8.8 adalah markas Google. Jika sebuah database tidak punya yang lebih baik, catatan registrasilah yang Anda dapatkan.</li>
+  <li><strong>Ketiga alamat itu anycast.</strong> Alamat yang sama diumumkan dari banyak kota sekaligus, dan Anda menjangkau salinan yang terdekat. ipinfo menandai masing-masing dengan <code>"anycast": true</code>. ip-api tidak punya kolom anycast dan menandai 8.8.8.8 sebagai <code>"proxy": true</code>. Penanda proxy dan VPN adalah opini vendor, bukan sifat alamatnya.</li>
+  <li><strong>Jawaban-jawaban itu tidak mungkin benar semua, dan mungkin tidak ada yang benar.</strong> Cahaya dalam serat optik menempuh kira-kira 100 km jarak untuk setiap milidetik waktu round trip, jadi balasan yang cepat memberi batas keras seberapa jauh server itu berada.</li>
+</ul>
+<p>Berikut pengecekan itu dari Mac tempat tulisan ini disusun (macOS, Desember 2026, keluaran dipangkas ke baris ringkasan):</p>
+<pre><code>$ ping -c 5 8.8.8.8 | tail -1
+round-trip min/avg/max/stddev = 4.620/5.831/6.692/0.793 ms
+$ ping -c 5 9.9.9.9 | tail -1
+round-trip min/avg/max/stddev = 6.560/7.841/11.316/1.751 ms</code></pre>
+<p>Kasus terbaik 4,6 ms berarti server yang menjawab 8.8.8.8 berada dalam jarak sekitar 460 km dari kami. Ashburn dan Mountain View tidak mungkin sama-sama berada dalam 460 km dari tempat yang sama, jadi setidaknya satu database keliru soal ke mana paket kami sebenarnya pergi, dan mungkin keduanya. Resolver publik adalah kasus ekstrem, tetapi mekanisme yang sama memindahkan koneksi rumahan ke kota yang salah.</p>
+
+<h2>Dari mana database mendapat tebakannya</h2>
+<p>Tidak ada database geolokasi induk. ARIN, registri untuk Amerika Utara, menyatakannya sendiri dan mencatat bahwa ia tidak mengendalikan bagaimana pihak ketiga memakai catatannya. Setiap vendor (MaxMind, IPinfo, IP2Location, DB-IP, ip-api.com, dan banyak lainnya) membangun miliknya sendiri dari empat jenis bukti, dengan bobot dan jadwal pembaruannya masing-masing.</p>
+
+<h3>Catatan registri</h3>
+<p>Lima Regional Internet Registry (ARIN, RIPE NCC, APNIC, LACNIC dan AFRINIC) menerbitkan siapa pemegang setiap blok alamat, lengkap dengan negara dan alamat pos. Itu bukti yang baik untuk negara dan bukti yang lemah untuk kota, karena ISP nasional biasanya mendaftarkan blok-bloknya di kantor pusat sementara pelanggannya tinggal di mana-mana. Blok juga berpindah: ISP memindahkannya antar wilayah, blok IPv4 diperjualbelikan antar perusahaan dan negara, dan database terlambat mengetahuinya.</p>
+
+<h3>Geofeed yang diterbitkan jaringan itu sendiri</h3>
+<p>Geofeed adalah file CSV tempat sebuah jaringan menyatakan di mana prefiks miliknya sendiri dipakai. Formatnya didefinisikan di <a href="https://www.rfc-editor.org/rfc/rfc8805.html" target="_blank" rel="noopener noreferrer">RFC 8805, format geofeed yang diterbitkan sendiri</a>: prefiks, negara, wilayah ISO 3166-2, kota, dan kolom kode pos yang sudah dinyatakan usang oleh RFC itu. Berikut baris-baris pertama feed Apple untuk iCloud Private Relay, diunduh pada 2 Desember 2026:</p>
+<pre><code>172.224.226.0/27,GB,GB-EN,London,
+172.224.226.32/31,GB,GB-SC,Aberdeen,
+172.224.226.34/31,GB,GB-EN,Oxford,
+172.224.226.36/31,GB,GB-EN,Luton,</code></pre>
+<p>File itu punya 285.204 baris yang mencakup 235 kode negara, sebagian besar prefiks IPv6, dan ia menetapkan kota untuk blok sekecil dua alamat. Starlink juga menerbitkan satu, dengan sekitar 13.700 prefiks, masing-masing dipatok pada satu kota. Karena geofeed datang dari jaringan yang benar-benar merutekan alamat itu, ia adalah bukti tingkat kota terkuat yang bisa didapat vendor.</p>
+<p>Vendor menemukan feed lewat para registri. <a href="https://www.rfc-editor.org/rfc/rfc9632.html" target="_blank" rel="noopener noreferrer">RFC 9632, Finding and Using Geofeed Data</a> (Agustus 2024, menggantikan RFC 9092) memungkinkan pemegang blok menambahkan atribut <code>geofeed:</code>, atau baris remarks yang diawali "Geofeed", ke catatan registri blok itu, dan mewajibkan file disajikan lewat HTTPS. Catatan ARIN untuk blok Quad9 memakai bentuk remarks (keluaran RDAP dipangkas dan diformat ulang):</p>
+<pre><code>$ curl -sL https://rdap.org/ip/9.9.9.9
+{ "handle": "NET-9-9-9-0-1", "startAddress": "9.9.9.0", "endAddress": "9.9.9.255", "name": "CLEAN-97",
+  "remarks": [ { "title": "Registration Comments",
+                 "description": [ "Geofeed https://www.pch.net/geofeed.csv" ] } ], ... }</code></pre>
+<p>Ikuti tautan itu dan Anda mendapat feed 695 baris tanpa entri untuk 9.9.9.0/24. Untuk blok anycast, itu jawaban yang jujur, karena alamat-alamatnya tidak punya satu rumah. Akibatnya setiap vendor kembali pada tebakannya sendiri, begitulah 9.9.9.9 berakhir di Berkeley pada satu database dan di Ashburn pada yang lain.</p>
+
+<h3>Latensi dan nama router</h3>
+<p>Vendor melakukan ping dan traceroute ke alamat dari probe di tempat-tempat yang diketahui. Waktu round trip tidak bisa membuktikan di mana sebuah host berada, tetapi bisa menyingkirkan tempat-tempat: balasan 2 ms ke probe di Frankfurt tidak mungkin datang dari Madrid. Nama host router menambah petunjuk, karena banyak yang memuat kode kota atau bandara seperti fra, lhr atau ord.</p>
+
+<h3>Koreksi dan data perangkat</h3>
+<p>Vendor menerima koreksi dari pengguna dan ISP. Platform besar juga punya posisi GPS dan Wi-Fi dari perangkat yang pemiliknya mengizinkannya, itulah sebabnya mesin pencari bisa tahu kota Anda sementara situs kecil menempatkan Anda 200 km jauhnya.</p>
+
+<h2>Seberapa jauh biasanya kota meleset</h2>
+<p>MaxMind memperkirakan akurasi tingkat negaranya 99,8%, akurasi tingkat negara bagian AS sekitar 80%, dan akurasi kota AS 66%, dengan sebuah kota dianggap benar jika berada dalam 50 km. Produk tingkat kotanya mengembalikan radius akurasi bersama setiap jawaban dan mengosongkan kolom kota ketika bukti tidak mendukungnya.</p>
+<p>Studi independen yang terbit pada Agustus 2026 lewat <a href="https://pulse.internetsociety.org/en/blog/why-ip-geolocation-cant-be-trusted-for-mobile-networks-and-the-global-south/" target="_blank" rel="noopener noreferrer">riset Pulse dari Internet Society tentang galat geolokasi seluler</a> menguji empat penyedia (MaxMind GeoLite2, IPinfo, IP2Location dan DB-IP) terhadap lebih dari 37.000 pengukuran dengan lokasi yang diketahui di 175 negara. Galat median adalah 3 sampai 16 km pada broadband tetap dan 179 sampai 207 km pada jaringan seluler, dan sekitar 70% prefiks yang melayani pengguna seluler membentang lebih dari 100 km. Keempat penyedia gagal dengan tingkat yang mirip, jadi berganti database tidak memperbaiki masalah yang bersifat struktural.</p>
+<p>Ingat hal itu saat sebuah alat menampilkan koordinat sampai empat desimal, seperti alat kami: presisi sekitar 11 m pada titik yang hanya pusat dari area apa pun yang dipilih database. Selama bertahun-tahun, titik cadangan MaxMind untuk alamat AS yang tidak bisa ditempatkannya adalah 38, -97, yang jatuh di sebuah pertanian dekat Potwin, Kansas. Pemilik pertanian itu menggugat, dan titik bawaannya dipindahkan ke tengah sebuah danau.</p>
+
+<h2>Koneksi yang sengaja ditempatkan di kota yang salah</h2>
+<h3>Data seluler dan carrier-grade NAT</h3>
+<p>Operator merutekan data dari wilayah besar lewat beberapa gateway dan membagi setiap alamat IPv4 publik di antara banyak pelanggan memakai carrier-grade NAT (CGNAT). Database hanya bisa melihat gateway-nya. Pada koneksi rumahan, Anda bisa mengenali CGNAT sendiri: jika alamat WAN router Anda berada di antara 100.64.0.0 dan 100.127.255.255, rentang 100.64.0.0/10 yang disisihkan RFC 6598 untuk keperluan itu, IP publik Anda dipakai bersama dan lokasinya mencerminkan di mana ISP Anda menaruh NAT-nya. Studi di atas menyebut CGNAT sebagai penyebab yang mungkin dari angka seluler mereka.</p>
+<h3>Jaringan kantor</h3>
+<p>Lalu lintas kantor dan laptop yang dikelola sering keluar lewat kantor pusat atau gateway keamanan cloud, sehingga Anda tampak berada di kota itu, kadang di negara lain.</p>
+<h3>VPN, proxy, dan iCloud Private Relay</h3>
+<p>Di sini Anda melihat lokasi server karena memang begitu rancangannya. Apple menyatakan Private Relay mempertahankan wilayah Anda dan secara bawaan mengaitkan Anda dengan kota terdekat, dan menerbitkan feed yang ditunjukkan di atas agar database bisa mengikutinya. Sebagian VPN menjual "lokasi virtual" yang IP-nya diberi geofeed ke satu negara sementara servernya ada di negara lain, sehingga database terbelah soal itu. Jika sebuah situs masih melihat wilayah rumah Anda saat Anda terhubung, ia mungkin membaca alamat asli Anda lewat WebRTC. Halaman <a href="/tools/dns-leak">Tes DNS Leak</a> kami membandingkan IP yang dikirim browser Anda lewat HTTP dengan alamat yang diungkap WebRTC, dan <a href="/blog/webrtc-leak-real-ip-behind-proxy">panduan WebRTC leak di balik proxy</a> membahas perbaikannya.</p>
+<h3>Satelit</h3>
+<p>Lalu lintas satelit mencapai internet di stasiun bumi atau point of presence yang bisa jauh dari piringannya, dan feed operator memberi satu kota untuk seluruh blok. Di feed Starlink, misalnya, sebuah /24 diberi label Hope Bay, Nunavut.</p>
+
+<h2>Dari mana data Cek IP Saya dan Cek Lokasi IP kami berasal</h2>
+<p>Kedua alat memakai satu sumber: API JSON gratis di ip-api.com. Server kami melakukan pencarian saat Anda memuat Cek IP Saya atau mengklik Cari. Kami tidak menyimpan jawabannya di cache, tidak mencampurkan database kedua, dan tidak mengedit hasilnya.</p>
+<ul>
+  <li><strong>Cek IP Saya</strong> membaca alamat Anda dari header X-Forwarded-For yang ditambahkan load balancer hosting kami (alamat pertama di dalamnya) dan menanyakan alamat itu ke ip-api.com.</li>
+  <li><strong>Cek Lokasi IP</strong> meneruskan apa pun yang Anda ketik. ip-api.com menerima alamat IPv4, alamat IPv6, atau nama domain. Untuk domain, ia me-resolve namanya sendiri dan menampilkan IP yang dipakainya, yang bisa berbeda dari yang dikembalikan resolver Anda sendiri untuk situs di CDN.</li>
+  <li>Keduanya menampilkan negara, wilayah, kota, kode pos, koordinat, zona waktu, ISP, organisasi, nomor AS, dan nama AS, ditambah tiga penanda: <strong>Proxy/VPN</strong>, <strong>Hosting</strong>, dan <strong>Seluler</strong>. Penanda itu adalah klasifikasi ip-api, yang sama dengan yang menamai resolver Google sebagai proxy.</li>
+  <li>Endpoint gratis ip-api tidak menyediakan HTTPS, jadi pencarian antara server kami dan ip-api berjalan lewat HTTP biasa. Isinya hanya alamat atau nama yang dicari, tidak ada yang lain dari browser Anda.</li>
+</ul>
+<p><a href="/tools/proxy-tester">Cek Proxy</a> kami menanyakan sumber yang sama: ia mengambil http://ip-api.com/json lewat proxy yang Anda uji dan melaporkan negara, kota, dan ISP exit-nya. Ketiga alat kami karena itu saling sepakat, dan tidak satu pun pasti sepakat dengan bank Anda, layanan streaming, atau Google, yang memakai vendor lain atau data mereka sendiri. Jika alat kami menampilkan kota yang salah untuk koneksi Anda, itu jawaban ip-api dan kami tidak bisa mengubahnya. Ajukan lewat <a href="https://ip-api.com/docs/correction" target="_blank" rel="noopener noreferrer">formulir koreksi data ip-api</a>; ip-api menyatakan memeriksa setiap permintaan secara manual dan itu bisa memakan waktu sampai 7 hari.</p>
+
+<h2>Memperbaiki lokasi yang salah: cari tahu dulu database siapa yang keliru</h2>
+<ol>
+  <li><strong>Pastikan alamat yang dilihat situs.</strong> Matikan VPN, proxy, atau Private Relay, lalu catat IP, nomor AS, dan kota yang dilaporkan Cek IP Saya. Jika Anda punya IPv6, situs yang Anda jangkau lewat IPv6 melihat alamat berbeda dari yang Anda jangkau lewat IPv4, dan keduanya bisa ditempatkan di kota yang berbeda.</li>
+  <li><strong>Bandingkan dua atau tiga database.</strong> Jika semuanya menunjukkan kota salah yang sama, kesalahan itu kemungkinan bermula dari registrasi atau geofeed ISP Anda. Jika hanya satu yang meleset, vendor itulah yang perlu dihubungi.</li>
+  <li><strong>Ajukan ke vendor di balik situs yang salah.</strong> Banyak situs menyebut penyedianya di halaman bantuan atau privasi. Jika situs Anda tidak, MaxMind banyak dipakai dan menjadi percobaan pertama yang masuk akal.</li>
+  <li><strong>Beri waktu situs untuk memperbarui.</strong> Situs yang melisensi database memperbarui salinannya menurut jadwal sendiri, jadi catatan yang sudah diperbaiki bisa butuh berminggu-minggu untuk sampai ke mereka. Sementara itu, mengizinkan akses lokasi browser atau mengatur lokasi di pengaturan akun situs sering menyelesaikannya lebih cepat.</li>
+</ol>
+<table>
+  <thead>
+    <tr><th>Data milik siapa</th><th>Ke mana mengajukan</th><th>Kata vendor soal waktunya</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>MaxMind (GeoIP dan GeoLite)</td><td><a href="https://www.maxmind.com/en/correction" target="_blank" rel="noopener noreferrer">Halaman koreksi MaxMind</a>, formulir lokasi sekali kirim</td><td>Biasanya ditinjau dalam 1 sampai 2 hari kerja; koreksi yang diterima dirilis pada database berikutnya. Tanpa akun, Anda harus memverifikasi email dalam 24 jam.</td></tr>
+    <tr><td>ip-api.com (dipakai alat kami)</td><td>Formulir koreksi yang ditautkan di atas</td><td>Diperiksa manual; bisa sampai 7 hari</td></tr>
+    <tr><td>Google (Search dan produk lain)</td><td><a href="https://support.google.com/websearch/contact/ip" target="_blank" rel="noopener noreferrer">Formulir Report IP problems milik Google</a></td><td>Ditujukan untuk masalah negara yang salah. Pembaruan bisa memakan lebih dari sebulan, dan Google tidak membalas satu per satu.</td></tr>
+    <tr><td>Vendor lain</td><td>Kebanyakan punya halaman koreksi atau "report inaccurate data"</td><td>Bervariasi</td></tr>
+  </tbody>
+</table>
+<p>Ada hal yang tidak akan diubah koreksi apa pun. Exit VPN, gateway operator, atau alamat anycast dipakai dari banyak tempat sekaligus, dan MaxMind menyatakan koreksi untuk alamat yang dipakai bersama secara luas mungkin tidak diterima.</p>
+
+<h2>Jika Anda menjalankan jaringan, terbitkan geofeed</h2>
+<p>Ketika pelanggan terus melaporkan kota yang salah, perbaikan yang bertahan adalah geofeed. Tulis satu baris per prefiks dengan negara, wilayah ISO 3166-2, dan kota. Biarkan kolom kode pos kosong, karena RFC 8805 menyatakan feed baru sebaiknya tidak memakainya. Sajikan file lewat HTTPS dan tautkan dari catatan registri setiap blok, seperti dijelaskan RFC 9632:</p>
+<pre><code>inetnum:  192.0.2.0/24
+geofeed:  https://example.net/geofeed.csv
+
+# geofeed.csv
+192.0.2.0/25,US,US-OH,Columbus,
+192.0.2.128/25,US,US-KY,Louisville,
+2001:db8:100::/48,US,US-OH,Cincinnati,</code></pre>
+<p>MaxMind menerima feed RFC 8805 dan RFC 9632 lewat program GeoIP Exchange miliknya dan mengimpornya sekali per hari kerja. Perbarui feed dalam perubahan yang sama dengan penomoran ulang apa pun, dan pastikan setiap prefiks di dalamnya memang yang Anda umumkan; feed yang basi adalah cara kota yang salah kembali.</p>
+
+<h2>Membeli proxy menurut lokasi: apa yang didapat dari tiap tingkat penargetan</h2>
+<p>Semua ini berlaku juga untuk exit proxy: penyedia menempatkan sebuah IP dengan datanya sendiri, dan situs yang Anda kunjungi menempatkannya dengan data orang lain. Penargetan negara bisa diandalkan, karena database hampir selalu sepakat soal negara. Penargetan negara bagian biasanya bertahan, dengan perbedaan di dekat perbatasan dan pada IP seluler. Penargetan kota memberi Anda IP yang menurut data penyedia berada di kota itu, yang bisa ditempatkan situs tujuan di pinggiran kota, kota sebelah, atau hanya di tingkat negara bagian. Penargetan ASN presisi dengan cara lain, karena nomor AS berasal dari data routing, bukan inferensi (alat kami menampilkannya sebagai, misalnya, AS15169 Google LLC). Sistem anti-bot sering menimbang jaringan lebih dari kota, yang menjadi inti dari <a href="/blog/residential-vs-datacenter-proxies">perbedaan proxy residential dan datacenter</a>.</p>
+<p>Untuk pekerjaan lokal, seperti mengecek halaman Anda sendiri di pencarian lokal, harga regional, atau penempatan iklan di satu kawasan metropolitan, targetkan kota atau negara bagian, cek exit dengan Cek Proxy, dan anggap hasil terlokalisasi dari situs tujuan sebagai kata akhir. Begitu sebuah IP lolos pengecekan, pertahankan dengan sesi sticky alih-alih berotasi ke IP yang belum Anda cek; <a href="/blog/rotating-vs-sticky-proxy-sessions">panduan sesi rotating dan sticky</a> membahas berapa lama menahannya.</p>
+
+<h2>Paket BuyProxy dengan penargetan negara, kota, dan ASN</h2>
+<p>Jika negara sudah cukup, <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-why-does-my-ip-show-the-wrong-location" target="_blank" rel="noopener">BuyProxy Residential</a> mulai $0.99/GB, dengan IP rumahan rotating atau sticky dan penargetan negara di 195+ negara. Untuk pekerjaan tingkat kota, <a href="https://www.buyproxy.org/premium-residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-why-does-my-ip-show-the-wrong-location" target="_blank" rel="noopener">Premium Residential</a> mulai $1.99/GB dan menambahkan penargetan negara bagian, kota, dan ASN, dengan panjang sesi sticky yang Anda atur dari 3 menit sampai 24 jam, cukup lama untuk memverifikasi lokasi sebuah IP sebelum Anda mengandalkannya. Ini koneksi rumah sungguhan, jadi IP bisa berganti lebih awal jika perangkat di baliknya offline. Keduanya mendukung HTTP, HTTPS dan SOCKS5 dengan autentikasi username dan password, top-up mulai $5, dan kredit tidak kedaluwarsa. <a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-why-does-my-ip-show-the-wrong-location" target="_blank" rel="noopener">Halaman harga</a> mencantumkan setiap paket.</p>

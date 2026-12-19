@@ -1,0 +1,67 @@
+<!--
+title: Funktioniert Ihr Proxy? 3 Methoden zum Testen
+description: Proxy online, mit curl oder im Browser prüfen: Läuft er, geht der Datenverkehr darüber und verbirgt er Ihre IP? Dazu die wichtigsten Fehlermeldungen erklärt.
+tags: proxy testen, anleitung, proxy checker
+date: 2026-12-19
+-->
+<p>Ein Proxy kann auf drei Arten versagen. Er kann tot sein, er kann laufen, während Ihr Programm ihn stillschweigend ignoriert, oder er kann funktionieren und trotzdem Ihre echte IP-Adresse weitergeben. Ein guter Test beantwortet alle drei Fragen, und das dauert etwa eine Minute.</p>
+
+<h2>Methode 1: ein Online-Proxy-Checker</h2>
+<p>Das ist der schnellste Weg, und er hängt nicht von den Einstellungen Ihres eigenen Rechners ab. Unser <a href="/tools/proxy-tester">Proxy-Tester</a> verbindet sich von einem Server aus, schickt eine Anfrage über den Proxy und zeigt, was am anderen Ende herauskam.</p>
+<ol>
+  <li>Öffnen Sie den <a href="/tools/proxy-tester">Proxy-Tester</a> und tragen Sie Host und Port ein.</li>
+  <li>Ergänzen Sie Benutzername und Passwort, falls Ihr Proxy sie verlangt, und wählen Sie das Protokoll.</li>
+  <li>Klicken Sie auf <strong>Proxy testen</strong>.</li>
+  <li>Lesen Sie Exit-IP, Latenz und Anonymitätsstufe ab.</li>
+</ol>
+<p>Gehört die Exit-IP zu dem Land und Netz, das Sie gebucht haben, erfüllt der Proxy seinen Zweck. Eine Grenze gibt es: Nimmt Ihr Anbieter nur Verbindungen von IP-Adressen an, die Sie in seinem Dashboard freigegeben haben, wird ein Online-Checker abgewiesen, obwohl der Proxy in Ordnung ist. Nutzen Sie dann Methode 2.</p>
+
+<h2>Methode 2: curl</h2>
+<p>curl zeigt, was auf Ihrem eigenen Rechner passiert. Sehen Sie sich zuerst Ihre normale Adresse an und dann die Adresse über den Proxy:</p>
+<pre><code>curl https://api.ipify.org
+curl -x http://username:password@proxy-host:8080 https://api.ipify.org</code></pre>
+<p>Die beiden Antworten müssen sich unterscheiden. Für SOCKS5 schreiben Sie <code>socks5h</code> mit h, damit der Proxy den Domainnamen auflöst und nicht Ihr eigener Rechner:</p>
+<pre><code>curl -x socks5h://username:password@proxy-host:1080 https://api.ipify.org</code></pre>
+<p>Geht etwas schief, hängen Sie <code>-v</code> an. Die Ausgabe zeigt dann, ob die Verbindung zum Proxy scheitert oder die Anfrage dahinter. Ein Passwort mit Sonderzeichen wie <code>@</code> oder <code>:</code> muss URL-kodiert sein, sonst trennt curl die Adresse an der falschen Stelle.</p>
+
+<h2>Methode 3: im Browser</h2>
+<p>Stellen Sie den Proxy in den Browser- oder Systemeinstellungen ein und öffnen Sie unsere Seite <a href="/tools/my-ip">Wie ist meine IP</a>. Sie sollte die Adresse und den Provider des Proxys zeigen. Öffnen Sie danach den <a href="/tools/dns-leak">Leak-Test</a>: Der Browser kann Ihre echte Adresse über WebRTC verraten, selbst wenn jede Seite über den Proxy lädt.</p>
+
+<h2>Ist der Proxy anonym?</h2>
+<p>Ein Proxy kann Ihrer Anfrage Header hinzufügen. Welche er hinzufügt, bestimmt seine Stufe:</p>
+<ul>
+  <li><strong>Elite</strong>: Kein Header deutet auf einen Proxy hin.</li>
+  <li><strong>Anonymous</strong>: Ein Header wie <code>Via</code> zeigt, dass ein Proxy im Einsatz ist, Ihre IP-Adresse wird aber nicht weitergegeben.</li>
+  <li><strong>Transparent</strong>: Ihre echte IP-Adresse wird in <code>X-Forwarded-For</code> weitergegeben.</li>
+</ul>
+<p>Das betrifft nur reine HTTP-Anfragen. Bei HTTPS-Seiten reicht der Proxy einen verschlüsselten Tunnel durch und kann nichts hinzufügen. Die Einzelheiten stehen in unserem Ratgeber zu den <a href="/blog/proxy-anonymity-levels-explained">Anonymitätsstufen von Proxys</a>.</p>
+
+<h2>Was die Fehlermeldungen bedeuten</h2>
+<h3>Connection refused</h3>
+<p>Etwas hat geantwortet und Nein gesagt: Der Port ist geschlossen oder das Proxy-Programm läuft nicht. Vergleichen Sie den Port mit dem im Dashboard Ihres Anbieters und prüfen Sie ihn dann mit dem <a href="/tools/port-scanner">Port-Scanner</a>.</p>
+<h3>Timeout</h3>
+<p>Es kam überhaupt keine Antwort. Entweder stimmt der Host nicht, eine Firewall verwirft die Pakete, oder der Proxy ist für Ihr Zeitlimit zu langsam. Probieren Sie bei Residential- und Mobile-Proxys 30 Sekunden, bevor Sie einen aufgeben.</p>
+<h3>407 Proxy Authentication Required</h3>
+<p>Der Proxy läuft, akzeptiert aber Ihre Zugangsdaten nicht. Kopieren Sie Benutzername und Passwort noch einmal und prüfen Sie, ob Ihr Anbieter stattdessen mit einer IP-Freigabe arbeitet.</p>
+<h3>Die Exit-IP ist Ihre eigene</h3>
+<p>Ihr Programm nutzt den Proxy nicht. Das kommt oft bei Apps vor, die die Systemeinstellung ignorieren, und bei Umgebungsvariablen, die nur für <code>http</code> und nicht für <code>https</code> gesetzt sind. Testen Sie denselben Proxy mit curl: Zeigt curl eine andere IP, liegt der Fehler in den Einstellungen des Programms.</p>
+<h3>Die Exit-IP wechselt ständig</h3>
+<p>So arbeitet ein rotierender Proxy. Brauchen Sie mehrere Minuten lang dieselbe Adresse, nutzen Sie eine Sticky-Session; siehe <a href="/blog/rotating-vs-sticky-proxy-sessions">rotierende und Sticky-Sessions</a>.</p>
+
+<h2>Eine ganze Liste testen</h2>
+<p>Schalten Sie den <a href="/tools/proxy-tester">Proxy-Tester</a> auf <strong>Liste</strong> und fügen Sie bis zu 100 Proxys ein, einen pro Zeile. Zehn bis zwanzig Threads sind ein guter Anfang. Stellen Sie bei Residential-Proxys den Timeout auf 15 bis 30 Sekunden. Bei einem rotierenden Pool setzen Sie eine Pause von 1 bis 2 Sekunden, damit der Pool Zeit hat, verschiedene Adressen zu vergeben. Filtern Sie danach nach funktionierenden Proxys und exportieren Sie sie als TXT oder CSV.</p>
+<p>Löschen Sie einen Proxy nicht nach einem einzigen Fehlschlag. In einem Residential-Pool bedeutet eine fehlgeschlagene Anfrage oft nur, dass dieser eine Exit offline gegangen ist, und der nächste Versuch bekommt einen anderen.</p>
+
+<h2>So lesen Sie das Ergebnis</h2>
+<table>
+  <thead>
+    <tr><th>Feld</th><th>Was Sie sehen wollen</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Exit-IP</td><td>Nicht Ihre eigene Adresse und im bestellten Land</td></tr>
+    <tr><td>Latenz</td><td>Der Tester baut jedes Mal eine neue Verbindung auf, deshalb sind einige hundert Millisekunden normal und 1 bis 2 Sekunden bei Residential-Proxys üblich</td></tr>
+    <tr><td>ISP</td><td>Bei Residential-Proxys ein Internetanbieter für Privatkunden und kein Rechenzentrum</td></tr>
+    <tr><td>Anonymität</td><td>Elite</td></tr>
+  </tbody>
+</table>
+<p>Scheitert eine Liste im zweiten und dritten Durchlauf immer wieder, liegt das Problem an der Liste. Gerade kostenlose Proxy-Listen bestehen größtenteils aus toten Einträgen. <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-how-to-test" target="_blank" rel="noopener">BuyProxy</a> verkauft Residential Proxys ab $0.99/GB über HTTP, HTTPS und SOCKS5, und das Guthaben verfällt nie, sodass Sie mit dieser Anleitung eine kleine Menge prüfen können, bevor Sie mehr kaufen.</p>

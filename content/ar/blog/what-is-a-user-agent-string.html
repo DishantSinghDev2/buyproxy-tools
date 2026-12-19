@@ -1,0 +1,167 @@
+<!--
+title: ما هو User Agent؟ كيف تقرأه وتفحصه وتغيّره
+description: سلسلة User Agent تخبر المواقع بمتصفحك ونظامك. اعرف ما يرسله Chrome 158 وcurl وPython فعلًا، وكيف غيّرته Client Hints، وكيف تغيّره أنت.
+tags: user agent, client hints, بصمة المتصفح
+date: 2026-12-19
+-->
+<p>سلسلة User Agent هي قيمة ترويسة الطلب <code>User-Agent</code>: سطر نصي واحد يرسله متصفحك أو تطبيقك أو سكربتك مع كل طلب HTTP ليقول أي برنامج هو. تستخدمه الخوادم لاختيار التخطيط وعدّ المتصفحات وترشيح البوتات. وفي Chrome الحالي صارت السلسلة غامضة عمدًا، لأن التفاصيل الدقيقة (إصدار النظام بالضبط ونوع المعالج ورقم البناء الكامل) انتقلت إلى ترويسات منفصلة تسمى User-Agent Client Hints.</p>
+<p>التُقط كل ما يلي على جهاز Mac واحد في ديسمبر 2026: Apple M1 Pro بنظام macOS 27.0.1، مع Chrome 158 وcurl 8.7.1 وrequests 2.32.5 في Python. المخرجات مقتطعة، ولا شيء فيها يحدد شبكة الجهاز.</p>
+
+<h2>ما أرسله curl وPython وChrome من الجهاز نفسه</h2>
+<p>يطبع curl كل ترويسة طلب يرسلها حين تضيف <code>-v</code>. الأسطر التي تبدأ بـ <code>&gt;</code> هي الصادرة:</p>
+<pre><code>$ curl -v https://httpbin.org/headers
+&gt; GET /headers HTTP/2
+&gt; Host: httpbin.org
+&gt; User-Agent: curl/8.7.1
+&gt; Accept: */*</code></pre>
+<p>تحتفظ مكتبة requests في Python بالترويسات التي أرسلتها على كائن الرد:</p>
+<pre><code>import requests
+r = requests.get("https://httpbin.org/headers", timeout=10)
+print(r.request.headers)
+
+{'User-Agent': 'python-requests/2.32.5', 'Accept-Encoding': 'gzip, deflate', 'Accept': '*/*', 'Connection': 'keep-alive'}</code></pre>
+<p>وفي Chrome شغّلنا Chrome 158 المثبّت في الوضع بلا واجهة أمام خادم Python محلي صغير يطبع كل ترويسة يستلمها. هذا هو طلب الصفحة كاملًا، عدا <code>Accept-Language</code>:</p>
+<pre><code>GET / HTTP/1.1
+Host: 127.0.0.1:18766
+Connection: keep-alive
+sec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"
+sec-ch-ua-mobile: ?0
+sec-ch-ua-platform: "macOS"
+Upgrade-Insecure-Requests: 1
+User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36
+Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7
+Sec-Fetch-Site: none
+Sec-Fetch-Mode: navigate
+Sec-Fetch-User: ?1
+Sec-Fetch-Dest: document
+Accept-Encoding: gzip, deflate, br, zstd</code></pre>
+<p>ثلاثة أمور تلفت النظر. السكربتات تسمّي نفسها بوضوح، ولهذا تكون <code>curl/</code> و<code>python-requests/</code> أول ما تبحث عنه مرشّحات البوتات. ويصف Chrome جهاز Mac بمعالج Intel ونظام macOS 10.15.7 بينما يعمل على Apple Silicon مع macOS 27. ويكتب Chrome بلا واجهة <code>HeadlessChrome</code> في سلسلته بينما ترويسة <code>sec-ch-ua</code> فيه ما زالت تقول «Google Chrome»، وهذا تناقض يأتي معه افتراضيًا. أما Chrome العادي ذو النافذة فيرسل السطر نفسه مع <code>Chrome/158.0.0.0</code> في ذلك الموضع.</p>
+
+<h2>قراءة السلسلة رمزًا رمزًا</h2>
+<p>تأتي قواعد الصياغة من مواصفة HTTP، أي RFC 9110: رموز منتجات بصيغة <code>name/version</code>، يتبع كلًّا منها اختياريًا تعليق بين قوسين، وأهمها أولًا. وتطلب RFC نفسها ألا تستعير التطبيقات رموز منتجات أخرى لتدّعي التوافق. وفعلت المتصفحات ذلك بالضبط عشرين سنة، وسلسلة Chrome في معظمها رموز مستعارة:</p>
+<table>
+  <thead>
+    <tr><th>الرمز</th><th>معناه الحقيقي</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>Mozilla/5.0</code></td><td>إرث قديم. في التسعينيات كانت الخوادم ترسل الإطارات وغيرها من الميزات الغنية إلى المتصفحات التي تعرّف نفسها بأنها Mozilla (Netscape) فقط، فبدأت كل المتصفحات الأخرى تدّعي أنها Mozilla ولم تتوقف.</td></tr>
+    <tr><td><code>(Macintosh; Intel Mac OS X 10_15_7)</code></td><td>تعليق المنصة. مجمَّد بسبب تقليص UA، المشروح أدناه.</td></tr>
+    <tr><td><code>AppleWebKit/537.36</code></td><td>رمز المحرك، مجمَّد على هذه القيمة منذ انفصل محرك Blink في Chrome عن WebKit عام 2013.</td></tr>
+    <tr><td><code>(KHTML, like Gecko)</code></td><td>نما WebKit من محرك KHTML في KDE، وعبارة «like Gecko» أوصلته إلى الصفحات المكتوبة لـ Firefox.</td></tr>
+    <tr><td><code>Chrome/158.0.0.0</code></td><td>المتصفح الفعلي ورقم الإصدار الرئيسي. أرقام الإصدار الفرعي والبناء والتصحيح أصفار دائمًا الآن.</td></tr>
+    <tr><td><code>Safari/537.36</code></td><td>يتيح للمواقع التي تبحث عن «Safari» أن تعامل Chrome كمتصفح WebKit.</td></tr>
+  </tbody>
+</table>
+<p>تحتفظ متصفحات Chromium الأخرى بهذا الأساس وتضيف رمزها الخاص: <code>Edg/</code> لـ Edge، و<code>OPR/</code> لـ Opera، ويستخدم Chrome على iPhone الرمز <code>CriOS/</code>. ولدى Firefox صيغته الخاصة. في Windows، يرسل الإصدار الحالي (Firefox 161):</p>
+<pre><code>Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:161.0) Gecko/20100101 Firefox/161.0</code></pre>
+<p>الزواحف التي تريد أن يُعرَف أمرها تضع اسمًا وعنوان اتصال في التعليق، كما تفعل Googlebot بـ <code>Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)</code>. والمواقع الحريصة تتحقق من هذه الادعاءات بـ Reverse DNS لا بالثقة في السلسلة.</p>
+<p>ولأن كل متصفح Chromium يحتوي <code>Chrome/</code> وكل متصفح WebKit يحتوي <code>Safari/</code>، فعلى المحلِّل أن يختبر الرمز الأكثر تحديدًا أولًا. تفحص أداة <a href="/tools/user-agent">فحص User Agent</a> لدينا أسماء البوتات والسكربتات أولًا (curl وpython-requests وwget وScrapy وأي شيء يحتوي «bot» أو «crawl» أو «spider»)، ثم <code>Edg/</code> و<code>OPR/</code> و<code>Chrome/</code> و<code>Chromium/</code> و<code>Firefox/</code>، ولا تسمّي السلسلة Safari إلا حين تحمل أيضًا رمز <code>Version/</code>. ويحتفظ <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/User-Agent" target="_blank" rel="noopener noreferrer">مرجع User-Agent في MDN</a> بسلاسل أمثلة حالية لكل متصفح إن احتجت إلى المزيد.</p>
+
+<h2>لماذا يبلّغ Chrome عن Intel Mac OS X 10_15_7 على جهاز Apple Silicon</h2>
+<p>هذا هو تقليص User-Agent، الذي طرحته Chromium على مراحل بين Chrome 101 وChrome 113، في 2022 و2023. وتسرد <a href="https://www.chromium.org/updates/ua-reduction/" target="_blank" rel="noopener noreferrer">صفحة تقليص UA في Chromium</a> ما جُمّد:</p>
+<ul>
+  <li>الإصدارات الفرعية وإصدارات البناء والتصحيح هي <code>0.0.0</code> دائمًا (من Chrome 101).</li>
+  <li>كل نظام لسطح المكتب يبلّغ عن منصة ثابتة واحدة (من Chrome 107): <code>Windows NT 10.0; Win64; x64</code> أو <code>Macintosh; Intel Mac OS X 10_15_7</code> أو <code>X11; Linux x86_64</code> أو <code>X11; CrOS x86_64 14541.0.0</code>.</li>
+  <li>يبلّغ Android عن <code>Linux; Android 10; K</code> أيًّا كان الإصدار الحقيقي وطراز الهاتف (من Chrome 110).</li>
+  <li>من Chrome 113، يحصل كل تحميل صفحة على السلسلة المقلَّصة. وانتهت تجربة الانسحاب للمواقع.</li>
+</ul>
+<p>نتيجتان عمليتان. لا تستطيع أن تميّز Windows 11 عن Windows 10 بالسلسلة؛ فمايكروسوفت تقول صراحةً إنها لن تُحدَّث للتمييز بينهما. وأي محلِّل يقرأ رمز المنصة يبلّغ بالقيمة المجمَّدة. فأداتنا تعرض كل جهاز Mac حديث بوصفه macOS 10.15.7، وكل جهاز Chromium على Windows بوصفه «Windows 10 / 11». المحلِّل يقرأ بصورة صحيحة؛ والمتصفح هو الغامض.</p>
+
+<h2>إلى أين ذهبت التفاصيل: User-Agent Client Hints</h2>
+<p>تسافر المعلومات التي أُزيلت من السلسلة الآن في ترويسات الطلب <code>Sec-CH-UA-*</code>. ترسل متصفحات Chromium ثلاثًا منها افتراضيًا على الاتصالات الآمنة: <code>Sec-CH-UA</code> (العلامات والإصدارات الرئيسية) و<code>Sec-CH-UA-Mobile</code> و<code>Sec-CH-UA-Platform</code>، وهي الثلاث التي تراها في اللقطة أعلاه. وأي شيء أدق يجب أن يطلبه الخادم بترويسة الرد <code>Accept-CH</code>، كما تصف <a href="https://developer.chrome.com/docs/privacy-security/user-agent-client-hints" target="_blank" rel="noopener noreferrer">وثائق Client Hints في Chrome</a>.</p>
+<p>لنراقب هذه الدورة، غيّرنا الخادم المحلي ليرد بما يلي:</p>
+<pre><code>Accept-CH: Sec-CH-UA-Platform-Version, Sec-CH-UA-Full-Version-List, Sec-CH-UA-Arch, Sec-CH-UA-Bitness, Sec-CH-UA-Model
+Critical-CH: Sec-CH-UA-Platform-Version</code></pre>
+<p>تخبر <code>Critical-CH</code> متصفح Chrome أن الصفحة تعتمد على ذلك التلميح، فأعاد المحاولة فورًا بدل انتظار تحميل الصفحة التالية. سجّل الخادم طلبين متتاليين (مقتطعين إلى سطري user agent والتلميحات):</p>
+<pre><code>---- GET / HTTP/1.1
+sec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"
+sec-ch-ua-mobile: ?0
+sec-ch-ua-platform: "macOS"
+User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36
+---- GET / HTTP/1.1
+User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36
+sec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"
+sec-ch-ua-mobile: ?0
+sec-ch-ua-arch: "arm"
+sec-ch-ua-platform: "macOS"
+sec-ch-ua-platform-version: "27.0.1"
+sec-ch-ua-model: ""
+sec-ch-ua-bitness: "64"
+sec-ch-ua-full-version-list: "Chromium";v="158.0.8127.91", "Not.A/Brand";v="24.0.0.0", "Google Chrome";v="158.0.8127.91"</code></pre>
+<p>المتصفح نفسه الذي يسمّي نفسه Intel Mac على 10.15.7 يبلّغ، حين يُسأل، عن معالج ARM بـ 64 بت وmacOS 27.0.1 ورقم البناء الكامل. وحصلت جافاسكربت في تلك الصفحة على الجواب نفسه من <code>navigator.userAgentData.getHighEntropyValues()</code>:</p>
+<pre><code>{"architecture":"arm","bitness":"64","mobile":false,"model":"","platform":"macOS","platformVersion":"27.0.1", ...}</code></pre>
+<p>كان الخادم <code>http://127.0.0.1</code> عاديًا؛ أرسل Chrome التلميحات لأنه يعامل localhost سياقًا آمنًا. أما الموقع العام فيجب أن يكون على HTTPS ليستلمها.</p>
+<p>ثلاث تفاصيل تفيد عند قراءة هذه الترويسات:</p>
+<ul>
+  <li><strong>العلامة المزيفة مقصودة.</strong> «Not.A/Brand» هي GREASE: يدس Chrome علامة مختلقة يتغير اسمها وإصدارها، فلا تستطيع الخوادم تثبيت قائمة علامات دقيقة داخل شيفرتها ثم تتعطل حين تتغير.</li>
+  <li><strong>Windows 11 يعيش في تلميح.</strong> بحسب <a href="https://learn.microsoft.com/en-us/microsoft-edge/web-platform/how-to-detect-win11" target="_blank" rel="noopener noreferrer">وثائق Edge لدى مايكروسوفت</a>، فإن <code>Sec-CH-UA-Platform-Version</code> بقيمة 13.0.0 أو أعلى تعني Windows 11، وبقيمة من 1.0.0 إلى 10.0.0 تعني Windows 10.</li>
+  <li><strong>Chromium وحده يرسلها.</strong> لم ينفّذ Firefox ولا Safari تلميحات User-Agent Client Hints؛ ويُظهر <a href="https://caniuse.com/wf-ua-client-hints" target="_blank" rel="noopener noreferrer">caniuse</a> غياب الدعم حتى Firefox 164 وSafari 27.3 في ديسمبر 2026. غياب <code>Sec-CH-UA</code> من Firefox أو Safari أمر طبيعي. أما غياب <code>Sec-CH-UA</code> عن شيء يدّعي أنه Chrome عبر HTTPS فإشارة بحد ذاته.</li>
+</ul>
+
+<h2>تغيير السلسلة يترك التلميحات وراءه</h2>
+<p>هنا ينهار أغلب تزييف User Agent. شغّلنا Chrome نفسه براية <code>--user-agent</code> مضبوطة على سلسلة Chrome لـ Windows والتقطنا الطلب مجددًا:</p>
+<pre><code>sec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"
+sec-ch-ua-mobile: ?0
+sec-ch-ua-platform: "macOS"
+User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36</code></pre>
+<p>تقول السلسلة Windows؛ ويقول التلميح الذي فوقها بسطرين macOS. لا يرسل Chrome الحقيقي هذا الزوج أبدًا، فهو من أرخص الفحوصات التي يستطيع مرشّح بوتات إجراءها. وهو أبعد ما يكون عن الفحص الوحيد:</p>
+<ul>
+  <li><strong>بقية مجموعة الترويسات.</strong> قارن طلب Chrome بطلب curl: لا <code>Sec-Fetch-*</code>، ولا <code>Upgrade-Insecure-Requests</code>، و<code>Accept: */*</code> بدل قائمة Chrome الطويلة. نسخ User Agent الخاص بـ Chrome إلى سكربت يغيّر سطرًا واحدًا من اثني عشر تقريبًا.</li>
+  <li><strong>البروتوكول.</strong> تتكلم requests بروتوكول HTTP/1.1 (أعاد <code>r.raw.version</code> القيمة 11 في تشغيلنا)، بينما تفاوض curl على HTTP/2 مع الخادم نفسه، كما تفعل المتصفحات عادةً.</li>
+  <li><strong>مصافحة TLS.</strong> يُرسل ClientHello قبل أي ترويسة ويحدد مكتبة TLS خلف العميل. تلخّصه منتجات إدارة البوتات في بصمات JA3 أو JA4. وUser Agent لـ Chrome يصل على مصافحة Python أو curl يناقض نفسه قبل أن يقرأ الخادم ترويسة واحدة.</li>
+  <li><strong>الموقع واللغة.</strong> تستطيع جافاسكربت قراءة المنطقة الزمنية ولغات المتصفح ومقارنتها بمكان IP؛ راجع <a href="/blog/why-does-my-ip-show-the-wrong-location">لماذا يظهر IP في موقع خاطئ</a> قبل أن تلوم البروكسي على عدم تطابق.</li>
+  <li><strong>نوع IP.</strong> User Agent لجهاز iPhone من نطاق مركز بيانات زوج غريب. العناوين الجوالة والسكنية تلائم ملفات المتصفح الاستهلاكية؛ ويغطي <a href="/blog/residential-vs-datacenter-proxies">البروكسي السكني أو بروكسي مركز البيانات</a> الفرق.</li>
+</ul>
+<p>القاعدة التي نعمل بها: شغّل متصفحًا حقيقيًا، وأبقِ User Agent الخاص به، وغيّر ما حوله (IP والمنطقة الزمنية واللغة). وإذا احتجت إلى أن تُظهر متصفحًا مختلفًا، مثلًا لتختبر كيف يخدم موقعك مستخدمي Android، فغيّر التلميحات مع السلسلة. تستطيع أدوات المطور وPuppeteer كلتاهما ذلك، كما يلي.</p>
+
+<h2>كيف تفحص User Agent الخاص بك</h2>
+<ul>
+  <li><strong>في المتصفح:</strong> افتح أداة فحص User Agent. تعرض سلسلتك الخام مع زر نسخ، وتبويب «المعلومات المحلَّلة» (المتصفح والإصدار والمحرك والنظام ونوع الجهاز وعلامة بوت / زاحف) وتبويب «الترويسات الخام». يسرد ذلك التبويب أحد عشر ترويسة من طلب الصفحة الخلفي نفسه إلى خادمنا: <code>user-agent</code> و<code>accept</code> و<code>accept-language</code> و<code>accept-encoding</code> وتلميحات <code>sec-ch-ua</code> الافتراضية الثلاثة و<code>dnt</code> و<code>upgrade-insecure-requests</code> و<code>sec-fetch-site</code> و<code>sec-fetch-mode</code>. ولأن هذا الطلب جلب بسكربت لا تحميل صفحة، فتوقع <code>accept: */*</code> و<code>sec-fetch-mode: cors</code> هناك، لا قيم تحميل الصفحة المعروضة سابقًا. ولا تطلب الأداة تلميحات high-entropy.</li>
+  <li><strong>في وحدة تحكم أدوات المطور:</strong> يعيد <code>navigator.userAgent</code> السلسلة. وفي متصفحات Chromium يعيد <code>await navigator.userAgentData.getHighEntropyValues(['platformVersion', 'architecture'])</code> التلميحات المفصّلة. أما Firefox وSafari فلا يملكان <code>navigator.userAgentData</code>.</li>
+  <li><strong>من سكربت:</strong> <code>curl -v</code> أو <code>r.request.headers</code> في Python، كما في القسم الأول، يُظهران بالضبط ما ترسله شيفرتك. وجّههما إلى صدى محايد مثل httpbin.org/headers لترى ما وصل.</li>
+</ul>
+
+<h2>كيف تغيّره، عميلًا عميلًا</h2>
+<h3>Chrome</h3>
+<p>افتح أدوات المطور، واضغط <code>Cmd+Shift+P</code> على Mac أو <code>Ctrl+Shift+P</code> في غيره، ونفّذ «Show Network conditions»، وألغِ تعليم «Use browser default» تحت User agent، ثم اختر سلسلة أو اكتبها وأعد التحميل. يضبط قسم «User agent client hints» تحته العلامات والمنصة المطابقة، فاملأه. ويشرح دليل Google <a href="https://developer.chrome.com/docs/devtools/device-mode/override-user-agent" target="_blank" rel="noopener noreferrer">تجاوز User Agent في أدوات المطور</a> الخطوات. اعتبره أداة اختبار لا إعدادًا للمتصفح.</p>
+<h3>Safari</h3>
+<p>فعّل Safari ← Settings ← Advanced ← «Show features for web developers». تظهر قائمة Develop حينها في شريط القوائم، وDevelop ← User Agent يبدّل السلسلة. لا يرسل Safari Client Hints، فلا شيء تحتاج إلى مزامنته.</p>
+<h3>Firefox</h3>
+<p>في وضع التصميم المتجاوب، يضبط اختيار جهاز User Agent ذلك الجهاز، ويتيح «Add Custom Device» إدخال سلسلتك. ولتجاوز عام، أنشئ تفضيلًا نصيًا باسم <code>general.useragent.override</code> في <code>about:config</code>؛ واحذفه لتعود إلى الافتراضي.</p>
+<h3>curl</h3>
+<pre><code>curl -v -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36" https://httpbin.org/headers</code></pre>
+<p>يحذف <code>-A ""</code> الترويسة كليًا (تحققنا: لم يستلم httpbin حينها إلا Host وAccept)، ويرسلها <code>-A " "</code> فارغة. وتظل المصافحة تابعة لـ curl.</p>
+<h3>Python requests</h3>
+<pre><code>import requests
+
+s = requests.Session()
+s.headers.update({
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "Accept-Language": "en-US,en;q=0.9",
+})
+r = s.get("https://httpbin.org/headers", timeout=10)
+print(r.request.headers["User-Agent"])</code></pre>
+<p>هذا يصلح الترويسة، لا إصدار HTTP ولا بصمة TLS. وللأهداف التي تفحص ذلك، شغّل متصفحًا حقيقيًا.</p>
+<h3>Puppeteer ورايات Chrome</h3>
+<p>تأخذ <code>page.setUserAgent()</code> الحالية في Puppeteer كائن خيارات، ويضبط حقل <code>userAgentMetadata</code> فيه Client Hints مع السلسلة:</p>
+<pre><code>await page.setUserAgent({
+  userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36',
+  userAgentMetadata: {
+    brands: [
+      { brand: 'Chromium', version: '158' },
+      { brand: 'Google Chrome', version: '158' },
+    ],
+    platform: 'Windows',
+    platformVersion: '13.0.0',
+    architecture: 'x86',
+    model: '',
+    mobile: false,
+  },
+});</code></pre>
+<p>راية التشغيل <code>--user-agent</code> في Chrome تستبدل السلسلة فقط، كما تُظهر اللقطة أعلاه. وخيار <code>userAgent</code> في سياق Playwright موثّق بوصفه استبدالًا للسلسلة دون ذكر للتلميحات، فمهما استخدمت، حمّل صدى للترويسات في ذلك المتصفح واقرأ ما يخرج فعلًا.</p>
+
+<h2>البروكسي يغيّر IP لا User Agent</h2>
+<p>مع عناوين <code>http://</code>، يمرّر بروكسي HTTP ترويسة User-Agent كما هي ما لم يُضبط على إعادة كتابتها. ومع عناوين <code>https://</code> يمرّر نفقًا مشفّرًا ولا يرى الترويسات الداخلية أبدًا. وهناك طرفة: يضع curl User-Agent الخاص به أيضًا على طلب <code>CONNECT</code> الذي يرسله إلى البروكسي، فيرى مشغّل البروكسي <code>curl/8.7.1</code> حتى حين تكون ترويسات الموقع مشفّرة. وما يستطيع البروكسي إضافته إلى طلباتك وما لا يستطيع مغطّى في <a href="/blog/proxy-headers-x-forwarded-for-via-forwarded">ترويسات البروكسي X-Forwarded-For وVia وForwarded</a>.</p>
+
+<h2>مطابقة IP لملف المتصفح</h2>
+<p>حين يتسق جانب المتصفح، يجب أن يلائمه IP: عنوان سكني أو جوال لملف متصفح استهلاكي، في دولة تطابق المنطقة الزمنية واللغة، ويثبت طوال الجلسة. تبيع BuyProxy (buyproxy.org) <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-what-is-a-user-agent-string" target="_blank" rel="noopener">بروكسيات سكنية</a> من $0.99/GB مع استهداف الدولة في أكثر من 195 دولة، دوّارة أو بجلسات ثابتة تُبقي IP واحدًا نحو 10 دقائق. ويضيف <a href="https://www.buyproxy.org/premium-residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-what-is-a-user-agent-string" target="_blank" rel="noopener">السكني بريميوم</a> ($1.99/GB) استهداف الولاية والمدينة وASN، مع مدة جلسة ثابتة تضبطها من 3 دقائق إلى 24 ساعة؛ وهذه اتصالات منزلية حقيقية، فقد يتغير IP مبكرًا إذا انقطع الجهاز. ولـ User Agent الجوال هناك <a href="https://www.buyproxy.org/mobile-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-what-is-a-user-agent-string" target="_blank" rel="noopener">بروكسيات الجوال</a> من $3.99/GB. وكلها تعمل عبر HTTP وHTTPS وSOCKS5 بمصادقة باسم مستخدم وكلمة مرور، وأقل شحن $5 بالبطاقة أو بعملة رقمية، والرصيد لا تنتهي صلاحيته. ومع أي مزوّد، تأكد من IP الخروج في <a href="/tools/my-ip">ما هو IP الخاص بي</a> ومن الترويسات الصادرة في صدى ترويسات قبل أن توسّع.</p>

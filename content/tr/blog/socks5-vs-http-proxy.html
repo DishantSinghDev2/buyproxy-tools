@@ -1,0 +1,60 @@
+<!--
+title: SOCKS5 mi HTTP Proxy mi: Farklar ve Ne Zaman Hangisi
+description: SOCKS5 mi HTTP proxy mi? Protokol, DNS, giriş, hız ve tarayıcı desteği farkları ve tarayıcı, betik ya da başka uygulama için uygun olanı gösteren tablo.
+tags: socks5, http proxy, proxy protokolleri
+date: 2026-12-19
+-->
+<p>Tarayıcılar ve web scraping için HTTP proxy alın. Web trafiği olmayan her şey için SOCKS5 alın. Çoğu sağlayıcı ikisini de aynı planda sunar; bu yüzden seçim çoğunlukla girdiğiniz porta kalır.</p>
+
+<h2>Her biri ne yapar?</h2>
+<p><strong>HTTP proxy</strong> web isteklerini anlar. <code>http://</code> sayfası için isteğin tamamını alır, sayfayı getirir ve geri iletir; yolda her şeyi okuyup değiştirebilir. <code>https://</code> sayfası için tarayıcı <code>CONNECT example.com:443</code> gönderir, proxy bir tünel açar ve ondan sonra yalnızca şifreli veriyi iletir.</p>
+<p><strong>SOCKS5 proxy</strong> neyi taşıdığını bilmez. Bir adres ve bir port alır, bağlantıyı açar ve baytları iki yönde iletir. Bu, web sayfaları, e-posta, SSH, veritabanları ya da oyunlar için aynı şekilde çalışır.</p>
+
+<h2>Karşılaştırma</h2>
+<table>
+  <thead>
+    <tr><th></th><th>HTTP proxy</th><th>SOCKS5 proxy</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Trafik</td><td>HTTP ve HTTPS; diğer TCP yalnızca proxy o porta <code>CONNECT</code> izni veriyorsa</td><td>Her TCP bağlantısı; proxy destekliyorsa UDP</td></tr>
+    <tr><td>Alan adını kim sorgular</td><td>Proxy</td><td>Programa göre proxy veya sizin bilgisayarınız</td></tr>
+    <tr><td>Header ekleyebilir mi</td><td>Yalnızca şifresiz <code>http://</code> isteklerine</td><td>Hayır</td></tr>
+    <tr><td>Kullanıcı adı ve şifreyle giriş</td><td>Yaygın tüm tarayıcılarda çalışır</td><td>Chrome'da çalışmaz</td></tr>
+    <tr><td>Olağan portlar</td><td>8080, 3128, 8888</td><td>1080</td></tr>
+  </tbody>
+</table>
+
+<h2>DNS: yaygın bir efsane</h2>
+<p>HTTP proxy'lerin DNS isteklerini sızdırdığını, SOCKS5'in sızdırmadığını sık okursunuz. Açtığınız sayfalar için durum daha çok tersidir. HTTP proxy'de tarayıcı alan adını verir ve proxy sorgular. SOCKS5'te kararı program verir. Adı gönderebilir ya da adı kendisi sorgulayıp proxy'ye yalnızca IP adresini gönderebilir; bu durumda DNS sunucunuz neyi açtığınızı bilir.</p>
+<p>curl'de bir harf fark yaratır:</p>
+<pre><code># adı bilgisayarınız çözer
+curl -x socks5://user:pass@proxy-host:1080 https://example.com
+
+# adı proxy çözer
+curl -x socks5h://user:pass@proxy-host:1080 https://example.com</code></pre>
+<p>Chrome sorguyu her zaman SOCKS5 proxy'ye bırakır; Firefox ise 128. sürümden beri varsayılan olarak bunu yapar. <a href="/blog/dns-leak-test-what-it-is-and-how-to-fix-it">DNS leak rehberimiz</a> bunu nasıl kontrol edeceğinizi gösterir.</p>
+
+<h2>Giriş: Chrome'daki tuzak</h2>
+<p>Chrome ve diğer Chromium tarayıcıları, kullanıcı adı ve şifreyle SOCKS5 proxy'ye giriş yapamaz. Sağlayıcınız size girişli SOCKS5 veriyorsa bağlantı orada basitçe başarısız olur. Aynı sağlayıcının HTTP portunu kullanın ya da giriş gerekmesin diye IP adresinizi sağlayıcının panelinde izin listesine ekletin.</p>
+
+<h2>SOCKS5 daha mı hızlı?</h2>
+<p>Fark edeceğiniz ölçüde değil. İkisi de ilk bayt gelmeden önce kısa bir mesajlaşma ister, sonrasında ikisi de veriyi iletir. Hızı proxy'ye uzaklık, çıkışın kalitesi ve açtığınız yeni bağlantı sayısı belirler. <a href="/blog/why-is-my-proxy-slow">Proxy'm neden yavaş?</a> yazısında ölçümler var.</p>
+
+<h2>SOCKS5 daha mı güvenli?</h2>
+<p>İki protokol de kendiliğinden hiçbir şeyi şifrelemez. HTTPS sayfasında verilerinizi hangi proxy olursa olsun sayfanın kendisi şifreler. Şifresiz bağlantılarda her iki proxy'nin işletmecisi de okuyabilir. SOCKS5'te ve sıradan HTTP proxy'lerde kullanıcı adı ve şifre bile proxy'ye şifresiz gider. Şifreli bir yola ihtiyacınız varsa VPN, SSH tüneli ya da <code>https://</code> ile eriştiğiniz bir proxy kullanın.</p>
+
+<h2>Hangisi ne için?</h2>
+<table>
+  <thead>
+    <tr><th>Görev</th><th>Öneri</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Tarayıcı (Chrome, Edge, Firefox)</td><td>HTTP</td></tr>
+    <tr><td>Python requests, Scrapy ile scraping</td><td>HTTP; SOCKS5 ek bir paket ister</td></tr>
+    <tr><td>Playwright, Puppeteer</td><td>HTTP, girişten dolayı</td></tr>
+    <tr><td>SSH, e-posta, veritabanları, FTP</td><td>SOCKS5</td></tr>
+    <tr><td>Proxy ayarı olmayan programlar</td><td>Proxifier veya proxychains gibi bir yardımcıyla SOCKS5</td></tr>
+    <tr><td>UDP gerektiren uygulamalar</td><td>SOCKS5, sağlayıcınız UDP destekliyorsa</td></tr>
+  </tbody>
+</table>
+<p>İkisini de <a href="/tools/proxy-tester">proxy test aracıyla</a> deneyin: protokol olarak HTTP/S veya SOCKS5 seçin ve çıkış IP'sini ve gecikmeyi karşılaştırın. <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-socks5-vs-http" target="_blank" rel="noopener">BuyProxy</a>, HTTP, HTTPS ve SOCKS5'i aynı planda destekler.</p>

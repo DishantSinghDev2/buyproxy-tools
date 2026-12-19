@@ -39,7 +39,7 @@
 /*
  * Dark theme, on BuyProxy's dark palette (neutral greys on #0a0a0a, light primary buttons). It follows the system
  * setting unless the visitor picked a theme with the header switch, which sets data-theme on <html> (ThemeToggle and
- * the inline script in layout.tsx). Surfaces get lighter as they nest, and the blue and status colours are the lighter
+ * the inline script in lib/theme-script.ts). Surfaces get lighter as they nest, and the blue and status colours are the lighter
  * 400s so text in them stays readable on dark. The two blocks below hold the same values; change them together.
  */
 :root[data-theme="dark"] {
@@ -216,7 +216,7 @@ body {
   text-underline-offset: 3px;
 }
 .article a:hover { text-decoration-color: currentColor; }
-.article ul, .article ol { padding-left: 1.4em; }
+.article ul, .article ol { padding-inline-start: 1.4em; }
 .article ul { list-style: disc; }
 .article ol { list-style: decimal; }
 .article li { margin-top: 0.4em; }
@@ -250,13 +250,25 @@ body {
 .article th, .article td {
   border-bottom: 1px solid var(--line);
   padding: 0.6em 0.8em;
-  text-align: left;
+  text-align: start;
   vertical-align: top;
 }
 .article th { color: var(--ink); font-weight: 600; background: var(--muted); }
 .article blockquote {
-  border-left: 3px solid var(--brand);
-  padding-left: 1em;
+  border-inline-start: 3px solid var(--brand);
+  padding-inline-start: 1em;
   color: var(--ink-2);
 }
 .article em { color: var(--ink-3); }
+
+/*
+ * Localized pages. Letter-spacing pulls joined scripts (Arabic, Devanagari) apart, so it is off there, and code, IP
+ * addresses and form fields that hold them stay left-to-right inside right-to-left pages.
+ */
+:root:is([lang="ar"], [lang="hi"]) * { letter-spacing: normal; }
+:root[dir="rtl"] :is(code, pre, input, textarea) { direction: ltr; }
+:root[dir="rtl"] code { unicode-bidi: isolate; }
+:root[dir="rtl"] pre { text-align: left; }
+:root[dir="rtl"] :is(input, textarea):placeholder-shown { direction: rtl; }
+/* Long inline code breaks instead of making a phone screen scroll sideways. */
+:root:not([lang="en"]) .article :not(pre) > code { overflow-wrap: anywhere; }

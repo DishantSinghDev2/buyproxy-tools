@@ -1,0 +1,62 @@
+<!--
+title: Quelle est mon IP ? IP publique, privée, IPv4 et IPv6
+description: Ce qu’est une adresse IP, comment trouver votre IP publique et privée sous Windows, Mac, Linux, iPhone et Android, ce qu’elle révèle de vous et comment la changer.
+tags: adresse ip, ipv4, ipv6, bases du réseau
+date: 2026-12-19
+-->
+<p>Votre adresse IP publique est celle que voient les sites, et notre page <a href="/tools/my-ip">Quelle est mon IP</a> l’affiche dès son chargement. Votre appareil en a aussi une seconde, l’adresse privée à l’intérieur de votre réseau. Presque toute la confusion autour des adresses IP vient du mélange des deux.</p>
+
+<h2>Adresse IP publique et adresse IP privée</h2>
+<p>Votre fournisseur d’accès attribue à votre connexion une <strong>adresse publique</strong>. Tous les appareils de la maison la partagent : pour un site, votre téléphone et votre ordinateur portable sur le même Wi-Fi ressemblent à un seul visiteur. À l’intérieur du réseau, la box donne à chaque appareil une <strong>adresse privée</strong> pour pouvoir les distinguer. Les adresses privées viennent de trois plages réservées :</p>
+<ul>
+  <li><code>10.0.0.0 – 10.255.255.255</code></li>
+  <li><code>172.16.0.0 – 172.31.255.255</code></li>
+  <li><code>192.168.0.0 – 192.168.255.255</code></li>
+</ul>
+<p>Si une adresse commence par 192.168, ce n’est pas celle que voient les sites, et des millions d’autres foyers utilisent la même.</p>
+
+<h2>Comment trouver votre adresse IP</h2>
+<h3>Adresse publique</h3>
+<p>Ouvrez <a href="/tools/my-ip">Quelle est mon IP</a>. La page affiche aussi votre fournisseur, la localisation approximative et si l’adresse est listée comme proxy ou VPN. En ligne de commande, ceci fait la même chose :</p>
+<pre><code>curl https://api.ipify.org</code></pre>
+<h3>Adresse privée</h3>
+<table>
+  <thead>
+    <tr><th>Système</th><th>Où regarder</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Windows</td><td>Ouvrez l’invite de commandes et tapez <code>ipconfig</code> ; cherchez « Adresse IPv4 »</td></tr>
+    <tr><td>Mac</td><td>Réglages Système → Réseau → votre connexion → Détails ; ou <code>ipconfig getifaddr en0</code> dans le Terminal</td></tr>
+    <tr><td>Linux</td><td><code>ip addr</code> ou <code>hostname -I</code></td></tr>
+    <tr><td>iPhone</td><td>Réglages → Wi-Fi → le (i) à côté de votre réseau</td></tr>
+    <tr><td>Android</td><td>Paramètres → Wi-Fi → votre réseau → détails ; les noms varient selon le fabricant</td></tr>
+  </tbody>
+</table>
+
+<h2>IPv4 et IPv6</h2>
+<p>Une adresse <strong>IPv4</strong> comporte quatre nombres de 0 à 255, par exemple <code>203.0.113.45</code>. Cela donne environ 4,3 milliards d’adresses, soit moins que le nombre d’appareils. Les derniers blocs libres sont allés aux registres régionaux en 2011.</p>
+<p>Une adresse <strong>IPv6</strong> est beaucoup plus longue et contient des lettres, par exemple <code>2001:db8:85a3::8a2e:370:7334</code>. Il y en a tellement que chaque appareil peut avoir la sienne. De nombreuses connexions ont aujourd’hui les deux types, et le navigateur en choisit un pour chaque site. C’est pourquoi deux pages « quelle est mon IP » peuvent vous montrer deux adresses différentes, et toutes deux sont justes.</p>
+
+<h2>Pourquoi beaucoup de gens partagent une même adresse</h2>
+<p>Comme les adresses IPv4 sont rares, de nombreux fournisseurs mettent plusieurs clients derrière une seule adresse publique. C’est ce qu’on appelle le CGNAT (carrier-grade NAT), et c’est normal sur les réseaux mobiles. On le remarque quand on veut joindre de l’extérieur un appareil resté à la maison et que la redirection de ports ne marche pas, ou quand un site vous affiche un captcha à cause de ce qu’un inconnu a fait.</p>
+
+<h2>Adresses dynamiques et statiques</h2>
+<p>La plupart des connexions domestiques ont une adresse <strong>dynamique</strong>. Elle peut changer au redémarrage de la box, ou rester la même pendant des mois. Une adresse <strong>statique</strong> ne change jamais. Les entreprises et les serveurs en ont besoin d’une, et beaucoup de fournisseurs la font payer en plus.</p>
+
+<h2>Ce que votre adresse IP révèle</h2>
+<ul>
+  <li><strong>Pays</strong> : presque toujours juste.</li>
+  <li><strong>Ville</strong> : une estimation, souvent fausse, surtout sur les réseaux mobiles. <a href="/blog/why-does-my-ip-show-the-wrong-location">Pourquoi mon IP affiche-t-elle une mauvaise localisation ?</a> explique pourquoi.</li>
+  <li><strong>Fournisseur</strong> : oui, parce que l’adresse est enregistrée à son nom.</li>
+  <li><strong>Type de connexion</strong> : domestique, réseau mobile, datacenter ou proxy connu.</li>
+</ul>
+<p>Elle ne révèle ni votre nom ni votre adresse postale. Seul votre fournisseur peut relier l’adresse à un contrat, et il transmet cette information aux autorités conformément à la loi de votre pays.</p>
+
+<h2>Comment changer votre adresse IP</h2>
+<ol>
+  <li><strong>Redémarrer la box.</strong> Avec une adresse dynamique, vous pouvez en obtenir une nouvelle. Certains fournisseurs demandent que la box reste éteinte un moment.</li>
+  <li><strong>Changer de réseau.</strong> Avec le Wi-Fi coupé, votre téléphone utilise l’adresse du réseau mobile.</li>
+  <li><strong>Utiliser un VPN.</strong> Tout le trafic de l’appareil passe par un autre serveur et prend son adresse.</li>
+  <li><strong>Utiliser un proxy.</strong> Cela change l’adresse pour un seul navigateur ou programme, et vous pouvez choisir le pays. <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-what-is-my-ip" target="_blank" rel="noopener">BuyProxy</a> propose des adresses domestiques dans plus de 195 pays dès $0.99/GB.</li>
+</ol>
+<p>Vérifiez ensuite le résultat. Rouvrez <a href="/tools/my-ip">Quelle est mon IP</a> et lancez le <a href="/tools/dns-leak">test de fuite</a> : un navigateur peut trahir votre vraie adresse par WebRTC alors que la page elle-même se charge à travers le proxy.</p>

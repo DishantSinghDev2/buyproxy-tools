@@ -1,0 +1,67 @@
+<!--
+title: Jak sprawdzić, czy proxy działa: 3 metody
+description: Sprawdź proxy online, przez curl lub w przeglądarce: czy żyje, czy ruch przez nie idzie i czy ukrywa twoje IP. Do tego znaczenie każdego komunikatu o błędzie.
+tags: test proxy, jak sprawdzić proxy, proxy checker
+date: 2026-12-19
+-->
+<p>Proxy może zawieść na trzy różne sposoby. Może nie żyć, może żyć, a twój program po cichu je ignoruje, albo może działać i mimo to przekazywać twoje prawdziwe IP. Dobry test odpowiada na wszystkie trzy pytania i zajmuje około minuty.</p>
+
+<h2>Metoda 1: proxy checker online</h2>
+<p>To najszybszy sposób i nie zależy od ustawień twojego komputera. Nasz <a href="/tools/proxy-tester">test proxy</a> łączy się z serwera, wysyła zapytanie przez proxy i pokazuje, co wyszło po drugiej stronie.</p>
+<ol>
+  <li>Otwórz <a href="/tools/proxy-tester">test proxy</a> i wpisz host oraz port.</li>
+  <li>Dodaj nazwę użytkownika i hasło, jeśli proxy je ma, i wybierz protokół.</li>
+  <li>Kliknij <strong>Testuj proxy</strong>.</li>
+  <li>Odczytaj wyjściowe IP, opóźnienie i poziom anonimowości.</li>
+</ol>
+<p>Jeśli wyjściowe IP należy do kraju i sieci, za które zapłaciłeś, proxy robi swoje. Warto znać jedno ograniczenie: jeśli dostawca przyjmuje połączenia tylko z adresów IP, które dopuściłeś w jego panelu, checker online dostanie odmowę, choć samo proxy jest w porządku. W takim przypadku użyj metody 2.</p>
+
+<h2>Metoda 2: curl</h2>
+<p>curl pokazuje, co dzieje się na twojej własnej maszynie. Najpierw sprawdź swój zwykły adres, a potem adres przez proxy:</p>
+<pre><code>curl https://api.ipify.org
+curl -x http://username:password@proxy-host:8080 https://api.ipify.org</code></pre>
+<p>Obie odpowiedzi muszą się różnić. Dla SOCKS5 napisz <code>socks5h</code> z literą h, żeby nazwę domeny wyszukiwało proxy, a nie twój komputer:</p>
+<pre><code>curl -x socks5h://username:password@proxy-host:1080 https://api.ipify.org</code></pre>
+<p>Gdy coś nie działa, dodaj <code>-v</code>. Wynik pokaże wtedy, czy zawodzi połączenie z proxy, czy zapytanie za nim. Hasło ze znakami specjalnymi, takimi jak <code>@</code> lub <code>:</code>, trzeba zakodować jako URL, bo inaczej curl rozetnie adres w złym miejscu.</p>
+
+<h2>Metoda 3: w przeglądarce</h2>
+<p>Ustaw proxy w ustawieniach przeglądarki lub systemu i otwórz naszą stronę <a href="/tools/my-ip">Jaki mam IP</a>. Powinna pokazać adres proxy i jego dostawcę. Potem otwórz <a href="/tools/dns-leak">test wycieku</a>: przeglądarka może zdradzić twój prawdziwy adres przez WebRTC nawet wtedy, gdy każda strona wczytuje się przez proxy.</p>
+
+<h2>Czy proxy jest anonimowe?</h2>
+<p>Proxy może dodawać nagłówki do twojego zapytania. To, które dodaje, decyduje o jego poziomie:</p>
+<ul>
+  <li><strong>Elite</strong>: żaden nagłówek nie wspomina o proxy.</li>
+  <li><strong>Anonimowe</strong>: nagłówek taki jak <code>Via</code> pokazuje, że proxy jest w użyciu, ale twoje IP nie jest przekazywane.</li>
+  <li><strong>Transparentne</strong>: twoje prawdziwe IP jest przekazywane w <code>X-Forwarded-For</code>.</li>
+</ul>
+<p>Dotyczy to tylko zwykłych zapytań HTTP. Na stronach HTTPS proxy przepuszcza zaszyfrowany tunel i niczego nie może dodać. Szczegóły są w naszym poradniku o <a href="/blog/proxy-anonymity-levels-explained">poziomach anonimowości proxy</a>.</p>
+
+<h2>Co oznaczają komunikaty o błędach</h2>
+<h3>Connection refused</h3>
+<p>Coś odpowiedziało i odmówiło: port jest zamknięty albo program proxy nie działa. Porównaj port z tym z panelu dostawcy, a potem sprawdź go <a href="/tools/port-scanner">skanerem portów</a>.</p>
+<h3>Timeout</h3>
+<p>Nie przyszła żadna odpowiedź. Albo host jest zły, albo zapora porzuca pakiety, albo proxy jest zbyt wolne jak na twój limit czasu. Dla proxy rezydencjalnych i mobilnych spróbuj 30 sekund, zanim z któregoś zrezygnujesz.</p>
+<h3>407 Proxy Authentication Required</h3>
+<p>Proxy działa, ale nie przyjmuje twoich danych logowania. Skopiuj jeszcze raz nazwę użytkownika i hasło oraz sprawdź, czy dostawca nie działa zamiast tego na liście dozwolonych IP.</p>
+<h3>Wyjściowe IP to twoje własne</h3>
+<p>Twój program nie używa proxy. Zdarza się to często w aplikacjach, które ignorują ustawienie systemowe, i przy zmiennych środowiskowych ustawionych tylko dla <code>http</code>, a nie dla <code>https</code>. Przetestuj to samo proxy przez curl: jeśli curl pokazuje inne IP, błąd jest w ustawieniach programu.</p>
+<h3>Wyjściowe IP stale się zmienia</h3>
+<p>Tak działa proxy rotacyjne. Jeśli potrzebujesz tego samego adresu przez kilka minut, użyj sesji sticky; zobacz <a href="/blog/rotating-vs-sticky-proxy-sessions">sesje rotacyjne i sticky</a>.</p>
+
+<h2>Testowanie całej listy</h2>
+<p>Przełącz <a href="/tools/proxy-tester">test proxy</a> na <strong>Zbiorczo</strong> i wklej do 100 proxy, po jednym w wierszu. Dziesięć do dwudziestu wątków to dobry początek. Dla proxy rezydencjalnych ustaw limit czasu na 15 do 30 sekund. Dla puli rotacyjnej dodaj pauzę 1 do 2 sekund, żeby pula zdążyła wydać różne adresy. Potem przefiltruj działające proxy i wyeksportuj je jako TXT lub CSV.</p>
+<p>Nie usuwaj proxy po jednej porażce. W puli rezydencjalnej jedno nieudane zapytanie często oznacza, że to jedno wyjście przeszło w tryb offline, a następna próba trafia na inne.</p>
+
+<h2>Jak czytać wynik</h2>
+<table>
+  <thead>
+    <tr><th>Pole</th><th>Co chcesz zobaczyć</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>IP wyjściowe</td><td>Nie twój własny adres i w kraju, który zamówiłeś</td></tr>
+    <tr><td>Opóźnienie</td><td>Test za każdym razem otwiera nowe połączenie, więc kilkaset milisekund to normalne, a 1 do 2 sekund jest częste dla proxy rezydencjalnych</td></tr>
+    <tr><td>ISP</td><td>Dla proxy rezydencjalnych domowy dostawca internetu, a nie centrum danych</td></tr>
+    <tr><td>Anonimowość</td><td>Elite</td></tr>
+  </tbody>
+</table>
+<p>Jeśli lista przy drugim i trzecim uruchomieniu znowu zawodzi, problemem jest lista. Zwłaszcza darmowe listy proxy składają się w większości z martwych wpisów. <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-how-to-test" target="_blank" rel="noopener">BuyProxy</a> sprzedaje proxy rezydencjalne od $0.99/GB przez HTTP, HTTPS i SOCKS5, a środki nie wygasają, więc możesz sprawdzić niewielką ilość według tego poradnika, zanim kupisz więcej.</p>

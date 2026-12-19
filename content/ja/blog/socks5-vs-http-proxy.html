@@ -1,0 +1,60 @@
+<!--
+title: SOCKS5とHTTPプロキシの違いと使い分け
+description: SOCKS5とHTTPプロキシは何が違うのか。プロトコル、DNS、ログイン、速度、ブラウザ対応を比べ、ブラウザ、スクリプト、その他のアプリに向くものを表で示します。
+tags: socks5, httpプロキシ, プロキシ プロトコル
+date: 2026-12-19
+-->
+<p>ブラウザとWebスクレイピングには、HTTPプロキシを選びます。Webの通信以外のすべてには、SOCKS5を選びます。多くの提供元は、同じプランで両方を提供しているので、選択は、たいてい入力するポートの違いだけです。</p>
+
+<h2>それぞれの役割</h2>
+<p><strong>HTTPプロキシ</strong>は、Webのリクエストを理解します。<code>http://</code>のページでは、リクエスト全体を受け取り、ページを取得して返し、途中のすべてを読むことも変更することもできます。<code>https://</code>のページでは、ブラウザが<code>CONNECT example.com:443</code>を送り、プロキシがトンネルを開き、以後は暗号化されたデータを通すだけです。</p>
+<p><strong>SOCKS5プロキシ</strong>は、運んでいるものが何かを知りません。アドレスとポートを受け取り、接続を開いて、両方向にバイト列を通します。そのため、Webページ、メール、SSH、データベース、ゲームのどれにも使えます。</p>
+
+<h2>比較</h2>
+<table>
+  <thead>
+    <tr><th></th><th>HTTPプロキシ</th><th>SOCKS5プロキシ</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>通信</td><td>HTTPとHTTPS。そのほかのTCPは、プロキシがそのポートへの<code>CONNECT</code>を許す場合だけ</td><td>あらゆるTCP接続。プロキシが対応していればUDPも</td></tr>
+    <tr><td>ドメインの名前解決をする側</td><td>プロキシ</td><td>プログラムによって、プロキシか自分のコンピューター</td></tr>
+    <tr><td>ヘッダーの追加</td><td>暗号化されていない<code>http://</code>のリクエストだけ</td><td>できない</td></tr>
+    <tr><td>ユーザー名とパスワードによるログイン</td><td>一般的なブラウザのすべてで動く</td><td>Chromeでは使えない</td></tr>
+    <tr><td>よく使うポート</td><td>8080、3128、8888</td><td>1080</td></tr>
+  </tbody>
+</table>
+
+<h2>DNS: よくある俗説</h2>
+<p>HTTPプロキシはDNSの問い合わせを漏らし、SOCKS5は漏らさない、とよく言われます。開くページについては、むしろ逆に近いです。HTTPプロキシでは、ブラウザがドメイン名を渡し、プロキシが名前解決をします。SOCKS5では、プログラムが決めます。名前をそのまま送ることもできますし、自分で名前解決をしてIPアドレスだけを送ることもできます。後者では、自分のDNSサーバーに、何を開いたかが分かります。</p>
+<p>curlでは、1文字で違いが出ます。</p>
+<pre><code># 名前解決は自分のコンピューター
+curl -x socks5://user:pass@proxy-host:1080 https://example.com
+
+# 名前解決はプロキシ
+curl -x socks5h://user:pass@proxy-host:1080 https://example.com</code></pre>
+<p>ChromeはSOCKS5プロキシに常に名前解決を任せ、Firefoxもバージョン128以降は、標準でそうします。確認の方法は、<a href="/blog/dns-leak-test-what-it-is-and-how-to-fix-it">DNSリークの解説</a>にあります。</p>
+
+<h2>ログイン: Chromeの落とし穴</h2>
+<p>ChromeなどのChromium系ブラウザは、ユーザー名とパスワードでSOCKS5プロキシにログインできません。提供元がログイン付きのSOCKS5を提供している場合、ここでは接続が失敗するだけです。同じ提供元のHTTPポートを使うか、提供元のダッシュボードで自分のIPアドレスを許可して、ログインを不要にしてください。</p>
+
+<h2>SOCKS5のほうが速いのか</h2>
+<p>体感できるほどではありません。どちらも最初の1バイトが届くまでに短いやり取りが必要で、その後はどちらもデータを通すだけです。速度を決めるのは、プロキシまでの距離、出口の品質、新しく開く接続の数です。<a href="/blog/why-is-my-proxy-slow">プロキシが遅い原因</a>に、測定結果があります。</p>
+
+<h2>SOCKS5のほうが安全なのか</h2>
+<p>どちらのプロトコルも、それ自体では何も暗号化しません。HTTPSのページでは、どちらのプロキシを使っても、データはそのページ自身によって暗号化されます。暗号化されていない接続では、どちらのプロキシの運営者も、通信を読めます。SOCKS5でも通常のHTTPプロキシでも、ユーザー名とパスワードさえ、暗号化されずにプロキシへ届きます。暗号化された経路が必要なら、VPN、SSHトンネル、または<code>https://</code>で接続するプロキシを使ってください。</p>
+
+<h2>どれを何に使うか</h2>
+<table>
+  <thead>
+    <tr><th>用途</th><th>推奨</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>ブラウザ（Chrome、Edge、Firefox）</td><td>HTTP</td></tr>
+    <tr><td>Python requests、Scrapyでのスクレイピング</td><td>HTTP。SOCKS5には追加のパッケージが必要</td></tr>
+    <tr><td>Playwright、Puppeteer</td><td>HTTP。ログインの関係</td></tr>
+    <tr><td>SSH、メール、データベース、FTP</td><td>SOCKS5</td></tr>
+    <tr><td>プロキシ設定のないプログラム</td><td>ProxifierやproxychainsなどのヘルパーとSOCKS5</td></tr>
+    <tr><td>UDPが必要なアプリ</td><td>提供元がUDPに対応していれば、SOCKS5</td></tr>
+  </tbody>
+</table>
+<p><a href="/tools/proxy-tester">プロキシチェッカー</a>で、両方を試してみてください。プロトコルにHTTP/SまたはSOCKS5を選び、出口IPとレイテンシを比べます。<a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-socks5-vs-http" target="_blank" rel="noopener">BuyProxy</a>は、同じプランでHTTP、HTTPS、SOCKS5に対応しています。</p>

@@ -1,0 +1,188 @@
+<!--
+title: ترويسات البروكسي X-Forwarded-For وVia وForwarded
+description: ماذا تكشف ترويسات البروكسي X-Forwarded-For وVia وForwarded وغيرها، بتجربة على بروكسي محلي: ما الذي يتسرّب عبر HTTP، ولماذا يخفيه HTTPS، وكيف تتحقق.
+tags: ترويسات البروكسي, x-forwarded-for, إخفاء البروكسي
+date: 2026-12-19
+-->
+<p>ترويسات البروكسي هي ترويسات طلب يضيفها البروكسي حين يمرّر طلبك. تحمل <code>X-Forwarded-For</code> عنوان IP الذي استلم البروكسي الطلب منه، وهو في بروكسي التمرير الأمامي (forward proxy) أنت. وتعلن <code>Via</code> أن بروكسيًا عالج الطلب، أما <code>Forwarded</code> فهي الترويسة المعيارية التي تستطيع حمل الاثنين. ولا يستطيع البروكسي إضافتها إلا إلى طلبات <code>http://</code> العادية التي يمرّرها؛ وداخل نفق HTTPS لا يلمس الترويسات أبدًا.</p>
+<p>لنرى شكل ذلك على السلك، كتبنا بروكسي تمرير أمامي من 45 سطرًا، وأرسلنا طلبات عبره، وسجّلنا بدقة ما وصل إلى الطرف الآخر. شُغّل كل شيء على macOS بـ curl 8.7.1 وPython 3.9 في ديسمبر 2026. المخرجات مقتطعة، وأُزيلت الأختام الزمنية، وحيثما ظهر IP العام لهذا الجهاز استُبدل بالعنوان التوثيقي 203.0.113.7.</p>
+
+<h2>بروكسي من 45 سطرًا يسرّب عمدًا</h2>
+<p>يعالج البروكسي أدناه HTTP العادي بإعادة بناء كل طلب، ويعالج HTTPS بفتح نفق <code>CONNECT</code>. إعداده الوحيد هو مقدار ما يكشفه: <code>transparent</code> يضيف <code>Via</code> و<code>X-Forwarded-For</code>، و<code>anonymous</code> يضيف <code>Via</code> فقط، و<code>elite</code> لا يضيف شيئًا.</p>
+<pre><code># mini_proxy.py: بروكسي تجريبي يوضح ما يمكن أن يضيفه البروكسي
+import http.client, select, socket, sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlsplit
+
+MODE = sys.argv[1]  # transparent | anonymous | elite
+HOP_BY_HOP = {"proxy-connection", "proxy-authorization", "connection", "keep-alive"}
+
+class Proxy(BaseHTTPRequestHandler):
+    def do_GET(self):  # روابط http:// العادية تصل بالصيغة المطلقة
+        url = urlsplit(self.path)
+        headers = {k: v for k, v in self.headers.items() if k.lower() not in HOP_BY_HOP}
+        if MODE in ("transparent", "anonymous"):
+            headers["Via"] = "1.1 mini-proxy"
+        if MODE == "transparent":
+            headers["X-Forwarded-For"] = self.client_address[0]
+        up = http.client.HTTPConnection(url.hostname, url.port or 80, timeout=10)
+        up.request("GET", url.path + ("?" + url.query if url.query else ""), headers=headers)
+        resp = up.getresponse()
+        body = resp.read()
+        self.send_response(resp.status)
+        for k, v in resp.getheaders():
+            if k.lower() not in HOP_BY_HOP | {"transfer-encoding", "content-length"}:
+                self.send_header(k, v)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_CONNECT(self):  # روابط https://: افتح نفقًا ومرر البايتات كما هي
+        host, port = self.path.rsplit(":", 1)
+        remote = socket.create_connection((host, int(port)), timeout=10)
+        self.send_response(200, "Connection established")
+        self.end_headers()
+        pair = {self.connection: remote, remote: self.connection}
+        while True:
+            ready, _, _ = select.select(list(pair), [], [], 10)
+            if not ready:
+                return
+            for s in ready:
+                data = s.recv(65536)
+                if not data:
+                    return
+                pair[s].sendall(data)
+
+ThreadingHTTPServer(("127.0.0.1", 18888), Proxy).serve_forever()</code></pre>
+<p>يرتبط عمدًا بـ 127.0.0.1. لا تشغّل لعبة كهذه على واجهة عامة أبدًا: البروكسيات المفتوحة تُفحص باستمرار ويُساء استغلالها فور اكتشافها.</p>
+<p>وبينما يعمل <code>python3 mini_proxy.py transparent</code>، شغّلنا <code>nc -l 127.0.0.1 18080</code> خادمًا غبيًا يطبع كل ما يستلمه، وأرسلنا طلبًا عبر البروكسي:</p>
+<pre><code>$ curl -x http://127.0.0.1:18888 http://127.0.0.1:18080/
+
+GET / HTTP/1.1
+Accept-Encoding: identity
+Host: 127.0.0.1:18080
+User-Agent: curl/8.7.1
+Accept: */*
+Via: 1.1 mini-proxy
+X-Forwarded-For: 127.0.0.1</code></pre>
+<p>السطران الأخيران هما التسريب. العنوان <code>127.0.0.1</code> هو ببساطة مكان تشغيل curl؛ ولو كان البروكسي على خادم بعيد لحمل هذا الحقل IP منزلك. وفي وضع <code>elite</code> يصل الطلب نفسه دون هذين السطرين. وانظر أيضًا إلى أول ترويسة: لم يرسل curl قط <code>Accept-Encoding: identity</code>. أضافتها http.client في Python أثناء التمرير. وبرمجيات البروكسي الحقيقية تغيّر الطلبات بطرق صغيرة كهذه أيضًا (ترويسة افتراضية هنا، وترتيب ترويسات مختلف هناك)، وهذه الفروق شيء آخر يستطيع الخادم مقارنته.</p>
+
+<h2>ماذا تقول كل ترويسة ومن يضيفها</h2>
+<table>
+  <thead>
+    <tr><th>الترويسة</th><th>من يضيفها عادةً</th><th>ما تكشفه</th><th>المعيار</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>X-Forwarded-For</code></td><td>بروكسيات التمرير الأمامي وموازنات الأحمال وشبكات CDN</td><td>IP العميل، ثم كل بروكسي بالترتيب</td><td>لا معيار؛ عُرف سائد</td></tr>
+    <tr><td><code>X-Real-IP</code></td><td>أغلبها بروكسيات nginx العكسية</td><td>عنوان IP واحد للعميل</td><td>لا يوجد</td></tr>
+    <tr><td><code>Forwarded</code></td><td>بعض البروكسيات والبوابات</td><td>العميل (<code>for</code>) والبروكسي (<code>by</code>) والمضيف والبروتوكول</td><td>RFC 7239</td></tr>
+    <tr><td><code>Via</code></td><td>أي بروكسي HTTP، بحكم المواصفة</td><td>أن بروكسيًا عالج الطلب، وغالبًا اسمه وبرمجيته</td><td>RFC 9110</td></tr>
+    <tr><td><code>Proxy-Connection</code></td><td>العميل، موجّهةً إلى بروكسيه</td><td>استخدام بروكسي، إن مرّرها البروكسي</td><td>لا معيار؛ وRFC 9110 تقول احذفها</td></tr>
+    <tr><td><code>CF-Connecting-IP</code>، <code>True-Client-IP</code></td><td>شبكات CDN أمام الموقع الوجهة</td><td>IP الزائر كما رآه CDN</td><td>خاصة بالمزوّد</td></tr>
+  </tbody>
+</table>
+
+<h3>X-Forwarded-For</h3>
+<p>يضيف كل بروكسي في آخر القائمة العنوانَ الذي استلم الطلب منه، فتُقرأ القائمة من اليسار إلى اليمين من العميل المُدّعى إلى أحدث بروكسي. أما عنوان القفزة الأخيرة، المتصلة فعلًا بالخادم، فليس في القائمة؛ يراه الخادم بوصفه الطرف النظير في TCP. وإذا حمل الطلب عدة أسطر <code>X-Forwarded-For</code> فهي تُعدّ قائمة واحدة بالترتيب، و<a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-For" target="_blank" rel="noopener noreferrer">مرجع MDN لـ X-Forwarded-For</a> صريح في أن قراءة واحد منها فقط لا تكفي. ولا تعرّف أي RFC هذه الترويسة، ولهذا تختلف التطبيقات في المسافات بعد الفواصل والمنافذ وتنسيق IPv6.</p>
+
+<h3>Forwarded</h3>
+<p>حلّت <a href="https://www.rfc-editor.org/rfc/rfc7239.html" target="_blank" rel="noopener noreferrer">RFC 7239</a> (2014) محل ترويسات X- بحقل منظَّم واحد:</p>
+<pre><code>Forwarded: for=192.0.2.43, for=198.51.100.17;by=203.0.113.60;proto=http;host=example.com
+Forwarded: for="[2001:db8:cafe::17]:4711"
+Forwarded: for=_hidden, for=unknown</code></pre>
+<p>يجب أن توضع عناوين IPv6 بين علامتي اقتباس وقوسين مربعين. والمثير ما تقوله RFC عن الخصوصية: ينبغي أن تكون الترويسة «مطفأة افتراضيًا»، وحين يستخدم البروكسي <code>for</code> أو <code>by</code> فإن القيمة الافتراضية ينبغي (SHOULD) أن تكون معرّفًا مموّهًا (رمزًا يبدأ بشرطة سفلية ويُولَّد جديدًا لكل طلب) لا عنوانًا حقيقيًا. والبروكسي الذي يتبع هذه القيم الافتراضية يسرّب أقل بكثير ممن ينسخ عادات X-Forwarded-For. وعمليًا قليلون يفعلون، والخوادم الحريصة تفحص الترويستين.</p>
+
+<h3>Via</h3>
+<p>Via هي الترويسة الوحيدة في هذه القائمة التي تشترطها مواصفة HTTP الأساسية. تقول <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-7.6.3" target="_blank" rel="noopener noreferrer">RFC 9110، القسم 7.6.3</a> إن على البروكسي (MUST) أن يرسل Via مناسبة في كل رسالة يمرّرها، مثل <code>Via: 1.0 fred, 1.1 p.example.net</code>. وتسمح باسم مستعار بدل اسم المضيف الحقيقي، وتجعل تعليق البرمجية اختياريًا. فـ Via لا تكشف عادةً عنوان IP، لكنها تكشف دائمًا أن بروكسيًا موجود. أما البروكسيات التي تُباع بوصفها «Elite» فتخرق هذه القاعدة عمدًا.</p>
+
+<h3>Proxy-Connection</h3>
+<p>هذه تأتي من عميلك أنت. يرسل curl <code>Proxy-Connection: Keep-Alive</code> إلى البروكسي مع كل طلب، عاديًا كان أو <code>CONNECT</code> (انظر اللقطات أدناه). لم يكن المقصود بها أن تغادر البروكسي، وتدرجها RFC 9110 بين الحقول التي ينبغي (SHOULD) أن يزيلها الوسيط قبل التمرير. فالبروكسي الذي يمرّرها يخبر الموقع أن بروكسيًا كان طرفًا. ويحذفها بروكسينا التجريبي مع <code>Proxy-Authorization</code>.</p>
+
+<p>تركيبات مختلفة من هذه الترويسات هي ما تصفه تسميات الشفاف والمجهول وElite؛ ويتناول <a href="/blog/proxy-anonymity-levels-explained">مستويات إخفاء البروكسي</a> هذه التسميات. وبقية هذا المقال عن أن ترى الترويسات بنفسك.</p>
+
+<h2>ما يراه بروكسيك في عناوين http:// وhttps://</h2>
+<p>لنرى جانب البروكسي، وجّهنا curl إلى <code>nc</code> متنكرًا في هيئة بروكسي، ببيانات دخول وهمية. في عنوان <code>http://</code> يستلم البروكسي الطلب كاملًا:</p>
+<pre><code>$ curl -x http://user:pass@127.0.0.1:18081 http://example.com/
+
+GET http://example.com/ HTTP/1.1
+Host: example.com
+Proxy-Authorization: Basic dXNlcjpwYXNz
+User-Agent: curl/8.7.1
+Accept: */*
+Proxy-Connection: Keep-Alive</code></pre>
+<p>وفي عنوان <code>https://</code> لا يستلم إلا طلبًا بفتح نفق:</p>
+<pre><code>$ curl -x http://user:pass@127.0.0.1:18082 https://example.com/
+
+CONNECT example.com:443 HTTP/1.1
+Host: example.com:443
+Proxy-Authorization: Basic dXNlcjpwYXNz
+User-Agent: curl/8.7.1
+Proxy-Connection: Keep-Alive</code></pre>
+<p>بعد <code>CONNECT</code> يرد البروكسي بـ 200، ويقتصر، بعبارة RFC 9110، على «التمرير الأعمى» للبيانات في الاتجاهين. وحين جلبنا <code>https://httpbin.org/headers</code> عبر البروكسي الشفاف، أظهر سجله سطرًا واحدًا هو <code>"CONNECT httpbin.org:443 HTTP/1.1" 200 -</code>، ولم يستلم httpbin إلا <code>Host</code> و<code>User-Agent</code> و<code>Accept</code>. البروكسي نفسه، والوضع نفسه، ولا تسريب، لأن الترويسات كانت داخل TLS.</p>
+<p>وتنتج أربع نتائج:</p>
+<ul>
+  <li><strong>اختبر سلوك الترويسات عبر HTTP العادي.</strong> النتيجة النظيفة عبر HTTPS لا تثبت شيئًا عمّا يفعله البروكسي بحركة HTTP.</li>
+  <li><strong>البروكسيات التي تعترض TLS هي الاستثناء.</strong> بوابة شركة مثبّتة شهادتها الجذرية على جهازك تفك تشفير النفق وتستطيع إضافة أي ترويسة تشاء.</li>
+  <li><strong>SOCKS5 يمرّر TCP دون تحليل HTTP</strong>، فخوادم SOCKS5 القياسية لا تضيف أيًّا من هذه الترويسات في أي من البروتوكولين. ويتناول <a href="/blog/socks5-vs-http-proxy">الفرق بين SOCKS5 وبروكسي HTTP</a> المفاضلات.</li>
+  <li><strong>مصادقة Basic ترميز لا تشفير.</strong> <code>dXNlcjpwYXNz</code> هي base64 لـ <code>user:pass</code>. وفي اتصال HTTP عادي بالبروكسي يستطيع أي طرف على الطريق بينك وبين البروكسي قراءتها.</li>
+</ul>
+
+<h2>لماذا قد يسمّي فاحص أونلاين بروكسيًا مسرّبًا Elite</h2>
+<p>يعتمد أي فحص للترويسات على خادم الصدى الذي يبلّغ بما وصل، وخدمات الصدى العامة لا تُظهر كل شيء. هذا هو البروكسي الشفاف نفسه أمام ثلاثة عناوين صدى بـ HTTP عادي:</p>
+<pre><code>$ curl -x http://127.0.0.1:18888 http://httpbin.org/headers
+{
+  "headers": {
+    "Accept": "*/*",
+    "Accept-Encoding": "identity",
+    "Host": "httpbin.org",
+    "User-Agent": "curl/8.7.1"
+  }
+}
+
+$ curl -x http://127.0.0.1:18888 "http://httpbin.org/headers?show_env=1"
+{
+  "headers": {
+    "Accept": "*/*",
+    "Accept-Encoding": "identity",
+    "Host": "httpbin.org",
+    "User-Agent": "curl/8.7.1",
+    "Via": "1.1 mini-proxy",
+    "X-Forwarded-For": "127.0.0.1,203.0.113.7",
+    "X-Forwarded-Proto": "http"
+  }
+}
+
+$ curl -x http://127.0.0.1:18888 http://postman-echo.com/headers
+{"headers":{"host":"postman-echo.com","x-forwarded-proto":"https","via":"1.1 mini-proxy","accept":"*/*","user-agent":"curl/8.7.1","accept-encoding":"gzip"}}</code></pre>
+<p>رشّح httpbin.org الترويستين <code>Via</code> و<code>X-Forwarded-For</code> خارج <code>/headers</code> ولم يُظهرهما إلا مع <code>?show_env=1</code>. وأظهر postman-echo.com الترويسة <code>Via</code> وأسقط <code>X-Forwarded-For</code>. ويُظهر خرج <code>show_env</code> المشكلة المعاكسة: أضاف موازن الأحمال في httpbin نفسه العنوان الذي رآه (203.0.113.7)، فكانت <code>X-Forwarded-For</code> ستكون موجودة حتى مع بروكسي نظيف تمامًا. والاكتفاء بالنظر هل اسم ترويسة موجود في صدى خلف CDN لا يُعتمد عليه في الاتجاهين.</p>
+<p>وهذا يهم في طريقة قراءتك لأدواتنا:</p>
+<ul>
+  <li><strong><a href="/tools/proxy-tester">فحص البروكسي</a>:</strong> يختبر بروكسيات HTTP وSOCKS4 وSOCKS5 بطلب <code>http://ip-api.com/json</code> عبرها، ويبلّغ بـ IP الخروج والدولة والمدينة والمزوّد وزمن الاستجابة. هذا الجزء يخبرك هل يعمل البروكسي ومن أي IP يخرج. وتتلقى بروكسيات HTTP طلبات تمرير أمامي عادية (<code>GET http://...</code>، كما يرسلها المتصفح)، فللبروكسي كل فرصة لإضافة ترويسات. أما تسمية الإخفاء فتأتي من طلبين آخرين عبر البروكسي، إلى <code>http://httpbin.org/headers</code> و<code>http://postman-echo.com/headers</code>؛ ويجمع الفاحص أسماء الترويسات التي يعيدها الاثنان، منتظرًا حتى 1.5 ثانية للثاني بعد رد الأول. وجود <code>X-Forwarded-For</code> أو <code>X-Real-IP</code> أو <code>Forwarded</code> يعني شفافًا؛ و<code>Via</code> أو <code>X-Proxy-ID</code> أو أي ترويسة <code>Proxy-*</code> يعني مجهولًا؛ وغياب كلها يعني Elite؛ وعدم رد أي منهما يعني غير معروف. وهو يقيّم أسماء الترويسات لا قيمها. اقرأ التسمية وأنت تضع نتائج الصدى أعلاه في بالك: كلتا الخدمتين تزيلان <code>X-Forwarded-For</code> و<code>X-Real-IP</code> قبل الصدى، فالبروكسي الذي يضيف <code>X-Forwarded-For</code> وحدها يعود Elite. وحين شغّلنا شيفرة الفاحص أمام البروكسي التجريبي في الوضع الشفاف، قيّمته مجهولًا، من <code>Via</code> التي مرّرها postman-echo. فـ Elite تعني أن شيئًا لم يظهر في ذينك الصدى، لا أن البروكسي ثبتت نظافته؛ والاختبار في القسم التالي هو الإثبات.</li>
+  <li><strong><a href="/tools/headers">فحص HTTP Headers</a>:</strong> يعرض كل ترويسة طلب وصلت إلى خادمنا من متصفحك ويميّز اثني عشر اسمًا متعلقًا بالبروكسي، منها <code>X-Forwarded-For</code> و<code>X-Real-IP</code> و<code>Forwarded</code> و<code>Via</code> و<code>Proxy-Connection</code> و<code>X-Proxy-ID</code> و<code>CF-Connecting-IP</code> و<code>True-Client-IP</code>. يعمل هذا الموقع خلف CDN وموازن أحمال يضيفان <code>X-Forwarded-For</code> و<code>CF-Connecting-IP</code> و<code>True-Client-IP</code> إلى كل طلب، فتحسب الأداة هذه الثلاث حتى لو لم تستخدم بروكسي. المهم قيمها: مع تفعيل البروكسي يجب أن تحمل IP خروج البروكسي وعناوين حافتنا، لا IP منزلك أبدًا. ويصل متصفحك إلى الأداة عبر HTTPS أيضًا، فهي تفحص ما يرسله متصفحك وإضافاته وأي IP وصل، لا ما سيحقنه بروكسي HTTP في حركة HTTP العادية.</li>
+</ul>
+
+<h2>الاختبار الحاسم: خادم صدى تتحكم فيه</h2>
+<p>للحصول على جواب حقيقي عن بروكسي بعينه، انظر إلى الطلب الخام على جهاز تملكه. يصلح أي VPS صغير:</p>
+<ol>
+  <li>مع إيقاف البروكسي، دوّن IP الحقيقي في <a href="/tools/my-ip">ما هو IP الخاص بي</a> لتتعرف عليه.</li>
+  <li>على الخادم، افتح منفذًا في جدار حمايته وشغّل <code>nc -l 8080</code>. يقبل netcat من BSD، كما في macOS، هذه الصيغة؛ أما netcat التقليدي في بعض توزيعات Linux فيحتاج <code>nc -l -p 8080</code>.</li>
+  <li>من جهازك، أرسل طلب HTTP عاديًا عبر البروكسي: <code>curl -x http://user:pass@proxy-host:port http://your-server-ip:8080/</code></li>
+  <li>اقرأ ما طبعه netcat، ثم اضغط Ctrl+C على الطرفين (لا يرد netcat أبدًا، فينتظر curl).</li>
+</ol>
+<p>ابحث عن IP الحقيقي في أي مكان في المخرجات، وفي أي ترويسة. ثم ابحث عن <code>Via</code> و<code>Forwarded</code> و<code>X-Forwarded-For</code> و<code>X-Real-IP</code> و<code>Proxy-Connection</code> و<code>X-Proxy-ID</code> وأسماء عنوان العميل الأندر مثل <code>Client-IP</code> أو <code>X-Originating-IP</code>. حتى القيمة البديلة تُحسب: <code>X-Forwarded-For: unknown</code> تخفي عنوانك لكنها تخبر الموقع أن بروكسيًا كان هناك. وإذا كان المزوّد يدوّر عناوين الخروج، فكرّر الاختبار عدة مرات، لأن كل طلب قد يسلك مسارًا مختلفًا. ولمشكلات الحياة والمصادقة وانتهاء المهلة، راجع <a href="/blog/how-to-test-if-your-proxy-is-working">كيف تفحص البروكسي وتتأكد أنه يعمل</a>.</p>
+<p>وإذا كان البروكسي Squid خاصًا بك، فوثائقه تشرح القيم الافتراضية: <a href="https://www.squid-cache.org/Doc/config/forwarded_for/" target="_blank" rel="noopener noreferrer"><code>forwarded_for</code></a> مضبوطة افتراضيًا على <code>on</code> وتضيف IP العميل؛ و<code>off</code> تستبدله بـ <code>unknown</code>؛ و<code>delete</code> تزيل الترويسة؛ و<code>truncate</code> تُبقي IP العميل فقط. وتوجيه <code>via</code> فيه مفعّل افتراضيًا كذلك. فـ Squid في حالته الأصلية بروكسي شفاف حتى تضبط <code>forwarded_for delete</code> و<code>via off</code>.</p>
+
+<h2>قراءة X-Forwarded-For على خادمك دون أن تُخدع</h2>
+<p>اقلب المشكلة: إذا كنت أنت من يدير الموقع، فبإمكان أي عميل أن يرسل أي ترويسة. طلب واحد بقيمة مختلقة يبيّن ما يحدث:</p>
+<pre><code>$ curl -H "X-Forwarded-For: 192.0.2.55" "https://httpbin.org/headers?show_env=1"
+    "X-Forwarded-For": "192.0.2.55,203.0.113.7",</code></pre>
+<p>أضاف موازن الأحمال في httpbin عنوان العميل الحقيقي بدل أن يستبدل الترويسة، وهذا سلوك شائع؛ وتوثّق Cloudflare الإضافة نفسها للطلبات التي تصل وفيها X-Forwarded-For مضبوطة. والتطبيق الذي يثق بأقصى اليسار سيسجّل <code>192.0.2.55</code> أو يحدّ معدله أو يسمح له، وهو عنوان كتبه العميل ببساطة. هكذا تُتجاوز حدود المعدل بحسب IP وقوائم السماح لدى الإدارة.</p>
+<p>الإصلاح أن تقرأ القائمة من اليمين ولا تثق إلا بما أضافته بروكسيات تتحكم فيها. يصف MDN طريقتين: أن تعدّ بروكسياتك (مع موازن أحمال واحد، يكون الإدخال الأيمن هو العميل)، أو أن تحتفظ بقائمة نطاقات بروكسيات موثوقة وتمشي من اليمين متخطيًا إياها حتى أول عنوان لا تثق به. و<a href="https://nginx.org/en/docs/http/ngx_http_realip_module.html" target="_blank" rel="noopener noreferrer">وحدة realip في nginx</a> تفعل الثانية:</p>
+<pre><code>set_real_ip_from 10.0.0.0/8;     # موازنات التحميل لديك
+real_ip_header   X-Forwarded-For;
+real_ip_recursive on;            # تخطَّ العناوين الموثوقة بدءًا من اليمين</code></pre>
+<p>وفي Express، يثق <code>app.set('trust proxy', 1)</code> بقفزة واحدة بالضبط أمام التطبيق. وخلف CDN، اقبل <code>CF-Connecting-IP</code> أو <code>True-Client-IP</code> فقط في الاتصالات القادمة من نطاقات ذلك CDN المنشورة، وتأكد أن الخادم الأصلي لا يمكن الوصول إليه بأي طريقة أخرى.</p>
+<p>وللمستخدمين دروس اثنان. إضافة <code>X-Forwarded-For</code> مزيفة بنفسك نادرًا ما تخدع موقعًا مضبوطًا بهذه الطريقة. والبروكسي الشفاف يضر حتى مع موقع مضبوط جيدًا: يعامل الموقع البروكسي بوصفه العميل، لكن IP الحقيقي يبقى في الترويسة لتقرأه سجلاته وأنظمة الاحتيال لديه.</p>
+
+<h2>فحص نقطة BuyProxy بالطريقة نفسها</h2>
+<p>سلوك الترويسات يخص البوابة التي تتصل بها، فأجرِ اختبار خادم الصدى على أي مزوّد قبل أن تثق به، ومنه BuyProxy. تبيع BuyProxy (buyproxy.org) <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-proxy-headers-x-forwarded-for-via-forwarded" target="_blank" rel="noopener">بروكسيات سكنية</a> بالـ GB من $0.99/GB، و<a href="https://www.buyproxy.org/datacenter-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-proxy-headers-x-forwarded-for-via-forwarded" target="_blank" rel="noopener">بروكسيات مراكز البيانات</a> من $0.99/GB، وبروكسيات ISP الدوّارة من $1.49/GB، وبروكسيات IPv6 من $0.29/GB (القائمة الكاملة في <a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-proxy-headers-x-forwarded-for-via-forwarded" target="_blank" rel="noopener">صفحة الأسعار</a>). تدعم HTTP وHTTPS وSOCKS5 بمصادقة باسم مستخدم وكلمة مرور، فتستطيع إبعاد معالجة ترويسات HTTP عن المسار كليًا باستخدام SOCKS5 أو أهداف <code>https://</code>. أقل شحن $5، بالبطاقة أو بعملة رقمية، والرصيد لا تنتهي صلاحيته.</p>

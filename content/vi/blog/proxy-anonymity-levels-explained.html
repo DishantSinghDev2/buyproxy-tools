@@ -1,0 +1,57 @@
+<!--
+title: Proxy ẩn danh là gì? Elite, anonymous, transparent
+description: Ý nghĩa các mức ẩn danh của proxy: elite, anonymous và transparent, header HTTP nào quyết định chúng, vì sao HTTPS thay đổi bức tranh và cách kiểm tra proxy của bạn.
+tags: proxy ẩn danh, proxy elite, các loại proxy
+date: 2026-12-19
+-->
+<p>Ba mức này trả lời một câu hỏi hẹp: proxy ghi gì vào request HTTP của bạn trước khi chuyển tiếp? Elite nghĩa là không ghi gì, ẩn danh nghĩa là “có một proxy đã đi qua đây”, còn trong suốt nghĩa là “có một proxy đã đi qua đây, và đây là địa chỉ thật của người truy cập”. Các nhãn này đến từ danh sách proxy và công cụ check. Không có tiêu chuẩn nào định nghĩa chúng, nên hai công cụ check có thể chấm cùng một proxy ở hai mức khác nhau.</p>
+
+<h2>So sánh ba mức</h2>
+<table>
+  <thead>
+    <tr><th>Mức</th><th>Header được thêm</th><th>Website biết được gì</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Elite (high anonymity)</td><td>Không có</td><td>Chỉ địa chỉ IP của proxy</td></tr>
+    <tr><td>Ẩn danh (anonymous)</td><td><code>Via</code> hoặc tương tự</td><td>Có proxy đang được dùng, nhưng không biết địa chỉ của bạn</td></tr>
+    <tr><td>Trong suốt (transparent)</td><td><code>X-Forwarded-For</code>, thường kèm cả <code>Via</code></td><td>Proxy và IP thật của bạn</td></tr>
+  </tbody>
+</table>
+
+<h2>Proxy elite</h2>
+<p>Proxy elite chuyển request của bạn đi mà không thêm gì. Chỉ nhìn vào header thì website không phân biệt được nó với một lượt truy cập trực tiếp. Hầu như mọi proxy trả phí ngày nay đều hoạt động như vậy.</p>
+
+<h2>Proxy ẩn danh</h2>
+<p>Proxy ẩn danh thêm một dòng như thế này:</p>
+<pre><code>Via: 1.1 proxy.example.com</code></pre>
+<p>Địa chỉ của bạn vẫn được giấu, nhưng website không muốn có proxy có thể từ chối request. Thực ra chuẩn HTTP yêu cầu proxy phải thêm <code>Via</code>, nên đó không phải dấu hiệu của một proxy tồi. Chỉ là nó không phù hợp nếu bạn không muốn bị để ý.</p>
+
+<h2>Proxy trong suốt</h2>
+<p>Proxy trong suốt chuyển tiếp địa chỉ của bạn:</p>
+<pre><code>X-Forwarded-For: 203.0.113.45
+Via: 1.1 proxy.example.com</code></pre>
+<p>Công ty, trường học và nhà cung cấp internet vận hành loại này để cache trang hoặc lọc nội dung, thường mà không ai phải cài đặt gì. Đó là một cách dùng hợp lệ. Còn quyền riêng tư thì không phải: nếu bạn mua proxy mà hóa ra nó là proxy trong suốt, hãy yêu cầu hoàn tiền.</p>
+
+<h2>Với trang HTTPS, các mức này gần như không còn quan trọng</h2>
+<p>Điểm này thiếu trong đa số bài giải thích. Khi bạn mở một trang <code>https://</code> qua HTTP proxy, trình duyệt xin proxy một đường hầm (<code>CONNECT</code>) và mã hóa mọi thứ bên trong. Proxy không đọc được request và không thêm được header vào đó. Vì vậy proxy trong suốt chỉ có thể làm lộ địa chỉ của bạn trên các trang <code>http://</code> không mã hóa, hoặc khi nó phá mã hóa bằng chứng chỉ riêng, như một số mạng công ty vẫn làm.</p>
+<p>Proxy SOCKS5 chỉ chuyển byte đi và không biết gì về HTTP, nên nó cũng không thêm header.</p>
+
+<h2>Elite không có nghĩa là vô hình</h2>
+<p>Header chỉ là một trong những thứ website nhìn vào. Ngay cả proxy elite vẫn có thể bị nhận ra:</p>
+<ul>
+  <li><strong>Qua địa chỉ.</strong> Các cơ sở dữ liệu liệt kê địa chỉ IP nào thuộc data center, VPN và proxy đã biết. <a href="/tools/ip-lookup">Tra cứu IP</a> cho bạn thấy chúng nói gì về IP của bạn.</li>
+  <li><strong>Qua WebRTC.</strong> Trình duyệt có thể để lộ địa chỉ thật của bạn đi vòng qua proxy. <a href="/tools/dns-leak">Bài test rò rỉ</a> kiểm tra điều đó.</li>
+  <li><strong>Qua các mâu thuẫn.</strong> Một địa chỉ IP ở Brazil kèm ngôn ngữ trình duyệt tiếng Đức và múi giờ Ba Lan là điều bất thường.</li>
+</ul>
+<p>Nếu điều đó quan trọng với dự án của bạn, hãy chọn proxy dân cư mà cũng là elite. Bài <a href="/blog/residential-vs-datacenter-proxies">proxy dân cư và proxy datacenter</a> giúp bạn quyết định có cần loại này không.</p>
+
+<h2>Cách kiểm tra mức ẩn danh của proxy</h2>
+<ol>
+  <li>Test proxy bằng <a href="/tools/proxy-tester">công cụ check proxy</a>. Nó gửi request HTTP thường đến hai dịch vụ trả lại các header chúng nhận được, rồi chấm mức cho proxy dựa trên những gì chúng thấy.</li>
+  <li>Muốn tự xem header gốc, hãy gửi request đến một máy chủ của riêng bạn. Một số dịch vụ echo công khai ẩn <code>X-Forwarded-For</code>, nên ở đó proxy có thể trông tốt hơn thực tế.</li>
+  <li>Tìm IP thật của bạn trong kết quả. Nếu nó xuất hiện ở bất kỳ đâu, proxy là proxy trong suốt, dù người bán gọi nó là gì.</li>
+</ol>
+<p>Bài về <a href="/blog/proxy-headers-x-forwarded-for-via-forwarded">header của proxy</a> đi qua từng header và chỉ cách chạy bài test đó trên máy chủ của riêng bạn.</p>
+
+<h2>Bạn cần mức nào?</h2>
+<p>Để thu thập dữ liệu, kiểm tra giá, kiểm tra quảng cáo hoặc giữ riêng tư, hãy chọn elite. Ẩn danh là đủ nếu bạn chỉ muốn xuất hiện ở quốc gia khác và website không quan tâm đến proxy. Proxy trong suốt thuộc về mạng công ty, không thuộc về cài đặt trình duyệt của bạn.</p>

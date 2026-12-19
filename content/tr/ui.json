@@ -1,0 +1,1296 @@
+{
+  "siteDescription": "BuyProxy'den ücretsiz proxy araçları: proxy test, IP sorgulama, DNS leak testi ve daha fazlası. Residential proxy GB başına $0.99'dan.",
+  "chrome": {
+    "homeLabel": "BuyProxy Tools ana sayfa",
+    "nav": {
+      "proxyTester": "Proxy Test",
+      "myIp": "IP Adresim",
+      "blog": "Blog",
+      "pricing": "Fiyatlar",
+      "getProxies": "Proxy Satın Al"
+    },
+    "theme": {
+      "label": "Açık ve koyu tema arasında geçiş yap",
+      "title": "Açık / koyu tema"
+    },
+    "language": "Dil",
+    "footer": {
+      "tagline": "{brand} tarafından sunulan ücretsiz, sunucu taraflı proxy ve ağ araçları. Üyelik gerekmez.",
+      "tools": "Araçlar",
+      "proxies": "Proxy'ler",
+      "resources": "Kaynaklar",
+      "allPricing": "Tüm fiyatlar",
+      "blog": "Blog",
+      "extension": "Tarayıcı Eklentisi",
+      "openSource": "Açık Kaynak",
+      "privacy": "Gizlilik",
+      "terms": "Koşullar",
+      "copyright": "Ücretsiz proxy araçları, üyelik gerekmez."
+    },
+    "toolLinks": {
+      "proxy-tester": "Proxy Test Aracı",
+      "my-ip": "IP Adresim Nedir",
+      "dns-leak": "DNS Leak Test",
+      "ip-lookup": "IP Sorgulama",
+      "headers": "HTTP Header Kontrolü",
+      "user-agent": "User Agent Kontrolü",
+      "port-scanner": "Port Tarama",
+      "speed-test": "Proxy Hız Testi"
+    }
+  },
+  "products": {
+    "ctaFrom": "{name} başlangıç fiyatı",
+    "cardFrom": "Başlangıç: {price}",
+    "perGb": "GB başına ödeme · kredi süresi dolmaz",
+    "dedicated": "Dedicated IP, sınırsız ve API",
+    "units": {
+      "/GB": "/GB",
+      "/IP": "/IP",
+      "/10 IPs": "/10 IP",
+      "/month": "/ay",
+      "/1K calls": "/1K çağrı"
+    },
+    "items": {
+      "residential": {
+        "name": "Residential Proxy",
+        "blurb": "195'ten fazla ülkede, ülke seçimiyle rotating ve sticky ev IP'leri."
+      },
+      "datacenter": {
+        "name": "Datacenter Proxy",
+        "blurb": "GB başına ücretlendirilen hızlı IPv4 datacenter havuzu, IP başına ek ücret yok."
+      },
+      "ipv6": {
+        "name": "IPv6 Proxy",
+        "blurb": "En düşük GB fiyatı; IPv6 destekleyen hedeflerde yüksek hacimli işler için."
+      },
+      "isp": {
+        "name": "ISP Proxy",
+        "blurb": "Datacenter hızında, internet sağlayıcısı kayıtlı rotating IP'ler."
+      },
+      "premium": {
+        "name": "Premium Residential",
+        "blurb": "Eyalet, şehir ve ASN seçimi; sticky oturum süresini siz belirlersiniz."
+      },
+      "mobile": {
+        "name": "Mobil Proxy",
+        "blurb": "100'den fazla ülkede gerçek 4G/5G operatör IP'leri, cihaz kiralamaya gerek yok."
+      },
+      "static-isp": {
+        "name": "Static ISP Proxy",
+        "blurb": "Ülkeye göre dedicated static ISP IP'leri, 1 haftadan 12 aya kadar kiralanır."
+      },
+      "dedicated-ipv4": {
+        "name": "Dedicated IPv4",
+        "blurb": "Ülkeye göre özel datacenter IPv4 proxy'leri. Tek seferlik ödeme, otomatik yenileme yok."
+      },
+      "dedicated-ipv6": {
+        "name": "Dedicated IPv6",
+        "blurb": "10 IP'den başlayan, ülkeye göre kiralanan dedicated IPv6 proxy'leri."
+      },
+      "isp-unlimited": {
+        "name": "Sınırsız ISP Proxy",
+        "blurb": "Sabit aylık fiyatla ISP IP'lerinde sınırsız bant genişliği."
+      },
+      "dedicated-mobile": {
+        "name": "Dedicated Mobil",
+        "blurb": "Ülke ve operatöre göre paylaşımlı veya dedicated mobil IP'ler."
+      },
+      "scraper-api": {
+        "name": "Scraper API",
+        "blurb": "Sosyal medya, pazar yeri ve reklam kütüphanesi verileri için çağrı başına ödemeli API."
+      }
+    }
+  },
+  "home": {
+    "title": "Ücretsiz Proxy Araçları: Proxy Test, IP Adresim",
+    "description": "Ücretsiz online proxy araçları: proxy test, IP sorgulama, DNS leak testi, user agent kontrolü ve daha fazlası. Üyelik gerekmez.",
+    "eyebrow": "Ücretsiz Araçlar",
+    "h1": "Proxy ve Ağ Araçları",
+    "intro": "Proxy test etmek, IP adreslerini sorgulamak ve gizlilik sızıntılarını bulmak için ücretsiz araçlar. Sunucumuzda çalışır, hesap açmanız gerekmez.",
+    "live": "Aktif",
+    "tools": {
+      "proxy-tester": {
+        "name": "Proxy Test Aracı",
+        "description": "HTTP, SOCKS4 ve SOCKS5 proxy'lerini tek tek veya toplu test edin. Hızı, çıkış IP'sini, konumu, ISP'yi ve anonimlik seviyesini kontrol edin.",
+        "keywords": [
+          "toplu",
+          "anonimlik",
+          "gecikme",
+          "konum"
+        ]
+      },
+      "my-ip": {
+        "name": "IP Adresim Nedir",
+        "description": "Genel IP adresinizi, ISP'nizi, ASN'nizi ve konumunuzu görün; adresin proxy veya VPN olarak işaretlenip işaretlenmediğini öğrenin.",
+        "keywords": [
+          "IPv4",
+          "IPv6",
+          "konum"
+        ]
+      },
+      "dns-leak": {
+        "name": "DNS Leak Test",
+        "description": "Proxy veya VPN arkasında web sitelerinin gördüğü IP ile WebRTC'nin ele verdiği adresleri karşılaştırın.",
+        "keywords": [
+          "gizlilik",
+          "VPN",
+          "DNS"
+        ]
+      },
+      "ip-lookup": {
+        "name": "IP Sorgulama",
+        "description": "Herhangi bir IP adresini veya alan adını sorgulayın: konum, ISP, ASN, proxy ve hosting işaretleri.",
+        "keywords": [
+          "ASN",
+          "ISP",
+          "konum"
+        ]
+      },
+      "user-agent": {
+        "name": "User Agent Kontrolü",
+        "description": "Tarayıcınızın gönderdiği user agent'ı ve web sitelerinin ondan ne okuduğunu görün. Başka bir user agent'ı da çözümleyebilirsiniz.",
+        "keywords": [
+          "tarayıcı",
+          "parmak izi"
+        ]
+      },
+      "port-scanner": {
+        "name": "Port Tarama",
+        "description": "Bir sunucuda veya proxy sunucusunda hangi TCP portlarının açık olduğunu ve ne kadar hızlı yanıt verdiklerini kontrol edin.",
+        "keywords": [
+          "TCP",
+          "güvenlik duvarı",
+          "bağlantı"
+        ]
+      },
+      "headers": {
+        "name": "HTTP Header Kontrolü",
+        "description": "Tarayıcınızın veya proxy'nizin gönderdiği HTTP header'larını, proxy'yi ele verenler işaretli olarak görün.",
+        "keywords": [
+          "anonimlik",
+          "header",
+          "Via"
+        ]
+      },
+      "speed-test": {
+        "name": "Proxy Hız Testi",
+        "description": "Proxy'niz üzerinden indirme hızını, yükleme hızını ve ping'i ölçün.",
+        "keywords": [
+          "bant genişliği",
+          "hız",
+          "Mbps"
+        ]
+      }
+    },
+    "cta": {
+      "title": "Gerçekten çalışan proxy mi arıyorsunuz?",
+      "detail": "BuyProxy: 195+ ülke · HTTP, HTTPS ve SOCKS5 · kredi süresi dolmaz · residential GB başına $0.99'dan",
+      "residential": "Residential Proxy Al",
+      "pricing": "Fiyatlar"
+    }
+  },
+  "toolsCrumb": "Araçlar",
+  "faqHeading": "Sık Sorulan Sorular",
+  "toolPages": {
+    "proxy-tester": {
+      "title": "Proxy Test Aracı: Ücretsiz Online Proxy Kontrol",
+      "description": "HTTP, SOCKS4 ve SOCKS5 proxy'lerini online test edin, tek tek veya toplu olarak 100 adede kadar. Hız, anonimlik, çıkış IP'si, konum ve ISP. Ücretsiz.",
+      "keywords": [
+        "proxy test",
+        "proxy kontrol",
+        "proxy checker",
+        "proxy test aracı",
+        "socks proxy kontrol",
+        "toplu proxy test",
+        "ücretsiz proxy checker",
+        "proxy anonimlik testi",
+        "proxy hızı kontrol"
+      ],
+      "ogTitle": "Ücretsiz Proxy Test ve Kontrol Aracı | BuyProxy Tools",
+      "ogDescription": "HTTP, SOCKS4 ve SOCKS5 proxy'lerini toplu test edin. Hızı, anonimliği ve konumu kontrol edin.",
+      "crumb": "Proxy Test Aracı",
+      "h1": "Ücretsiz Proxy Test Aracı",
+      "intro": "HTTP, SOCKS4 ve SOCKS5 proxy'lerini tek tek veya toplu test edin. Çıkış IP'sini, gecikmeyi, konumu, ISP'yi ve anonimlik seviyesini görün. Test bizim sunucumuzdan yapıldığı için proxy sizin IP'nizi hiç görmez.",
+      "cta": {
+        "title": "Testi geçen, güvenilir proxy mi arıyorsunuz?",
+        "detail": "195+ ülke · rotating ve sticky oturumlar · HTTP, HTTPS ve SOCKS5 · residential ve mobil IP'ler",
+        "label": "Residential Al"
+      },
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "Proxy kontrol aracı nedir?"
+        },
+        {
+          "type": "p",
+          "html": "Bir <strong>proxy checker</strong> (proxy test aracı), proxy sunucusu üzerinden deneme isteği gönderir ve sonucu bildirir: proxy yanıt verdi mi, ne kadar sürdü, karşı taraf hangi IP adresini, ülkeyi ve ISP'yi gördü."
+        },
+        {
+          "type": "p",
+          "html": "Trafiği proxy üzerinden gönderdiğinizde web sitesi sizin IP'niz yerine proxy'nin IP adresini görmelidir. Kontrol aracı bunu doğrular ve proxy'nin isteğe eklediği header'ları okur. Bu header'lar proxy'nin <strong>anonimlik seviyesini</strong> belirler."
+        },
+        {
+          "type": "h2",
+          "text": "Proxy test aracı nasıl kullanılır?"
+        },
+        {
+          "type": "steps",
+          "items": [
+            {
+              "title": "Tekli veya Toplu seçin",
+              "desc": "Tekli, tek bir proxy'yi test eder ve tüm ayrıntıları gösterir. Toplu, en fazla 100 proxy'lik bir listeyi alır ve paralel test eder."
+            },
+            {
+              "title": "Proxy'lerinizi girin",
+              "desc": "Kabul edilen biçimler: host:port, host:port:user:pass, user:pass@host:port; başına http://, socks4:// veya socks5:// eklenebilir ya da eklenmeyebilir."
+            },
+            {
+              "title": "Thread, zaman aşımı ve beklemeyi ayarlayın",
+              "desc": "Thread, aynı anda kaç testin çalışacağıdır; zaman aşımı, her proxy için kaç saniye bekleneceğidir; bekleme ise rotating havuzlar için testler arasına duraklama ekler."
+            },
+            {
+              "title": "Çalıştırın ve süzün",
+              "desc": "Tümünü Test Et'e tıklayın ve sonuçların dolmasını izleyin. Çalışan veya Ölü olarak süzün, çalışan proxy'leri TXT veya CSV olarak dışa aktarın."
+            }
+          ]
+        },
+        {
+          "type": "h2",
+          "text": "Proxy anonimlik seviyeleri"
+        },
+        {
+          "type": "levels",
+          "items": [
+            {
+              "title": "Elite",
+              "color": "ok",
+              "desc": "Yüksek anonimlik de denir. Proxy, proxy'den söz eden hiçbir header eklemez; istek doğrudan yapılmış gibi görünür."
+            },
+            {
+              "title": "Anonim",
+              "color": "brand-ink",
+              "desc": "Proxy varlığını, genellikle Via header'ıyla belirtir ama IP adresinizi iletmez."
+            },
+            {
+              "title": "Şeffaf",
+              "color": "warn",
+              "desc": "Proxy gerçek IP adresinizi X-Forwarded-For içinde iletir. Gizlilik sağlamaz."
+            }
+          ]
+        },
+        {
+          "type": "h2",
+          "text": "Desteklenen proxy biçimleri"
+        },
+        {
+          "type": "formats",
+          "lines": [
+            "192.0.2.10:8080",
+            "192.0.2.10:8080:username:password",
+            "username:password@192.0.2.10:8080",
+            "http://192.0.2.10:8080",
+            "http://username:password@192.0.2.10:8080",
+            "socks4://192.0.2.10:1080",
+            "socks5://username:password@192.0.2.10:1080"
+          ]
+        },
+        {
+          "type": "h2",
+          "text": "Proxy'ler neden sunucudan test edilir?"
+        },
+        {
+          "type": "p",
+          "html": "Bir web sayfası proxy seçemez: tarayıcıdaki JavaScript her zaman tarayıcının ayarlı olduğu bağlantıyı kullanır. Yani bir proxy'yi “tarayıcınızda” test ettiğini söyleyen sayfa bunu yapamaz. İsteğin, hangi proxy'yi kullanacağı söylenebilen bir sunucudan gelmesi gerekir; bu araç da böyle çalışır."
+        },
+        {
+          "type": "p",
+          "html": "Sizin IP adresiniz teste hiç katılmaz. Proxy bizim sunucumuzu, proxy'nin ardındaki web sitesi ise proxy'yi görür."
+        },
+        {
+          "type": "h2",
+          "text": "Proxy girişiniz tarayıcıda şifrelenir"
+        },
+        {
+          "type": "p",
+          "html": "Proxy adresi, kullanıcı adı ve şifre gönderilmeden önce <strong>tarayıcınızda şifrelenir</strong>; bunun için <strong>ECDH P-256 ve AES-256-GCM</strong> kullanılır. Sunucumuz bunları bellekte çözer, testi çalıştırır ve siler."
+        },
+        {
+          "type": "cards",
+          "items": [
+            {
+              "icon": "🔑",
+              "title": "Göndermeden önce şifrelenir",
+              "desc": "Tarayıcınız her istek için yeni bir anahtar çifti üretir ve yalnızca şifrelenmiş paketi gönderir."
+            },
+            {
+              "icon": "🚫",
+              "title": "Yolda okunamaz",
+              "desc": "Sizinle sunucumuz arasındaki ağlar ve CDN'ler yalnızca şifrelenmiş paketi taşır, giriş bilgilerini değil."
+            },
+            {
+              "icon": "🧹",
+              "title": "Saklanmaz",
+              "desc": "Giriş bilgileri test süresince bellekte kalır. Veritabanına veya log'a yazılmaz."
+            }
+          ]
+        },
+        {
+          "type": "h2",
+          "text": "Doğru sonuç için ipuçları"
+        },
+        {
+          "type": "tips",
+          "items": [
+            "Rotating havuzlarda 1-2 saniyelik bekleme ekleyin; böylece havuz farklı çıkış IP'leri verebilir.",
+            "Proxy'ler zaman aşımına uğruyorsa zaman aşımını artırın. Residential ve mobil proxy'ler datacenter proxy'lerden daha yavaş yanıt verir.",
+            "Rotating havuzu kesin olarak istek istek test etmek için thread sayısını 1 yapın.",
+            "Bir proxy'yi atmadan önce iki üç kez test edin. Tek bir hata, proxy'nin değil, kötü bir çıkış düğümünün sorunu olabilir.",
+            "Kendi araçlarınız için temiz bir liste almak üzere çalışan proxy'leri TXT olarak dışa aktarın."
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "Proxy test aracı nedir?",
+          "a": "Proxy sunucusu üzerinden istek gönderen ve işe yarayıp yaramadığını, ne kadar sürdüğünü, karşı tarafa hangi IP adresinin çıktığını, bu adresin nerede olduğunu ve proxy'nin kendini ele verip vermediğini gösteren araçtır."
+        },
+        {
+          "q": "Proxy'min çalışıp çalışmadığını nasıl test ederim?",
+          "a": "Host ve portu girin, proxy'nin kullanıcı adı ve şifresi varsa ekleyin, ardından “Proxy'yi Test Et”e tıklayın. Birkaç saniye içinde çıkış IP'sini, gecikmeyi ve anonimlik seviyesini ya da başarısızlığın nedenini görürsünüz."
+        },
+        {
+          "q": "Hangi proxy biçimleri destekleniyor?",
+          "a": "HTTP, HTTPS, SOCKS4 ve SOCKS5 proxy'leri. Toplu modda host:port, host:port:user:pass veya user:pass@host:port biçimlerini, başında http:// ya da socks5:// gibi bir önek olsun olmasın yapıştırabilirsiniz."
+        },
+        {
+          "q": "Anonimlik seviyesi ne anlama gelir?",
+          "a": "Elite proxy'ler proxy olduğunu ele verecek hiçbir şey eklemez. Anonim proxy'ler proxy kullanıldığını belli eder ama IP'nizi gizler. Şeffaf proxy'ler gerçek IP'nizi web sitesine iletir."
+        },
+        {
+          "q": "Proxy neden benim IP'mi gösteriyor?",
+          "a": "Çünkü trafik proxy üzerinden gitmiyordur. Genellikle proxy ayarını yok sayan bir program, yanlış protokol ya da yalnızca bazı adresler için kurulmuş bir proxy yüzünden olur. Aynı proxy'yi bu araçta çalıştırın: çıkış IP'si burada farklıysa sorun kendi ayarlarınızdadır."
+        },
+        {
+          "q": "Aynı anda kaç proxy test edebilirim?",
+          "a": "Toplu modda tek çalıştırmada 100'e kadar, aynı anda 1 ile 50 test. Kaç kez çalıştıracağınızın sınırı yok."
+        },
+        {
+          "q": "Testler arasında neden bekleme kullanılır?",
+          "a": "Rotating proxy, her istekte ya da birkaç saniyede bir yeni çıkış IP'si verir. Birçok test aynı anda başlarsa birkaçı aynı adresten çıkabilir. Kısa bir bekleme testleri birbirinden ayırır."
+        },
+        {
+          "q": "Proxy kullanıcı adım ve şifrem güvende mi?",
+          "a": "Gönderilmeden önce tarayıcınızda ECDH P-256 ve AES-256-GCM ile şifrelenir. Sunucu bunları yalnızca test için bellekte çözer, saklamaz ve log'a yazmaz."
+        },
+        {
+          "q": "Bu araç ücretsiz mi?",
+          "a": "Evet. Ücretsizdir ve hesap gerektirmez."
+        }
+      ]
+    },
+    "my-ip": {
+      "title": "IP Adresim Nedir: Ücretsiz IP Sorgulama",
+      "description": "Genel IP adresinizi hemen görün: ISP, konum, ASN, saat dilimi ve adresin proxy, VPN veya hosting olarak işaretlenip işaretlenmediği. Ücretsiz, üyeliksiz.",
+      "keywords": [
+        "ip adresim",
+        "ip adresim nedir",
+        "ip adresimi bul",
+        "ip adresim nerede",
+        "ip adresi sorgulama",
+        "genel ip adresi",
+        "ip adresim hangi ülke",
+        "ip adresi kontrol",
+        "public ip"
+      ],
+      "ogTitle": "IP Adresim Nedir | BuyProxy Tools",
+      "ogDescription": "Genel IP'nizi, ISP'nizi, konumunuzu, ASN'nizi ve proxy veya VPN işaretlerini görün.",
+      "crumb": "IP Adresim Nedir",
+      "h1": "IP Adresim Nedir?",
+      "intro": "Genel IP adresinizi, konumunu, ISP'sini ve ASN'sini görün; web sitelerinin sizi proxy veya VPN kullanıcısı sanıp sanmadığını öğrenin.",
+      "cta": {
+        "title": "İşaretlenmeyecek temiz bir residential IP mi istiyorsunuz?",
+        "detail": "Gerçek ev ISP IP'leri · 195+ ülke · rotating veya sticky oturumlar · kredi süresi dolmaz",
+        "label": "Residential Al"
+      },
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "IP adresiniz nasıl tespit edilir?"
+        },
+        {
+          "type": "p",
+          "html": "Bir web sitesine yapılan her bağlantı, yanıtın geri gideceği adresi taşır. Bu sizin genel IP adresinizdir ve sunucu onu sormadan görür. Bu sayfa sunucumuza ulaşan adresi gösterir, sonra konumu, ISP'yi, ASN'yi ve proxy, hosting ve mobil işaretlerini bulmak için <strong>ip-api veritabanında</strong> arar."
+        },
+        {
+          "type": "h2",
+          "text": "Alanların anlamı"
+        },
+        {
+          "type": "cards",
+          "items": [
+            {
+              "title": "ISP",
+              "desc": "Bağlantıyı sağlayan şirket. Proxy veya VPN ile burada sizin değil, onun sağlayıcısını görürsünüz."
+            },
+            {
+              "title": "ASN",
+              "desc": "Autonomous System Number: adresinizin ait olduğu ağın kimliği. İnternette trafiği yönlendirmek için kullanılır."
+            },
+            {
+              "title": "Kuruluş",
+              "desc": "Adres bloğunun kayıtlı sahibi. Veri merkezlerinde ve bulut sağlayıcılarda çoğunlukla ISP'den farklıdır."
+            },
+            {
+              "title": "Proxy işareti",
+              "desc": "ip-api adresi proxy, VPN veya Tor çıkışı olarak biliyorsa konur."
+            },
+            {
+              "title": "Hosting işareti",
+              "desc": "Adres bir ev bağlantısına değil, AWS, Google Cloud veya Hetzner gibi bir veri merkezine ya da bulut sağlayıcısına aitse konur."
+            },
+            {
+              "title": "Mobil işareti",
+              "desc": "Adres bir mobil operatöre aitse konur. Böyle bir adresi çok sayıda telefon paylaşır."
+            }
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "Genel IP adresi nedir?",
+          "a": "İnternet sağlayıcınızın bağlantınıza verdiği adres. Açtığınız her web sitesi onu görür; yaklaşık konumunuzu ve sağlayıcınızı gösterir. Router'ınızın telefonunuza veya bilgisayarınıza verdiği 192.168.x.x gibi adres ise özeldir ve dışarıdan görünmez."
+        },
+        {
+          "q": "“Proxy tespit edildi” ne demek?",
+          "a": "ip-api veritabanı adresi bir proxy'ye, VPN'e veya anonimleştirme ağına ait olarak listeliyor. Bazı web siteleri bu durumda captcha gösterir ya da erişimi kısıtlar."
+        },
+        {
+          "q": "“Hosting” ne demek?",
+          "a": "Adres, ev interneti sağlayıcısına değil, bir veri merkezine veya bulut sağlayıcısına kayıtlı. VPN sunucuları, datacenter proxy'ler ve botlar çoğunlukla böyle adresler kullanır."
+        },
+        {
+          "q": "IP adresim neden yanlış konumu gösteriyor?",
+          "a": "Konum GPS'ten değil, bir adresin nerede kullanıldığını tahmin eden bir veritabanından gelir. Ülke neredeyse her zaman doğrudur. Şehir sık sık yanlıştır ve mobil ağlarda 100 km'den fazla sapabilir."
+        },
+        {
+          "q": "IP adresimi nasıl gizleyebilirim?",
+          "a": "Trafiğinizi proxy veya VPN üzerinden gönderin; web siteleri onun adresini görür. Residential proxy'ler ev internet sağlayıcılarının adreslerini kullandığı için sıradan ziyaretçilerden ayırt edilmeleri en zor olanlardır."
+        }
+      ]
+    },
+    "dns-leak": {
+      "title": "DNS Leak Test: WebRTC ve IP Sızıntısı Kontrolü",
+      "description": "Tarayıcınızın proxy veya VPN arkasında gerçek IP'nizi ele verip vermediğini kontrol edin. Görünen IP'yi WebRTC ile karşılaştırır, sızıntıyı gidermeyi anlatır.",
+      "keywords": [
+        "dns leak test",
+        "dns sızıntı testi",
+        "webrtc leak test",
+        "webrtc ip sızıntısı",
+        "proxy dns leak",
+        "vpn dns leak",
+        "vpn sızdırıyor mu",
+        "ip sızıntı testi",
+        "dns leak çözümü"
+      ],
+      "ogTitle": "DNS ve WebRTC Leak Test | BuyProxy Tools",
+      "ogDescription": "Tarayıcınızın proxy veya VPN arkasında gerçek IP'nizi sızdırıp sızdırmadığını kontrol edin.",
+      "crumb": "DNS Leak Test",
+      "h1": "DNS ve WebRTC Leak Test",
+      "intro": "Proxy veya VPN arkasında mısınız? Bu test, web sitelerinin gördüğü IP adresini tarayıcınızın WebRTC üzerinden verdiği adreslerle karşılaştırır. Aşağıda DNS sızıntılarının nasıl oluştuğunu ve nasıl giderileceğini bulabilirsiniz.",
+      "cta": {
+        "title": "DNS'i sizin yerinize çözen proxy'ler",
+        "detail": "Residential IP'ler · uzaktan DNS'li SOCKS5 (socks5h) · 195+ ülke · kredi süresi dolmaz",
+        "label": "Residential Al"
+      },
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "Bağlantınızın sızdırabileceği iki yol"
+        },
+        {
+          "type": "leaks",
+          "items": [
+            {
+              "title": "DNS sızıntısı",
+              "color": "warn",
+              "points": [
+                "Cihazınız alan adlarını proxy'ye veya VPN'e bırakmak yerine kendisi sorgular",
+                "İnternet sağlayıcınız hangi alan adlarını açtığınızı görebilir",
+                "Çözüm: HTTP proxy, uzaktan DNS'li SOCKS5 (socks5h) ya da DNS'i de taşıyan bir VPN"
+              ]
+            },
+            {
+              "title": "WebRTC sızıntısı",
+              "color": "bad",
+              "points": [
+                "Tarayıcı, proxy'yi aşarak UDP üzerinden bir STUN sunucusundan kendi genel adresini ister",
+                "Herhangi bir web sitesi yanıtı birkaç satır JavaScript ile okuyabilir",
+                "Çözüm: Brave'de “Disable non-proxied UDP” WebRTC ayarı (Chrome'da bir eklenti veya politika ile), Firefox'ta ise buna karşılık gelen ayar"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "h2",
+          "text": "Bu test neyi kontrol eder?"
+        },
+        {
+          "type": "p",
+          "html": "Test, WebRTC'nin ele verdiği genel adresleri okur ve sunucumuza ulaşan adresle karşılaştırır. Orada farklı bir adres görünmesi sızıntıdır. DNS-over-HTTPS satırları <strong>bizim sunucumuzun</strong> yaptığı sorgulardır, bu yüzden sizin kendi DNS çözümleyicinizi göstermez. Tarayıcınızın hangi çözümleyiciyi kullandığını görmek için <a href=\"/blog/dns-leak-test-what-it-is-and-how-to-fix-it\">DNS leak rehberimizdeki</a> adımları izleyin."
+        }
+      ],
+      "faq": [
+        {
+          "q": "DNS sızıntısı nedir?",
+          "a": "DNS sorgusu bir alan adını IP adresine çevirir. Cihazınız bu sorguları proxy veya VPN üzerinden değil de internet sağlayıcınızın çözümleyicisine gönderirse, siteler başka bir IP görse bile sağlayıcınız hangi siteleri açtığınızı görebilir."
+        },
+        {
+          "q": "WebRTC IP sızıntısı nedir?",
+          "a": "WebRTC, tarayıcıların örneğin görüntülü görüşmede birbirine doğrudan bağlanmasını sağlar. Bunun için tarayıcı kendi genel adresini UDP üzerinden öğrenir; çoğu proxy UDP taşımaz. Bir web sitesi bu adresi okuyabilir, yani proxy'nin yanında gerçek IP'nizi de görür."
+        },
+        {
+          "q": "WebRTC sızıntısını nasıl düzeltirim?",
+          "a": "Firefox'ta about:config içinde media.peerconnection.ice.proxy_only_if_behind_proxy değerini true yapın ya da media.peerconnection.enabled değerini false yaparak WebRTC'yi kapatın. Brave'de gizlilik ayarlarını açıp WebRTC için “Disable non-proxied UDP” seçeneğini seçin. Chrome'da aynı seçeneği ayarlayan bir eklenti veya politika gerekir."
+        },
+        {
+          "q": "Proxy'ler DNS sızıntısına karşı koruma sağlar mı?",
+          "a": "Açtığınız siteler için HTTP proxy sağlar: tarayıcı alan adını proxy'ye verir, sorguyu proxy yapar. SOCKS5'te bu programa bağlıdır. Chrome ve 128. sürümden beri Firefox sorguyu proxy'ye bırakır; curl'de ve birçok betikte socks5:// yerine socks5h:// yazmanız gerekir."
+        },
+        {
+          "q": "Reverse DNS neyi gösterir?",
+          "a": "Reverse DNS bir IP adresini yeniden bir host adına çevirir. İnternet ve hosting sağlayıcıları bunu ayarlar, bu yüzden adresi kimin işlettiğini sık sık ele verir."
+        }
+      ]
+    },
+    "ip-lookup": {
+      "title": "IP Sorgulama: Konum, ISP ve ASN Bilgisi",
+      "description": "Herhangi bir IP adresini veya alan adını sorgulayın: konum, ISP, ASN, kuruluş, saat dilimi ve proxy, VPN veya hosting işaretleri. Ücretsiz, üyelik gerekmez.",
+      "keywords": [
+        "ip sorgulama",
+        "ip adresi sorgulama",
+        "ip konum sorgulama",
+        "ip adresi konum bulma",
+        "ip adresi bilgisi",
+        "ip geolocation",
+        "asn sorgulama",
+        "ip adresi kontrol",
+        "domain ip sorgulama"
+      ],
+      "ogTitle": "IP Sorgulama Aracı | BuyProxy Tools",
+      "ogDescription": "Herhangi bir IP'yi sorgulayın: ülke, şehir, ISP, ASN ve proxy veya VPN işaretleri.",
+      "crumb": "IP Sorgulama",
+      "h1": "IP Sorgulama",
+      "intro": "Herhangi bir IP adresini veya alan adını girin; konumunu, ISP'sini, ASN'sini, kuruluşunu, saat dilimini ve proxy, VPN ya da hosting adresi olup olmadığını görün.",
+      "cta": {
+        "title": "Belirli ülkelerden veya şehirlerden IP mi lazım?",
+        "detail": "195+ ülke · Premium Residential'da eyalet, şehir ve ASN seçimi · 100'den fazla ülkede mobil IP",
+        "label": "Premium Al"
+      },
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "IP sorgulama nedir?"
+        },
+        {
+          "type": "p",
+          "html": "<strong>IP adresi sorgulama</strong>, bir adres hakkında herkese açık olarak bilinenleri bulur: kullanıldığı ülke, bölge ve şehir, bloğun sahibi olan ISP veya kuruluş, ağ numarası (ASN) ve adresin proxy'ye, VPN'e, veri merkezine ya da mobil ağa ait olup olmadığı. Bir kişinin adını veya ev adresini göstermez."
+        },
+        {
+          "type": "h2",
+          "text": "ASN nedir?"
+        },
+        {
+          "type": "p",
+          "html": "<strong>Autonomous System Number (ASN)</strong>, internetteki bir ağın kimliğidir. İnternet sağlayıcıların, bulut şirketlerinin, üniversitelerin ve büyük firmaların her birinin kendi numarası vardır. Router'lar trafiği ağlar arasında iletmek için bu numaraları kullanır; bu yüzden ASN, bir adresin gerçekte hangi ağa ait olduğunu söyler."
+        }
+      ],
+      "faq": [
+        {
+          "q": "Bir IP adresinden hangi bilgileri alabilirim?",
+          "a": "Yaklaşık ülke, bölge ve şehir; adres bloğunun sahibi olan ISP veya kuruluş; ASN; saat dilimi; ayrıca proxy, VPN, hosting veya mobil ağ işaretleri."
+        },
+        {
+          "q": "IP konumu ne kadar doğrudur?",
+          "a": "Ülke %99'dan fazla doğrudur. Şehir çok daha belirsizdir: en büyük sağlayıcılardan MaxMind, ABD'de şehir doğruluğunu 50 km içinde %66 olarak belirtiyor. Mobil adreslerde sapma çoğunlukla 100 km'yi aşar."
+        },
+        {
+          "q": "IP yerine alan adı sorgulayabilir miyim?",
+          "a": "Evet. example.com gibi bir alan adı girin. Araç önce IP adresini bulur, sonra o adresin verilerini gösterir."
+        },
+        {
+          "q": "Proxy işareti ne demek?",
+          "a": "Adresin bir proxy hizmetine, VPN sağlayıcısına veya Tor çıkışına ait olduğu biliniyor. Web siteleri bu listelerle bir ziyaretçiyi engelleyip engellemeyeceğine ya da captcha gösterip göstermeyeceğine karar verir."
+        },
+        {
+          "q": "Bir IP neden beklenenden farklı bir konum gösteriyor?",
+          "a": "Veritabanları konumu kayıt verilerinden, ağ ölçümlerinden ve kullanıcı bildirimlerinden tahmin eder. Bir sağlayıcı adres bloğunu başka bir şehre taşırsa ya da bir şirket tüm trafiği tek bir ofisten geçirirse, veritabanı güncellenene kadar gösterilen konum yanlış olur."
+        }
+      ]
+    },
+    "headers": {
+      "title": "HTTP Header Kontrolü: Proxy'niz Ne Gönderiyor",
+      "description": "Tarayıcınızın veya proxy'nizin gönderdiği HTTP header'larını görün; X-Forwarded-For, Via ve X-Real-IP gibi proxy'yi ele verenler işaretlidir.",
+      "keywords": [
+        "http header kontrolü",
+        "http header nedir",
+        "request header",
+        "proxy header",
+        "x-forwarded-for nedir",
+        "http header analizi",
+        "proxy anonimlik header",
+        "tarayıcı header"
+      ],
+      "ogTitle": "HTTP Header Kontrolü | BuyProxy Tools",
+      "ogDescription": "Proxy'nizin veya tarayıcınızın gönderdiği tüm HTTP header'larını ve hangilerinin proxy'yi ele verdiğini görün.",
+      "crumb": "HTTP Header Kontrolü",
+      "h1": "HTTP Header Kontrolü",
+      "intro": "İsteğinizle birlikte bir web sitesine ulaşan HTTP header'larını görün. <code>X-Forwarded-For</code> ve <code>Via</code> gibi proxy'yi ele veren header'lar işaretlidir.",
+      "cta": {
+        "title": "Proxy hattınızı bu araçla kontrol edin",
+        "detail": "Gerçek ev bağlantılarından residential IP'ler · HTTP, HTTPS ve SOCKS5 · 195+ ülke",
+        "label": "Residential Al"
+      },
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "HTTP request header'ları nedir?"
+        },
+        {
+          "type": "p",
+          "html": "Tarayıcınız her istekle birlikte bir dizi <strong>header</strong> gönderir: hangi biçimleri kabul ettiğini, hangi dilleri tercih ettiğinizi, hangi tarayıcıyı kullandığınızı ve daha fazlasını bildiren kısa ad ve değer çiftleri. Proxy kendi header'larını ekleyebilir; bunlar proxy kullanıldığını ele verebilir, hatta IP adresinizi iletebilir."
+        },
+        {
+          "type": "p",
+          "html": "Bu site de bir load balancer ve CDN'in arkasındadır. Bunlar her ziyaretçinin isteğine <code>X-Forwarded-For</code> gibi header'lar ekler; bu yüzden proxy kullanmasanız bile burada bazı işaretli header'lar görürsünüz. Önemli olan, proxy kullanırken kendi IP adresinizin bunların içinde görünüp görünmediğidir."
+        },
+        {
+          "type": "h2",
+          "text": "Proxy'yi ele veren header'lar"
+        },
+        {
+          "type": "risks",
+          "items": [
+            {
+              "header": "X-Forwarded-For",
+              "risk": "Kritik",
+              "level": "critical",
+              "desc": "İsteğin geldiği adresi taşır. Proxy'niz gerçek IP'nizi buraya yazarsa web sitesi onu görür."
+            },
+            {
+              "header": "Forwarded",
+              "risk": "Yüksek",
+              "level": "high",
+              "desc": "Aynı işin standart hali (RFC 7239): özgün adres, host ve protokol."
+            },
+            {
+              "header": "X-Real-IP",
+              "risk": "Yüksek",
+              "level": "high",
+              "desc": "Çoğunlukla nginx tarafından, arkasındaki sunucuya ziyaretçinin adresini bildirmek için eklenir."
+            },
+            {
+              "header": "Via",
+              "risk": "Yüksek",
+              "level": "high",
+              "desc": "İsteği ileten proxy'leri adıyla belirtir."
+            },
+            {
+              "header": "Proxy-Connection",
+              "risk": "Orta",
+              "level": "medium",
+              "desc": "Bazı programların proxy kullanacak şekilde ayarlıyken gönderdiği, standart dışı bir header."
+            }
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "X-Forwarded-For header'ı nedir?",
+          "a": "Proxy'lerin ve load balancer'ların, isteğin geldiği adresi iletmek için eklediği header. Bir proxy bunun içine gerçek IP'nizi koyarsa, web sitesi proxy'ye rağmen sizi görebilir."
+        },
+        {
+          "q": "Via header'ı nedir?",
+          "a": "İsteğin hangi proxy'lerden geçtiğini belirtir. IP'nizi içermez ama web sitesine proxy kullanıldığını söyler."
+        },
+        {
+          "q": "Hangi header'lar proxy'yi ele verir?",
+          "a": "Çoğunlukla X-Forwarded-For, X-Real-IP, Forwarded, Via ve Proxy-Connection. Elite bir proxy bunların hiçbirini eklemez."
+        },
+        {
+          "q": "Proxy HTTPS sitelerine header ekleyebilir mi?",
+          "a": "Normalde hayır. HTTPS'te proxy yalnızca şifreli bir tünel geçirir, isteği okuyamaz ve değiştiremez. Header'ı yalnızca düz HTTP isteklerine ya da trafiğinizi kendi sertifikasıyla çözüyorsa ekleyebilir."
+        },
+        {
+          "q": "VPN proxy header'ı gönderir mi?",
+          "a": "Hayır. VPN ağ paketlerini iletir, HTTP'ye dokunmaz. Yalnızca bazı şirket ağları gibi web trafiğini inceleyen ağlar header ekler."
+        }
+      ]
+    },
+    "user-agent": {
+      "title": "User Agent Nedir: Tarayıcınızın User Agent'ı",
+      "description": "Tarayıcınızın gönderdiği user agent'ı ve sitelerin ondan okuduğu tarayıcı, sürüm, işletim sistemi ve cihazı görün. Başka birini de çözümleyin.",
+      "keywords": [
+        "user agent nedir",
+        "user agent kontrolü",
+        "user agent string",
+        "tarayıcı user agent",
+        "user agent öğrenme",
+        "user agent parser",
+        "tarayıcı parmak izi",
+        "user agent tespiti"
+      ],
+      "ogTitle": "User Agent Kontrolü | BuyProxy Tools",
+      "ogDescription": "Tarayıcınızın user agent'ını ve web sitelerinin tarayıcınızı, işletim sisteminizi ve cihazınızı nasıl okuduğunu görün.",
+      "crumb": "User Agent Kontrolü",
+      "h1": "User Agent Kontrolü",
+      "intro": "Tarayıcınızın gönderdiği user agent string'ini ve web sitelerinin ondan okuduğu tarayıcıyı, işletim sistemini ve cihazı görün. Başka bir string'i yapıştırıp çözümleyebilirsiniz.",
+      "cta": {
+        "title": "IP'leri ve user agent'ları büyük ölçekte döndürün",
+        "detail": "Her istekte yeni IP'li residential proxy'ler · gerektiğinde sticky oturumlar · 195+ ülke",
+        "label": "Residential Al"
+      },
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "User agent neden önemlidir?"
+        },
+        {
+          "type": "p",
+          "html": "Tarayıcınız her istekle <strong>User-Agent header'ını</strong> gönderir. Web siteleri onu mobil veya masaüstü düzeni seçmek, istatistik tutmak ve botları ayırt etmek için kullanır. Bot koruma sistemleri onu TLS el sıkışması ve tarayıcının JavaScript özellikleri gibi başka sinyallerle karşılaştırır. Chrome olduğunu söyleyen ama geri kalan her şeyi Python'u gösteren bir string hemen göze çarpar."
+        },
+        {
+          "type": "h2",
+          "text": "Yaygın user agent biçimleri"
+        },
+        {
+          "type": "samples",
+          "items": [
+            {
+              "label": "Windows'ta Chrome",
+              "code": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+            },
+            {
+              "label": "Linux'ta Firefox",
+              "code": "Mozilla/5.0 (X11; Linux x86_64; rv:124.0) Gecko/20100101 Firefox/124.0"
+            },
+            {
+              "label": "iPhone'da Safari",
+              "code": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1"
+            },
+            {
+              "label": "Googlebot",
+              "code": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
+            },
+            {
+              "label": "Python Requests",
+              "code": "python-requests/2.31.0"
+            }
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "User agent string nedir?",
+          "a": "Tarayıcınızın her HTTP isteğiyle gönderdiği bir metin satırı. Tarayıcıyı, sürümünü, render motorunu, işletim sistemini ve çoğunlukla cihaz türünü belirtir."
+        },
+        {
+          "q": "User agent'ımı değiştirebilir miyim?",
+          "a": "Evet. Chrome, Edge ve Firefox'un geliştirici araçları başka bir string gönderebilir, eklentiler tek tıkla değiştirebilir, betiklerde ise User-Agent header'ını kendiniz ayarlarsınız."
+        },
+        {
+          "q": "Bot user agent'ı nedir?",
+          "a": "Googlebot, curl veya python-requests gibi kendilerini tanıtan tarayıcı botları ve betikler. Bu tür string'i herkes kopyalayabilir; bu yüzden önem veren web siteleri IP adresine de bakar."
+        },
+        {
+          "q": "Proxy kullanmak user agent'ımı değiştirir mi?",
+          "a": "Hayır. Proxy, web sitesinin gördüğü IP adresini değiştirir. User-Agent header'ı tarayıcınızdan gelir ve değişmeden geçer."
+        },
+        {
+          "q": "sec-ch-ua header'ları nedir?",
+          "a": "Client Hints: Chromium tabanlı tarayıcıların tarayıcı markasını, ana sürümü ve cihazın mobil olup olmadığını ayrı header'lar olarak göndermesinin yeni yolu. Firefox ve Safari bunları göndermez."
+        }
+      ]
+    },
+    "port-scanner": {
+      "title": "Port Tarama: Ücretsiz Online Açık Port Kontrolü",
+      "description": "Bir sunucuda veya proxy'de hangi TCP portlarının açık olduğunu ağınızın dışından kontrol edin. Taramada en fazla 50 port, yanıt süreleriyle. Ücretsiz, üyeliksiz.",
+      "keywords": [
+        "port tarama",
+        "port kontrol",
+        "açık port kontrol",
+        "tcp port tarama",
+        "port açık mı",
+        "online port tarama",
+        "proxy port kontrol",
+        "ağ port tarayıcı",
+        "8080 portu açık mı"
+      ],
+      "ogTitle": "Ücretsiz Online Port Tarama | BuyProxy Tools",
+      "ogDescription": "Herhangi bir genel host üzerindeki açık TCP portlarını sunucumuzdan kontrol edin.",
+      "crumb": "Port Tarama",
+      "h1": "Online Port Tarama",
+      "intro": "Bir sunucudaki veya proxy'deki TCP portlarının açık olup olmadığını ve ne kadar hızlı yanıt verdiklerini kontrol edin. Tarama bizim sunucumuzdan yapılır; yani portun internetten nasıl göründüğünü görürsünüz.",
+      "cta": {
+        "title": "Belirli portlarda proxy mi lazım?",
+        "detail": "BuyProxy HTTP, HTTPS ve SOCKS5 destekler · residential, ISP, datacenter, mobil ve IPv6 ağları",
+        "label": "Planlara Bak"
+      },
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "Yaygın proxy sunucu portları"
+        },
+        {
+          "type": "ports",
+          "items": [
+            {
+              "port": "3128",
+              "name": "Squid",
+              "desc": "Squid proxy sunucusunun varsayılan portu."
+            },
+            {
+              "port": "8080",
+              "name": "HTTP proxy",
+              "desc": "HTTP proxy'ler için en yaygın alternatif port. Web sunucuları ve API'ler de kullanır."
+            },
+            {
+              "port": "1080",
+              "name": "SOCKS",
+              "desc": "SOCKS4 ve SOCKS5 proxy'leri için tescilli port."
+            },
+            {
+              "port": "8888",
+              "name": "HTTP proxy",
+              "desc": "Birçok proxy programı ve bazı sağlayıcılar kullanır."
+            },
+            {
+              "port": "443",
+              "name": "HTTPS",
+              "desc": "Şifreli web trafiği. Güvenlik duvarları nadiren engellediği için bazı proxy'ler burayı dinler."
+            },
+            {
+              "port": "9090",
+              "name": "HTTP proxy",
+              "desc": "Bazı proxy yazılımları ve yönetim panelleri kullanır."
+            }
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "Port tarama nedir?",
+          "a": "Belirttiğiniz her porta TCP bağlantısı kurmayı deneyen ve sunucunun bunu kabul edip etmediğini bildiren araç."
+        },
+        {
+          "q": "Proxy portu neden kapalı görünür?",
+          "a": "Proxy çevrimdışı olabilir, port yanlış olabilir ya da bir güvenlik duvarı sunucumuzu engelliyor olabilir. Bazı sağlayıcılar yalnızca izin verdiğiniz adreslerden bağlantı kabul eder. Karar vermeden önce zaman aşımını bir kez artırın."
+        },
+        {
+          "q": "Açık, kapalı ve filtrelenmiş arasındaki fark nedir?",
+          "a": "Açık: bir program bağlantıyı kabul etti. Kapalı: sunucu reddetti. Filtrelenmiş: hiç yanıt gelmedi, genellikle güvenlik duvarı yüzünden. Bu araç kapalı ve filtrelenmiş portların ikisini de “Kapalı” gösterir."
+        },
+        {
+          "q": "Port aralıklarını tarayabilir miyim?",
+          "a": "Evet. 8080-8090 gibi bir aralığı tek başına ya da tek portların yanında yazın. Bir tarama en fazla 50 portu kapsar."
+        },
+        {
+          "q": "Tarama benim IP'mden mi yapılır?",
+          "a": "Hayır. Bağlantıları sunucumuz kurar, yani hedef sizin değil bizim adresimizi görür. Sonuç, portun sizin ağınızdan değil internetten nasıl göründüğünü gösterir."
+        },
+        {
+          "q": "Özel IP adreslerini tarayabilir miyim?",
+          "a": "Hayır. localhost ve 10.x.x.x, 192.168.x.x ile 172.16-31.x.x gibi özel aralıklar engellenir. Zaten internetten erişilemezler."
+        }
+      ]
+    },
+    "speed-test": {
+      "title": "Proxy Hız Testi: İndirme, Yükleme ve Ping",
+      "description": "Bağlantınızın indirme hızını, yükleme hızını ve ping'ini proxy ile veya proxy'siz ölçün. Tarayıcıda çalışır, ücretsizdir, üyelik gerekmez.",
+      "keywords": [
+        "proxy hız testi",
+        "internet hız testi",
+        "bağlantı hız testi",
+        "proxy bant genişliği testi",
+        "indirme hızı testi",
+        "yükleme hızı testi",
+        "ping testi",
+        "ağ hız kontrolü"
+      ],
+      "ogTitle": "Proxy Hız Testi | BuyProxy Tools",
+      "ogDescription": "İndirme hızını, yükleme hızını ve ping'i test edin. Ücretsiz, üyeliksiz.",
+      "crumb": "Hız Testi",
+      "h1": "Proxy Hız Testi",
+      "intro": "İndirme hızını, yükleme hızını ve ping'i ölçün. Önce tarayıcınızı proxy kullanacak şekilde ayarlayın, sonra testi çalıştırıp proxy'nin hızınızdan ne bıraktığını görün.",
+      "cta": {
+        "title": "Proxy yavaş mı? BuyProxy ISP proxy'lerini deneyin",
+        "detail": "ISP $1.49/GB'den · Datacenter $0.99/GB'den · Residential $0.99/GB'den · IPv6 $0.29/GB'den",
+        "label": "ISP Proxy Al"
+      },
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "Her proxy türünden beklenen hız"
+        },
+        {
+          "type": "p",
+          "html": "Bu aralıklar yaklaşık kılavuz değerlerdir, garanti değildir. Sonucunuz proxy'ye uzaklığa, kendi bağlantınıza ve aynı anda kaç isteğin çalıştığına bağlıdır."
+        },
+        {
+          "type": "speeds",
+          "download": "İndirme:",
+          "ping": "Ping:",
+          "items": [
+            {
+              "type": "Datacenter",
+              "dl": "100–1000 Mbps",
+              "ping": "< 20 ms",
+              "use": "Büyük indirmeler, veri toplama, otomasyon",
+              "color": "ok"
+            },
+            {
+              "type": "Residential",
+              "dl": "5–50 Mbps",
+              "ping": "50–200 ms",
+              "use": "Mağazalar, sosyal medya, veri merkezlerini engelleyen siteler",
+              "color": "brand-ink"
+            },
+            {
+              "type": "Mobil (4G/5G)",
+              "dl": "10–100 Mbps",
+              "ping": "30–150 ms",
+              "use": "Uygulama testleri, mobil ziyaretçi bekleyen siteler",
+              "color": "purple"
+            }
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "Bu hız testi neyi ölçer?",
+          "a": "Ping, küçük bir isteğin sunucumuza gidip gelme süresidir. İndirme, tarayıcınızın sunucumuzdan veri alma hızı, yükleme ise oraya veri gönderme hızıdır."
+        },
+        {
+          "q": "Proxy hızımı nasıl test ederim?",
+          "a": "Testi önce proxy'siz bir kez çalıştırın. Sonra proxy'yi tarayıcıda veya sistemde ayarlayıp yeniden çalıştırın. Aradaki fark, proxy'nin size maliyetidir."
+        },
+        {
+          "q": "Proxy'm neden doğrudan bağlantımdan yavaş?",
+          "a": "Her istek başka bir sunucu üzerinden dolaşır; residential ve mobil proxy'lerde ise birinin ev veya telefon bağlantısı üzerinden. Proxy size ve web sitesine ne kadar uzaksa her istek o kadar uzun sürer."
+        },
+        {
+          "q": "Ne kadar hıza ihtiyacım var?",
+          "a": "Web sayfaları ve veri toplama için bant genişliğinden çok gecikme önemlidir, çünkü her sayfa birçok küçük istek gerektirir. Bant genişliği video ve büyük dosyalar için önemlidir. HD video için 5 ila 10 Mbps hesaplayın."
+        },
+        {
+          "q": "Proxy için iyi bir ping kaç olmalı?",
+          "a": "Aynı ülkede 50 ms altı iyidir. Kıtalar arasında yalnızca mesafe yüzünden 100 ila 300 ms normaldir. 500 ms'nin üzerinde sayfalar yavaş hissedilir."
+        }
+      ]
+    }
+  },
+  "tools": {
+    "proxyTester": {
+      "single": "Tekli",
+      "bulk": "Toplu",
+      "host": "HOST / IP",
+      "port": "PORT",
+      "protocol": "PROTOKOL",
+      "username": "KULLANICI ADI",
+      "password": "ŞİFRE",
+      "optional": "isteğe bağlı",
+      "timeout": "ZAMAN AŞIMI (sn)",
+      "threads": "THREAD",
+      "delay": "BEKLEME",
+      "noDelay": "Yok",
+      "test": "Proxy'yi Test Et",
+      "testAll": "Tümünü Test Et",
+      "testingNow": "Test ediliyor…",
+      "stop": "Durdur",
+      "share": "Paylaş",
+      "copied": "Kopyalandı",
+      "copyLink": "Paylaşılabilir bağlantıyı kopyala",
+      "listLabel": "PROXY LİSTESİ: satır başına bir tane: host:port veya host:port:user:pass veya user:pass@host:port",
+      "limited": "{n}/100: 100 ile sınırlı",
+      "progress": "{done}/{total} test edildi",
+      "aliveCount": "Çalışan: {n}",
+      "deadCount": "Ölü: {n}",
+      "exportTxt": "TXT dışa aktar",
+      "exportCsv": "CSV dışa aktar",
+      "filterAll": "Tümü",
+      "filterAlive": "Çalışan",
+      "filterDead": "Ölü",
+      "proxy": "Proxy",
+      "status": "Durum",
+      "exitIp": "Çıkış IP'si",
+      "latency": "Gecikme",
+      "location": "Konum",
+      "isp": "ISP",
+      "anonymity": "Anonimlik",
+      "testing": "Test ediliyor",
+      "alive": "Çalışıyor",
+      "dead": "Ölü",
+      "elite": "Elite",
+      "anonymous": "Anonim",
+      "transparent": "Şeffaf",
+      "unknown": "Bilinmiyor",
+      "noResults": "Henüz sonuç yok"
+    },
+    "myIp": {
+      "detecting": "IP'niz tespit ediliyor…",
+      "heading": "Genel IP Adresiniz",
+      "copy": "IP'yi kopyala",
+      "badges": {
+        "proxy": "Proxy/VPN",
+        "notProxy": "Proxy/VPN değil",
+        "hosting": "Hosting",
+        "notHosting": "Hosting değil",
+        "mobile": "Mobil",
+        "notMobile": "Mobil değil"
+      },
+      "fields": {
+        "country": "Ülke",
+        "region": "Bölge",
+        "city": "Şehir",
+        "postalCode": "Posta Kodu",
+        "coordinates": "Koordinatlar",
+        "timezone": "Saat Dilimi",
+        "isp": "ISP",
+        "organization": "Kuruluş",
+        "asNumber": "AS Numarası",
+        "asName": "AS Adı"
+      },
+      "failed": "IP verileri yüklenemedi",
+      "checking": "Kontrol ediliyor…",
+      "refresh": "Yenile"
+    },
+    "dnsLeak": {
+      "status": {
+        "secure": {
+          "label": "IP sızıntısı bulunmadı",
+          "desc": "WebRTC, web sitelerinin gördüğünden başka bir genel adres göstermiyor. Bu, tarayıcınızın hangi DNS çözümleyicisini kullandığını test etmez."
+        },
+        "warning": {
+          "label": "VPN/proxy tespit edildi",
+          "desc": "Görünen IP'niz proxy, VPN veya hosting adresi olarak işaretli ve WebRTC başka bir genel adres göstermiyor."
+        },
+        "leak": {
+          "label": "Olası sızıntı",
+          "desc": "WebRTC, web sitelerinin gördüğünden farklı bir genel IP gösteriyor. Bu sizin gerçek adresiniz olabilir."
+        },
+        "loading": {
+          "label": "Kontrol ediliyor…",
+          "desc": "Görünen IP'niz WebRTC'nin gösterdiği adreslerle karşılaştırılıyor…"
+        }
+      },
+      "rerun": "Yeniden çalıştır",
+      "httpIp": "HTTP'de Görünen IP",
+      "webrtcIps": "WebRTC IP'leri",
+      "noneDetected": "Tespit edilmedi (WebRTC kapalı olabilir)",
+      "different": "Farklı IP!",
+      "matches": "Eşleşiyor",
+      "local": "yerel",
+      "doh": "DNS-over-HTTPS Çözümlemesi (example.com)",
+      "failed": "Başarısız",
+      "dohNote": "Bunlar sunucu tarafındaki DNS sorgularıdır, tarayıcınızın DNS çözümleyicisi değil."
+    },
+    "ipLookup": {
+      "placeholder": "IP adresi veya alan adı girin, örn. 1.1.1.1",
+      "button": "Sorgula",
+      "examples": "Deneyin:",
+      "failed": "Sorgu başarısız",
+      "query": "Sorgu: {query}",
+      "badges": {
+        "proxy": "Proxy/VPN",
+        "hosting": "Hosting",
+        "mobile": "Mobil"
+      },
+      "fields": {
+        "host": "IP / Host",
+        "country": "Ülke",
+        "region": "Bölge",
+        "city": "Şehir",
+        "postalCode": "Posta Kodu",
+        "coordinates": "Koordinatlar",
+        "timezone": "Saat Dilimi",
+        "isp": "ISP",
+        "organization": "Kuruluş",
+        "asNumber": "AS Numarası",
+        "asName": "AS Adı"
+      }
+    },
+    "headers": {
+      "total": "Toplam Header",
+      "proxyHeaders": "Proxy Header'ları",
+      "visibleIp": "Görünen IP",
+      "foundOne": "{n} proxy ile ilgili header tespit edildi. Bunlar gerçek IP'nizi veya proxy kullandığınızı hedef sunuculara ele verebilir.",
+      "foundMany": "{n} proxy ile ilgili header tespit edildi. Bunlar gerçek IP'nizi veya proxy kullandığınızı hedef sunuculara ele verebilir.",
+      "clean": "Bu istekte proxy header'ı bulunmadı.",
+      "filter": "Header'ları süz…",
+      "header": "Header",
+      "value": "Değer",
+      "proxyHeader": "Proxy header'ı",
+      "copy": "Değeri kopyala",
+      "noMatch": "Eşleşen header yok"
+    },
+    "userAgent": {
+      "yours": "User Agent String'iniz",
+      "copy": "Kopyala",
+      "copied": "Kopyalandı",
+      "empty": "(boş)",
+      "parsedTab": "Çözümlenen Bilgi",
+      "rawTab": "Ham Header'lar",
+      "browser": "Tarayıcı",
+      "version": "Sürüm",
+      "engine": "Motor",
+      "os": "İşletim Sistemi",
+      "device": "Cihaz",
+      "botCrawler": "Bot / Crawler",
+      "bot": "Bot",
+      "yes": "Evet",
+      "no": "Hayır",
+      "customHeading": "Özel Bir User Agent'ı Çözümleyin",
+      "customPlaceholder": "Herhangi bir user agent string'ini buraya yapıştırın…",
+      "parse": "Çözümle",
+      "values": {
+        "Unknown": "Bilinmiyor",
+        "Desktop": "Masaüstü",
+        "Mobile": "Mobil",
+        "Tablet": "Tablet",
+        "Bot / Crawler": "Bot / Crawler",
+        "n/a": "yok"
+      }
+    },
+    "portScanner": {
+      "host": "HOST / IP",
+      "hostPlaceholder": "example.com veya 1.2.3.4",
+      "timeout": "ZAMAN AŞIMI (sn)",
+      "ports": "PORTLAR: virgülle ayırın veya aralık yazın (en fazla 50)",
+      "count": "{n}/50 port",
+      "presets": "Hazır:",
+      "presetNames": {
+        "HTTP/S": "HTTP/S",
+        "Proxy": "Proxy",
+        "Database": "Veritabanı",
+        "Remote": "Uzak Erişim",
+        "Mail": "E-posta",
+        "DNS": "DNS"
+      },
+      "scanning": "Taranıyor…",
+      "scan": "Portları Tara",
+      "failed": "Tarama başarısız",
+      "scanned": "{host} tarandı · {n} port",
+      "openCount": "Açık: {n}",
+      "closedCount": "Kapalı: {n}",
+      "port": "Port",
+      "status": "Durum",
+      "latency": "Gecikme",
+      "service": "Servis",
+      "open": "Açık",
+      "closed": "Kapalı"
+    },
+    "speedTest": {
+      "ping": "Ping",
+      "download": "İndirme",
+      "upload": "Yükleme",
+      "start": "Testi Başlat",
+      "testingPing": "Ping test ediliyor…",
+      "testingDownload": "İndirme test ediliyor…",
+      "testingUpload": "Yükleme test ediliyor…",
+      "again": "Tekrar Test Et",
+      "stop": "Durdur",
+      "note": "Testler sunucumuza karşı çalışır · 5 MB indirme · 2 MB yükleme · Sonuçlar bu sunucuya olan bağlantınızı yansıtır",
+      "rating": "Hız Değerlendirmesi",
+      "excellent": "Mükemmel",
+      "good": "İyi",
+      "average": "Orta",
+      "slow": "Yavaş",
+      "fastNote": "Akış ve büyük veri aktarımları dahil çoğu proxy kullanımı için yeterince hızlı.",
+      "averageNote": "Standart proxy kullanımı için uygun. Paralel bağlantılarda veya büyük yüklemelerde zorlanabilir.",
+      "slowNote": "Düşük verim: proxy'nizi yükseltmeyi veya ağ tıkanıklığını kontrol etmeyi düşünün."
+    }
+  },
+  "errors": {
+    "short": {
+      "Auth Required": "Giriş gerekli",
+      "Unauthorized": "Giriş hatalı",
+      "Forbidden": "Yasak",
+      "Rate Limited": "İstek sınırı aşıldı",
+      "Error {n}": "Hata {n}",
+      "Server Error": "Sunucu hatası",
+      "HTTP {n}": "HTTP {n}",
+      "Refused": "Reddedildi",
+      "DNS Failed": "DNS başarısız",
+      "Reset": "Sıfırlandı",
+      "Unreachable": "Ulaşılamıyor",
+      "Aborted": "İptal edildi",
+      "Timeout": "Zaman aşımı",
+      "SOCKS Error": "SOCKS hatası",
+      "Failed": "Başarısız",
+      "IP lookup failed": "IP sorgusu başarısız",
+      "Request failed": "İstek başarısız",
+      "Scan failed": "Tarama başarısız",
+      "Invalid JSON": "Geçersiz istek",
+      "Missing required fields": "Host veya port eksik",
+      "Decryption failed": "Şifrelenmiş giriş okunamadı; sayfayı yenileyip tekrar deneyin",
+      "Encryption key not configured": "Şifreleme şu anda kullanılamıyor",
+      "Invalid host": "Geçersiz host",
+      "Private/loopback hosts are not allowed": "Özel ve yerel adreslere izin verilmez",
+      "Host could not be resolved": "Host adı çözümlenemedi",
+      "Missing host or ports": "Bir host ve en az bir port girin",
+      "No valid ports provided": "Geçerli port yok",
+      "Missing ip parameter": "Bir IP adresi veya alan adı girin",
+      "private range": "Bu özel bir adres; genel bir konumu yok",
+      "reserved range": "Bu ayrılmış bir adres; genel bir konumu yok",
+      "invalid query": "Geçerli bir IP adresi veya alan adı değil",
+      "Lookup failed": "Sorgu başarısız"
+    },
+    "detail": {
+      "Auth Required": "Proxy kullanıcı adı ve şifre istiyor (HTTP 407). İkisinin de doğru olduğunu kontrol edin.",
+      "Unauthorized": "Proxy bu giriş bilgilerini reddetti (HTTP 401).",
+      "Forbidden": "Proxy isteği reddetti (HTTP 403).",
+      "Rate Limited": "Bu proxy'ye çok fazla istek gönderildi (HTTP 429).",
+      "Error {n}": "Proxy HTTP {n} ile yanıt verdi.",
+      "Server Error": "Proxy sunucusu HTTP {n} ile yanıt verdi.",
+      "HTTP {n}": "Beklenmeyen yanıt: HTTP {n}.",
+      "Refused": "Bağlantı reddedildi: proxy portu kapalı ya da sunucu çevrimdışı.",
+      "DNS Failed": "Proxy'nin host adı çözümlenemedi.",
+      "Reset": "Proxy sunucusu bağlantıyı kapattı.",
+      "Unreachable": "Ağa veya hosta ulaşılamıyor.",
+      "Aborted": "Bağlantı iptal edildi.",
+      "Timeout": "Proxy, zaman aşımı süresi içinde yanıt vermedi.",
+      "IP lookup failed": "Proxy'ye bağlanıldı ama üzerinden yapılan IP sorgusu beklenmeyen bir yanıt döndürdü."
+    }
+  },
+  "blog": {
+    "title": "Proxy ve Ağ Blogu",
+    "description": "Proxy testi, anonimlik seviyeleri, residential ve datacenter proxy, SOCKS5, DNS leak ve IP adresleri üzerine, tekrarlayabileceğiniz testlerle rehberler.",
+    "keywords": [
+      "proxy rehberi",
+      "proxy blog",
+      "proxy nasıl kullanılır",
+      "proxy dersleri",
+      "ağ rehberleri"
+    ],
+    "eyebrow": "Blog",
+    "h1": "Proxy ve Ağ Rehberleri",
+    "intro": "Proxy türleri, anonimlik, IP adresleri ve ağ gizliliği üzerine, kendiniz deneyebileceğiniz komutlarla hazırlanmış rehberler.",
+    "crumb": "Blog",
+    "readTime": "{n} dk okuma",
+    "testCta": {
+      "title": "Proxy'lerinizi test etmeye hazır mısınız?",
+      "detail": "Ücretsiz, üyeliksiz. HTTP, SOCKS4 ve SOCKS5 proxy'lerini toplu test edin.",
+      "button": "Proxy Test Aracını Aç"
+    },
+    "postCta": {
+      "title": "Proxy'lerinizi test etmeye hazır mısınız?",
+      "detail": "Ücretsiz proxy test aracı · üyeliksiz · HTTP, SOCKS4, SOCKS5",
+      "button": "Proxy Test Aracını Dene"
+    },
+    "productCta": {
+      "title": "Bunun için proxy mi lazım?",
+      "detail": "BuyProxy · 195+ ülke · HTTP, HTTPS ve SOCKS5 · en az $5 yükleme · kredi süresi dolmaz",
+      "label": "Residential Al"
+    },
+    "related": "İlgili Yazılar"
+  }
+}

@@ -1,0 +1,139 @@
+<!--
+title: Proxy lento: causas y cómo medirlo con curl
+description: ¿Por qué mi proxy va lento? Mediciones con curl muestran dónde se van los segundos: handshakes, distancia, reutilización de conexiones y tipo de salida.
+tags: proxy lento, velocidad de proxy, rendimiento
+date: 2026-12-19
+-->
+<p>Un proxy suele ir lento porque cada conexión nueva paga tres o cuatro idas y vueltas por un camino más largo antes de que llegue el primer byte, y muchas configuraciones abren una conexión nueva para cada petición. La distancia multiplica ese coste, las salidas residenciales y móviles añaden un último tramo lento e impredecible, y los bloqueos o los reintentos pueden pasar por lentitud. Las variables de tiempo de curl te dicen en un par de minutos cuál de estas causas tienes, y la solución depende por completo de qué cifra sea grande.</p>
+
+<h2>Cuenta las idas y vueltas antes de culpar al ancho de banda</h2>
+<p>La mayoría de las quejas de «proxy lento» tratan de latencia, no de ancho de banda. Esto es lo que tiene que hacer una petición HTTPS en frío a través de un proxy HTTP antes de que veas un solo byte de la página. «Tu tramo» es de ti a la pasarela; «camino completo» es tú, la pasarela, la salida y el sitio de extremo a extremo.</p>
+<table>
+  <thead>
+    <tr><th>Paso</th><th>Idas y vueltas</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Handshake TCP con la pasarela</td><td>1 en tu tramo</td></tr>
+    <tr><td>Petición CONNECT; la pasarela elige una salida y la salida abre TCP con el sitio</td><td>1 en tu tramo, más la propia consulta DNS de la salida y su handshake con el sitio</td></tr>
+    <tr><td>Handshake TLS 1.3 con el sitio, a través del túnel</td><td>1 en el camino completo</td></tr>
+    <tr><td>Tu petición y el primer byte de la respuesta</td><td>1 en el camino completo, más el tiempo del servidor</td></tr>
+  </tbody>
+</table>
+<p>Una petición en un túnel que ya está abierto solo necesita la última fila. Ahí está todo el juego: en un camino de 10 ms nadie nota la diferencia, y en uno de 380 ms vale más de un segundo por petición, como muestra la prueba de más abajo.</p>
+<p>SOCKS5 con usuario y contraseña cuesta más en tu tramo. El cliente envía su lista de métodos de autenticación y espera la elección del servidor, envía las credenciales y espera la aprobación, y después envía la petición de conexión (<a href="https://www.rfc-editor.org/rfc/rfc1928" target="_blank" rel="noopener noreferrer">RFC 1928</a>, con el paso de contraseña definido en RFC 1929). Son tres idas y vueltas a la pasarela antes de que exista el túnel. Un proxy HTTP recibe las credenciales en una cabecera Proxy-Authorization de la propia petición CONNECT, como muestra el ejemplo de <a href="https://www.rfc-editor.org/rfc/rfc9110#section-9.3.6" target="_blank" rel="noopener noreferrer">RFC 9110, sección 9.3.6</a>, así que necesita una. Si estás lejos de la pasarela y abres muchas conexiones cortas, esa diferencia se puede medir.</p>
+
+<h2>Lo que medimos: la misma petición, cerca y lejos, en frío y reutilizada</h2>
+<p>Para ver directamente las idas y vueltas, medimos una pequeña petición HTTPS contra dos endpoints regionales de la API de AWS, el mismo servicio en una región cercana y en una región de otro continente. Ejecutamos curl 8.7.1 en macOS en diciembre de 2026, pasándole la URL dos veces en un mismo comando para que la segunda transferencia reutilice la primera conexión. Este es el archivo de formato de una línea, guardado como <code>t.txt</code>:</p>
+<pre><code>dns %{time_namelookup}  tcp %{time_connect}  tls %{time_appconnect}  ttfb %{time_starttransfer}  total %{time_total}  new_conns %{num_connects}</code></pre>
+<p>Los valores son segundos y acumulados desde el inicio de cada transferencia. <code>new_conns</code> vale 1 cuando curl abrió una conexión nueva y 0 cuando reutilizó una. Salida recortada a dos ejecuciones cercanas y tres lejanas:</p>
+<pre><code># región cercana
+dns 0.004266  tcp 0.032621  tls 0.066395  ttfb 0.096760  total 0.096834  new_conns 1
+dns 0.000010  tcp 0.000000  tls 0.000000  ttfb 0.029415  total 0.029483  new_conns 0
+dns 0.010828  tcp 0.038750  tls 0.074363  ttfb 0.109585  total 0.109677  new_conns 1
+dns 0.000009  tcp 0.000000  tls 0.000000  ttfb 0.029818  total 0.029947  new_conns 0
+
+# región en otro continente
+dns 0.002630  tcp 0.391333  tls 0.783852  ttfb 1.176519  total 1.176748  new_conns 1
+dns 0.000394  tcp 0.000000  tls 0.000000  ttfb 0.394720  total 0.395455  new_conns 0
+dns 0.002365  tcp 0.378261  tls 1.110314  ttfb 1.479188  total 1.479638  new_conns 1
+dns 0.000044  tcp 0.000000  tls 0.000000  ttfb 0.378319  total 0.378759  new_conns 0
+dns 0.005862  tcp 0.372198  tls 0.743212  ttfb 1.120396  total 1.121040  new_conns 1
+dns 0.000082  tcp 0.000000  tls 0.000000  ttfb 0.385913  total 0.389975  new_conns 0</code></pre>
+<p>En el endpoint lejano, el handshake TCP tardó una ida y vuelta, de unos 0,38 s. El handshake TLS 1.3 (<a href="https://www.rfc-editor.org/rfc/rfc8446" target="_blank" rel="noopener noreferrer">RFC 8446</a>) añadió más o menos otra, y la propia petición otra más, así que una petición en frío costó de 1,12 a 1,18 s. El handshake de la ejecución intermedia tardó dos idas y vueltas en lugar de una y subió el total a 1,48 s, y por eso nunca se juzga una ruta por una sola muestra. Todas las peticiones reutilizadas terminaron en 0,38 a 0,39 s: una ida y vuelta.</p>
+<p>El endpoint cercano muestra la misma proporción de tres a uno, pero 0,1 s frente a 0,03 s cuesta notarlo. La distancia no añade una penalización fija; multiplica cada ida y vuelta, y la reutilización de conexiones elimina la mayoría. Un proxy que envía tu tráfico a un lugar lejano y abre un túnel nuevo por petición paga la peor versión de ambas cosas.</p>
+
+<h2>Con un proxy, time_connect solo describe el primer salto</h2>
+<p>A continuación enviamos la petición lejana a través de un proxy HTTP CONNECT de 40 líneas escrito en Python y ejecutado en el mismo Mac, de modo que el salto al proxy casi no costó nada y todo lo demás se mantuvo igual:</p>
+<pre><code>$ curl -s -o /dev/null -o /dev/null -x http://127.0.0.1:8899 -w @t.txt https://FAR-ENDPOINT/ https://FAR-ENDPOINT/
+dns 0.000073  tcp 0.000296  tls 0.770886  ttfb 1.163515  total 1.163610  new_conns 1
+dns 0.000011  tcp 0.000000  tls 0.000000  ttfb 0.385398  total 0.385504  new_conns 0
+
+# el registro del propio proxy para esa petición
+CONNECT FAR-ENDPOINT:443 HTTP/1.1 -&gt; upstream TCP connect 380 ms</code></pre>
+<p>El total apenas se movió, pero las columnas sí. <code>tcp</code> bajó a 0,0003 s porque el <a href="https://curl.se/docs/manpage.html" target="_blank" rel="noopener noreferrer">manual de curl</a> define <code>time_connect</code> como la conexión TCP «al host remoto (o proxy)». Con un proxy, ese es el proxy. La consulta DNS del sitio y el handshake TCP, 380 ms hechos por el proxy, quedan ahora ocultos dentro de <code>time_appconnect</code> junto con TLS. <code>time_namelookup</code> igualmente solo cubre el nombre de host del proxy. Este es el intercambio en <code>curl -v</code>:</p>
+<pre><code>*   Trying 127.0.0.1:8899...
+* Connected to 127.0.0.1 (127.0.0.1) port 8899
+* Establish HTTP proxy tunnel to FAR-ENDPOINT:443
+&gt; CONNECT FAR-ENDPOINT:443 HTTP/1.1
+&lt; HTTP/1.1 200 Connection established
+* CONNECT tunnel established, response 200
+* SSL connection using TLSv1.3 / AEAD-CHACHA20-POLY1305-SHA256 / [blank] / UNDEF
+&lt; HTTP/1.1 200 OK</code></pre>
+<p>Así que, para una petición con proxy, lee los huecos de esta forma:</p>
+<ul>
+  <li><strong>connect menos dns:</strong> tu ida y vuelta a la pasarela, y nada más.</li>
+  <li><strong>tls menos connect:</strong> el intercambio CONNECT, la consulta DNS de la salida y su handshake con el sitio, y TLS a lo largo de todo el camino. Esta es la parte que depende de qué salida te haya tocado.</li>
+  <li><strong>ttfb menos tls:</strong> una ida y vuelta por el camino completo más el tiempo de procesamiento del sitio.</li>
+  <li><strong>total menos ttfb:</strong> la transferencia del cuerpo, limitada por el enlace más lento, que en las salidas residenciales suele ser la propia línea de la salida.</li>
+</ul>
+<p>La segunda petición reutilizada tardó 0,385 s a través del proxy, lo mismo que en directo. Una vez abierto un túnel, un proxy cercano no añade casi nada. Una pasarela real añade su propia distancia, pero la regla se mantiene: el coste está en abrir túneles.</p>
+
+<h2>Haz la misma prueba con tu propio proxy</h2>
+<p>Guarda esto como <code>timing.txt</code> (un valor por línea; los saltos de línea se imprimen tal cual):</p>
+<pre><code>dns      %{time_namelookup}
+connect  %{time_connect}
+tls      %{time_appconnect}
+ttfb     %{time_starttransfer}
+total    %{time_total}
+new      %{num_connects}
+status   %{http_code}
+</code></pre>
+<p>Ejecuta después el mismo destino con y sin el proxy, dos veces por comando para ver una petición en frío y una reutilizada:</p>
+<pre><code>curl -s -o /dev/null -o /dev/null -w @timing.txt -x http://USER:PASS@GATEWAY:PORT https://example.com/ https://example.com/
+curl -s -o /dev/null -o /dev/null -w @timing.txt https://example.com/ https://example.com/</code></pre>
+<p>Usa una URL del sitio que de verdad te interesa, porque las CDN y los servidores de origen se comportan de forma distinta. Repítelo entre 10 y 20 veces y compara la mediana con la peor ejecución; en los planes rotativos, cada ejecución puede caer en una salida distinta. Después asocia el hueco más grande:</p>
+<table>
+  <thead>
+    <tr><th>Hueco más grande</th><th>Apunta a</th><th>Prueba primero</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>connect menos dns</td><td>Estás lejos de la pasarela, o tu propia red es lenta</td><td>Ejecuta el trabajo más cerca de la pasarela; revisa la referencia en directo</td></tr>
+    <tr><td>tls menos connect, y salta de una ejecución a otra</td><td>Una salida lejana o lenta, o lejos del sitio</td><td>Reutiliza túneles; elige un país de salida cercano al sitio; relaja una segmentación demasiado estrecha</td></tr>
+    <tr><td>ttfb menos tls</td><td>El sitio es lento, te está limitando o sirve una página de desafío</td><td>Revisa el código de estado y el cuerpo; baja el ritmo</td></tr>
+    <tr><td>total menos ttfb</td><td>Poco ancho de banda en la salida</td><td>Respuestas más pequeñas, o un tipo de salida distinto</td></tr>
+    <tr><td>new vale 1 en todas las peticiones de tu app</td><td>No hay reutilización de conexiones</td><td>Sesiones y keep-alive (abajo)</td></tr>
+  </tbody>
+</table>
+<p>Si la ejecución en directo es igual de lenta, el proxy no es tu problema.</p>
+
+<h2>Las causas, en el orden en que las revisaríamos</h2>
+<h3>Un túnel nuevo para cada petición</h3>
+<p>Es la más común, y a menudo viene de código de apariencia inofensiva: llamar a <code>requests.get()</code> en un bucle, crear un cliente HTTP nuevo por tarea o pedir a la pasarela una IP nueva en cada petición. Un túnel abierto está ligado a una salida, así que una IP nueva significa siempre un túnel nuevo y el camino en frío de la prueba de arriba. Si la tarea no necesita una IP nueva cada vez, mantén abiertas las conexiones y usa una sesión sticky para que las conexiones nuevas caigan en la misma salida. <a href="/blog/rotating-vs-sticky-proxy-sessions">Proxy rotativo vs sesión sticky</a> explica qué trabajos necesitan cada una.</p>
+<pre><code>import requests
+from requests.adapters import HTTPAdapter
+
+PROXY = "http://USER:PASS@GATEWAY:PORT"
+
+s = requests.Session()
+s.proxies = {"http": PROXY, "https": PROXY}
+s.mount("https://", HTTPAdapter(pool_maxsize=40))  # al menos tu número de hilos
+
+r = s.get("https://example.com/", timeout=(10, 30))  # (conexión, lectura) en segundos</code></pre>
+<p>HTTP/2 ayuda aún más cuando el sitio lo admite, porque muchas peticiones pueden compartir un túnel. También comparten una IP de salida.</p>
+
+<h3>Un camino largo: tú, pasarela, salida, sitio</h3>
+<p>Una petición con proxy atraviesa cuatro puntos. Un cliente en Europa que usa una pasarela de EE. UU., sale por Brasil y llega a un sitio alojado en Virginia cruza el Atlántico y el ecuador varias veces, y cada ida y vuelta de la tabla de arriba paga todo eso. Mantén tu cliente cerca de la pasarela y, cuando el contenido lo permita, elige un país de salida cercano al sitio. La segmentación por ciudad o por ASN es útil cuando la necesitas, pero reduce el conjunto de salidas entre las que puede elegir la pasarela.</p>
+
+<h3>La salida es la conexión doméstica de alguien</h3>
+<p>Una salida residencial es un dispositivo doméstico real. La pasarela llega a él por internet pública, y la respuesta sale por el enlace de subida de ese hogar, que en muchos planes de cable y DSL es mucho más lento que el de bajada. Comparte esa línea con todo lo demás que haga el hogar, a menudo está detrás de una wifi y puede desconectarse en mitad de tu sesión. Las salidas móviles añaden el retardo de planificación de la red de radio y condiciones que cambian según se mueve el teléfono. Los proxies de datacenter, y los proxies ISP alojados en datacenters, funcionan en servidores con enlaces dimensionados, así que sus tiempos son mucho más regulares. Esa regularidad es la principal razón para elegirlos cuando un destino los acepta; <a href="/blog/residential-vs-datacenter-proxies">proxy residencial vs datacenter</a> explica cuándo no los acepta.</p>
+
+<h3>Handshakes SOCKS y dónde se hace el DNS</h3>
+<p>Además de las idas y vueltas extra descritas antes, SOCKS cambia dónde se resuelve el nombre de host del sitio. Con <code>socks5h://</code> en curl lo resuelve el proxy; con <code>socks5://</code> lo hace tu equipo y envía al proxy una dirección IP. En sitios que están en CDN dirigidas por DNS, resolver en local puede devolver un nodo de borde cercano a ti en vez de cercano a la salida, de modo que la salida acaba hablando con un servidor lejano. Además envía tus consultas a tu propio resolvedor, algo que mostrará un <a href="/blog/dns-leak-test-what-it-is-and-how-to-fix-it">test de fuga DNS</a>. Los proxies HTTP reciben el nombre de host en la petición CONNECT y lo resuelven ellos mismos.</p>
+
+<h3>Concurrencia, pools y colas</h3>
+<p>Con muy pocos workers, la latencia limita el rendimiento: 5 hilos a 2 segundos por petición son 2,5 peticiones por segundo, sea cual sea el ancho de banda. Con demasiados, las peticiones hacen cola detrás del límite de concurrencia de tu plan, del límite de peticiones del sitio o de tu propio pool de conexiones. Un adaptador de <code>requests</code> mantiene como máximo 10 conexiones por host por defecto. Ejecuta 40 hilos contra él y urllib3 registra «Connection pool is full, discarding connection», es decir, que las conexiones se descartan tras usarse y la siguiente petición empieza en frío. Dimensiona el pool según tu número de hilos, como en el fragmento de arriba, y sube después la concurrencia por pasos (5, 10, 20, 40) y para donde las peticiones por segundo dejen de aumentar.</p>
+
+<h3>Bloqueos y reintentos que parecen lentitud</h3>
+<p>Un 403, un 429 o una página de desafío que llega en 300 ms no es rápido; es un fallo veloz, y un reintento inmediato duplica el tiempo y, en los planes por GB, el ancho de banda. Revisa los códigos de estado y los cuerpos, espera con jitter, respeta una cabecera Retry-After y mantente dentro de los límites de peticiones y las condiciones del sitio. Fija también tiempos de espera. En requests, <code>timeout=(10, 30)</code> limita la conexión a 10 s y la espera entre bytes a 30 s. La <a href="https://requests.readthedocs.io/en/latest/user/advanced/" target="_blank" rel="noopener noreferrer">documentación de requests</a> señala que ninguno es un límite de tiempo total y que el tiempo de espera de conexión se aplica por dirección IP, así que un host con dos direcciones caídas puede tardar el doble en fallar.</p>
+
+<h3>Tu propio cliente</h3>
+<p>A veces la parte lenta es local: un análisis intensivo en CPU en los hilos de descarga, un navegador sin interfaz que descarga imágenes y fuentes que nunca usas, una VPN funcionando por debajo del proxy o un enlace wifi débil. Ejecutar el trabajo en un servidor cercano a la pasarela elimina varias de estas causas a la vez.</p>
+
+<h2>Qué miden exactamente nuestro speed test y nuestro comprobador de proxies</h2>
+<p>Ambas herramientas sirven para esto, siempre que sepas qué contiene cada cifra.</p>
+<p>El <a href="/tools/speed-test">speed test</a> se ejecuta en tu navegador y habla con nuestro servidor. El ping son cuatro peticiones pequeñas (el servidor devuelve 1 KB en cada una); descarta la más rápida y la más lenta y hace la media de las otras dos. Como la página acaba de cargarse desde el mismo servidor, esas peticiones suelen ir por una conexión abierta, así que la cifra es más o menos una ida y vuelta en caliente más un poco de tiempo de servidor. La descarga es una única transferencia de 5 MB cronometrada desde el momento en que sale la petición, de modo que incluye la espera del primer byte. La subida es un único POST de 2 MB cronometrado hasta que responde nuestro servidor. Para probar un proxy con él, configura el proxy en tu navegador, confirma en <a href="/tools/my-ip">Cuál es mi IP</a> que la IP de salida ha cambiado y ejecútalo de nuevo. La diferencia es el coste del camino del proxy hasta nuestro servidor. Es un solo flujo hacia nuestro servidor, no hacia tu destino, y no mide el rendimiento en paralelo.</p>
+<p>El <a href="/tools/proxy-tester">comprobador de proxies</a> se ejecuta, en cambio, en nuestro servidor. Su latencia es el tiempo desde el inicio de la prueba hasta que las cabeceras de respuesta de <code>http://ip-api.com/json</code> vuelven a través de tu proxy, en una conexión completamente nueva cada vez. Eso incluye el handshake TCP desde nuestro servidor hasta tu proxy, el handshake SOCKS en SOCKS4 y SOCKS5 (un proxy HTTP recibe la petición directamente, sin intercambio CONNECT, como envía un navegador las peticiones HTTP sin cifrar), la conexión del proxy con ip-api.com y una petición. Es siempre una petición en frío, así que compárala con la primera fila de tu prueba con curl, no con la reutilizada. El modo Masivo prueba hasta 100 proxies con hilos, tiempo de espera y retardo ajustables y exporta CSV, lo que facilita comparar países o pasarelas lado a lado. Si la latencia del comprobador parece buena y tus propias peticiones son lentas, mira el camino entre tú y la pasarela.</p>
+
+<h2>Cuando la solución es otro tipo de proxy</h2>
+<p>Si la columna tls sigue siendo grande y saltarina después de reutilizar conexiones y acortar el camino, el último tramo de la salida es probablemente el límite. Cuando el sitio acepta IP no residenciales, ejecuta el mismo script a través de una salida de datacenter o ISP y compara las mismas columnas antes de decidir.</p>
+<p>BuyProxy vende <a href="https://www.buyproxy.org/isp-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-why-is-my-proxy-slow" target="_blank" rel="noopener">proxies ISP rotativos</a> desde $1.49/GB y <a href="https://www.buyproxy.org/datacenter-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-why-is-my-proxy-slow" target="_blank" rel="noopener">proxies de datacenter</a> desde $0.99/GB. Los <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-why-is-my-proxy-slow" target="_blank" rel="noopener">proxies residenciales</a> básicos (Core) también empiezan en $0.99/GB, con selección de país y una sesión sticky opcional que mantiene una IP unos 10 minutos. Residencial premium, desde $1.99/GB, añade selección por estado, ciudad y ASN con sesiones sticky que puedes fijar entre 3 minutos y 24 horas; son conexiones domésticas reales, así que una IP puede cambiar antes de tiempo si el dispositivo se desconecta. Todos los planes admiten HTTP, HTTPS y SOCKS5 con usuario y contraseña. La recarga mínima es de $5 y los créditos no caducan, así que puedes comprar un poco y hacer primero las mediciones de arriba contra tu propio destino. Todos los planes están en la <a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-why-is-my-proxy-slow" target="_blank" rel="noopener">página de precios</a>.</p>

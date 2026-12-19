@@ -1,0 +1,60 @@
+<!--
+title: SOCKS5 và HTTP proxy: khác nhau thế nào?
+description: Nên dùng SOCKS5 hay HTTP proxy? So sánh giao thức, DNS, đăng nhập, tốc độ và hỗ trợ trình duyệt, kèm bảng chọn loại hợp với trình duyệt, script và ứng dụng.
+tags: socks5, http proxy, giao thức proxy
+date: 2026-12-19
+-->
+<p>Với trình duyệt và thu thập dữ liệu web, hãy dùng HTTP proxy. Với mọi thứ không phải traffic web, hãy dùng SOCKS5. Đa số nhà cung cấp cho cả hai trong cùng một gói, nên lựa chọn thường chỉ là chuyện port nào bạn nhập vào.</p>
+
+<h2>Mỗi loại làm gì</h2>
+<p><strong>HTTP proxy</strong> hiểu các request web. Với trang <code>http://</code>, nó nhận toàn bộ request, lấy trang rồi chuyển lại, và nó đọc và sửa được mọi thứ trên đường đi. Với trang <code>https://</code>, trình duyệt gửi <code>CONNECT example.com:443</code>, proxy mở một đường hầm, và từ đó nó chỉ chuyển dữ liệu đã mã hóa.</p>
+<p><strong>Proxy SOCKS5</strong> không biết thứ nó mang là gì. Nó nhận một địa chỉ và một port, mở kết nối rồi chuyển byte theo cả hai chiều. Cách này dùng được cho trang web, mail, SSH, cơ sở dữ liệu hay game như nhau.</p>
+
+<h2>So sánh</h2>
+<table>
+  <thead>
+    <tr><th></th><th>HTTP proxy</th><th>Proxy SOCKS5</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Traffic</td><td>HTTP và HTTPS; TCP khác chỉ khi proxy cho phép <code>CONNECT</code> đến port đó</td><td>Mọi kết nối TCP; UDP nếu proxy hỗ trợ</td></tr>
+    <tr><td>Ai tra tên miền</td><td>Proxy</td><td>Proxy hoặc máy tính của bạn, tùy chương trình</td></tr>
+    <tr><td>Có thể thêm header</td><td>Chỉ vào request <code>http://</code> không mã hóa</td><td>Không</td></tr>
+    <tr><td>Đăng nhập bằng username và password</td><td>Chạy trong mọi trình duyệt phổ biến</td><td>Không chạy trong Chrome</td></tr>
+    <tr><td>Port thường dùng</td><td>8080, 3128, 8888</td><td>1080</td></tr>
+  </tbody>
+</table>
+
+<h2>DNS: một quan niệm sai phổ biến</h2>
+<p>Bạn hay đọc rằng HTTP proxy làm rò rỉ các request DNS còn SOCKS5 thì không. Với các trang bạn mở, sự thật gần với chiều ngược lại. Với HTTP proxy, trình duyệt đưa tên miền cho proxy và proxy tự tra. Với SOCKS5, chương trình quyết định. Nó có thể gửi tên miền đi, hoặc tự tra tên rồi chỉ gửi địa chỉ IP, và khi đó máy chủ DNS của bạn biết bạn đã mở gì.</p>
+<p>Trong curl, chỉ một chữ cái tạo nên khác biệt:</p>
+<pre><code># máy của bạn phân giải tên miền
+curl -x socks5://user:pass@proxy-host:1080 https://example.com
+
+# proxy phân giải tên miền
+curl -x socks5h://user:pass@proxy-host:1080 https://example.com</code></pre>
+<p>Chrome luôn để proxy SOCKS5 tự tra tên miền, còn Firefox làm vậy theo mặc định từ phiên bản 128. Bài <a href="/blog/dns-leak-test-what-it-is-and-how-to-fix-it">hướng dẫn về DNS leak</a> chỉ cách kiểm tra điều này.</p>
+
+<h2>Đăng nhập: vướng mắc với Chrome</h2>
+<p>Chrome và các trình duyệt Chromium khác không đăng nhập được vào proxy SOCKS5 bằng username và password. Nếu nhà cung cấp cho bạn SOCKS5 có đăng nhập, kết nối ở đó đơn giản là thất bại. Hãy dùng port HTTP của cùng nhà cung cấp, hoặc cho phép địa chỉ IP của bạn trong dashboard của nhà cung cấp để không cần đăng nhập.</p>
+
+<h2>SOCKS5 có nhanh hơn không?</h2>
+<p>Không đến mức bạn nhận ra. Cả hai đều cần một lượt trao đổi ngắn trước khi byte đầu tiên đến, và sau đó cả hai chỉ việc chuyển dữ liệu đi. Khoảng cách đến proxy, chất lượng của exit và số kết nối mới bạn mở mới quyết định tốc độ. Bài <a href="/blog/why-is-my-proxy-slow">Vì sao proxy của tôi chậm?</a> có các số đo.</p>
+
+<h2>SOCKS5 có an toàn hơn không?</h2>
+<p>Không giao thức nào tự mã hóa thứ gì. Với trang HTTPS, dữ liệu của bạn được chính trang đó mã hóa, dù bạn dùng proxy nào. Với các kết nối không mã hóa, người vận hành cả hai loại proxy đều đọc được. Với SOCKS5 và HTTP proxy thông thường, ngay cả username và password cũng đi đến proxy mà không được mã hóa. Nếu bạn cần đường truyền được mã hóa, hãy dùng VPN, đường hầm SSH hoặc một proxy mà bạn kết nối qua <code>https://</code>.</p>
+
+<h2>Loại nào cho việc gì?</h2>
+<table>
+  <thead>
+    <tr><th>Tác vụ</th><th>Khuyến nghị</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Trình duyệt (Chrome, Edge, Firefox)</td><td>HTTP</td></tr>
+    <tr><td>Thu thập dữ liệu bằng Python requests, Scrapy</td><td>HTTP; SOCKS5 cần thêm một package</td></tr>
+    <tr><td>Playwright, Puppeteer</td><td>HTTP, vì chuyện đăng nhập</td></tr>
+    <tr><td>SSH, mail, cơ sở dữ liệu, FTP</td><td>SOCKS5</td></tr>
+    <tr><td>Chương trình không có cài đặt proxy</td><td>SOCKS5 kèm công cụ hỗ trợ như Proxifier hoặc proxychains</td></tr>
+    <tr><td>Ứng dụng cần UDP</td><td>SOCKS5, nếu nhà cung cấp hỗ trợ UDP</td></tr>
+  </tbody>
+</table>
+<p>Hãy thử cả hai bằng <a href="/tools/proxy-tester">công cụ check proxy</a>: chọn HTTP/S hoặc SOCKS5 làm giao thức rồi so sánh IP đầu ra và độ trễ. <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-socks5-vs-http" target="_blank" rel="noopener">BuyProxy</a> hỗ trợ HTTP, HTTPS và SOCKS5 trong cùng một gói.</p>

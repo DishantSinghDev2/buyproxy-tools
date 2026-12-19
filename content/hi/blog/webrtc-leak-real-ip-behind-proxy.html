@@ -1,0 +1,146 @@
+<!--
+title: WebRTC लीक: प्रॉक्सी के पीछे भी असली IP क्यों दिखता है
+description: WebRTC लीक STUN से प्रॉक्सी के पीछे भी आपका असली IP बता देता है। Chrome 158 के टेस्ट में कौन-सी पॉलिसी और फ़्लैग इसे रोकते हैं, और जांच कैसे करें।
+tags: webrtc लीक, ब्राउज़र प्राइवेसी, प्रॉक्सी सेटअप
+date: 2026-12-19
+-->
+<p>WebRTC लीक तब होता है जब कोई वेब पेज आपके ब्राउज़र से पीयर-टू-पीयर कनेक्शन तैयार करने को कहता है और ब्राउज़र UDP पर STUN रिक्वेस्ट सीधे आपके सामान्य कनेक्शन से बाहर भेजता है, प्रॉक्सी को छोड़कर। STUN सर्वर वह पब्लिक IP लौटाता है जो उसने देखा, ब्राउज़र उस एड्रेस को “server reflexive” (srflx) कैंडिडेट के रूप में लिस्ट करता है, और पेज की JavaScript उसे पढ़ लेती है। इसमें कोई अनुमति नहीं मांगी जाती। ब्राउज़र की प्रॉक्सी सेटिंग HTTP और HTTPS को कवर करती है, इसलिए जो प्रॉक्सी हेडर के स्तर पर बिल्कुल साफ़ है, वह भी इस रास्ते से साइट को आपका घर का IP दे सकती है।</p>
+<p>हल यह है कि ब्राउज़र को ऐसा UDP मना करने को कहें जो प्रॉक्सी से नहीं जाता: Chrome और Brave में <code>disable_non_proxied_udp</code> पॉलिसी, या Firefox में <code>media.peerconnection.ice.proxy_only_if_behind_proxy</code>। कई गाइड जो नरम सेटिंग सुझाते हैं, उनमें वह mDNS सुरक्षा भी शामिल है जिसे ब्राउज़र अब डिफ़ॉल्ट रूप में चालू रखते हैं, आपका LAN एड्रेस छिपाती हैं और पब्लिक एड्रेस खुला छोड़ देती हैं। हमने इनमें से हर एक 2 दिसंबर 2026 को टेस्ट किया, और नतीजे नीचे हैं।</p>
+
+<h2>प्रॉक्सी के पीछे Chrome 158: वही कैंडिडेट जो उसके बिना थे</h2>
+<p>सेटअप: macOS 27.0.1, Google Chrome 158.0.8127.91 नई प्रोफ़ाइल के साथ headless चलता हुआ, और localhost पर एक पेज जो Google के पब्लिक STUN सर्वर (stun.l.google.com:19302) के साथ RTCPeerConnection बनाता है, डेटा चैनल खोलता है और छह सेकंड तक हर कैंडिडेट दर्ज करता है। Chrome की प्रॉक्सी 127.0.0.1 पर चल रही उस लॉगिंग प्रॉक्सी पर लगी थी जो SOCKS5 और HTTP दोनों समझती है। हमारा असली पब्लिक एड्रेस 203.0.113.45 से बदला गया है, और हर लाइन से आखिरी generation और network फ़ील्ड काट दिए गए हैं:</p>
+<pre><code># बिना प्रॉक्सी
+candidate:1211038799 1 udp 2113937151 d2a9cdd8-beaf-45c3-acb0-7a59aacd04c2.local 49388 typ host
+candidate:2373996918 1 udp 1677729535 203.0.113.45 18156 typ srflx raddr 0.0.0.0 rport 0
+
+# --proxy-server=socks5://127.0.0.1:1080
+candidate:2235577810 1 udp 2113937151 520dc979-4746-4408-836d-52a226963eae.local 57885 typ host
+candidate:2936849866 1 udp 1677729535 203.0.113.45 18589 typ srflx raddr 0.0.0.0 rport 0
+
+# --proxy-server=http://127.0.0.1:1080
+candidate:1227959509 1 udp 2113937151 847df70d-9f0b-4cb6-a7cd-e795b974779b.local 49336 typ host
+candidate:4233478700 1 udp 1677729535 203.0.113.45 18104 typ srflx raddr 0.0.0.0 rport 0</code></pre>
+<p>घर का IP तीनों रन में मौजूद है। इन रन के दौरान प्रॉक्सी के लॉग में WebRTC का कुछ नहीं था, सिर्फ़ Chrome के अपने कंपोनेंट-अपडेट डाउनलोड थे। यह Chromium के प्रॉक्सी डॉक्यूमेंट से मेल खाता है, जो कहता है कि Chrome SOCKS5 सिर्फ़ TCP पर चलने वाली URL रिक्वेस्ट के लिए इस्तेमाल करता है और उस पर UDP आगे नहीं भेज सकता। जो साइट इस कैंडिडेट की तुलना उस IP से करती है जहां से आपकी HTTP रिक्वेस्ट आई, उसे दो अलग एड्रेस दिखते हैं, और दूसरा आपका है। यह बेमेल प्रॉक्सी पहचानने का मानक संकेत है, और यह उस एलीट प्रॉक्सी पर भी चलता है जो कोई उजागर करने वाला हेडर नहीं जोड़ती (हेडर वाला पक्ष <a href="/blog/proxy-anonymity-levels-explained">प्रॉक्सी एनोनिमिटी लेवल समझें</a> में है)।</p>
+
+<h2>कैंडिडेट की लाइन कैसे पढ़ें</h2>
+<p>हर लाइन एक ICE कैंडिडेट है: एक एड्रेस और पोर्ट जहां ब्राउज़र तक पहुंचा जा सकता है। <code>typ</code> के बाद का शब्द मायने रखता है।</p>
+<table>
+  <thead>
+    <tr><th>टाइप</th><th>एड्रेस क्या है</th><th>ब्राउज़र प्रॉक्सी के पीछे</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>host</code></td><td>आपके अपने नेटवर्क इंटरफ़ेस में से एक का एड्रेस</td><td>Chrome और Firefox में डिफ़ॉल्ट रूप में रैंडम .local नाम से बदला जाता है</td></tr>
+    <tr><td><code>srflx</code> (server reflexive)</td><td>आपका पब्लिक IP और पोर्ट, जैसा STUN सर्वर ने देखा</td><td>आपका असली IP। लीक यही है।</td></tr>
+    <tr><td><code>prflx</code> (peer reflexive)</td><td>कनेक्टिविटी जांच के दौरान दूसरे पीयर से मिला एड्रेस</td><td>तभी दिखता है जब असली कॉल बन रही हो</td></tr>
+    <tr><td><code>relay</code></td><td>TURN रिले सर्वर का एड्रेस</td><td>सिर्फ़ तब जब पेज TURN सेट करे, और वह रिले का IP होता है, आपका नहीं</td></tr>
+  </tbody>
+</table>
+<p>.local नाम एक ऐसी योजना से आते हैं जिसमें ब्राउज़र होस्ट IP की जगह .local पर खत्म होने वाला रैंडम version-4 UUID रखता है और उस नाम का जवाब सिर्फ़ आपके LAN पर मल्टीकास्ट DNS से देता है। <a href="https://datatracker.ietf.org/doc/html/draft-ietf-mmusic-mdns-ice-candidates-03" target="_blank" rel="noopener noreferrer">mDNS ICE कैंडिडेट पर IETF ड्राफ़्ट</a> यह भी कहता है कि ब्राउज़र srflx कैंडिडेट का संबंधित एड्रेस (raddr) 0.0.0.0 रखे, इसीलिए ऊपर उस फ़ील्ड में कोई जानकारी नहीं है। Firefox में यही सुरक्षा <code>media.peerconnection.ice.obfuscate_host_addresses</code> के नाम से है, जो डिफ़ॉल्ट रूप में चालू है। यह इसलिए है कि साइटें आपके LAN एड्रेस से फ़िंगरप्रिंट न बना सकें। इसका मकसद पब्लिक एड्रेस छिपाना कभी नहीं था: ड्राफ़्ट ऐसे एड्रेस को, जो इंटरनेट पर पहले से खुला है, सुरक्षा के लायक नहीं मानता।</p>
+<p>साइट को कैमरा या माइक्रोफ़ोन का एक्सेस मिलते ही यह सुरक्षा भी बंद हो जाती है। वही Chrome, वही SOCKS5 प्रॉक्सी, और पेज को कैंडिडेट जुटाने से पहले माइक्रोफ़ोन की इजाज़त दी गई:</p>
+<pre><code>candidate:2029392119 1 udp 2122260223 192.168.1.23 50964 typ host
+candidate:3066039664 1 udp 1686052607 203.0.113.45 17716 typ srflx raddr 192.168.1.23 rport 50964
+candidate:225793953 1 tcp 1518280447 192.168.1.23 9 typ host tcptype active</code></pre>
+<p>अब पेज को पब्लिक एड्रेस के साथ LAN एड्रेस भी मिलता है (192.168.1.23 हमारे वाले की जगह है)। जिस भी साइट को आपने कैमरा या माइक्रोफ़ोन इस्तेमाल करने दिया है, उसे दोनों मिलते हैं।</p>
+<p>एक बात हम टेस्ट नहीं कर सके: इस कनेक्शन में IPv6 नहीं है। ड्यूल-स्टैक नेटवर्क पर ब्राउज़र IPv6 कैंडिडेट भी जुटाता है, और IPv6 एड्रेस आमतौर पर ग्लोबली रूट होते हैं, इसलिए IPv6 srflx कैंडिडेट, या ब्राउज़र का न छिपाया हुआ IPv6 host कैंडिडेट, आपका असली एड्रेस हो सकता है जबकि IPv4 साफ़ दिखे। अगर आपकी प्रॉक्सी सिर्फ़ IPv4 ले जाती है तो IPv6 वाली लाइनें अलग से पढ़ें।</p>
+
+<h2>दो मिनट में अपना ब्राउज़र जांचें</h2>
+<h3>हमारे लीक टेस्ट से</h3>
+<p>प्रॉक्सी चालू रखकर <a href="/tools/dns-leak">DNS लीक टेस्ट</a> खोलें। नाम के बावजूद, वह जो जांच चलाता है वह WebRTC की है। वह वही करता है जो हमारे टेस्ट पेज ने किया, stun.l.google.com:19302 के सामने, चार सेकंड तक, और कैंडिडेट में मिले IPv4 एड्रेस दिखाता है। 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8 और 169.254.0.0/16 के एड्रेस लोकल लिखे जाते हैं। बाकी हर एड्रेस की तुलना उस IP से होती है जो हमारे सर्वर ने आपकी HTTP रिक्वेस्ट पर देखा, और उस पर मेल खाता है या अलग IP! लिखा जाता है।</p>
+<ul>
+  <li><strong>पब्लिक एड्रेस के आगे अलग IP!:</strong> WebRTC आपकी प्रॉक्सी के बाहर इंटरनेट तक जा रहा है। प्रॉक्सी बंद करके <a href="/tools/my-ip">मेरा IP</a> से मिलाएं; यह आमतौर पर आपका घर का एड्रेस होगा।</li>
+  <li><strong>मेल खाता है:</strong> STUN रिक्वेस्ट उसी IP से निकली जिससे आपका HTTP ट्रैफ़िक निकला, जो फुल-टनल VPN में होना चाहिए।</li>
+  <li><strong>कोई नहीं मिला:</strong> किसी कैंडिडेट में IPv4 एड्रेस नहीं था। या तो WebRTC पर रोक है, जो प्रॉक्सी के पीछे आप चाहते हैं, या आपका नेटवर्क Google के STUN सर्वर का UDP रोकता है।</li>
+  <li><strong>लोकल एड्रेस दिखना:</strong> आपका ब्राउज़र इस पेज पर LAN एड्रेस नहीं छिपा रहा, आमतौर पर किसी गैर-डिफ़ॉल्ट पॉलिसी की वजह से (नीचे की टेबल देखें)।</li>
+</ul>
+<p>साफ़ नतीजे पर भरोसा करने से पहले इसकी सीमाएं जान लें। यह सिर्फ़ IPv4 पढ़ता है, इसलिए IPv6 कैंडिडेट छूट जाते हैं, और .local नामों को छोड़ देता है क्योंकि वे एड्रेस नहीं हैं। अगर आपका ब्राउज़र हमारे सर्वर तक IPv6 से पहुंचता है, तो HTTP वाला पक्ष IPv6 एड्रेस होता है जिससे कोई IPv4 कैंडिडेट मेल नहीं खा सकता, इसलिए प्रॉक्सी न होने पर भी अलग IP! दिख सकता है। 100.64.0.0/10 के एड्रेस (carrier-grade NAT, और कुछ ओवरले VPN) लोकल लिस्ट में नहीं हैं, इसलिए वे भी अलग IP! दिखेंगे। यह एक पोर्ट पर एक STUN सर्वर इस्तेमाल करता है, इसलिए जो साइट पोर्ट 443 पर अपना STUN या TURN सर्वर चलाती है वह वहां पहुंच सकती है जहां हमारा नहीं पहुंचा। आखिर में, पीला “VPN/प्रॉक्सी मिली” बैनर अलग संकेत है: IP डेटा उस एड्रेस को प्रॉक्सी या होस्टिंग एड्रेस के रूप में फ्लैग करता है जहां से आपकी HTTP रिक्वेस्ट आई। इसका मतलब यह नहीं कि कुछ लीक हुआ।</p>
+
+<h3>ब्राउज़र कंसोल में</h3>
+<pre><code>const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+pc.createDataChannel('');
+pc.onicecandidate = (e) =&gt; { if (e.candidate) console.log(e.candidate.candidate); };
+pc.createOffer().then((o) =&gt; pc.setLocalDescription(o));</code></pre>
+<p><code>typ srflx</code> खोजें; इसमें IPv6 लाइनें भी दिखती हैं। पेज चलते समय हर कनेक्शन के हर कैंडिडेट के लिए <code>chrome://webrtc-internals</code> (Edge में <code>edge://webrtc-internals</code>) या Firefox में <code>about:webrtc</code> खोलें।</p>
+
+<h2>Chrome की चारों IP हैंडलिंग पॉलिसी, टेस्ट के साथ</h2>
+<p>Chromium पर आधारित ब्राउज़र इसे एक ही सेटिंग से नियंत्रित करते हैं, WebRTC IP हैंडलिंग पॉलिसी। उसकी चार वैल्यू <a href="https://www.rfc-editor.org/rfc/rfc8828" target="_blank" rel="noopener noreferrer">RFC 8828, WebRTC IP Address Handling Requirements</a> के चार मोड से मेल खाती हैं। हमने नई प्रोफ़ाइल में हर वैल्यू सेट की और वही पेज SOCKS5 प्रॉक्सी से चलाया:</p>
+<table>
+  <thead>
+    <tr><th>पॉलिसी</th><th>RFC 8828 मोड</th><th>host कैंडिडेट</th><th>srflx कैंडिडेट</th><th>क्या प्रॉक्सी के पीछे लीक रोकती है?</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>default</code></td><td>1: सभी इंटरफ़ेस</td><td>.local नाम</td><td>असली पब्लिक IP</td><td>नहीं</td></tr>
+    <tr><td><code>default_public_and_private_interfaces</code></td><td>2: डिफ़ॉल्ट रूट और उसका प्राइवेट एड्रेस</td><td>सीधा LAN IP</td><td>असली पब्लिक IP, raddr में LAN IP</td><td>नहीं, और ज़्यादा उजागर करती है</td></tr>
+    <tr><td><code>default_public_interface_only</code></td><td>3: सिर्फ़ डिफ़ॉल्ट रूट</td><td>कोई नहीं</td><td>असली पब्लिक IP</td><td>नहीं</td></tr>
+    <tr><td><code>disable_non_proxied_udp</code></td><td>4: प्रॉक्सी ज़बरदस्ती</td><td>कोई नहीं</td><td>कोई नहीं</td><td>हां</td></tr>
+  </tbody>
+</table>
+<p>दो पंक्तियां दोबारा देखने लायक हैं। दूसरी ने हमारा LAN एड्रेस सादे टेक्स्ट में दे दिया, host कैंडिडेट में भी और srflx के related-address फ़ील्ड में भी, क्योंकि इस टेस्ट में Chrome ने अपना .local बदलाव सिर्फ़ default पॉलिसी में लगाया। इसलिए जो एक्सटेंशन या गाइड प्राइवेसी के लिए “public and private interfaces” चुनता है, वह पेजों को डिफ़ॉल्ट से ज़्यादा दिखा देता है। तीसरी पंक्ति इंटरफ़ेस छिपाती है पर पब्लिक एड्रेस फिर भी बताती है, क्योंकि ब्राउज़र-स्तर की प्रॉक्सी के पीछे आपका डिफ़ॉल्ट रूट आपका असली कनेक्शन होता है। मोड 2 और 3 फुल-टनल VPN के पीछे मदद करते हैं, जहां डिफ़ॉल्ट रूट टनल है। प्रॉक्सी के पीछे सिर्फ़ मोड 4 काम करता है।</p>
+<p><code>disable_non_proxied_udp</code> के साथ Chrome ने कोई कैंडिडेट बनाया ही नहीं। RFC 8828 कहता है कि प्रॉक्सी UDP न ले जा सके तो मोड 4 प्रॉक्सी के ज़रिए TCP पर लौट आता है। व्यवहार में पेज को फिर TCP या TLS से पहुंचने लायक TURN सर्वर चाहिए, और उस रास्ते की कॉल में गुणवत्ता कुछ घटती है। प्रॉक्सी वाली ब्राउज़िंग के लिए यह सही सौदा है।</p>
+
+<h2>हर ब्राउज़र में पॉलिसी सेट करना</h2>
+<h3>Chrome</h3>
+<p>Chrome के सेटिंग पेज में इसका कोई स्विच नहीं है। तीन तरीके हैं, ज़्यादा टिकाऊ से कम टिकाऊ क्रम में:</p>
+<ul>
+  <li><strong>एंटरप्राइज़ पॉलिसी।</strong> <a href="https://chromeenterprise.google/policies/#WebRtcIPHandling" target="_blank" rel="noopener noreferrer">WebRtcIPHandling</a> यही चार वैल्यू लेती है और डेस्कटॉप Chrome में वर्शन 91 से सपोर्टेड है। WebRtcIPHandlingUrl, Chrome 133 से, पॉलिसी साइट के हिसाब से सेट करती है, इसलिए आप वीडियो-कॉल वाला डोमेन डिफ़ॉल्ट पर छोड़कर बाकी सब जगह प्रॉक्सी ज़बरदस्ती लगा सकते हैं। इन्हें किसी भी Chrome पॉलिसी की तरह सेट करें: Windows पर रजिस्ट्री, macOS पर कॉन्फ़िगरेशन प्रोफ़ाइल, Linux पर /etc/opt/chrome/policies/managed में JSON फ़ाइल।</li>
+  <li><strong>एक एक्सटेंशन</strong> जो Chrome की chrome.privacy API पर बना हो, जो यही सेटिंग <code>network.webRTCIPHandlingPolicy</code> के रूप में देती है। ऐसा चुनें जो साफ़ “Disable non-proxied UDP” लिखता हो और अब भी अपडेट होता हो।</li>
+  <li><strong>लॉन्च फ़्लैग</strong>, टेस्टिंग और ऑटोमेशन के लिए। फ़्लैग का नाम इस पर निर्भर है कि आप Chrome का कौन-सा बिल्ड चला रहे हैं, जैसा अगला सेक्शन दिखाता है।</li>
+</ul>
+<p>Edge और दूसरे Chromium ब्राउज़र वही इंजन इस्तेमाल करते हैं। उनके अपने पॉलिसी नाम उनकी पॉलिसी लिस्ट में देखें, और लीक टेस्ट से पुष्टि करें।</p>
+
+<h3>Brave</h3>
+<p>Brave चारों वैल्यू अपनी सेटिंग में “WebRTC IP handling policy” के नीचे रखता है (सेटिंग में WebRTC खोजें)। “Disable non-proxied UDP” चुनें।</p>
+
+<h3>Firefox</h3>
+<p>Firefox नियंत्रण <code>about:config</code> में देता है:</p>
+<ul>
+  <li><code>media.peerconnection.ice.proxy_only_if_behind_proxy</code> को true करना: प्रॉक्सी कॉन्फ़िगर हो तो WebRTC को उसी का इस्तेमाल करना पड़ता है। प्रॉक्सी वाली ब्राउज़िंग के लिए यही सेट करें, और जब कोई प्रॉक्सी कॉन्फ़िगर न हो तब कॉल सामान्य चलती रहती हैं।</li>
+  <li><code>media.peerconnection.ice.proxy_only</code> को true करना: हर समय सिर्फ़ प्रॉक्सी। <code>media.peerconnection.ice.proxy_only_if_pbmode</code> यही सिर्फ़ प्राइवेट विंडो के लिए करता है।</li>
+  <li><code>media.peerconnection.ice.default_address_only</code> और <code>media.peerconnection.ice.no_host</code>: कैंडिडेट को डिफ़ॉल्ट रूट तक सीमित करते हैं और host कैंडिडेट हटाते हैं, यानी मोड 2 और 3 का Firefox वाला रूप। प्रॉक्सी के पीछे इनमें वही कमज़ोरी है जो Chrome की बीच वाली पंक्तियों में।</li>
+  <li><code>media.peerconnection.enabled</code> को false करना: WebRTC बंद। यह काम करता है, पर ब्राउज़र की हर कॉल टूट जाती है, और जिस ब्राउज़र में RTCPeerConnection हो ही नहीं वह अलग से दिखता है।</li>
+</ul>
+<p>Mozilla इसी साल अपने उत्पाद में ठीक यही लीक झेल चुका है। <a href="https://bugzilla.mozilla.org/show_bug.cgi?id=2026571" target="_blank" rel="noopener noreferrer">Mozilla bug 2026571</a> (CVE-2026-6782) ने बताया कि Firefox 149 में Firefox के अपने VPN, IP Protection, के चालू होने पर भी पेज STUN से असली पब्लिक IP जान सकता था। इसका फ़िक्स, जो Firefox 151 में आया और 150 में पहुंचाया गया, VPN सेशन चालू रहते समय सिर्फ़-प्रॉक्सी वाली WebRTC प्रेफ़रेंस चालू कर देता है। ब्राउज़र बनाने वाले की अपनी प्रॉक्सी को वह सेटिंग चाहिए थी, तो आपकी को भी चाहिए।</p>
+
+<h3>Safari</h3>
+<p>Safari में ऐसी कोई यूजर सेटिंग नहीं जो WebRTC को प्रॉक्सी से ज़बरदस्ती निकाले। WebKit का <a href="https://webkit.org/blog/7763/a-closer-look-into-webrtc/" target="_blank" rel="noopener noreferrer">अपनी ICE कैंडिडेट फ़िल्टरिंग का विवरण</a> कहता है कि जिन पेजों के पास कैमरा या माइक्रोफ़ोन का एक्सेस नहीं है उन्हें सिर्फ़ server-reflexive और relay कैंडिडेट मिलते हैं। इससे आपका LAN एड्रेस छिपता है और ठीक वही कैंडिडेट बचता है जो लीक करता है। अगर Safari का WebRTC एड्रेस आपकी प्रॉक्सी के एग्ज़िट से मेल खाना ज़रूरी है, तो पूरी मशीन को रूट करें (फुल-टनल VPN, या अपने राउटर पर लगा VPN) ताकि STUN रिक्वेस्ट उसी IP से निकले। नहीं तो प्रॉक्सी वाले काम के लिए ऐसा ब्राउज़र इस्तेमाल करें जिसे आप लॉक कर सकें।</p>
+
+<h3>कंटेंट ब्लॉकर</h3>
+<p>uBlock Origin का WebRTC से लोकल IP एड्रेस लीक होना रोकने वाला पुराना विकल्प डेस्कटॉप ब्राउज़रों में अब नहीं है। इसे वर्शन 1.38 में हटा दिया गया क्योंकि ब्राउज़र अब LAN एड्रेस खुद छिपाते हैं, और <a href="https://github.com/gorhill/uBlock/wiki/Prevent-WebRTC-from-leaking-local-IP-address" target="_blank" rel="noopener noreferrer">uBlock Origin की विकी</a> कहती है कि इसका मकसद इंटरनेट की ओर दिखने वाला IP छिपाना कभी नहीं था। प्रॉक्सी के पीछे कंटेंट ब्लॉकर को WebRTC सुरक्षा न मानें।</p>
+
+<h2>ऑटोमेशन फ़्लैग जो चुपचाप कुछ नहीं करता</h2>
+<p>ज़्यादातर गाइड headless ब्राउज़रों के लिए लॉन्च फ़्लैग के रूप में <code>--force-webrtc-ip-handling-policy=disable_non_proxied_udp</code> बताते हैं। हमारे टेस्ट में वह चला या नहीं, यह बिल्ड पर निर्भर था:</p>
+<table>
+  <thead>
+    <tr><th>बिल्ड</th><th><code>--webrtc-ip-handling-policy</code></th><th><code>--force-webrtc-ip-handling-policy</code></th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Google Chrome 158.0.8127.91</td><td>लगा: कोई कैंडिडेट नहीं</td><td>नज़रअंदाज़: srflx में असली IP</td></tr>
+    <tr><td>Chrome for Testing 159.0.8154.6</td><td>लगा</td><td>नज़रअंदाज़</td></tr>
+    <tr><td>chrome-headless-shell 159.0.8154.6</td><td>नज़रअंदाज़</td><td>लगा</td></tr>
+  </tbody>
+</table>
+<p>वजह Chromium के सोर्स में है। पूरा Chrome पॉलिसी को प्रोफ़ाइल प्रेफ़रेंस की तरह रखता है, और उस प्रेफ़रेंस का कमांड-लाइन स्विच <code>--webrtc-ip-handling-policy</code> है। force- वाला रूप निचले स्तर का स्विच है जिसे chrome-headless-shell, यानी अलग और छोटा किया गया बिल्ड, पढ़ता है। आप कौन-सा बिल्ड चला रहे हैं, यह टूल पर निर्भर है। Puppeteer का डिफ़ॉल्ट headless मोड पूरा Chrome for Testing चलाता है, वैसे ही Playwright जब headed हो या <code>channel: 'chromium'</code> के साथ लॉन्च हो। Playwright का डिफ़ॉल्ट headless Chromium, और <code>headless: 'shell'</code> वाला Puppeteer, chrome-headless-shell चलाते हैं। कोई बिल्ड ऐसे स्विच की शिकायत नहीं करता जो वह इस्तेमाल नहीं करता, इसलिए दोनों दें:</p>
+<pre><code>const browser = await chromium.launch({
+  proxy: { server: 'http://proxy.example.com:8080', username: 'USER', password: 'PASS' },
+  args: [
+    '--webrtc-ip-handling-policy=disable_non_proxied_udp',
+    '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
+  ],
+});</code></pre>
+<p>दोनों फ़्लैग के साथ Chrome 158 और chrome-headless-shell, दोनों ने शून्य कैंडिडेट लौटाए। हर ब्राउज़र अपग्रेड के बाद ऑटोमेटेड ब्राउज़र के अंदर लीक जांच फिर चलाएं, क्योंकि जो फ़्लैग लगना बंद हो जाए वह बिना एरर के फेल होता है। Playwright में Firefox के लिए प्रेफ़रेंस <code>firefoxUserPrefs: { 'media.peerconnection.ice.proxy_only_if_behind_proxy': true }</code> से सेट करें।</p>
+
+<h2>DNS रोकने से यह नहीं रुकता</h2>
+<p>एक लुभावना शॉर्टकट है कि Chromium के <code>--host-resolver-rules</code> फ़्लैग से ब्राउज़र को कुछ भी लोकल रिज़ॉल्व करने से रोक दें, वही फ़िक्स जो हमारी <a href="/blog/dns-leak-test-what-it-is-and-how-to-fix-it">DNS लीक टेस्ट गाइड</a> बाकी लुकअप के लिए इस्तेमाल करती है। इससे STUN वाला कदम टूटता है, पर सिर्फ़ तब जब STUN सर्वर होस्टनेम के रूप में दिया हो:</p>
+<pre><code># --host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE localhost"
+# STUN इस रूप में दिया: stun:stun.l.google.com:19302
+candidate:1968809625 1 udp 2113937151 7cf9eeb5-4e16-46c1-961a-05ae3ff23031.local 57392 typ host
+
+# वही फ़्लैग, STUN इस रूप में दिया: stun:74.125.250.129:19302
+candidate:3558043903 1 udp 2113937151 25c2bf56-9acf-4fd4-ad6e-69a5ae6d8ddc.local 52136 typ host
+candidate:1357309069 1 udp 1677729535 203.0.113.45 18888 typ srflx raddr 0.0.0.0 rport 0</code></pre>
+<p>पहचानने वाली स्क्रिप्ट को बस STUN सर्वर के लिए IP एड्रेस इस्तेमाल करना है। WebRTC पॉलिसी को ही ठीक करें।</p>
+
+<h2>एड्रेस छिपाने की बजाय बदलना</h2>
+<p>QA और ऐड वेरिफ़िकेशन में इस्तेमाल होने वाली कुछ ब्राउज़र प्रोफ़ाइलें WebRTC ब्लॉक नहीं करतीं। वे प्रॉक्सी का एग्ज़िट IP पब्लिक कैंडिडेट के रूप में बताती हैं, क्योंकि जो ब्राउज़र कोई कैंडिडेट ही नहीं देता वह खुद असामान्य है। यह तभी चलता है जब तक एग्ज़िट वही रहे। अगर प्रोफ़ाइल लॉन्च पर एक बार एग्ज़िट खोजती है और बाद में प्रॉक्सी रोटेट हो जाती है, तो WebRTC एड्रेस और HTTP एड्रेस अलग हो जाते हैं, और आपने वही बेमेल खुद बना लिया जिससे बचना था। ऐसा स्टिकी सेशन इस्तेमाल करें जो ब्राउज़िंग सेशन से लंबा चले (समझौते <a href="/blog/rotating-vs-sticky-proxy-sessions">रोटेटिंग बनाम स्टिकी प्रॉक्सी सेशन</a> में हैं), और असली काम से पहले प्रोफ़ाइल के अंदर लीक टेस्ट चलाएं।</p>
+
+<h2>BuyProxy यहां क्या कर सकता है और क्या नहीं</h2>
+<p>कोई प्रॉक्सी, हमारी भी, WebRTC लीक ठीक नहीं कर सकती; वह काम ब्राउज़र पॉलिसी करती है। प्रॉक्सी इस पर नियंत्रण रखती है कि एग्ज़िट IP कितनी देर टिके, जो तब मायने रखता है जब प्रोफ़ाइल एग्ज़िट को ही अपना WebRTC एड्रेस बताती है। <a href="https://www.buyproxy.org/premium-residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-webrtc-leak-real-ip-behind-proxy" target="_blank" rel="noopener">प्रीमियम रेसिडेंशियल</a> प्रॉक्सी, $1.99/GB से, स्टिकी की अवधि 3 मिनट से 24 घंटे के बीच कुछ भी तय करने देती हैं, राज्य, शहर और ASN के हिसाब से चुनाव के साथ। वे असली घरेलू कनेक्शन हैं, इसलिए डिवाइस ऑफ़लाइन हो जाए तो सेशन खत्म होने से पहले IP बदल सकता है; लंबे खाली समय के बाद लीक टेस्ट दोबारा चलाएं। मुख्य <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-webrtc-leak-real-ip-behind-proxy" target="_blank" rel="noopener">रेसिडेंशियल प्रॉक्सी</a>, 195+ देशों में $0.99/GB से, या तो रोटेट होती हैं या करीब 10 मिनट एक IP पर टिकती हैं। BuyProxy यूजरनेम और पासवर्ड ऑथेंटिकेशन के साथ HTTP, HTTPS और SOCKS5 सपोर्ट करता है। न्यूनतम टॉप-अप $5 है, क्रेडिट कभी एक्सपायर नहीं होते, और भुगतान कार्ड या क्रिप्टो से हो सकता है। हर दर <a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-webrtc-leak-real-ip-behind-proxy" target="_blank" rel="noopener">कीमतों वाले पेज</a> पर है।</p>

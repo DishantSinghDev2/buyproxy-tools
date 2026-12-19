@@ -1,0 +1,188 @@
+<!--
+title: X-Forwarded-For là gì? Cùng Via và Forwarded
+description: X-Forwarded-For, Via, Forwarded và các header proxy khác làm lộ gì, test bằng một proxy cục bộ: cái gì rò rỉ qua HTTP, vì sao HTTPS che đi và cách kiểm tra.
+tags: header proxy, x-forwarded-for, ẩn danh proxy
+date: 2026-12-19
+-->
+<p>Header proxy là các request header mà proxy thêm vào khi chuyển tiếp request của bạn. <code>X-Forwarded-For</code> mang địa chỉ IP mà proxy nhận request từ đó, và với forward proxy thì đó chính là bạn. <code>Via</code> thông báo rằng một proxy đã xử lý request, còn <code>Forwarded</code> là header chuẩn hóa có thể mang cả hai. Proxy chỉ thêm được chúng vào các request <code>http://</code> thường mà nó chuyển tiếp; bên trong đường hầm HTTPS nó không bao giờ đụng đến header.</p>
+<p>Để thấy chuyện đó trông thế nào trên đường truyền, chúng tôi viết một forward proxy 45 dòng, gửi request qua nó và ghi lại chính xác những gì đến đầu bên kia. Mọi thứ được chạy trên macOS với curl 8.7.1 và Python 3.9 vào tháng 12 năm 2026. Kết quả đã được rút gọn, dấu thời gian đã được xóa, và mọi chỗ IP public của chiếc Mac này xuất hiện đều được thay bằng địa chỉ tài liệu 203.0.113.7.</p>
+
+<h2>Một proxy 45 dòng cố tình rò rỉ</h2>
+<p>Proxy dưới đây xử lý HTTP thường bằng cách dựng lại từng request và xử lý HTTPS bằng cách mở một đường hầm <code>CONNECT</code>. Thiết lập duy nhất của nó là mức độ nó để lộ: <code>transparent</code> thêm <code>Via</code> và <code>X-Forwarded-For</code>, <code>anonymous</code> chỉ thêm <code>Via</code>, và <code>elite</code> không thêm gì.</p>
+<pre><code># mini_proxy.py: một forward proxy đồ chơi cho thấy proxy có thể thêm gì
+import http.client, select, socket, sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlsplit
+
+MODE = sys.argv[1]  # transparent | anonymous | elite
+HOP_BY_HOP = {"proxy-connection", "proxy-authorization", "connection", "keep-alive"}
+
+class Proxy(BaseHTTPRequestHandler):
+    def do_GET(self):  # URL http:// thường đến ở dạng tuyệt đối
+        url = urlsplit(self.path)
+        headers = {k: v for k, v in self.headers.items() if k.lower() not in HOP_BY_HOP}
+        if MODE in ("transparent", "anonymous"):
+            headers["Via"] = "1.1 mini-proxy"
+        if MODE == "transparent":
+            headers["X-Forwarded-For"] = self.client_address[0]
+        up = http.client.HTTPConnection(url.hostname, url.port or 80, timeout=10)
+        up.request("GET", url.path + ("?" + url.query if url.query else ""), headers=headers)
+        resp = up.getresponse()
+        body = resp.read()
+        self.send_response(resp.status)
+        for k, v in resp.getheaders():
+            if k.lower() not in HOP_BY_HOP | {"transfer-encoding", "content-length"}:
+                self.send_header(k, v)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_CONNECT(self):  # URL https://: mở một đường hầm và chuyển byte một cách mù quáng
+        host, port = self.path.rsplit(":", 1)
+        remote = socket.create_connection((host, int(port)), timeout=10)
+        self.send_response(200, "Connection established")
+        self.end_headers()
+        pair = {self.connection: remote, remote: self.connection}
+        while True:
+            ready, _, _ = select.select(list(pair), [], [], 10)
+            if not ready:
+                return
+            for s in ready:
+                data = s.recv(65536)
+                if not data:
+                    return
+                pair[s].sendall(data)
+
+ThreadingHTTPServer(("127.0.0.1", 18888), Proxy).serve_forever()</code></pre>
+<p>Nó bind vào 127.0.0.1 là cố ý. Đừng bao giờ chạy một món đồ chơi như thế này trên giao diện public: các proxy mở bị quét liên tục và bị lạm dụng ngay khi bị tìm ra.</p>
+<p>Khi <code>python3 mini_proxy.py transparent</code> đang chạy, chúng tôi bật <code>nc -l 127.0.0.1 18080</code> làm một máy chủ ngốc in ra mọi thứ nó nhận được, rồi gửi một request qua proxy:</p>
+<pre><code>$ curl -x http://127.0.0.1:18888 http://127.0.0.1:18080/
+
+GET / HTTP/1.1
+Accept-Encoding: identity
+Host: 127.0.0.1:18080
+User-Agent: curl/8.7.1
+Accept: */*
+Via: 1.1 mini-proxy
+X-Forwarded-For: 127.0.0.1</code></pre>
+<p>Hai dòng cuối là chỗ rò rỉ. <code>127.0.0.1</code> đơn giản là nơi curl chạy; với proxy đặt trên một máy chủ từ xa, trường đó sẽ chứa IP nhà bạn. Ở chế độ <code>elite</code>, cùng request đó đến mà không có hai dòng ấy. Hãy nhìn cả header đầu tiên: curl không bao giờ gửi <code>Accept-Encoding: identity</code>. http.client của Python đã thêm nó khi chuyển tiếp. Phần mềm proxy thật cũng sửa request theo những cách nhỏ như vậy (một header mặc định ở chỗ này, một thứ tự header khác ở chỗ kia), và những khác biệt đó là thêm một thứ mà máy chủ có thể so sánh.</p>
+
+<h2>Mỗi header nói gì và ai thêm nó</h2>
+<table>
+  <thead>
+    <tr><th>Header</th><th>Thường do ai thêm</th><th>Nó làm lộ gì</th><th>Chuẩn</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>X-Forwarded-For</code></td><td>Forward proxy, load balancer, CDN</td><td>IP của client, rồi lần lượt từng proxy</td><td>Không có; chuẩn thực tế</td></tr>
+    <tr><td><code>X-Real-IP</code></td><td>Chủ yếu là reverse proxy nginx</td><td>Một IP của client</td><td>Không có</td></tr>
+    <tr><td><code>Forwarded</code></td><td>Một số proxy và gateway</td><td>Client (<code>for</code>), proxy (<code>by</code>), host và giao thức</td><td>RFC 7239</td></tr>
+    <tr><td><code>Via</code></td><td>Mọi HTTP proxy, theo đặc tả</td><td>Việc một proxy đã xử lý request, thường kèm tên và phần mềm của nó</td><td>RFC 9110</td></tr>
+    <tr><td><code>Proxy-Connection</code></td><td>Client, gửi cho proxy của nó</td><td>Việc dùng proxy, nếu proxy chuyển tiếp nó</td><td>Không có; RFC 9110 nói phải loại bỏ</td></tr>
+    <tr><td><code>CF-Connecting-IP</code>, <code>True-Client-IP</code></td><td>CDN đứng trước website đích</td><td>IP của khách mà CDN đã thấy</td><td>Riêng của từng nhà cung cấp</td></tr>
+  </tbody>
+</table>
+
+<h3>X-Forwarded-For</h3>
+<p>Mỗi proxy nối thêm địa chỉ mà nó nhận request từ đó, nên danh sách đọc từ trái sang phải, từ client được khai báo đến proxy gần nhất. Địa chỉ của chặng cuối, chặng thực sự kết nối với máy chủ, không nằm trong danh sách; máy chủ thấy nó là TCP peer. Nếu một request mang nhiều dòng <code>X-Forwarded-For</code>, chúng được tính là một danh sách theo thứ tự, và <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-For" target="_blank" rel="noopener noreferrer">tài liệu X-Forwarded-For của MDN</a> nói thẳng rằng chỉ đọc một dòng là không đủ. Không RFC nào định nghĩa header này, vì vậy các triển khai khác nhau ở dấu cách sau dấu phẩy, port và cách viết IPv6.</p>
+
+<h3>Forwarded</h3>
+<p><a href="https://www.rfc-editor.org/rfc/rfc7239.html" target="_blank" rel="noopener noreferrer">RFC 7239</a> (2014) thay các header X- bằng một trường có cấu trúc:</p>
+<pre><code>Forwarded: for=192.0.2.43, for=198.51.100.17;by=203.0.113.60;proto=http;host=example.com
+Forwarded: for="[2001:db8:cafe::17]:4711"
+Forwarded: for=_hidden, for=unknown</code></pre>
+<p>Địa chỉ IPv6 phải được đặt trong dấu ngoặc kép và ngoặc vuông. Phần thú vị là điều RFC nói về quyền riêng tư: header “should be turned off by default”, và khi một proxy dùng <code>for</code> hoặc <code>by</code>, giá trị mặc định SHOULD là một định danh bị làm mờ (một token bắt đầu bằng dấu gạch dưới, được tạo mới cho mỗi request) thay vì một địa chỉ thật. Một proxy theo đúng các mặc định đó sẽ rò rỉ ít hơn nhiều so với proxy sao chép thói quen của X-Forwarded-For. Trong thực tế ít proxy làm vậy, và các máy chủ quan tâm sẽ kiểm tra cả hai header.</p>
+
+<h3>Via</h3>
+<p>Via là header duy nhất trong danh sách này mà đặc tả HTTP cốt lõi yêu cầu. <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-7.6.3" target="_blank" rel="noopener noreferrer">RFC 9110, mục 7.6.3</a> nói proxy MUST gửi một Via phù hợp trong mỗi thông điệp nó chuyển tiếp, ví dụ <code>Via: 1.0 fred, 1.1 p.example.net</code>. Nó cho phép dùng bí danh thay cho tên host thật, và để phần ghi chú về phần mềm là tùy chọn. Vì vậy Via thường không làm lộ IP nào, nhưng luôn làm lộ rằng có một proxy ở đó. Các proxy được bán là “elite” cố tình phá quy tắc này.</p>
+
+<h3>Proxy-Connection</h3>
+<p>Header này đến từ chính client của bạn. curl gửi <code>Proxy-Connection: Keep-Alive</code> cho proxy với mỗi request, thường hoặc <code>CONNECT</code> (xem các bản ghi bên dưới). Nó chưa bao giờ được định để rời khỏi proxy, và RFC 9110 liệt kê nó trong các trường mà một trung gian SHOULD loại bỏ trước khi chuyển tiếp. Một proxy để nó đi qua sẽ cho website biết có một proxy đã tham gia. Proxy đồ chơi của chúng tôi loại bỏ nó, cùng với <code>Proxy-Authorization</code>.</p>
+
+<p>Các tổ hợp khác nhau của những header này là điều mà các nhãn transparent, anonymous và elite mô tả; bài <a href="/blog/proxy-anonymity-levels-explained">proxy ẩn danh là gì</a> trình bày các nhãn đó. Phần còn lại của bài này nói về việc tự mình nhìn thấy các header.</p>
+
+<h2>Proxy của bạn thấy gì với URL http:// và https://</h2>
+<p>Để thấy phía của proxy, chúng tôi trỏ curl vào <code>nc</code> đóng vai một proxy, với thông tin đăng nhập giả. Với URL <code>http://</code>, proxy nhận toàn bộ request:</p>
+<pre><code>$ curl -x http://user:pass@127.0.0.1:18081 http://example.com/
+
+GET http://example.com/ HTTP/1.1
+Host: example.com
+Proxy-Authorization: Basic dXNlcjpwYXNz
+User-Agent: curl/8.7.1
+Accept: */*
+Proxy-Connection: Keep-Alive</code></pre>
+<p>Với URL <code>https://</code>, nó chỉ nhận một yêu cầu mở đường hầm:</p>
+<pre><code>$ curl -x http://user:pass@127.0.0.1:18082 https://example.com/
+
+CONNECT example.com:443 HTTP/1.1
+Host: example.com:443
+Proxy-Authorization: Basic dXNlcjpwYXNz
+User-Agent: curl/8.7.1
+Proxy-Connection: Keep-Alive</code></pre>
+<p>Sau <code>CONNECT</code>, proxy trả lời 200 và, theo cách diễn đạt của RFC 9110, tự giới hạn ở việc “blind forwarding” dữ liệu theo cả hai chiều. Khi chúng tôi tải <code>https://httpbin.org/headers</code> qua proxy transparent, log của nó chỉ có một dòng, <code>"CONNECT httpbin.org:443 HTTP/1.1" 200 -</code>, và httpbin chỉ nhận <code>Host</code>, <code>User-Agent</code> và <code>Accept</code>. Cùng proxy, cùng chế độ, không rò rỉ, vì các header nằm bên trong TLS.</p>
+<p>Từ đó có bốn hệ quả:</p>
+<ul>
+  <li><strong>Hãy test hành vi header qua HTTP thường.</strong> Một kết quả sạch qua HTTPS không chứng minh gì về việc proxy làm gì với traffic HTTP.</li>
+  <li><strong>Proxy chặn TLS là ngoại lệ.</strong> Một gateway công ty mà chứng chỉ gốc được cài trên máy bạn sẽ giải mã đường hầm và có thể thêm bất kỳ header nào nó muốn.</li>
+  <li><strong>SOCKS5 chuyển TCP mà không phân tích HTTP</strong>, nên các máy chủ SOCKS5 chuẩn không thêm header nào trong số này trên cả hai giao thức. <a href="/blog/socks5-vs-http-proxy">SOCKS5 và HTTP proxy</a> trình bày các đánh đổi.</li>
+  <li><strong>Basic auth là mã hóa kiểu encoding, không phải encryption.</strong> <code>dXNlcjpwYXNz</code> là base64 của <code>user:pass</code>. Trên kết nối HTTP thường đến proxy, bất kỳ ai nằm trên đường giữa bạn và proxy đều đọc được nó.</li>
+</ul>
+
+<h2>Vì sao một công cụ check online có thể gọi proxy rò rỉ là elite</h2>
+<p>Mọi phép kiểm tra header đều phụ thuộc vào máy chủ echo báo lại những gì đã đến, và các dịch vụ echo công khai không hiện mọi thứ. Đây là cùng proxy transparent đó với ba URL echo HTTP thường:</p>
+<pre><code>$ curl -x http://127.0.0.1:18888 http://httpbin.org/headers
+{
+  "headers": {
+    "Accept": "*/*",
+    "Accept-Encoding": "identity",
+    "Host": "httpbin.org",
+    "User-Agent": "curl/8.7.1"
+  }
+}
+
+$ curl -x http://127.0.0.1:18888 "http://httpbin.org/headers?show_env=1"
+{
+  "headers": {
+    "Accept": "*/*",
+    "Accept-Encoding": "identity",
+    "Host": "httpbin.org",
+    "User-Agent": "curl/8.7.1",
+    "Via": "1.1 mini-proxy",
+    "X-Forwarded-For": "127.0.0.1,203.0.113.7",
+    "X-Forwarded-Proto": "http"
+  }
+}
+
+$ curl -x http://127.0.0.1:18888 http://postman-echo.com/headers
+{"headers":{"host":"postman-echo.com","x-forwarded-proto":"https","via":"1.1 mini-proxy","accept":"*/*","user-agent":"curl/8.7.1","accept-encoding":"gzip"}}</code></pre>
+<p>httpbin.org lọc bỏ cả <code>Via</code> lẫn <code>X-Forwarded-For</code> khỏi <code>/headers</code> và chỉ hiện chúng với <code>?show_env=1</code>. postman-echo.com hiện <code>Via</code> nhưng bỏ <code>X-Forwarded-For</code>. Và kết quả <code>show_env</code> cho thấy vấn đề ngược lại: load balancer của chính httpbin nối thêm địa chỉ nó thấy (203.0.113.7), nên <code>X-Forwarded-For</code> vẫn có mặt ngay cả với một proxy hoàn toàn sạch. Chỉ kiểm tra xem tên header có mặt hay không trên một echo đứng sau CDN là không đáng tin theo cả hai chiều.</p>
+<p>Điều đó ảnh hưởng đến cách bạn đọc các công cụ của chính chúng tôi:</p>
+<ul>
+  <li><strong><a href="/tools/proxy-tester">Check proxy</a>:</strong> nó test proxy HTTP, SOCKS4 và SOCKS5 bằng cách request <code>http://ip-api.com/json</code> qua chúng và báo IP đầu ra, quốc gia, thành phố, ISP và thời gian phản hồi. Phần đó cho bạn biết proxy có chạy không và nó thoát ra từ IP nào. Với HTTP proxy, công cụ gửi các request forward-proxy bình thường (<code>GET http://...</code>, kiểu trình duyệt gửi), nên proxy có đủ cơ hội thêm header. Nhãn ẩn danh đến từ hai request nữa qua proxy, đến <code>http://httpbin.org/headers</code> và <code>http://postman-echo.com/headers</code>; công cụ gộp các tên header mà cả hai echo trả về, chờ tối đa 1,5 giây cho cái thứ hai sau khi cái đầu trả lời. <code>X-Forwarded-For</code>, <code>X-Real-IP</code> hoặc <code>Forwarded</code> nghĩa là Trong suốt; <code>Via</code>, <code>X-Proxy-ID</code> hoặc bất kỳ header <code>Proxy-*</code> nào nghĩa là Ẩn danh; không có cái nào nghĩa là Elite; không nhận được trả lời từ cả hai nghĩa là Không rõ. Nó chấm theo tên header, không phải giá trị. Hãy đọc nhãn với các kết quả echo ở trên trong đầu: cả hai dịch vụ đều loại bỏ <code>X-Forwarded-For</code> và <code>X-Real-IP</code> trước khi echo, nên một proxy chỉ thêm <code>X-Forwarded-For</code> sẽ ra Elite. Khi chúng tôi chạy code của công cụ với proxy đồ chơi ở chế độ transparent, nó chấm là Ẩn danh, từ cái <code>Via</code> mà postman-echo cho đi qua. Elite nghĩa là không có gì xuất hiện ở hai echo đó, không phải proxy đã được chứng minh là sạch; bài test ở phần tiếp theo mới là bằng chứng.</li>
+  <li><strong><a href="/tools/headers">Kiểm tra HTTP header</a>:</strong> nó liệt kê mọi request header đã đến máy chủ của chúng tôi từ trình duyệt của bạn và đánh dấu mười hai tên liên quan đến proxy, gồm <code>X-Forwarded-For</code>, <code>X-Real-IP</code>, <code>Forwarded</code>, <code>Via</code>, <code>Proxy-Connection</code>, <code>X-Proxy-ID</code>, <code>CF-Connecting-IP</code> và <code>True-Client-IP</code>. Website này chạy sau một CDN và một load balancer thêm <code>X-Forwarded-For</code>, <code>CF-Connecting-IP</code> và <code>True-Client-IP</code> vào mọi request, nên công cụ đếm cả ba header đó ngay cả khi bạn không dùng proxy. Điều quan trọng là giá trị của chúng: khi bật proxy, chúng phải chứa IP đầu ra của proxy và các địa chỉ edge của chúng tôi, không bao giờ là IP nhà bạn. Trình duyệt của bạn cũng đến công cụ này qua HTTPS, nên nó kiểm tra những gì trình duyệt và tiện ích của bạn gửi và IP nào đã đến, không phải những gì một HTTP proxy sẽ chèn vào traffic HTTP thường.</li>
+</ul>
+
+<h2>Bài test dứt điểm: một máy chủ echo do bạn kiểm soát</h2>
+<p>Để có câu trả lời thật cho một proxy cụ thể, hãy nhìn request thô trên một máy bạn sở hữu. Một VPS nhỏ nào cũng được:</p>
+<ol>
+  <li>Khi tắt proxy, ghi lại IP thật của bạn trong <a href="/tools/my-ip">IP của tôi</a> để nhận ra nó sau này.</li>
+  <li>Trên máy chủ, mở một port trong tường lửa và chạy <code>nc -l 8080</code>. BSD netcat, như trên macOS, dùng dạng đó; netcat truyền thống trên một số bản phân phối Linux cần <code>nc -l -p 8080</code>.</li>
+  <li>Từ máy của bạn, gửi một request HTTP thường qua proxy: <code>curl -x http://user:pass@proxy-host:port http://your-server-ip:8080/</code></li>
+  <li>Đọc những gì netcat in ra, rồi nhấn Ctrl+C ở cả hai đầu (netcat không bao giờ trả lời, nên curl cứ chờ).</li>
+</ol>
+<p>Hãy tìm IP thật của bạn ở bất cứ đâu trong kết quả, trong bất kỳ header nào. Sau đó tìm <code>Via</code>, <code>Forwarded</code>, <code>X-Forwarded-For</code>, <code>X-Real-IP</code>, <code>Proxy-Connection</code>, <code>X-Proxy-ID</code> và các tên địa chỉ client hiếm hơn như <code>Client-IP</code> hay <code>X-Originating-IP</code>. Một giá trị giữ chỗ vẫn tính: <code>X-Forwarded-For: unknown</code> giấu địa chỉ của bạn nhưng cho website biết có một proxy ở đó. Nếu nhà cung cấp xoay IP đầu ra, hãy lặp lại bài test vài lần, vì mỗi request có thể đi một đường khác. Về các vấn đề sống chết, xác thực và timeout, xem <a href="/blog/how-to-test-if-your-proxy-is-working">cách check proxy live hay die</a>.</p>
+<p>Nếu proxy là Squid của chính bạn, tài liệu của nó giải thích các mặc định: <a href="https://www.squid-cache.org/Doc/config/forwarded_for/" target="_blank" rel="noopener noreferrer"><code>forwarded_for</code></a> mặc định là <code>on</code> và thêm IP của client; <code>off</code> thay nó bằng <code>unknown</code>; <code>delete</code> xóa header; <code>truncate</code> chỉ giữ IP của client. Chỉ thị <code>via</code> của nó cũng mặc định bật. Vì vậy một Squid nguyên bản là proxy trong suốt cho đến khi bạn đặt <code>forwarded_for delete</code> và <code>via off</code>.</p>
+
+<h2>Đọc X-Forwarded-For trên máy chủ của bạn mà không bị lừa</h2>
+<p>Hãy đảo vấn đề lại: nếu bạn vận hành website, client nào cũng gửi được header bất kỳ. Một request với giá trị tự bịa cho thấy chuyện gì xảy ra:</p>
+<pre><code>$ curl -H "X-Forwarded-For: 192.0.2.55" "https://httpbin.org/headers?show_env=1"
+    "X-Forwarded-For": "192.0.2.55,203.0.113.7",</code></pre>
+<p>Load balancer của httpbin nối thêm địa chỉ client thật thay vì thay thế header, một hành vi phổ biến; Cloudflare ghi nhận cùng kiểu nối thêm cho các request đến mà đã có sẵn X-Forwarded-For. Một ứng dụng tin vào mục ngoài cùng bên trái sẽ ghi log, giới hạn tốc độ hoặc cho phép <code>192.0.2.55</code>, một địa chỉ mà client chỉ việc gõ vào. Đó là cách các giới hạn theo IP và danh sách cho phép của trang quản trị bị vượt qua.</p>
+<p>Cách sửa là đọc danh sách từ bên phải và chỉ tin các mục do những proxy bạn kiểm soát thêm vào. MDN mô tả hai cách: đếm số proxy của bạn (với một load balancer, mục ngoài cùng bên phải là client), hoặc giữ một danh sách các dải proxy đáng tin và đi từ bên phải, bỏ qua chúng, cho đến địa chỉ đầu tiên bạn không tin. <a href="https://nginx.org/en/docs/http/ngx_http_realip_module.html" target="_blank" rel="noopener noreferrer">Module realip</a> của nginx làm theo cách thứ hai:</p>
+<pre><code>set_real_ip_from 10.0.0.0/8;     # load balancer của bạn
+real_ip_header   X-Forwarded-For;
+real_ip_recursive on;            # bỏ qua các địa chỉ đáng tin từ bên phải</code></pre>
+<p>Trong Express, <code>app.set('trust proxy', 1)</code> tin đúng một chặng đứng trước ứng dụng. Phía sau một CDN, chỉ chấp nhận <code>CF-Connecting-IP</code> hoặc <code>True-Client-IP</code> trên các kết nối đến từ những dải đã công bố của CDN đó, và đảm bảo origin không thể bị truy cập bằng cách nào khác.</p>
+<p>Với người dùng proxy có hai bài học. Tự thêm một <code>X-Forwarded-For</code> giả hiếm khi lừa được một website cấu hình theo cách này. Và proxy trong suốt gây hại ngay cả trên một website cấu hình tốt: website coi proxy là client, nhưng IP thật của bạn vẫn nằm trong header cho log và hệ thống chống gian lận của họ đọc.</p>
+
+<h2>Kiểm tra một endpoint BuyProxy theo cùng cách</h2>
+<p>Hành vi header thuộc về gateway mà bạn kết nối đến, nên hãy chạy bài test máy chủ echo với bất kỳ nhà cung cấp nào trước khi tin nó, kể cả BuyProxy. BuyProxy (buyproxy.org) bán <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-proxy-headers-x-forwarded-for-via-forwarded" target="_blank" rel="noopener">proxy dân cư</a> tính theo GB từ $0.99/GB, <a href="https://www.buyproxy.org/datacenter-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-proxy-headers-x-forwarded-for-via-forwarded" target="_blank" rel="noopener">proxy datacenter</a> từ $0.99/GB, proxy ISP xoay từ $1.49/GB và proxy IPv6 từ $0.29/GB (danh sách đầy đủ trên <a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-proxy-headers-x-forwarded-for-via-forwarded" target="_blank" rel="noopener">trang bảng giá</a>). Chúng hỗ trợ HTTP, HTTPS và SOCKS5 với xác thực bằng username và password, nên bạn có thể đưa việc xử lý header HTTP ra khỏi đường đi hoàn toàn bằng cách dùng SOCKS5 hoặc đích <code>https://</code>. Nạp tối thiểu từ $5, bằng thẻ hoặc crypto, và credit không hết hạn.</p>

@@ -1,0 +1,61 @@
+<!--
+title: Proxy Residential vs Datacenter: Pilih yang Mana?
+description: Proxy residential atau datacenter? Perbandingan praktis deteksi, kecepatan, harga, dan kegunaan, plus cara menentukan jenis yang dibutuhkan situs target Anda.
+tags: proxy residential, proxy datacenter, jenis proxy
+date: 2026-12-19
+-->
+<p>Mulailah dari jenis yang lebih murah dan naik hanya kalau situsnya memaksa. Satu aturan itu menghemat uang kebanyakan orang, karena perbedaan kedua jenis ini baru terasa di situs yang memeriksa siapa pemilik sebuah alamat IP.</p>
+
+<h2>Perbedaannya ada pada siapa pemilik alamatnya</h2>
+<p>Setiap alamat IP termasuk dalam sebuah blok, dan setiap blok terdaftar atas nama seseorang. <strong>Proxy datacenter</strong> memakai alamat yang terdaftar atas nama perusahaan hosting. <strong>Proxy residential</strong> memakai alamat yang diberikan penyedia internet kepada koneksi rumahan. Software proxy-nya bisa sama persis. Yang dilihat situs web yang tidak sama.</p>
+<p>Anda bisa melihatnya sendiri. Buka <a href="/tools/ip-lookup">Cek Lokasi IP</a> dan masukkan IP keluar proxy Anda. Pada proxy datacenter, kolom ISP menyebut perusahaan hosting dan penanda hosting menyala. Pada proxy residential, kolom itu menyebut penyedia internet rumahan.</p>
+
+<h2>Bagaimana situs web mengenali proxy</h2>
+<p>Pemeriksaan paling sederhana memakai daftar: alamat mana yang milik perusahaan hosting? Layanan perlindungan bot seperti Cloudflare, Akamai dan DataDome memakai informasi itu bersama banyak sinyal lain. Permintaan dari data center tidak diblokir di mana-mana, tetapi ia memulai dengan tingkat kepercayaan yang lebih rendah.</p>
+<p>Alamat residential menghilangkan satu sinyal itu, dan hanya itu. Kalau skrip Anda mengirim header yang salah, punya sidik jari TLS pustaka Python, atau membuka 200 halaman per menit, ia tetap mencolok dari alamat mana pun. IP residential juga bisa masuk daftar proxy begitu cukup banyak orang memakainya dengan buruk.</p>
+
+<h2>Kecepatan</h2>
+<p>Proxy datacenter berada di jalur yang cepat dan menjawab dengan stabil. Pada proxy residential, permintaan mengambil jalan memutar lewat koneksi rumah seseorang, sehingga latensinya lebih tinggi dan berbeda-beda dari satu exit ke exit lain. Nilai pedoman kasarnya:</p>
+<table>
+  <thead>
+    <tr><th>Jenis</th><th>Bandwidth</th><th>Latensi tambahan</th><th>Konsistensi</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Datacenter</td><td>100 Mbps ke atas</td><td>Rendah, sebagian besar karena jarak</td><td>Stabil</td></tr>
+    <tr><td>Residential</td><td>5 sampai 50 Mbps</td><td>Sering beberapa ratus ms</td><td>Berbeda tiap exit</td></tr>
+    <tr><td>Mobile (4G/5G)</td><td>10 sampai 100 Mbps</td><td>Tergantung kekuatan sinyal</td><td>Bervariasi</td></tr>
+  </tbody>
+</table>
+<p>Untuk kebanyakan skrip, jumlah round trip lebih berpengaruh daripada bandwidth. <a href="/blog/why-is-my-proxy-slow">Kenapa proxy saya lambat?</a> menunjukkan cara mengukur ke mana waktu terbuang.</p>
+
+<h2>Harga</h2>
+<p>Kedua jenis dijual per gigabyte, dan proxy datacenter juga per alamat IP. Di pasar secara umum, trafik residential biasanya beberapa kali lebih mahal daripada trafik datacenter, dan trafik mobile paling mahal. Di BuyProxy keduanya mulai dari harga yang sama: <a href="https://www.buyproxy.org/datacenter-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-residential-vs-datacenter" target="_blank" rel="noopener">datacenter mulai $0.99/GB</a> dan <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-residential-vs-datacenter" target="_blank" rel="noopener">residential mulai $0.99/GB</a> di 195+ negara. <a href="https://www.buyproxy.org/mobile-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-residential-vs-datacenter" target="_blank" rel="noopener">Proxy mobile</a> mulai dari $3.99/GB.</p>
+<p>Pada paket per GB, berat halaman yang menentukan tagihan. Memblokir gambar, font, dan video di skrip Anda sering menghemat lebih banyak daripada tarif yang lebih murah.</p>
+
+<h2>Kapan proxy datacenter sudah cukup</h2>
+<ul>
+  <li>Data publik dari situs tanpa perlindungan bot yang ketat</li>
+  <li>API yang menghitung permintaan per alamat IP</li>
+  <li>Menguji situs Anda sendiri dari negara lain</li>
+  <li>Unduhan besar, saat kecepatan lebih penting daripada jenis alamat</li>
+</ul>
+
+<h2>Kapan Anda butuh proxy residential</h2>
+<ul>
+  <li>Situs yang menolak alamat dari perusahaan hosting atau menjawabnya dengan captcha</li>
+  <li>Mengecek harga, iklan, atau hasil pencarian seperti yang dilihat pengunjung lokal</li>
+  <li>Situs web yang menampilkan konten berbeda untuk data center dan untuk rumahan</li>
+</ul>
+
+<h2>Kapan proxy mobile sepadan dengan harganya</h2>
+<p>Operator seluler menaruh banyak pelanggan di balik satu alamat publik. Situs web yang memblokir alamat seperti itu ikut mengunci pelanggan sungguhan, jadi ia berpikir dua kali. Proxy mobile masuk akal untuk menguji aplikasi dan untuk situs yang sebagian besar pengunjungnya memakai ponsel. Untuk keperluan lain, proxy ini biasanya melebihi kebutuhan.</p>
+
+<h2>Cari tahu dalam sepuluh menit</h2>
+<ol>
+  <li>Ambil 20 halaman khas dari situs target Anda.</li>
+  <li>Buka lewat proxy datacenter, dengan kecepatan yang benar-benar dibutuhkan proyek Anda.</li>
+  <li>Hitung hasilnya: halaman penuh, captcha, error 403 atau 429, halaman kosong.</li>
+  <li>Ulangi dengan daftar yang sama memakai proxy residential.</li>
+</ol>
+<p>Jika kedua proses terlihat sama, pilih proxy datacenter. Jika hanya proses residential yang lolos, Anda tahu apa yang dibeli oleh harga yang lebih tinggi. Jika keduanya gagal, alamat bukan masalahnya, dan Anda sebaiknya memeriksa header, kecepatan, dan sidik jari browser Anda lebih dulu.</p>
+<p>Sebelum mulai, cek kedua proxy dengan <a href="/tools/proxy-tester">alat cek proxy</a>, supaya proxy yang mati tidak merusak perbandingan. Dan ikuti aturan situs: proxy mengubah alamat Anda, bukan apa yang diizinkan oleh ketentuannya.</p>

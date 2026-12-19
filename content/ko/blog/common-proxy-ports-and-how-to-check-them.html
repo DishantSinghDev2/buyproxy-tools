@@ -1,0 +1,160 @@
+<!--
+title: 프록시 포트 확인: 3128, 8080, 1080과 테스트 방법
+description: 자주 쓰는 프록시 포트를 IANA 등록 정보와 대조하고, 열림, 거부, 필터링 상태를 보여 주는 nc와 curl 실제 출력, 열린 포트가 오해를 부르는 이유를 설명합니다.
+tags: 프록시 포트, 포트 스캐너, 문제 해결
+date: 2026-12-19
+-->
+<p>프록시 포트로 가장 자주 만나는 것은 8080, 3128, 1080, 8888이고, 일반 웹 포트인 80과 443도 있습니다. 이 가운데 프록시 프로토콜로 등록된 것은 SOCKS용 1080 하나뿐입니다. 나머지는 소프트웨어 기본값에서 굳어진 관습이라서, 번호만으로는 그 포트에서 무엇이 동작하는지 알기 어렵습니다. 제공업체가 알려 준 호스트와 포트를 그대로 쓰고, <code>nc</code>로 포트가 응답하는지 확인한 다음, <code>curl -x</code>로 프록시가 작동하는지 증명하세요.</p>
+
+<h2>자주 쓰는 프록시 포트와 IANA 등록 정보</h2>
+<p>“자주 쓰는 프록시 포트” 목록은 대부분 서로 베낀 것입니다. 저희는 2026년 12월에 <a href="https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml" target="_blank" rel="noopener noreferrer">IANA 서비스 이름 및 포트 번호 등록부</a>에서 각 포트를 찾아, 공식 항목과 프록시 관습이 실제로 어디서 왔는지를 비교했습니다.</p>
+<table>
+  <thead>
+    <tr><th>포트</th><th>프록시가 쓰는 이유</th><th>IANA에 등록된 내용</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>1080</td><td>SOCKS4와 SOCKS5. SOCKS5 명세인 <a href="https://www.rfc-editor.org/rfc/rfc1928" target="_blank" rel="noopener noreferrer">RFC 1928</a>은 이 서비스가 “관례적으로 TCP 포트 1080에 있다”고 적고 있습니다.</td><td>socks</td></tr>
+    <tr><td>3128</td><td>Squid 문서에 Squid가 “보통 3128 포트에서 수신한다”고 나와 있고, 다른 많은 HTTP 프록시가 이를 따랐습니다.</td><td>ndl-aas, “Active API Server Port”. Squid와는 무관합니다.</td></tr>
+    <tr><td>8080</td><td>기본 대체 HTTP 포트입니다. mitmproxy의 일반 HTTP 프록시 모드가 기본으로 이 포트에서 시작합니다.</td><td>http-alt, “HTTP Alternate (see port 80)”</td></tr>
+    <tr><td>8888</td><td>인기 있는 두 번째 선택지입니다. Fiddler Classic 문서에 프록시가 보통 8888에 있다고 나와 있습니다.</td><td>ddi-tcp-1, “NewsEDGE server TCP”. 무관합니다.</td></tr>
+    <tr><td>8118</td><td>필터링 HTTP 프록시인 Privoxy.</td><td>privoxy. 자체 항목이 있는 몇 안 되는 프록시 제품입니다.</td></tr>
+    <tr><td>9050</td><td>Tor의 기본 SocksPort입니다. localhost에만 바인딩되므로 다른 컴퓨터는 쓸 수 없습니다.</td><td>versiera, “Versiera Agent Listener”. 무관합니다.</td></tr>
+    <tr><td>80과 443</td><td>일반 웹 포트입니다. 제한이 심한 네트워크도 이 포트의 아웃바운드는 거의 막지 않아서 일부 게이트웨이가 여기서 수신합니다.</td><td>http와 https</td></tr>
+  </tbody>
+</table>
+<p>여기서 실용적인 결론이 두 가지 나옵니다.</p>
+<p>첫째, 번호만 보고 포트 이름을 붙이는 것은 추측입니다. macOS의 <code>nc</code>가 8080 옆에 <code>[tcp/http-alt]</code>를 표시하는 것은 IANA 목록의 로컬 사본인 <code>/etc/services</code>를 읽기 때문입니다. 저희 포트 스캐너도 3128에 “Squid/HTTP Proxy”라는 이름을 붙이지만 고정된 조회 표에서 가져온 것입니다. 둘 다 그 서비스와 실제로 대화한 것은 아닙니다.</p>
+<p>둘째, 프로토콜은 운영자가 설정한 대로입니다. 게이트웨이가 8080에서 SOCKS5를, 1080에서 HTTP를 돌릴 수도 있고, 상용 게이트웨이는 어떤 목록에도 없는 번호를 쓰는 일이 많으며 프로토콜이나 세션 종류마다 포트가 다르기도 합니다. 번호로 짐작하지 말고 클라이언트에서 방식을 명시하세요(curl에서는 <code>http://</code> 또는 <code>socks5h://</code>). 어떤 프로토콜이 필요한지 모르겠다면 <a href="/blog/socks5-vs-http-proxy">SOCKS5와 HTTP 프록시 비교</a>에서 장단점을 확인하세요.</p>
+<p>프로토콜이 맞지 않으면 알아볼 수 있는 방식으로 실패합니다. 아래는 curl의 SOCKS5 클라이언트를 HTTP로 응답하는 로컬 포트에 연결한 결과입니다(curl 8.7.1, macOS, 2026년 12월).</p>
+<pre><code>$ curl -sS -x socks5h://127.0.0.1:8898 https://example.com/ -o /dev/null
+curl: (97) Received invalid version in initial SOCKS5 response.</code></pre>
+<p>포트는 열려 있었고 무언가가 응답했습니다. 다만 엉뚱한 프로토콜로 말했을 뿐입니다. 종료 코드 97은 curl의 “프록시 핸드셰이크 오류”이며, 포트가 아니라 방식을 바꾸라는 뜻입니다.</p>
+
+<h2>두 번째 포트: 프록시가 접속을 허용하는 곳</h2>
+<p>프록시를 거치는 연결에는 포트가 두 개 관여합니다. 프록시가 수신하는 포트와 목적지의 포트입니다. 많은 사람이 앞의 것만 확인하고 뒤의 것을 잊습니다.</p>
+<p>HTTPS에서는 클라이언트가 <code>CONNECT host:port</code>로 프록시에 터널을 열어 달라고 요청합니다. <a href="https://www.rfc-editor.org/rfc/rfc9110#section-9.3.6" target="_blank" rel="noopener noreferrer">RFC 9110</a>의 9.3.6절은 아무 포트로나 열린 터널이 프록시를 스팸 중계기로 만들 수 있다고 경고하며, 프록시가 CONNECT를 알려진 소수의 포트로 제한해야 한다(SHOULD)고 말합니다. Squid의 <a href="https://www.squid-cache.org/Doc/config/http_access/" target="_blank" rel="noopener noreferrer">권장 http_access 규칙</a>이 바로 그렇게 합니다. <code>acl SSL_ports port 443</code>에 <code>http_access deny CONNECT !SSL_ports</code>를 더한 것입니다. 별도의 Safe_ports 목록은 1025 미만의 대부분 포트로 가는 일반 요청도 거부합니다.</p>
+<p>그 결과, 일반적인 HTTPS 사이트에는 모두 작동하지만 <code>https://host:8443</code>, 993 포트의 TLS 위 IMAP, CONNECT로 터널링한 SSH는 실패하는 프록시가 됩니다. 이것이 어떤 모습인지 보여 주려고, Squid 권장 설정과 같은 규칙을 가진 40줄짜리 Python 프록시를 127.0.0.1에서 실행했습니다.</p>
+<pre><code>$ curl -v -x http://127.0.0.1:8899 https://example.com:8443/
+* Establish HTTP proxy tunnel to example.com:8443
+&gt; CONNECT example.com:8443 HTTP/1.1
+&lt; HTTP/1.1 403 Forbidden
+* CONNECT tunnel failed, response 403
+$ echo $?
+56</code></pre>
+<p>프록시 포트는 정상이고 목적지 포트가 거부된 것입니다. curl은 HTTPS URL을 CONNECT로 터널링하지만, <code>--proxytunnel</code>을 붙이지 않으면 일반 <code>http://</code> URL은 HTTP 프록시에 전체 URL을 담은 평범한 요청으로 보냅니다. 그래서 같은 프록시가 일반 HTTP 테스트는 통과하면서도 8443으로 가는 트래픽은 거부할 수 있습니다.</p>
+<p>저희 <a href="/tools/proxy-tester">프록시 테스터</a>의 결과를 볼 때 이 점을 염두에 두세요. HTTP 프록시에는 <code>http://ip-api.com/json</code>을 브라우저처럼 전체 URL을 담은 일반 요청으로 보내므로, 443으로의 터널만 허용하는 프록시도 통과합니다. 여기서 통과했다는 것은 프록시 포트가 응답하고 일반 HTTP를 전달한다는 뜻일 뿐입니다. 내 트래픽에 필요한 포트로 프록시가 터널을 열어 준다는 증명은 아니므로, 그 목적지는 위처럼 curl로 따로 테스트하세요.</p>
+
+<h2>터미널에서 본 열림, 거부, 필터링</h2>
+<p>TCP 연결은 SYN으로 시작합니다. 포트에서 수신하는 프로그램이 있으면 호스트가 SYN-ACK로 답합니다. 없으면 <a href="https://www.rfc-editor.org/rfc/rfc9293" target="_blank" rel="noopener noreferrer">RFC 9293</a>에 따라 호스트가 리셋을 보내고, 클라이언트는 이를 “connection refused”로 보고합니다. 방화벽이 SYN을 조용히 버리면 아무것도 돌아오지 않고 클라이언트는 제한 시간까지 기다립니다.</p>
+<p>아래는 macOS에 포함된 <code>nc</code>를 타이머로 감싸 실행한 것입니다. 대상은 Nmap 프로젝트가 스캔 연습용으로 운영하는 scanme.nmap.org(하루 몇 번의 스캔만 요청하며 반복 실행은 안 됩니다)와 example.com입니다.</p>
+<pre><code>$ nc -vz -G 5 scanme.nmap.org 22
+Connection to scanme.nmap.org port 22 [tcp/ssh] succeeded!
+  elapsed 0.35s
+
+$ nc -vz -G 5 scanme.nmap.org 3128
+nc: connectx to scanme.nmap.org port 3128 (tcp) failed: Connection refused
+  elapsed 0.34s
+
+$ nc -vz -G 5 example.com 8081
+nc: connectx to example.com port 8081 (tcp) failed: Operation timed out
+nc: connectx to example.com port 8081 (tcp) failed: Operation timed out
+  elapsed 10.06s</code></pre>
+<p>시간을 보세요. 거부도 성공만큼 빨리 도착했습니다. 리셋도 SYN-ACK처럼 한 번의 왕복으로 돌아오기 때문입니다. 필터링된 포트는 10초가 걸렸는데, example.com에 IPv4 주소가 두 개 있어서 nc가 각각에 5초를 다 썼기 때문입니다. 따라서 예든 아니오든 답이 빨리 왔다면 호스트에 도달한 것입니다. 설정한 제한 시간만큼 기다렸다면 어딘가에서 패킷을 버린 것입니다.</p>
+<p>예외는 버리는 대신 거부하도록 설정된 방화벽입니다. 리셋이나 ICMP 오류를 돌려보내므로, 차단된 포트가 닫힌 것처럼 보이거나 “No route to host”가 나올 수 있습니다.</p>
+<p>curl도 telnet 방식으로 같은 확인을 할 수 있고, 더 자세한 정보를 보여 줍니다.</p>
+<pre><code>$ curl -v --connect-timeout 5 telnet://scanme.nmap.org:3128
+*   Trying 45.33.32.156:3128...
+* connect to 45.33.32.156 port 3128 from 192.0.2.10 port 51685 failed: Connection refused
+* Failed to connect to scanme.nmap.org port 3128 after 292 ms: Couldn't connect to server
+(exit code 7)
+
+$ curl -v --connect-timeout 5 telnet://example.com:8081
+*   Trying 104.20.23.154:8081...
+* ipv4 connect timeout after 2498ms, move on!
+*   Trying 172.66.147.243:8081...
+* ipv4 connect timeout after 2495ms, move on!
+* Failed to connect to example.com port 8081 after 5005 ms: Timeout was reached
+(exit code 28)</code></pre>
+<p>같은 포트에 같은 5초 설정인데 대기 시간은 절반입니다. curl은 제한 시간을 두 주소에 나누어 썼고, nc는 각 주소에 전체 시간을 썼습니다. (출력은 줄였고, 출발지 주소는 문서용 주소로 바꿨습니다.)</p>
+
+<h2>열린 포트가 내가 생각한 서버는 아닐 수 있습니다</h2>
+<p>같은 실행에서 example.com의 8080 포트는 정상으로 보였습니다.</p>
+<pre><code>$ nc -vz -G 5 example.com 8080
+Connection to example.com port 8080 [tcp/http-alt] succeeded!
+  elapsed 0.05s
+
+$ curl -v --max-time 8 http://example.com:8080/
+* Connected to example.com (104.20.23.154) port 8080
+&gt; GET / HTTP/1.1
+&gt; Host: example.com:8080
+* Operation timed out after 8004 milliseconds with 0 bytes received</code></pre>
+<p>핸드셰이크는 50ms 만에 성공했지만 요청에는 8초 동안 아무 응답이 없었습니다. example.com은 Cloudflare를 거쳐 제공되며, Cloudflare의 <a href="https://developers.cloudflare.com/fundamentals/reference/network-ports/" target="_blank" rel="noopener noreferrer">네트워크 포트 문서</a>는 8080을 프록시하는 포트 중 하나로 나열하고, 보안 스캐너가 80과 443 외의 포트를 자사 네트워크에서 열려 있는 것으로 보고할 수 있다고 경고합니다. 핸드셰이크를 한 상대는 사이트 소유자가 8080에서 운영하는 무엇이 아니라 CDN 엣지였습니다.</p>
+<p>서버를 대신해 핸드셰이크를 완료하는 로드 밸런서와 DDoS 방어 장치도 같은 일을 합니다. “열림”을 “그 주소에서 누군가 TCP 연결을 받았다”는 뜻으로만 받아들이고, 이어서 실제 프록시 요청으로 확인하세요.</p>
+
+<h2>프록시 포트 확인 단계별 안내</h2>
+<h3>1. 내 위치에서 포트에 접속할 수 있나요?</h3>
+<ul>
+  <li><strong>macOS:</strong> <code>nc -vz -G 5 HOST PORT</code>. macOS 빌드에서 <code>-G</code>는 연결 제한 시간입니다. 매뉴얼에는 <code>-w</code>가 유휴 제한 시간으로 적혀 있으므로, 연결 시도를 제한하려면 <code>-G</code>를 쓰세요.</li>
+  <li><strong>Linux (OpenBSD netcat):</strong> <code>nc -vz -w 5 HOST PORT</code>. 메시지 문구는 macOS와 조금 다릅니다.</li>
+  <li><strong>Windows PowerShell:</strong> <code>Test-NetConnection -ComputerName HOST -Port PORT</code>를 실행하고 <code>TcpTestSucceeded</code> 줄을 읽습니다. 거부와 시간 초과는 구별하지 못하지만, 실패가 느렸다면 위와 같은 단서가 됩니다.</li>
+  <li><strong>curl이 있는 곳이면 어디서나:</strong> <code>curl -v --connect-timeout 5 telnet://HOST:PORT</code>.</li>
+</ul>
+<p>직접 소유한 호스트나 테스트가 허용된 호스트, 예를 들어 내 서버나 비용을 내고 쓰는 게이트웨이만 스캔하세요.</p>
+
+<h3>2. 그 포트의 프록시가 작동하나요?</h3>
+<pre><code>curl -v --connect-timeout 10 -x http://USER:PASS@HOST:PORT https://api.ipify.org
+curl -v --connect-timeout 10 -x socks5h://USER:PASS@HOST:PORT https://api.ipify.org</code></pre>
+<p>작동하는 프록시는 응답 본문으로 출구 IP를 돌려줍니다. 그렇지 않다면 curl의 종료 코드와 마지막 몇 줄로 원인을 좁힐 수 있습니다.</p>
+<table>
+  <thead>
+    <tr><th>curl이 보고하는 내용</th><th>의미</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>종료 7, 수백 ms 뒤 “Couldn't connect to server”</td><td>거부되었거나 도달할 수 없음: 포트가 틀렸거나, 서비스가 꺼졌거나, localhost에서만 수신 중</td></tr>
+    <tr><td>종료 28, “Timeout was reached”</td><td>필터링됨: 어느 쪽이든 방화벽이 있거나 호스트가 꺼져 있음</td></tr>
+    <tr><td>“CONNECT tunnel failed, response 407” (종료 56)</td><td>포트와 프로토콜은 맞고, 로그인 정보가 틀렸거나 없음</td></tr>
+    <tr><td>“CONNECT tunnel failed, response 403” (종료 56)</td><td>프록시가 그 목적지를 거부함. 443이 아닌 포트인 경우가 많음</td></tr>
+    <tr><td>종료 97, SOCKS 핸드셰이크 오류</td><td>그 포트에 맞지 않는 프로토콜. 위의 예와 같음</td></tr>
+    <tr><td>종료 0, 본문에 IP</td><td>작동 중. 그 IP가 내 IP가 아닌지 확인하세요.</td></tr>
+  </tbody>
+</table>
+<p>종료 코드의 의미는 <code>curl</code> 매뉴얼에서 가져왔습니다. 위치와 유출까지 이어지는 전체 점검 목록은 <a href="/blog/how-to-test-if-your-proxy-is-working">프록시 테스트 방법</a>을 보세요.</p>
+
+<h2>저희 포트 스캐너가 열림과 닫힘만 표시하는 이유</h2>
+<p><a href="/tools/port-scanner">포트 스캐너</a>는 저희 서버에서 각 포트로 TCP 연결을 열기 때문에, 내 노트북에서 실행하는 <code>nc</code>와는 다른 질문에 답합니다. 이 포트는 공용 인터넷에서 접속할 수 있는가입니다. 정확히 다음과 같이 동작합니다.</p>
+<ul>
+  <li>한 번에 최대 50개 포트를 받습니다. 개별 포트나 8080-8090 같은 범위로 입력하며, 타임아웃은 1~10초입니다. 프록시 프리셋은 3128, 8080, 8888, 1080, 3129, 9090을 채워 줍니다.</li>
+  <li>호스트 이름을 한 번만 조회하고 처음 돌아온 주소를 스캔합니다. 주소가 여러 개인 게이트웨이는 그중 하나만 테스트합니다.</li>
+  <li>핸드셰이크가 완료되면 연결 시간(밀리초)과 함께 <strong>열림</strong>으로 표시합니다. 그 밖의 모든 경우(거부, 버려짐, 시간 초과, 도달 불가)는 시간 표시 없이 <strong>닫힘</strong>으로 표시합니다. 어떤 종류의 실패였는지는 알려 주지 못합니다.</li>
+  <li>TCP만 확인하며 HTTP나 SOCKS로 대화하지 않고 로그인 정보도 테스트하지 않습니다.</li>
+  <li>localhost, 10.x, 172.16-31.x, 192.168.x 같은 사설 대역, 그리고 203.0.113.10처럼 예제에 쓰는 문서용 주소를 포함한 그 밖의 예약 대역은 거부합니다.</li>
+</ul>
+<p>내 컴퓨터에서 한 확인과 함께 보면 두 결과로 문제의 위치를 알 수 있습니다.</p>
+<table>
+  <thead>
+    <tr><th>포트 스캐너</th><th>내 컴퓨터의 nc</th><th>가능한 원인</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>열림</td><td>성공</td><td>포트는 정상입니다. 이어서 프로토콜과 로그인 정보를 확인하세요.</td></tr>
+    <tr><td>열림</td><td>시간 초과</td><td>내 네트워크가 그 포트로 나가는 트래픽을 막고 있습니다.</td></tr>
+    <tr><td>닫힘</td><td>빠르게 거부</td><td>서비스가 꺼졌거나, 포트가 틀렸거나, localhost에 바인딩되어 있습니다.</td></tr>
+    <tr><td>닫힘</td><td>시간 초과</td><td>서버 앞에 방화벽이 있거나 호스트가 꺼져 있습니다.</td></tr>
+    <tr><td>닫힘</td><td>성공</td><td>서버가 내 IP 같은 특정 출발지 IP만 받습니다. 허용 목록을 설정했다면 예상된 결과입니다.</td></tr>
+  </tbody>
+</table>
+
+<h2>거부, 시간 초과, 차단 해결하기</h2>
+<h3>거부: 포트, 서비스, 바인딩 주소 확인</h3>
+<p>호스트에는 도달했지만 그 포트에서 수신하는 것이 없습니다. 먼저 포트 번호를 다시 확인하세요. 8080을 8800으로 쓰는 것은 흔한 오타입니다. 내 서버라면 서비스가 실행 중인지 확인한 다음 어떤 주소에 바인딩되어 있는지 보세요. 앞에서 쓴 테스트 프록시의 경우입니다.</p>
+<pre><code>$ lsof -nP -iTCP:8899 -sTCP:LISTEN
+COMMAND  ...  NAME
+Python   ...  TCP 127.0.0.1:8899 (LISTEN)</code></pre>
+<p><code>127.0.0.1:8899</code>는 이 컴퓨터에서 오는 연결만 받는다는 뜻입니다. 테스트용으로는 의도한 설정이지만, 다른 컴퓨터가 써야 하는 프록시로서는 정반대로 잘못된 설정입니다. <code>0.0.0.0</code>이나 공인 주소에서 수신해야 합니다. Linux에서는 <code>sudo ss -tlnp</code>로도 같은 정보를 볼 수 있습니다.</p>
+<h3>시간 초과: 패킷을 버리는 방화벽 찾기</h3>
+<p>패킷이 버려지고 있습니다. 순서대로 확인하세요. 호스트가 켜져 있는지, 클라우드 방화벽(AWS 보안 그룹, Google Cloud 방화벽 규칙, Azure 네트워크 보안 그룹)이 그 포트의 인바운드를 허용하는지(가능하면 내 IP에서만), 호스트 방화벽도 허용하는지입니다. Ubuntu에서는 <code>sudo ufw allow 3128/tcp</code>, RHEL 계열에서는 <code>firewall-cmd</code>를 씁니다.</p>
+<h3>내 쪽에서 차단됨: 이그레스 필터링</h3>
+<p>회사, 학교, 호텔, 공공 Wi-Fi 네트워크는 아웃바운드를 80이나 443 같은 몇 개 포트로만 허용하는 경우가 많습니다. 포트 스캐너에서는 열림인데 내 노트북에서는 시간 초과가 난다면 이 경우입니다. 휴대폰 핫스팟에서 확인한 다음, 네트워크가 허용하는 포트를 쓰거나 관리자에게 문의하세요.</p>
+
+<h2>BuyProxy 게이트웨이에 연결하기</h2>
+<p>BuyProxy 프록시는 사용자 이름과 비밀번호 인증으로 HTTP, HTTPS, SOCKS5를 지원합니다. SOCKS4는 없으므로 둘 다 고를 수 있는 클라이언트에서는 SOCKS5를, curl에서는 <code>socks5h://</code>를 고르세요. 위 표의 기본값 대신 BuyProxy가 알려 준 호스트와 포트를 쓰고, 두 가지 확인을 실행하세요. 포트는 <code>nc</code>로, 프록시는 <code>curl -x</code>로 확인합니다.</p>
+<p><a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-common-proxy-ports-and-how-to-check-them" target="_blank" rel="noopener">주거용</a>과 <a href="https://www.buyproxy.org/datacenter-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-common-proxy-ports-and-how-to-check-them" target="_blank" rel="noopener">데이터센터</a> 프록시는 $0.99/GB부터, 로테이팅 ISP는 $1.49/GB부터, IPv6는 $0.29/GB부터 시작합니다. 최소 충전 금액은 $5이고 크레딧은 만료되지 않으며 카드나 암호화폐로 결제할 수 있습니다. 모든 요금제는 <a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-common-proxy-ports-and-how-to-check-them" target="_blank" rel="noopener">요금 페이지</a>에 있습니다.</p>

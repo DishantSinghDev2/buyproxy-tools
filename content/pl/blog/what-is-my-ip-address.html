@@ -1,0 +1,62 @@
+<!--
+title: Jaki mam adres IP? Publiczny, prywatny, IPv4 i IPv6
+description: Czym jest adres IP, jak znaleźć publiczne i prywatne IP w Windows, Macu, Linuksie, iPhonie i Androidzie, co o tobie zdradza i jak je zmienić.
+tags: adres ip, ipv4, ipv6, podstawy sieci
+date: 2026-12-19
+-->
+<p>Twój publiczny adres IP to ten, który widzą strony, a nasza strona <a href="/tools/my-ip">Jaki mam IP</a> pokazuje go od razu po wczytaniu. Twoje urządzenie ma też drugi, prywatny adres w twojej własnej sieci. Większość nieporozumień wokół adresów IP bierze się z mylenia tych dwóch.</p>
+
+<h2>Publiczny i prywatny adres IP</h2>
+<p>Dostawca internetu nadaje twojemu połączeniu <strong>adres publiczny</strong>. Wszystkie urządzenia w domu dzielą go: dla strony twój telefon i laptop w tej samej sieci Wi-Fi wyglądają jak jeden odwiedzający. Wewnątrz sieci router nadaje każdemu urządzeniu <strong>adres prywatny</strong>, żeby mógł je rozróżnić. Adresy prywatne pochodzą z trzech zarezerwowanych zakresów:</p>
+<ul>
+  <li><code>10.0.0.0 – 10.255.255.255</code></li>
+  <li><code>172.16.0.0 – 172.31.255.255</code></li>
+  <li><code>192.168.0.0 – 192.168.255.255</code></li>
+</ul>
+<p>Jeśli adres zaczyna się od 192.168, to nie jest ten, który widzą strony, a miliony innych domów używa tego samego.</p>
+
+<h2>Jak znaleźć swój adres IP</h2>
+<h3>Adres publiczny</h3>
+<p>Otwórz <a href="/tools/my-ip">Jaki mam IP</a>. Pokazuje też twojego dostawcę, przybliżoną lokalizację i to, czy adres figuruje jako proxy lub VPN. W wierszu poleceń to samo robi:</p>
+<pre><code>curl https://api.ipify.org</code></pre>
+<h3>Adres prywatny</h3>
+<table>
+  <thead>
+    <tr><th>System</th><th>Gdzie szukać</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Windows</td><td>Otwórz wiersz polecenia i wpisz <code>ipconfig</code>; szukaj „Adres IPv4”</td></tr>
+    <tr><td>Mac</td><td>Ustawienia systemowe → Sieć → twoje połączenie → Szczegóły; albo <code>ipconfig getifaddr en0</code> w Terminalu</td></tr>
+    <tr><td>Linux</td><td><code>ip addr</code> lub <code>hostname -I</code></td></tr>
+    <tr><td>iPhone</td><td>Ustawienia → Wi-Fi → (i) obok twojej sieci</td></tr>
+    <tr><td>Android</td><td>Ustawienia → Wi-Fi → twoja sieć → szczegóły; nazwy różnią się zależnie od producenta</td></tr>
+  </tbody>
+</table>
+
+<h2>IPv4 i IPv6</h2>
+<p>Adres <strong>IPv4</strong> to cztery liczby od 0 do 255, na przykład <code>203.0.113.45</code>. Daje to około 4,3 miliarda adresów, czyli mniej, niż jest urządzeń. Ostatnie wolne bloki trafiły do regionalnych rejestrów w 2011 roku.</p>
+<p>Adres <strong>IPv6</strong> jest znacznie dłuższy i zawiera litery, na przykład <code>2001:db8:85a3::8a2e:370:7334</code>. Jest ich tak wiele, że każde urządzenie może mieć własny. Wiele połączeń ma teraz oba rodzaje, a przeglądarka wybiera jeden dla każdej strony. Dlatego dwie strony „jaki mam IP” mogą pokazać dwa różne adresy i oba są poprawne.</p>
+
+<h2>Dlaczego wiele osób dzieli jeden adres</h2>
+<p>Ponieważ adresów IPv4 brakuje, wielu dostawców umieszcza kilku klientów za jednym adresem publicznym. Nazywa się to carrier-grade NAT i w sieciach komórkowych jest normalne. Zauważysz to, gdy chcesz dostać się do urządzenia w domu z zewnątrz, a przekierowanie portów nie działa, albo gdy strona pokazuje ci captchę z powodu czegoś, co zrobił obcy człowiek.</p>
+
+<h2>Adresy dynamiczne i statyczne</h2>
+<p>Większość domowych łączy ma adres <strong>dynamiczny</strong>. Może się zmienić po restarcie routera albo pozostać taki sam przez miesiące. Adres <strong>statyczny</strong> nigdy się nie zmienia. Potrzebują go firmy i serwery, a wielu dostawców pobiera za niego dodatkową opłatę.</p>
+
+<h2>Co twój adres IP zdradza</h2>
+<ul>
+  <li><strong>Kraj</strong>: prawie zawsze poprawny.</li>
+  <li><strong>Miasto</strong>: szacunek, który często się myli, zwłaszcza w sieciach komórkowych. Dlaczego, wyjaśnia artykuł <a href="/blog/why-does-my-ip-show-the-wrong-location">dlaczego IP pokazuje złą lokalizację</a>.</li>
+  <li><strong>Dostawca</strong>: tak, bo adres jest na niego zarejestrowany.</li>
+  <li><strong>Typ połączenia</strong>: domowe, sieć komórkowa, centrum danych lub znane proxy.</li>
+</ul>
+<p>Nie zdradza twojego imienia ani adresu zamieszkania. Tylko dostawca może powiązać adres z umową, a informacje te przekazuje organom zgodnie z prawem twojego kraju.</p>
+
+<h2>Jak zmienić swój adres IP</h2>
+<ol>
+  <li><strong>Zrestartuj router.</strong> Przy adresie dynamicznym możesz dostać nowy. Niektórzy dostawcy wymagają, żeby router pozostał przez jakiś czas wyłączony.</li>
+  <li><strong>Zmień sieć.</strong> Przy wyłączonym Wi-Fi telefon używa adresu sieci komórkowej.</li>
+  <li><strong>Użyj VPN.</strong> Cały ruch urządzenia idzie przez inny serwer i dostaje jego adres.</li>
+  <li><strong>Użyj proxy.</strong> Zmienia adres dla jednej przeglądarki lub programu i możesz wybrać kraj. <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-what-is-my-ip" target="_blank" rel="noopener">BuyProxy</a> oferuje domowe adresy w ponad 195 krajach od $0.99/GB.</li>
+</ol>
+<p>Potem sprawdź wynik. Otwórz ponownie <a href="/tools/my-ip">Jaki mam IP</a> i uruchom <a href="/tools/dns-leak">test wycieku</a>: przeglądarka może zdradzić twój prawdziwy adres przez WebRTC, choć sama strona wczytuje się przez proxy.</p>

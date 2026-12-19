@@ -1,0 +1,192 @@
+<!--
+title: Tes DNS Leak: Cek Resolver dan Cara Memperbaikinya
+description: Tes DNS leak menunjukkan resolver mana yang menangani pencarian Anda. Tes curl, Chrome, dan dig memperlihatkan bagaimana SOCKS5 bocor dan fungsi socks5h.
+tags: dns leak, cek dns leak, socks5, privasi proxy
+date: 2026-12-19
+-->
+<p>Tes DNS leak memberi tahu resolver DNS mana yang mengubah nama host menjadi alamat IP untuk Anda. Jalankan saat proxy atau VPN Anda aktif. Jika hasilnya masih menampilkan resolver ISP Anda, atau resolver publik yang biasa dipakai router Anda, berarti nama situs yang Anda kunjungi dicari di luar terowongan, walaupun koneksinya sendiri keluar dari IP proxy. Pada proxy, penyebabnya hampir selalu satu pengaturan klien: klien SOCKS5 yang me-resolve nama sendiri (<code>socks5://</code>), bukan menyerahkan nama host ke proxy (<code>socks5h://</code>). Proxy HTTP tidak punya masalah ini untuk situs yang Anda minta.</p>
+<p>Semua yang di bawah ini dijalankan di Mac (macOS 27.0.1) pada 2 Desember 2026 dengan curl 8.7.1, dig 9.10.6 dan Google Chrome 158, terhadap proxy pencatat kecil di 127.0.0.1. Keluaran dipangkas, dan alamat publik milik mesin ini beserta ISP-nya diganti dengan rentang dokumentasi (192.0.2.x, 198.51.100.x, 203.0.113.x, 2001:db8::).</p>
+<p>Catatan tentang alat kami sendiri lebih dulu: halaman <a href="/tools/dns-leak">Tes DNS Leak</a> kami tidak mengidentifikasi resolver Anda. Halaman itu membandingkan IP yang dilihat server kami lewat HTTP dengan alamat yang dibuka browser Anda lewat WebRTC. Bagian tentang menguji resolver sendiri menjelaskan apa yang diperiksa halaman itu dan cara menjalankan tes resolver yang tidak ia lakukan.</p>
+
+<h2>Apa yang diketahui resolver saat proxy menyembunyikan IP Anda</h2>
+<p>Pencarian DNS adalah paket kecil yang menanyakan alamat sebuah nama, dan paket itu datang dari IP Anda. Siapa pun yang menjalankan resolver bisa mencatat nama itu bersama alamat dan stempel waktu Anda. Pada kebanyakan koneksi rumahan, itu ISP: router menawarkan dirinya sebagai server DNS dan meneruskan ke hulu. Di Mac ini, <code>scutil --dns</code> menampilkan gambaran yang lazim, satu resolver di router ditambah entri multicast DNS yang disimpan macOS untuk nama .local:</p>
+<pre><code>$ scutil --dns
+resolver #1
+  nameserver[0] : 192.168.1.1
+  if_index : 15 (en0)
+  flags    : Request A records
+  reach    : 0x00020002 (Reachable,Directly Reachable Address)
+resolver #2
+  domain   : local
+  options  : mdns
+...</code></pre>
+<p>Proxy mengubah alamat yang dilihat situs web. Ia tidak berbuat apa-apa terhadap log resolver jika pencarian itu tidak pernah lewat proxy.</p>
+<p>Resolver publik bisa meneruskan lebih banyak daripada yang dikira orang. EDNS Client Subnet (ECS) memungkinkan resolver meneruskan sebagian alamat Anda ke nameserver otoritatif agar CDN dapat memilih server terdekat. <a href="https://www.rfc-editor.org/rfc/rfc7871" target="_blank" rel="noopener noreferrer">RFC 7871</a>, yang mendefinisikannya, menganjurkan alamat IPv4 dipotong menjadi 24 bit, yang tetap mempersempit Anda ke satu blok berisi 256 alamat di ISP Anda. Google menjalankan nama uji yang jawabannya menggemakan apa yang diterima nameserver-nya, sehingga Anda bisa melihat hal ini terjadi:</p>
+<pre><code>$ dig +short TXT o-o.myaddr.l.google.com @8.8.8.8
+"192.0.2.21"
+"edns0-client-subnet 203.0.113.0/24"
+
+$ dig +short TXT o-o.myaddr.l.google.com @1.1.1.1
+"2001:db8:cf::6"
+
+$ dig +short TXT o-o.myaddr.l.google.com @9.9.9.9
+"192.0.2.30"</code></pre>
+<p>Lewat 8.8.8.8, nameserver Google melihat dua hal: alamat resolver Google, dan blok /24 tempat Mac ini berada. Lewat 1.1.1.1 milik Cloudflare dan 9.9.9.9 milik Quad9, ia hanya melihat resolver-nya. Sekarang bayangkan skrip yang me-resolve nama secara lokal lewat Google Public DNS lalu terhubung lewat proxy di negara lain. Jika penyedia DNS target menerima ECS, ia mengetahui subnet rumah Anda sesaat sebelum koneksi dari proxy tiba, dan CDN mungkin menjawab dengan server edge di dekat rumah Anda, bukan di dekat exit Anda. Hasilnya jalur yang lebih lambat dan lokasi yang tidak cocok, jenis ketidaksesuaian yang sama seperti dijelaskan di <a href="/blog/why-does-my-ip-show-the-wrong-location">kenapa lokasi IP Anda salah</a>. Saat proxy yang melakukan pencarian, subnet apa pun yang ikut terkirim adalah milik proxy.</p>
+
+<h2>Satu pertanyaan yang menentukan: siapa yang mengubah nama menjadi alamat</h2>
+<p>Setiap protokol proxy punya saat ketika klien memberi tahu proxy ke mana harus terhubung. Apa pun yang dimasukkan ke dalam pesan itu memberi tahu Anda apakah pencarian lokal terjadi lebih dulu.</p>
+<table>
+  <thead>
+    <tr><th>Pengaturan klien</th><th>Yang diterima proxy</th><th>Siapa yang me-resolve target</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Proxy HTTP, URL https://</td><td><code>CONNECT example.com:443</code></td><td>Proxy</td></tr>
+    <tr><td>Proxy HTTP, URL http://</td><td>URL lengkap di baris permintaan</td><td>Proxy</td></tr>
+    <tr><td>SOCKS4</td><td>Alamat IPv4 sepanjang 4 byte</td><td>Mesin Anda</td></tr>
+    <tr><td>SOCKS4a</td><td>Nama host</td><td>Proxy</td></tr>
+    <tr><td>SOCKS5, tipe alamat 0x01 atau 0x04</td><td>Alamat IPv4 atau IPv6</td><td>Mesin Anda</td></tr>
+    <tr><td>SOCKS5, tipe alamat 0x03</td><td>Nama host</td><td>Proxy</td></tr>
+  </tbody>
+</table>
+<p>SOCKS5 mengizinkan keduanya. <a href="https://www.rfc-editor.org/rfc/rfc1928" target="_blank" rel="noopener noreferrer">RFC 1928</a> mendefinisikan satu byte tipe alamat (ATYP) dalam permintaan connect: X'01' untuk IPv4, X'03' untuk nama domain, X'04' untuk IPv6. Protokol tidak peduli yang mana; kliennyalah yang memilih. Konvensi curl adalah <code>socks5://</code> berarti "resolve secara lokal dan kirim alamat" sedangkan <code>socks5h://</code> berarti "kirim nama host", dan <a href="https://everything.curl.dev/usingcurl/proxies/socks.html" target="_blank" rel="noopener noreferrer">bab SOCKS di Everything curl</a> mencantumkan sisi mana yang me-resolve untuk tiap skema, termasuk SOCKS4 dan SOCKS4a. <a href="https://requests.readthedocs.io/en/latest/user/advanced/#socks" target="_blank" rel="noopener noreferrer">Python requests mendokumentasikan aturan yang sama</a> dan menyatakan sengaja mengikuti curl.</p>
+
+<h3>Apa yang sebenarnya diterima proxy SOCKS5 dari curl</h3>
+<p>Untuk melihat bedanya langsung di kabel, bukan sekadar percaya pada dokumentasi, kami menulis proxy Python sekitar 100 baris yang mendengarkan di 127.0.0.1:1080, berbicara SOCKS5 maupun HTTP CONNECT, mencatat setiap permintaan, dan meneruskan lalu lintasnya. Lalu kami mengirim tiga permintaan curl ke URL yang sama:</p>
+<pre><code>$ curl -sv -o /dev/null -x socks5://127.0.0.1:1080 https://example.com
+* Host example.com:443 was resolved.
+* SOCKS5 connect to 104.20.23.154:443 (locally resolved)
+
+$ curl -sv -o /dev/null -x socks5h://127.0.0.1:1080 https://example.com
+* SOCKS5 connect to example.com:443 (remotely resolved)
+
+$ curl -sv -o /dev/null -x http://127.0.0.1:1080 https://example.com
+&gt; CONNECT example.com:443 HTTP/1.1
+
+# apa yang dicatat proxy
+SOCKS5 CMD=1 ATYP=0x01 (IPv4) target=104.20.23.154:443
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=example.com:443
+HTTP  CONNECT example.com:443 HTTP/1.1</code></pre>
+<p>Dengan <code>socks5://</code>, curl meminta resolver sistem untuk example.com lalu memberi proxy sebuah alamat polos. Proxy sungguhan akan terhubung ke server yang benar, jadi tidak ada yang tampak rusak. Itulah yang membuat kebocoran ini mudah terlewat: semuanya berfungsi. Dua permintaan lainnya menyerahkan nama dan tidak pernah me-resolve-nya secara lokal.</p>
+<p>Dalam setiap kasus, curl tetap me-resolve nama host proxy itu sendiri secara lokal. Pencarian itu memberi tahu resolver Anda layanan proxy mana yang Anda pakai, bukan situs mana yang Anda kunjungi, dan satu-satunya cara menghindarinya adalah mengonfigurasi proxy dengan alamat IP.</p>
+
+<h3>Browser: Chrome selalu mengirim nama, Firefox begitu secara bawaan sejak 128</h3>
+<p><a href="https://chromium.googlesource.com/chromium/src/+/main/net/docs/proxy.md" target="_blank" rel="noopener noreferrer">Dokumentasi proxy Chromium</a> menyatakan bahwa dengan proxy SOCKS5, Chrome selalu menyerahkan resolusi nama ke proxy dan tidak punya opsi untuk mengubahnya, bahwa dengan SOCKS4 ia selalu me-resolve secara lokal karena tidak mau memakai SOCKS4a, dan bahwa ia sama sekali tidak mendukung metode autentikasi SOCKS5. Kami mengarahkan profil Chrome 158 headless yang baru ke proxy pencatat dan memuat example.com. Proxy melihat 12 koneksi SOCKS5 dalam sekitar satu detik, semuanya dengan ATYP 0x03:</p>
+<pre><code>SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=clients2.google.com:80
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=www.gstatic.com:443
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=accounts.google.com:443
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=update.googleapis.com:443
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=example.com:443
+...</code></pre>
+<p>Sepuluh dari dua belas itu adalah permintaan latar belakang Chrome sendiri ke Google, pengingat bahwa browser yang memakai proxy tidak pernah hanya mengambil halaman Anda.</p>
+<p>Dulu Firefox me-resolve secara lokal kecuali Anda mencentang "Proxy DNS when using SOCKS v5". <a href="https://bugzilla.mozilla.org/show_bug.cgi?id=1741375" target="_blank" rel="noopener noreferrer">Bug Mozilla 1741375</a> mengubahnya di Firefox 128 dengan membagi preferensi itu menjadi dua: <code>network.proxy.socks5_remote_dns</code> kini bernilai true secara bawaan, sedangkan <code>network.proxy.socks_remote_dns</code>, yang kini hanya mencakup SOCKS4, tetap mati. Pada Firefox yang lebih lama dari 128, centang kotaknya sendiri.</p>
+<p>Browser tetap melakukan beberapa pencarian sendiri. Chrome me-resolve server STUN yang dipakai WebRTC lewat resolver lokal Anda, bahkan dengan SOCKS5 terkonfigurasi: saat DNS lokal diblokir dengan <code>--host-resolver-rules</code>, langkah STUN gagal. STUN juga cara sebuah halaman menemukan IP asli Anda di balik proxy, yang merupakan kebocoran terpisah dengan perbaikannya sendiri, dibahas di <a href="/blog/webrtc-leak-real-ip-behind-proxy">bagaimana WebRTC membocorkan IP Anda di balik proxy</a>.</p>
+
+<h2>Menguji resolver Anda sendiri, karena halaman kami tidak melakukannya</h2>
+<p>Inilah yang persis diperiksa halaman Tes DNS Leak kami: IP yang dilihat server kami pada permintaan HTTP Anda, beserta negara, ISP, dan nama reverse DNS-nya; alamat IPv4 yang dibuka browser Anda lewat WebRTC; dan apakah keduanya berbeda. Dua baris DNS-over-HTTPS adalah pencarian example.com yang dilakukan server kami ke Cloudflare dan Google. Keduanya menunjukkan bahwa layanan itu menjawab, dan tidak menunjukkan apa pun tentang mesin Anda. Jadi hasil hijau di sana berarti "tidak ada ketidakcocokan WebRTC", bukan "tidak ada DNS leak". Tiga metode ini menguji resolver itu sendiri.</p>
+
+<h3>Di browser: buat ia mencari nama yang belum pernah diminta siapa pun</h3>
+<p>Tes resolver membuat browser Anda mengambil beberapa subdomain acak di bawah domain yang dikuasai situs tes, seperti k3x9q2.test.example. Tidak ada resolver yang menyimpan nama itu di cache, jadi setiap pencarian menempuh jalan sampai ke nameserver otoritatif situs itu, yang mencatat alamat resolver yang bertanya dan menampilkannya kembali kepada Anda. dnsleaktest.com (jalankan tes extended), browserleaks.com/dns dan ipleak.net bekerja dengan cara ini.</p>
+<ol>
+  <li>Jalankan tes dengan proxy mati dan catat resolver beserta ISP-nya.</li>
+  <li>Nyalakan proxy di browser yang sama, mulai ulang browser agar pencarian yang di-cache dan koneksi terbuka terbuang, lalu jalankan tes lagi.</li>
+  <li>Dengan proxy HTTP, atau SOCKS5 dengan DNS jarak jauh, daftar seharusnya berubah menjadi resolver di jaringan proxy atau dekat exit-nya. Jika ISP Anda atau resolver publik yang biasa Anda pakai masih ada, browser me-resolve secara lokal.</li>
+</ol>
+<p>Dua hal yang sering menjebak orang. Resolver publik besar muncul sebagai alamat di jaringannya sendiri di mana pun Anda berada, jadi nilai dari negara dan dari apakah daftarnya berubah, bukan dari nama operatornya saja. Dan tes browser hanya mencakup browser itu. Skrip, klien email, dan pembaru OS Anda masing-masing punya pengaturan proxy sendiri, atau tidak punya.</p>
+
+<h3>Di terminal: tanyakan kepada resolver siapa dia</h3>
+<p>Akamai menjalankan sebuah nama yang menjawab dengan alamat resolver mana pun yang menanyakannya. Kueri lewat resolver bawaan lalu lewat beberapa resolver publik:</p>
+<pre><code>$ dig +short whoami.akamai.net
+198.51.100.53        # resolver ISP tempat router kami meneruskan
+$ dig +short whoami.akamai.net @1.1.1.1
+192.0.2.10           # alamat di jaringan Cloudflare
+$ dig +short whoami.akamai.net @8.8.8.8
+192.0.2.20           # alamat di jaringan Google</code></pre>
+<p>Di Mac, perlakukan hasil pertama dengan hati-hati. dig membaca servernya dari /etc/resolv.conf, dan di macOS file itu dibuka dengan pemberitahuan dari Apple sendiri bahwa file itu "is not consulted" untuk resolusi nama oleh sebagian besar proses. Konfigurasi sebenarnya, termasuk resolver per domain yang ditambahkan klien VPN, adalah yang dicetak <code>scutil --dns</code>. Untuk me-resolve nama seperti yang dilakukan Safari atau curl, pakai <code>dscacheutil -q host -a name example.com</code>. Di Windows, <code>Resolve-DnsName</code> melewati resolver sistem, dan di Linux dengan systemd-resolved, <code>resolvectl query</code> yang melakukannya.</p>
+<p>Kueri <code>o-o.myaddr.l.google.com</code> dari tadi adalah bagian kedua pengecekan ini: jalankan terhadap resolver mana pun yang Anda pakai dan lihat apakah subnet Anda ikut terbawa bersama pencarian Anda.</p>
+
+<h3>Untuk skrip atau aplikasi: tangkap apa yang dikirimnya</h3>
+<p>Untuk kode, pengecekan paling andal adalah mengarahkannya ke server SOCKS5 palsu yang mencatat permintaan connect lalu menolaknya. Ini seluruhnya (Python 3.8 atau lebih baru, hanya pustaka standar):</p>
+<pre><code># socks5-sniff.py: mencatat apa yang diminta klien SOCKS5, lalu menolaknya
+import socket
+
+srv = socket.create_server(("127.0.0.1", 1081))
+print("listening on 127.0.0.1:1081", flush=True)
+while True:
+    c, _ = srv.accept()
+    c.recv(262)                        # salam pembuka: versi, metode autentikasi
+    c.sendall(bytes([5, 0]))           # pilih "tanpa autentikasi"
+    req = c.recv(262)                  # VER CMD RSV ATYP ADDR PORT
+    atyp, port = req[3], int.from_bytes(req[-2:], "big")
+    if atyp == 1:
+        print("IPv4", socket.inet_ntoa(req[4:8]), port, "&lt;- client resolved it", flush=True)
+    elif atyp == 3:
+        print("NAME", req[5:5 + req[4]].decode(), port, "&lt;- proxy would resolve it", flush=True)
+    elif atyp == 4:
+        print("IPv6", socket.inet_ntop(socket.AF_INET6, req[4:20]), port, "&lt;- client resolved it", flush=True)
+    c.sendall(bytes([5, 2, 0, 1, 0, 0, 0, 0, 0, 0]))  # "not allowed by ruleset"
+    c.close()</code></pre>
+<p>Jalankan, lalu arahkan klien Anda ke 127.0.0.1:1081 tanpa username atau password, karena sniffer hanya menawarkan metode tanpa autentikasi. Ini empat pemanggilan curl, termasuk variabel ALL_PROXY yang dibaca curl dan banyak alat lain:</p>
+<pre><code>$ curl -s -x socks5://127.0.0.1:1081 https://example.org
+$ curl -s -x socks5h://127.0.0.1:1081 https://example.org
+$ ALL_PROXY=socks5://127.0.0.1:1081 curl -s https://www.wikipedia.org
+$ curl -s --socks5-hostname 127.0.0.1:1081 https://www.wikipedia.org
+
+listening on 127.0.0.1:1081
+IPv4 104.20.26.136 443 &lt;- client resolved it
+NAME example.org 443 &lt;- proxy would resolve it
+IPv4 103.102.166.224 443 &lt;- client resolved it
+NAME www.wikipedia.org 443 &lt;- proxy would resolve it</code></pre>
+<p>Baris NAME berarti klien akan menyerahkan nama host ke proxy sungguhan Anda juga. Baris IPv4 atau IPv6 berarti ia mencari nama itu lebih dulu. Setiap panggilan curl berakhir dengan error, dan itu wajar karena sniffer menolak koneksi setelah mencatatnya. Jika Anda punya akses root, packet capture adalah pengecekan jujur lainnya: <code>sudo tcpdump -n -i en0 port 53</code> di Mac (<code>-i any</code> di Linux) menampilkan kueri DNS biasa saat keluar. Ia tidak bisa melihat DNS over HTTPS atau TLS.</p>
+
+<h2>Perbaikan, klien demi klien</h2>
+<table>
+  <thead>
+    <tr><th>Klien</th><th>Bawaan</th><th>Perbaikan</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>curl dengan <code>socks5://</code> atau <code>ALL_PROXY=socks5://</code></td><td>Me-resolve secara lokal</td><td>Pakai <code>socks5h://</code> atau <code>--socks5-hostname</code></td></tr>
+    <tr><td>curl dengan proxy <code>http://</code></td><td>Proxy yang me-resolve</td><td>Tidak ada yang perlu diubah</td></tr>
+    <tr><td>Python requests dengan <code>socks5://</code></td><td>Me-resolve secara lokal</td><td>Pakai <code>socks5h://</code></td></tr>
+    <tr><td>Firefox 128 atau lebih baru, SOCKS v5</td><td>Proxy yang me-resolve</td><td>Biarkan "Proxy DNS when using SOCKS v5" tercentang</td></tr>
+    <tr><td>Firefox sebelum 128, SOCKS v5</td><td>Me-resolve secara lokal</td><td>Centang "Proxy DNS when using SOCKS v5"</td></tr>
+    <tr><td>Chrome dan browser Chromium lain, SOCKS5</td><td>Proxy yang me-resolve</td><td>Tambahkan <code>--host-resolver-rules</code> untuk pencarian yang lolos; tanpa autentikasi SOCKS5, jadi pakai endpoint HTTP untuk proxy yang memakai login</td></tr>
+    <tr><td>Apa pun yang memakai SOCKS4</td><td>Me-resolve secara lokal, hanya IPv4</td><td>Pindah ke SOCKS5 dengan DNS jarak jauh, atau proxy HTTP</td></tr>
+  </tbody>
+</table>
+
+<h3>curl dan Python</h3>
+<pre><code># satu permintaan
+curl -x socks5h://USER:PASS@proxy.example.com:1080 https://example.com
+
+# semua curl di shell ini
+export ALL_PROXY=socks5h://USER:PASS@proxy.example.com:1080</code></pre>
+<p>Untuk requests, pasang dukungan SOCKS dengan <code>pip install "requests[socks]"</code>, lalu pakai skema berhuruf h untuk kedua kunci:</p>
+<pre><code>import requests
+
+proxy = "socks5h://USER:PASS@proxy.example.com:1080"
+r = requests.get("https://example.com",
+                 proxies={"http": proxy, "https": proxy},
+                 timeout=30)
+print(r.status_code)</code></pre>
+<p>Hilangkan huruf h dan requests me-resolve di mesin Anda sebelum terhubung. Untuk pustaka lain, jangan menebak dari dokumentasinya: jalankan sniffer di atas dan baca lognya.</p>
+
+<h3>Chrome, Puppeteer, dan Playwright</h3>
+<pre><code>google-chrome --proxy-server="http://proxy.example.com:8080" --host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE proxy.example.com"</code></pre>
+<p>Flag kedua membuat setiap pencarian yang akan dilakukan Chrome sendiri gagal, kecuali untuk nama host proxy itu sendiri. Halaman tetap dimuat karena proxy yang me-resolve-nya: dengan proxy HTTP dan DNS lokal diblokir seperti ini, Chrome 158 memuat example.com secara normal dalam tes kami, dan proxy menerima <code>CONNECT example.com:443</code> dengan nama yang utuh. Apa pun yang membutuhkan pencarian lokal, seperti langkah STUN pada WebRTC, berhenti bekerja, dan itulah tujuannya. Di macOS, binary-nya ada di /Applications/Google Chrome.app/Contents/MacOS/Google Chrome. Puppeteer dan Playwright meneruskan flag yang sama lewat argumen peluncurannya:</p>
+<pre><code>const browser = await chromium.launch({
+  proxy: { server: 'http://proxy.example.com:8080', username: 'USER', password: 'PASS' },
+  args: ['--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE proxy.example.com'],
+});</code></pre>
+
+<h2>Ketika VPN yang bocor</h2>
+<p>Kebanyakan orang yang mencari tes DNS leak memakai VPN, dan penyebabnya berbeda, karena VPN mengubah rute, bukan menyerahkan nama ke proxy.</p>
+<ul>
+  <li><strong>Windows bertanya ke setiap jaringan.</strong> Deskripsi Microsoft untuk kebijakan "Turn off smart multi-homed name resolution" (Network, DNS Client) menyatakan bahwa sekalipun Anda mengaktifkannya, kueri DNS tetap dikirim ke semua jaringan lebih dulu; kebijakan itu hanya menghentikan kueri LLMNR dan NetBIOS yang paralel. Jadi mengubah kebijakan itu, tips yang umum, tidak menutup celahnya. Klien VPN yang harus memblokir DNS di luar terowongan, dan kebanyakan menyebutnya "DNS leak protection".</li>
+  <li><strong>IPv6 di luar terowongan khusus IPv4.</strong> Jika router Anda mengumumkan server DNS IPv6 dan VPN hanya membawa IPv4, pencarian ke server itu langsung keluar. Pakai VPN yang menerowongkan atau memblokir IPv6.</li>
+  <li><strong>DNS over HTTPS di browser.</strong> Chrome, Edge dan Firefox bisa mengirim pencarian langsung ke penyedia DoH. Enkripsi mencegah ISP Anda membacanya, tetapi itu tetap resolver yang tidak Anda pilih untuk sesi ini, dan jika penyedia itu mengirim ECS, nameserver tetap mendapat subnet Anda. Arahkan secure DNS ke resolver milik VPN atau matikan selama terhubung.</li>
+  <li><strong>Split tunneling.</strong> Aplikasi yang dikecualikan dari terowongan memakai resolver biasa, memang demikian rancangannya.</li>
+</ul>
+<p>Jalankan ulang tes browser setelah koneksi ulang, pergantian jaringan, dan pembaruan OS; pengaturan DNS termasuk yang diam-diam kembali ke semula. Lalu pastikan exit-nya sendiri dengan pengecekan di <a href="/blog/how-to-test-if-your-proxy-is-working">cara cek proxy aktif atau tidak</a>.</p>
+
+<h2>Memakai endpoint BuyProxy tanpa membocorkan pencarian DNS</h2>
+<p>Proxy hanya bisa me-resolve nama yang ia terima, jadi penyedia mana pun yang Anda pakai, perbaikannya ada di klien Anda. <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-dns-leak-test-what-it-is-and-how-to-fix-it" target="_blank" rel="noopener">BuyProxy</a> mendukung HTTP, HTTPS dan SOCKS5 dengan autentikasi username dan password, dan tidak menyediakan SOCKS4, jadi menghindari jebakan pencarian lokal pada tabel di atas berarti menulis <code>socks5h://</code> di skrip dan memakai endpoint HTTP di browser, tempat Chrome sama sekali tidak bisa login ke SOCKS5. Proxy Residential mulai $0.99/GB dengan penargetan negara di 195+ negara. <a href="https://www.buyproxy.org/premium-residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-dns-leak-test-what-it-is-and-how-to-fix-it" target="_blank" rel="noopener">Premium Residential</a>, mulai $1.99/GB, menambahkan penargetan negara bagian, kota, dan ASN saat negara saja tidak cukup spesifik. Top-up minimum $5, kredit tidak kedaluwarsa, dan Anda bisa membayar dengan kartu atau kripto. Semua tarif ada di <a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-dns-leak-test-what-it-is-and-how-to-fix-it" target="_blank" rel="noopener">halaman harga</a>.</p>

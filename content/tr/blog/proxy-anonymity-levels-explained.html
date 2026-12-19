@@ -1,0 +1,57 @@
+<!--
+title: Elite, Anonim ve Şeffaf Proxy: Aralarındaki Fark
+description: Elite, anonim ve şeffaf proxy seviyeleri ne anlama gelir, hangi HTTP header'ları belirler, HTTPS neden tabloyu değiştirir ve proxy'nizi nasıl kontrol edersiniz.
+tags: proxy anonimliği, elite proxy, proxy türleri
+date: 2026-12-19
+-->
+<p>Üç seviye tek bir dar soruyu yanıtlar: proxy, isteği iletmeden önce HTTP isteğinize ne yazıyor? Elite hiçbir şey demektir, anonim “burada bir proxy vardı” demektir, şeffaf ise “burada bir proxy vardı ve ziyaretçinin gerçek adresi şudur” demektir. Bu etiketler proxy listelerinden ve kontrol araçlarından gelir. Onları tanımlayan bir standart yoktur; bu yüzden iki kontrol aracı aynı proxy'ye farklı not verebilir.</p>
+
+<h2>Üç seviyenin karşılaştırması</h2>
+<table>
+  <thead>
+    <tr><th>Seviye</th><th>Eklediği header'lar</th><th>Web sitesinin öğrendiği</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Elite (yüksek anonimlik)</td><td>Yok</td><td>Yalnızca proxy'nin IP adresi</td></tr>
+    <tr><td>Anonim</td><td><code>Via</code> veya benzeri</td><td>Proxy kullanıldığı, ama adresiniz değil</td></tr>
+    <tr><td>Şeffaf</td><td><code>X-Forwarded-For</code>, çoğunlukla <code>Via</code> da</td><td>Proxy'yi ve gerçek IP adresinizi</td></tr>
+  </tbody>
+</table>
+
+<h2>Elite proxy'ler</h2>
+<p>Elite proxy, isteğinizi hiçbir şey eklemeden iletir. Yalnızca header'lara bakan bir web sitesi onu doğrudan bir ziyaretten ayırt edemez. Bugün neredeyse her ücretli proxy böyle çalışır.</p>
+
+<h2>Anonim proxy'ler</h2>
+<p>Anonim proxy şuna benzer bir satır ekler:</p>
+<pre><code>Via: 1.1 proxy.example.com</code></pre>
+<p>Adresiniz gizli kalır, ama proxy istemeyen bir web sitesi isteği reddedebilir. HTTP standardı aslında proxy'lerin <code>Via</code> eklemesini şart koşar; yani bu kötü proxy'nin işareti değildir. Sadece fark edilmek istemiyorsanız aradığınız şey değildir.</p>
+
+<h2>Şeffaf proxy'ler</h2>
+<p>Şeffaf proxy adresinizi iletir:</p>
+<pre><code>X-Forwarded-For: 203.0.113.45
+Via: 1.1 proxy.example.com</code></pre>
+<p>Şirketler, okullar ve internet sağlayıcılar bunları sayfaları önbelleğe almak veya içerik süzmek için çalıştırır; çoğu zaman kimsenin bir şey kurması gerekmez. Bu meşru bir kullanımdır. Gizlilik ise değildir: bir proxy satın alıp onun şeffaf çıktığını görürseniz paranızın iadesini isteyin.</p>
+
+<h2>HTTPS sayfalarında seviyelerin önemi çok azdır</h2>
+<p>Çoğu açıklamada bu nokta eksiktir. Bir HTTP proxy üzerinden <code>https://</code> sayfası açtığınızda tarayıcınız proxy'den bir tünel ister (<code>CONNECT</code>) ve içindeki her şeyi şifreler. Proxy isteği okuyamaz ve ona header ekleyemez. Dolayısıyla şeffaf bir proxy adresinizi yalnızca şifresiz <code>http://</code> sayfalarında ya da bazı şirket ağlarında olduğu gibi şifrelemeyi kendi sertifikasıyla kırarsa ele verebilir.</p>
+<p>SOCKS5 proxy baytları iletir ve HTTP hakkında hiçbir şey bilmez; bu yüzden o da header eklemez.</p>
+
+<h2>Elite, görünmez demek değildir</h2>
+<p>Header'lar web sitelerinin baktığı şeylerden yalnızca biridir. Elite proxy bile fark edilebilir:</p>
+<ul>
+  <li><strong>Adresinden.</strong> Veritabanları hangi IP adreslerinin veri merkezlerine, VPN'lere ve bilinen proxy'lere ait olduğunu listeler. <a href="/tools/ip-lookup">IP sorgulama</a> sizinki hakkında ne dediklerini gösterir.</li>
+  <li><strong>WebRTC'den.</strong> Tarayıcı gerçek adresinizi proxy'yi aşarak ele verebilir. <a href="/tools/dns-leak">Leak testi</a> bunu kontrol eder.</li>
+  <li><strong>Çelişkilerden.</strong> Brezilya'daki bir IP adresiyle birlikte Almanca tarayıcı dili ve Polonya saat dilimi olağandışıdır.</li>
+</ul>
+<p>Bu sizin projeniz için önemliyse aynı zamanda elite olan bir residential proxy seçin. <a href="/blog/residential-vs-datacenter-proxies">Residential ve datacenter proxy karşılaştırması</a>, birine ihtiyacınız olup olmadığına karar vermenize yardım eder.</p>
+
+<h2>Proxy'nizin seviyesi nasıl kontrol edilir?</h2>
+<ol>
+  <li>Proxy'yi <a href="/tools/proxy-tester">proxy test aracıyla</a> test edin. Araç, aldıkları header'ları geri döndüren iki servise düz HTTP istekleri gönderir ve proxy'ye gördüklerine göre not verir.</li>
+  <li>Ham header'ları kendiniz görmek için kendi sunucunuza istek gönderin. Bazı herkese açık echo servisleri <code>X-Forwarded-For</code> header'ını gizler; bu yüzden proxy orada olduğundan iyi görünebilir.</li>
+  <li>Çıktıda gerçek IP adresinizi arayın. Herhangi bir yerde görünüyorsa, satıcısı ona ne derse desin proxy şeffaftır.</li>
+</ol>
+<p><a href="/blog/proxy-headers-x-forwarded-for-via-forwarded">Proxy header'ları</a> rehberimiz her header'ı tek tek ele alır ve bu testi kendi sunucunuzda nasıl yapacağınızı gösterir.</p>
+
+<h2>Hangi seviyeye ihtiyacınız var?</h2>
+<p>Veri toplama, fiyat kontrolü, reklam kontrolü veya gizlilik için elite alın. Yalnızca başka bir ülkede görünmek istiyorsanız ve site proxy'lere aldırmıyorsa anonim yeterlidir. Şeffaf proxy'ler şirket ağlarına aittir, tarayıcı ayarlarınıza değil.</p>

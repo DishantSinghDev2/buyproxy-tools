@@ -1,0 +1,188 @@
+<!--
+title: X-Forwarded-For, Via, Forwarded: Proxy Header Testi
+description: X-Forwarded-For, Via, Forwarded ve diğer proxy header'ları neyi ele verir? Yerel bir proxy ile test: HTTP'de ne sızar, HTTPS neden gizler ve nasıl kontrol edilir.
+tags: proxy header, x-forwarded-for, proxy anonimliği
+date: 2026-12-19
+-->
+<p>Proxy header'ları, bir proxy isteğinizi ilettiği sırada ona eklediği request header'larıdır. <code>X-Forwarded-For</code>, proxy'nin isteği aldığı IP adresini taşır; forward proxy'de bu sizsiniz. <code>Via</code>, isteği bir proxy'nin işlediğini duyurur, <code>Forwarded</code> ise ikisini de taşıyabilen standartlaştırılmış header'dır. Proxy bunları yalnızca ilettiği düz <code>http://</code> isteklerine ekleyebilir; bir HTTPS tünelinin içinde header'lara hiç dokunmaz.</p>
+<p>Bunun hatta nasıl göründüğünü görmek için 45 satırlık bir forward proxy yazdık, istekleri onun üzerinden gönderdik ve diğer uçta tam olarak ne ulaştığını kaydettik. Her şey Aralık 2026'da macOS'ta curl 8.7.1 ve Python 3.9 ile çalıştırıldı. Çıktılar kısaltıldı, zaman damgaları kaldırıldı ve bu Mac'in genel IP'sinin göründüğü her yerde dokümantasyon adresi 203.0.113.7 kullanıldı.</p>
+
+<h2>Bilerek sızdıran 45 satırlık bir proxy</h2>
+<p>Aşağıdaki proxy düz HTTP'yi her isteği yeniden kurarak, HTTPS'i ise bir <code>CONNECT</code> tüneli açarak işler. Tek ayarı ne kadar ele verdiğidir: <code>transparent</code> <code>Via</code> ve <code>X-Forwarded-For</code> ekler, <code>anonymous</code> yalnızca <code>Via</code> ekler, <code>elite</code> hiçbir şey eklemez.</p>
+<pre><code># mini_proxy.py: bir proxy'nin neler ekleyebileceğini gösteren örnek proxy
+import http.client, select, socket, sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlsplit
+
+MODE = sys.argv[1]  # transparent | anonymous | elite
+HOP_BY_HOP = {"proxy-connection", "proxy-authorization", "connection", "keep-alive"}
+
+class Proxy(BaseHTTPRequestHandler):
+    def do_GET(self):  # düz http:// URL'leri mutlak biçimde gelir
+        url = urlsplit(self.path)
+        headers = {k: v for k, v in self.headers.items() if k.lower() not in HOP_BY_HOP}
+        if MODE in ("transparent", "anonymous"):
+            headers["Via"] = "1.1 mini-proxy"
+        if MODE == "transparent":
+            headers["X-Forwarded-For"] = self.client_address[0]
+        up = http.client.HTTPConnection(url.hostname, url.port or 80, timeout=10)
+        up.request("GET", url.path + ("?" + url.query if url.query else ""), headers=headers)
+        resp = up.getresponse()
+        body = resp.read()
+        self.send_response(resp.status)
+        for k, v in resp.getheaders():
+            if k.lower() not in HOP_BY_HOP | {"transfer-encoding", "content-length"}:
+                self.send_header(k, v)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_CONNECT(self):  # https:// URL'leri: tünel aç ve baytları körlemesine ilet
+        host, port = self.path.rsplit(":", 1)
+        remote = socket.create_connection((host, int(port)), timeout=10)
+        self.send_response(200, "Connection established")
+        self.end_headers()
+        pair = {self.connection: remote, remote: self.connection}
+        while True:
+            ready, _, _ = select.select(list(pair), [], [], 10)
+            if not ready:
+                return
+            for s in ready:
+                data = s.recv(65536)
+                if not data:
+                    return
+                pair[s].sendall(data)
+
+ThreadingHTTPServer(("127.0.0.1", 18888), Proxy).serve_forever()</code></pre>
+<p>Bilerek 127.0.0.1'e bağlanır. Böyle bir oyuncağı hiçbir zaman genel bir arayüzde çalıştırmayın: açık proxy'ler sürekli taranır ve bulunur bulunmaz kötüye kullanılır.</p>
+<p><code>python3 mini_proxy.py transparent</code> çalışırken, aldığı her şeyi yazdıran basit bir sunucu olarak <code>nc -l 127.0.0.1 18080</code> başlattık ve proxy üzerinden bir istek gönderdik:</p>
+<pre><code>$ curl -x http://127.0.0.1:18888 http://127.0.0.1:18080/
+
+GET / HTTP/1.1
+Accept-Encoding: identity
+Host: 127.0.0.1:18080
+User-Agent: curl/8.7.1
+Accept: */*
+Via: 1.1 mini-proxy
+X-Forwarded-For: 127.0.0.1</code></pre>
+<p>Son iki satır sızıntıdır. <code>127.0.0.1</code>, curl'ün çalıştığı yerdir; proxy uzak bir sunucudaysa bu alanda ev IP'niz olurdu. <code>elite</code> modunda aynı istek bu iki satır olmadan gelir. İlk header'a da bakın: curl hiçbir zaman <code>Accept-Encoding: identity</code> göndermedi. Python'un http.client'ı iletirken ekledi. Gerçek proxy yazılımları da istekleri böyle küçük şekillerde değiştirir (şurada bir varsayılan header, burada farklı bir header sırası) ve bu farklar, bir sunucunun karşılaştırabileceği bir şey daha olur.</p>
+
+<h2>Her header ne söyler ve kim ekler?</h2>
+<table>
+  <thead>
+    <tr><th>Header</th><th>Genelde ekleyen</th><th>Neyi ele verir</th><th>Standart</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>X-Forwarded-For</code></td><td>Forward proxy'ler, load balancer'lar, CDN'ler</td><td>İstemci IP'si, sonra sırayla her proxy</td><td>Yok; fiili standart</td></tr>
+    <tr><td><code>X-Real-IP</code></td><td>Çoğunlukla nginx reverse proxy'ler</td><td>Tek bir istemci IP'si</td><td>Yok</td></tr>
+    <tr><td><code>Forwarded</code></td><td>Bazı proxy'ler ve gateway'ler</td><td>İstemci (<code>for</code>), proxy (<code>by</code>), host ve protokol</td><td>RFC 7239</td></tr>
+    <tr><td><code>Via</code></td><td>Şartnameye göre her HTTP proxy</td><td>İsteği bir proxy'nin işlediği, çoğunlukla adı ve yazılımı</td><td>RFC 9110</td></tr>
+    <tr><td><code>Proxy-Connection</code></td><td>Proxy'sine yönelik istemci</td><td>Proxy kullanımı, proxy bunu iletirse</td><td>Yok; RFC 9110 kaldırılmasını söyler</td></tr>
+    <tr><td><code>CF-Connecting-IP</code>, <code>True-Client-IP</code></td><td>Hedef sitenin önündeki CDN'ler</td><td>CDN'in gördüğü ziyaretçi IP'si</td><td>Sağlayıcıya özel</td></tr>
+  </tbody>
+</table>
+
+<h3>X-Forwarded-For</h3>
+<p>Her proxy, isteği aldığı adresi ekler; bu yüzden liste soldan sağa, iddia edilen istemciden en son proxy'ye doğru okunur. Son sıçramanın adresi, yani sunucuya fiilen bağlı olanın adresi listede yoktur; sunucu onu TCP eşi olarak görür. Bir istek birkaç <code>X-Forwarded-For</code> satırı taşıyorsa bunlar sırayla tek bir liste sayılır ve <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-For" target="_blank" rel="noopener noreferrer">MDN'nin X-Forwarded-For başvurusu</a> yalnızca birini okumanın yetmediğini açıkça söyler. Bu header'ı hiçbir RFC tanımlamaz; bu yüzden uygulamalar virgülden sonraki boşluklar, portlar ve IPv6 biçimi konusunda ayrışır.</p>
+
+<h3>Forwarded</h3>
+<p><a href="https://www.rfc-editor.org/rfc/rfc7239.html" target="_blank" rel="noopener noreferrer">RFC 7239</a> (2014) X- header'larının yerine tek yapılandırılmış bir alan getirdi:</p>
+<pre><code>Forwarded: for=192.0.2.43, for=198.51.100.17;by=203.0.113.60;proto=http;host=example.com
+Forwarded: for="[2001:db8:cafe::17]:4711"
+Forwarded: for=_hidden, for=unknown</code></pre>
+<p>IPv6 adresleri tırnak içine ve köşeli parantez içine alınmalıdır. İlginç olan, RFC'nin gizlilik hakkında söyledikleridir: header'ın “should be turned off by default” olması gerekir ve bir proxy <code>for</code> ya da <code>by</code> kullandığında varsayılan değer, gerçek bir adres yerine gizlenmiş bir tanımlayıcı (alt çizgiyle başlayan, her istekte yeniden üretilen bir token) OLMALIDIR (SHOULD). Bu varsayılanları izleyen bir proxy, X-Forwarded-For alışkanlıklarını kopyalayandan çok daha az sızdırırdı. Uygulamada çok azı bunu yapar ve önem veren sunucular iki header'ı da kontrol eder.</p>
+
+<h3>Via</h3>
+<p>Via, bu listede çekirdek HTTP şartnamesinin zorunlu kıldığı tek header'dır. <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-7.6.3" target="_blank" rel="noopener noreferrer">RFC 9110, bölüm 7.6.3</a>, bir proxy'nin ilettiği her mesajda uygun bir Via göndermesi GEREKTİĞİNİ (MUST) söyler; örneğin <code>Via: 1.0 fred, 1.1 p.example.net</code>. Gerçek host adı yerine bir takma ada izin verir ve yazılım yorumunu isteğe bağlı kılar. Yani Via genellikle IP ele vermez ama orada bir proxy olduğunu her zaman ele verir. “Elite” diye satılan proxy'ler bu kuralı bilerek çiğner.</p>
+
+<h3>Proxy-Connection</h3>
+<p>Bu, sizin kendi istemcinizden gelir. curl her istekte, düz ya da <code>CONNECT</code>, proxy'ye <code>Proxy-Connection: Keep-Alive</code> gönderir (aşağıdaki yakalamalara bakın). Proxy'den dışarı çıkması hiç amaçlanmadı ve RFC 9110 onu, bir aracının iletmeden önce kaldırması GEREKEN (SHOULD) alanlar arasında sayar. Bunu geçiren bir proxy siteye bir proxy'nin devrede olduğunu söyler. Oyuncak proxy'miz onu <code>Proxy-Authorization</code> ile birlikte siler.</p>
+
+<p>Bu header'ların farklı bileşimleri, şeffaf, anonim ve elite etiketlerinin anlattığı şeydir; bu etiketleri <a href="/blog/proxy-anonymity-levels-explained">proxy anonimlik seviyeleri</a> yazısı ele alır. Bu yazının geri kalanı header'ları kendi gözlerinizle görmekle ilgilidir.</p>
+
+<h2>Proxy'niz http:// ve https:// URL'leri için ne görür?</h2>
+<p>Proxy'nin tarafını görmek için curl'ü, sahte kimlik bilgileriyle proxy gibi davranan <code>nc</code>'ye yönelttik. <code>http://</code> URL'si için proxy isteğin tamamını alır:</p>
+<pre><code>$ curl -x http://user:pass@127.0.0.1:18081 http://example.com/
+
+GET http://example.com/ HTTP/1.1
+Host: example.com
+Proxy-Authorization: Basic dXNlcjpwYXNz
+User-Agent: curl/8.7.1
+Accept: */*
+Proxy-Connection: Keep-Alive</code></pre>
+<p><code>https://</code> URL'si için yalnızca bir tünel açma isteği alır:</p>
+<pre><code>$ curl -x http://user:pass@127.0.0.1:18082 https://example.com/
+
+CONNECT example.com:443 HTTP/1.1
+Host: example.com:443
+Proxy-Authorization: Basic dXNlcjpwYXNz
+User-Agent: curl/8.7.1
+Proxy-Connection: Keep-Alive</code></pre>
+<p>Bir <code>CONNECT</code>'ten sonra proxy 200 yanıtı verir ve RFC 9110'un sözleriyle, verinin iki yönde “blind forwarding”ine kendini sınırlar. <code>https://httpbin.org/headers</code> adresini şeffaf proxy üzerinden getirdiğimizde log'u tek bir satır gösterdi, <code>"CONNECT httpbin.org:443 HTTP/1.1" 200 -</code>, ve httpbin yalnızca <code>Host</code>, <code>User-Agent</code> ve <code>Accept</code> aldı. Aynı proxy, aynı mod, sızıntı yok; çünkü header'lar TLS'nin içindeydi.</p>
+<p>Dört sonuç çıkar:</p>
+<ul>
+  <li><strong>Header davranışını düz HTTP üzerinde test edin.</strong> HTTPS üzerindeki temiz bir sonuç, proxy'nin HTTP trafiğine ne yaptığı hakkında hiçbir şey kanıtlamaz.</li>
+  <li><strong>TLS'i araya giren proxy'ler istisnadır.</strong> Kök sertifikası makinenize kurulu bir şirket gateway'i tüneli çözer ve istediği header'ı ekleyebilir.</li>
+  <li><strong>SOCKS5 HTTP'yi ayrıştırmadan TCP iletir</strong>, bu yüzden standart SOCKS5 sunucuları iki protokolde de bu header'ların hiçbirini eklemez. <a href="/blog/socks5-vs-http-proxy">SOCKS5 ve HTTP proxy</a> yazısı ödünleşmeleri ele alır.</li>
+  <li><strong>Basic auth şifreleme değil, kodlamadır.</strong> <code>dXNlcjpwYXNz</code>, <code>user:pass</code>'in base64'üdür. Proxy'ye düz HTTP bağlantısında, sizinle proxy arasındaki yolda bulunan herkes onu okuyabilir.</li>
+</ul>
+
+<h2>Online bir kontrol aracı, sızdıran proxy'ye neden elite diyebilir?</h2>
+<p>Her header kontrolü, gelen şeyi bildiren echo sunucusuna bağlıdır ve herkese açık echo servisleri her şeyi göstermez. Aynı şeffaf proxy, üç düz HTTP echo URL'sine karşı:</p>
+<pre><code>$ curl -x http://127.0.0.1:18888 http://httpbin.org/headers
+{
+  "headers": {
+    "Accept": "*/*",
+    "Accept-Encoding": "identity",
+    "Host": "httpbin.org",
+    "User-Agent": "curl/8.7.1"
+  }
+}
+
+$ curl -x http://127.0.0.1:18888 "http://httpbin.org/headers?show_env=1"
+{
+  "headers": {
+    "Accept": "*/*",
+    "Accept-Encoding": "identity",
+    "Host": "httpbin.org",
+    "User-Agent": "curl/8.7.1",
+    "Via": "1.1 mini-proxy",
+    "X-Forwarded-For": "127.0.0.1,203.0.113.7",
+    "X-Forwarded-Proto": "http"
+  }
+}
+
+$ curl -x http://127.0.0.1:18888 http://postman-echo.com/headers
+{"headers":{"host":"postman-echo.com","x-forwarded-proto":"https","via":"1.1 mini-proxy","accept":"*/*","user-agent":"curl/8.7.1","accept-encoding":"gzip"}}</code></pre>
+<p>httpbin.org hem <code>Via</code> hem <code>X-Forwarded-For</code> header'ını <code>/headers</code> çıktısından süzdü ve onları yalnızca <code>?show_env=1</code> ile gösterdi. postman-echo.com <code>Via</code> gösterdi ama <code>X-Forwarded-For</code>'u düşürdü. <code>show_env</code> çıktısı ise tersi sorunu gösterir: httpbin'in kendi load balancer'ı gördüğü adresi (203.0.113.7) ekledi; yani <code>X-Forwarded-For</code>, tamamen temiz bir proxy ile de orada olurdu. CDN'in arkasındaki bir echo'da yalnızca bir header adının var olup olmadığını kontrol etmek iki yönde de güvenilmezdir.</p>
+<p>Bu, kendi araçlarımızı nasıl okuyacağınız için önemlidir:</p>
+<ul>
+  <li><strong><a href="/tools/proxy-tester">Proxy Test Aracı</a>:</strong> HTTP, SOCKS4 ve SOCKS5 proxy'lerini, üzerlerinden <code>http://ip-api.com/json</code> isteyerek test eder ve çıkış IP'sini, ülkeyi, şehri, ISP'yi ve yanıt süresini bildirir. Bu kısım proxy'nin çalışıp çalışmadığını ve hangi IP'den çıktığını söyler. HTTP proxy'ler sıradan forward proxy istekleri alır (<code>GET http://...</code>, bir tarayıcının gönderdiği gibi); yani proxy'nin header ekleme şansı tamdır. Anonimlik etiketi, proxy üzerinden <code>http://httpbin.org/headers</code> ve <code>http://postman-echo.com/headers</code> adreslerine yapılan iki istekten gelir; test aracı ikisinin geri yansıttığı header adlarını birleştirir ve ilk yanıttan sonra ikincisi için en fazla 1,5 saniye bekler. <code>X-Forwarded-For</code>, <code>X-Real-IP</code> veya <code>Forwarded</code> Şeffaf demektir; <code>Via</code>, <code>X-Proxy-ID</code> veya herhangi bir <code>Proxy-*</code> header'ı Anonim demektir; hiçbiri yoksa Elite; ikisinden de yanıt gelmezse Bilinmiyor. Değerlere değil, header adlarına not verir. Etiketi yukarıdaki echo sonuçlarını aklınızda tutarak okuyun: iki servis de yansıtmadan önce <code>X-Forwarded-For</code> ve <code>X-Real-IP</code> header'larını çıkarır; bu yüzden yalnızca <code>X-Forwarded-For</code> ekleyen bir proxy Elite çıkar. Test aracının kodunu oyuncak proxy'ye şeffaf modda çalıştırdığımızda, postman-echo'nun geçirdiği <code>Via</code>'dan dolayı onu Anonim olarak notlandırdı. Elite, o iki echo'da hiçbir şey görünmedi demektir, proxy'nin temiz olduğu kanıtlandı demek değil; kanıt bir sonraki bölümdeki testtir.</li>
+  <li><strong><a href="/tools/headers">HTTP Header Kontrolü</a>:</strong> tarayıcınızdan sunucumuza ulaşan her request header'ını listeler ve <code>X-Forwarded-For</code>, <code>X-Real-IP</code>, <code>Forwarded</code>, <code>Via</code>, <code>Proxy-Connection</code>, <code>X-Proxy-ID</code>, <code>CF-Connecting-IP</code> ve <code>True-Client-IP</code> dahil proxy ile ilgili on iki adı vurgular. Bu site, her isteğe <code>X-Forwarded-For</code>, <code>CF-Connecting-IP</code> ve <code>True-Client-IP</code> ekleyen bir CDN ve load balancer'ın arkasında çalışır; bu yüzden kontrol aracı proxy kullanmasanız bile bu üçünü sayar. Önemli olan değerleridir: proxy açıkken bunlar proxy'nin çıkış IP'sini ve bizim edge adreslerimizi taşımalıdır, ev IP'nizi asla. Tarayıcınız kontrol aracına da HTTPS ile ulaşır; yani tarayıcınızın ve eklentilerinizin ne gönderdiğini ve hangi IP'nin geldiğini kontrol eder, bir HTTP proxy'nin düz HTTP trafiğine ne enjekte edeceğini değil.</li>
+</ul>
+
+<h2>Kesin test: kontrol ettiğiniz bir echo sunucusu</h2>
+<p>Belirli bir proxy hakkında gerçek bir yanıt için ham isteğe sahip olduğunuz bir makinede bakın. Küçük herhangi bir VPS işe yarar:</p>
+<ol>
+  <li>Proxy kapalıyken, tanıyabilmek için gerçek IP'nizi <a href="/tools/my-ip">IP Adresim Nedir</a> sayfasında not edin.</li>
+  <li>Sunucuda güvenlik duvarından bir port açın ve <code>nc -l 8080</code> çalıştırın. macOS'taki gibi BSD netcat bu biçimi alır; bazı Linux dağıtımlarındaki geleneksel netcat <code>nc -l -p 8080</code> ister.</li>
+  <li>Makinenizden proxy üzerinden düz HTTP isteği gönderin: <code>curl -x http://user:pass@proxy-host:port http://your-server-ip:8080/</code></li>
+  <li>netcat'in yazdırdığını okuyun, sonra iki uçta da Ctrl+C'ye basın (netcat hiç yanıt vermez, bu yüzden curl bekler).</li>
+</ol>
+<p>Çıktıda, herhangi bir header'da, gerçek IP'nizi arayın. Sonra <code>Via</code>, <code>Forwarded</code>, <code>X-Forwarded-For</code>, <code>X-Real-IP</code>, <code>Proxy-Connection</code>, <code>X-Proxy-ID</code> ve <code>Client-IP</code> veya <code>X-Originating-IP</code> gibi daha nadir istemci adresi adlarına bakın. Yer tutucu bir değer de sayılır: <code>X-Forwarded-For: unknown</code> adresinizi gizler ama siteye orada bir proxy olduğunu söyler. Sağlayıcı çıkış IP'lerini döndürüyorsa testi birkaç kez tekrarlayın; çünkü her istek farklı bir yol alabilir. Çalışma durumu, doğrulama ve zaman aşımı sorunları için <a href="/blog/how-to-test-if-your-proxy-is-working">proxy'nizin çalışıp çalışmadığı nasıl test edilir</a> yazısına bakın.</p>
+<p>Proxy sizin kendi Squid'inizse belgeleri varsayılanları açıklar: <a href="https://www.squid-cache.org/Doc/config/forwarded_for/" target="_blank" rel="noopener noreferrer"><code>forwarded_for</code></a> varsayılan olarak <code>on</code>'dur ve istemci IP'sini ekler; <code>off</code> onu <code>unknown</code> ile değiştirir; <code>delete</code> header'ı kaldırır; <code>truncate</code> yalnızca istemci IP'sini tutar. <code>via</code> yönergesi de varsayılan olarak açıktır. Dolayısıyla kurulu hâliyle bir Squid, <code>forwarded_for delete</code> ve <code>via off</code> ayarlayana kadar şeffaf bir proxy'dir.</p>
+
+<h2>Kendi sunucunuzda X-Forwarded-For'u kandırılmadan okumak</h2>
+<p>Sorunu ters çevirin: web sitesini siz işletiyorsanız her istemci istediği header'ı gönderebilir. Uydurma bir değerle tek istek ne olduğunu gösterir:</p>
+<pre><code>$ curl -H "X-Forwarded-For: 192.0.2.55" "https://httpbin.org/headers?show_env=1"
+    "X-Forwarded-For": "192.0.2.55,203.0.113.7",</code></pre>
+<p>httpbin'in load balancer'ı header'ı değiştirmek yerine gerçek istemci adresini ekledi; bu yaygın bir davranıştır ve Cloudflare, zaten X-Forwarded-For ile gelen istekler için aynı eklemeyi belgeler. En soldaki girdiye güvenen bir uygulama, istemcinin kendi yazdığı bir adres olan <code>192.0.2.55</code>'i log'lar, hız sınırına tabi tutar ya da izin listesine alır. IP hız sınırları ve yönetici izin listeleri böyle atlatılır.</p>
+<p>Çözüm, listeyi sağdan okumak ve yalnızca kontrol ettiğiniz proxy'lerin eklediği girdilere güvenmektir. MDN iki yol tarif eder: proxy'lerinizi sayın (bir load balancer ile en sağdaki girdi istemcidir) ya da güvendiğiniz proxy aralıklarının bir listesini tutun ve güvenmediğiniz ilk adrese gelene kadar onları atlayarak sağdan yürüyün. nginx'in <a href="https://nginx.org/en/docs/http/ngx_http_realip_module.html" target="_blank" rel="noopener noreferrer">realip modülü</a> ikincisini yapar:</p>
+<pre><code>set_real_ip_from 10.0.0.0/8;     # yük dengeleyicileriniz
+real_ip_header   X-Forwarded-For;
+real_ip_recursive on;            # güvenilen adresleri sağdan başlayarak atla</code></pre>
+<p>Express'te <code>app.set('trust proxy', 1)</code> uygulamanın önündeki tam olarak bir sıçramaya güvenir. Bir CDN'in arkasında <code>CF-Connecting-IP</code> veya <code>True-Client-IP</code>'yi yalnızca o CDN'in yayımladığı aralıklardan gelen bağlantılarda kabul edin ve origin'e başka hiçbir yoldan ulaşılamadığından emin olun.</p>
+<p>Proxy kullanıcıları için iki ders var. Kendiniz uydurma bir <code>X-Forwarded-For</code> eklemek, bu şekilde yapılandırılmış bir siteyi nadiren kandırır. Şeffaf bir proxy ise iyi yapılandırılmış bir sitede bile zarar verir: site proxy'yi istemci sayar, ama gerçek IP'niz header'da, log'larının ve sahtekârlık sistemlerinin okuması için yine durur.</p>
+
+<h2>Bir BuyProxy uç noktasını aynı şekilde kontrol etmek</h2>
+<p>Header davranışı bağlandığınız gateway'e aittir; bu yüzden BuyProxy dahil, güvenmeden önce herhangi bir sağlayıcıda echo sunucusu testini çalıştırın. BuyProxy (buyproxy.org), GB başına $0.99'dan <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-proxy-headers-x-forwarded-for-via-forwarded" target="_blank" rel="noopener">residential proxy</a>, GB başına $0.99'dan <a href="https://www.buyproxy.org/datacenter-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-proxy-headers-x-forwarded-for-via-forwarded" target="_blank" rel="noopener">datacenter proxy</a>, GB başına $1.49'dan rotating ISP proxy ve GB başına $0.29'dan IPv6 proxy satar (tam liste <a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-proxy-headers-x-forwarded-for-via-forwarded" target="_blank" rel="noopener">fiyatlar sayfasında</a>). Kullanıcı adı ve şifre doğrulamasıyla HTTP, HTTPS ve SOCKS5 destekler; böylece SOCKS5 ya da <code>https://</code> hedefleri kullanarak HTTP header işlemesini yoldan tamamen çıkarabilirsiniz. Yüklemeler $5'tan başlar, kartla veya kriptoyla yapılır ve kredilerin süresi dolmaz.</p>

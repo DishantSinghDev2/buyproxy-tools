@@ -1,0 +1,146 @@
+<!--
+title: WebRTC 泄漏怎么解决：代理后仍会暴露真实 IP
+description: WebRTC 泄漏会通过 STUN 暴露你的真实 IP，即使挂着代理也一样。Chrome 158 的测试说明哪种策略能挡住它、哪个启动参数有效，以及怎么检查。
+tags: webrtc泄漏, 浏览器隐私, 代理设置
+date: 2026-12-19
+-->
+<p>WebRTC 泄漏是这样发生的：网页要求浏览器准备一条点对点连接，浏览器就通过 UDP，从你的正常连接直接发出一个 STUN 请求，绕过了代理。STUN 服务器回复它看到的公网 IP，浏览器把这个地址列为“server reflexive”（srflx）候选，网页的 JavaScript 随即读到它。整个过程不会弹出任何授权提示。浏览器的代理设置只覆盖 HTTP 和 HTTPS，所以一个在请求头层面无可挑剔的代理，仍然可能通过这种方式把你家里的 IP 交给网站。</p>
+<p>解决办法是让浏览器拒绝不经过代理的 UDP：在 Chrome 和 Brave 里是 <code>disable_non_proxied_udp</code> 策略，在 Firefox 里是 <code>media.peerconnection.ice.proxy_only_if_behind_proxy</code>。许多指南建议的较温和的设置，包括浏览器现在默认开启的 mDNS 保护，只会隐藏你的局域网地址，而把公网地址留在外面。我们在 2026 年 12 月 2 日测试了其中的每一种，结果见下文。</p>
+
+<h2>代理后面的 Chrome 158：候选地址与不用代理时一样</h2>
+<p>测试环境：macOS 27.0.1，Google Chrome 158.0.8127.91 以全新配置文件无头运行，以及一个位于 localhost 的页面，它用 Google 的公共 STUN 服务器（stun.l.google.com:19302）创建 RTCPeerConnection，打开一个数据通道，并在六秒内记录每一个候选地址。Chrome 的代理指向 127.0.0.1 上一个带日志、同时支持 SOCKS5 和 HTTP 的代理。我们真实的公网地址被替换成了 203.0.113.45，每行末尾的 generation 和 network 字段已被裁掉：</p>
+<pre><code># 不使用代理
+candidate:1211038799 1 udp 2113937151 d2a9cdd8-beaf-45c3-acb0-7a59aacd04c2.local 49388 typ host
+candidate:2373996918 1 udp 1677729535 203.0.113.45 18156 typ srflx raddr 0.0.0.0 rport 0
+
+# --proxy-server=socks5://127.0.0.1:1080
+candidate:2235577810 1 udp 2113937151 520dc979-4746-4408-836d-52a226963eae.local 57885 typ host
+candidate:2936849866 1 udp 1677729535 203.0.113.45 18589 typ srflx raddr 0.0.0.0 rport 0
+
+# --proxy-server=http://127.0.0.1:1080
+candidate:1227959509 1 udp 2113937151 847df70d-9f0b-4cb6-a7cd-e795b974779b.local 49336 typ host
+candidate:4233478700 1 udp 1677729535 203.0.113.45 18104 typ srflx raddr 0.0.0.0 rport 0</code></pre>
+<p>三次运行里都有家里的 IP。这几次运行中代理的日志里没有任何来自 WebRTC 的内容，只有 Chrome 自己的组件更新下载。这与 Chromium 的代理文档一致：文档说 Chrome 只对基于 TCP 的 URL 请求使用 SOCKS5，无法通过它转发 UDP。网站把这个候选地址与你的 HTTP 请求来源 IP 做对比，会看到两个不同的地址，而第二个就是你的。这种不一致是标准的代理识别信号，即使是不添加任何暴露性请求头的高匿代理，它也会触发（请求头方面见<a href="/blog/proxy-anonymity-levels-explained">高匿、匿名与透明代理的区别</a>）。</p>
+
+<h2>读懂一行候选地址</h2>
+<p>每一行都是一个 ICE 候选：浏览器可以被联系到的一个地址和端口。<code>typ</code> 后面的那个词才是关键。</p>
+<table>
+  <thead>
+    <tr><th>类型</th><th>这个地址是什么</th><th>在浏览器代理后面</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>host</code></td><td>你自己某个网络接口上的地址</td><td>在 Chrome 和 Firefox 里默认被替换成随机的 .local 名称</td></tr>
+    <tr><td><code>srflx</code>（server reflexive）</td><td>STUN 服务器看到的你的公网 IP 和端口</td><td>你的真实 IP。这就是泄漏。</td></tr>
+    <tr><td><code>prflx</code>（peer reflexive）</td><td>连通性检查期间从对端得知的地址</td><td>只有在真正建立通话时才会出现</td></tr>
+    <tr><td><code>relay</code></td><td>TURN 中继服务器上的地址</td><td>只有网页配置了 TURN 才有，而且是中继的 IP，不是你的</td></tr>
+  </tbody>
+</table>
+<p>.local 名称来自这样一套机制：浏览器把 host IP 换成一个以 .local 结尾的随机第 4 版 UUID，并且只通过你局域网里的多播 DNS 回应这个名称。<a href="https://datatracker.ietf.org/doc/html/draft-ietf-mmusic-mdns-ice-candidates-03" target="_blank" rel="noopener noreferrer">关于 mDNS ICE 候选的 IETF 草案</a>还规定，浏览器要把 srflx 候选的关联地址（raddr）设为 0.0.0.0，所以上面那个字段不携带任何信息。Firefox 里有同样的保护，名叫 <code>media.peerconnection.ice.obfuscate_host_addresses</code>，默认开启。它的作用是防止网站对你的局域网地址做指纹识别。它从来不是为了隐藏公网地址：草案认为，已经暴露在互联网上的地址不需要保护。</p>
+<p>一旦网站获得摄像头或麦克风权限，这种保护也会关闭。同一个 Chrome，同一个 SOCKS5 代理，只是在收集候选之前，先让网页获得了麦克风权限：</p>
+<pre><code>candidate:2029392119 1 udp 2122260223 192.168.1.23 50964 typ host
+candidate:3066039664 1 udp 1686052607 203.0.113.45 17716 typ srflx raddr 192.168.1.23 rport 50964
+candidate:225793953 1 tcp 1518280447 192.168.1.23 9 typ host tcptype active</code></pre>
+<p>现在，网页拿到了局域网地址（192.168.1.23 代表我们的那个），也拿到了公网地址。你允许使用摄像头或麦克风的任何网站，两个都能拿到。</p>
+<p>有一点我们没能测试：这条连接没有 IPv6。在双栈网络上，浏览器也会收集 IPv6 候选，而 IPv6 地址通常是全局可路由的，所以一个 IPv6 的 srflx 候选，或者浏览器没有隐藏的 IPv6 host 候选，可能就是你的真实地址，而 IPv4 看起来却很干净。如果你的代理只承载 IPv4，请单独查看 IPv6 的那几行。</p>
+
+<h2>两分钟检查你自己的浏览器</h2>
+<h3>用我们的泄漏测试</h3>
+<p>在开着代理的情况下，打开 <a href="/tools/dns-leak">DNS 泄漏测试</a>。尽管名字叫这个，它做的检查是针对 WebRTC 的。它做的和我们的测试页面一样，对 stun.l.google.com:19302，最多四秒，并列出它在候选里找到的 IPv4 地址。属于 10.0.0.0/8、172.16.0.0/12、192.168.0.0/16、127.0.0.0/8 和 169.254.0.0/16 的地址会被标为“本地”。其余每个地址都会与我们的服务器在你的 HTTP 请求上看到的 IP 做对比，并标记为“一致”或“IP 不一致”。</p>
+<ul>
+  <li><strong>公网地址旁边是“IP 不一致”：</strong>WebRTC 绕过了你的代理在访问互联网。关掉代理，与<a href="/tools/my-ip">我的 IP 地址</a>对比；它通常就是你家里的地址。</li>
+  <li><strong>“一致”：</strong>STUN 请求是从与你的 HTTP 流量相同的 IP 发出的，全隧道 VPN 就应该得到这样的结果。</li>
+  <li><strong>“未检测到”：</strong>没有任何候选带有 IPv4 地址。要么 WebRTC 受到了限制，这正是代理后面所希望的，要么你的网络拦截了去往 Google STUN 服务器的 UDP。</li>
+  <li><strong>列出了本地地址：</strong>你的浏览器在这个页面上没有隐藏局域网地址，通常是因为用了非默认的策略（见下文的表格）。</li>
+</ul>
+<p>在相信一个干净的结果之前，请先了解它的局限。它只读取 IPv4，所以 IPv6 候选会被忽略，并且它会跳过 .local 名称，因为那不是地址。如果你的浏览器通过 IPv6 访问我们的服务器，HTTP 一侧就是一个 IPv6 地址，任何 IPv4 候选都无法与之匹配，所以即使没有涉及代理，你也可能看到“IP 不一致”。属于 100.64.0.0/10 的地址（运营商级 NAT，以及某些叠加式 VPN）不在本地地址列表里，所以它们同样会显示为“IP 不一致”。它只用一个 STUN 服务器的一个端口，所以在 443 端口上运行自己的 STUN 或 TURN 服务器的网站，可能会通过我们没能通过的地方。最后，琥珀色的“检测到 VPN/代理”横幅是另一个独立的信号：IP 数据把你的 HTTP 请求来源地址标为代理或数据中心地址。它不表示有任何东西泄漏了。</p>
+
+<h3>在浏览器控制台里</h3>
+<pre><code>const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+pc.createDataChannel('');
+pc.onicecandidate = (e) =&gt; { if (e.candidate) console.log(e.candidate.candidate); };
+pc.createOffer().then((o) =&gt; pc.setLocalDescription(o));</code></pre>
+<p>找 <code>typ srflx</code>；这里也会显示 IPv6 的行。想看页面运行期间每个连接的每个候选，打开 <code>chrome://webrtc-internals</code>（Edge 里是 <code>edge://webrtc-internals</code>），或者 Firefox 里的 <code>about:webrtc</code>。</p>
+
+<h2>Chrome 的四种 IP 处理策略，实测</h2>
+<p>基于 Chromium 的浏览器用一个设置来控制这件事，即 WebRTC IP 处理策略。它的四个取值对应 <a href="https://www.rfc-editor.org/rfc/rfc8828" target="_blank" rel="noopener noreferrer">RFC 8828《WebRTC IP 地址处理要求》</a>里的四种模式。我们在全新的配置文件里逐个设置了每个取值，并让同一个页面通过 SOCKS5 代理运行：</p>
+<table>
+  <thead>
+    <tr><th>策略</th><th>RFC 8828 模式</th><th>host 候选</th><th>srflx 候选</th><th>能在代理后面堵住泄漏吗？</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>default</code></td><td>1：所有接口</td><td>.local 名称</td><td>真实的公网 IP</td><td>不能</td></tr>
+    <tr><td><code>default_public_and_private_interfaces</code></td><td>2：默认路由及其内网地址</td><td>原始局域网 IP</td><td>真实的公网 IP，局域网 IP 作为 raddr</td><td>不能，而且暴露得更多</td></tr>
+    <tr><td><code>default_public_interface_only</code></td><td>3：只有默认路由</td><td>无</td><td>真实的公网 IP</td><td>不能</td></tr>
+    <tr><td><code>disable_non_proxied_udp</code></td><td>4：强制走代理</td><td>无</td><td>无</td><td>能</td></tr>
+  </tbody>
+</table>
+<p>有两行值得再看一眼。第二行把我们的局域网地址明文暴露了出来，既出现在 host 候选里，也出现在 srflx 的关联地址字段里，因为在这次测试中，Chrome 只在 default 策略下才应用 .local 替换。所以，为了隐私而选择“public and private interfaces”的扩展或指南，让网页看到的比默认设置还多。第三行隐藏了接口，却仍然报告公网地址，因为在浏览器级代理后面，你的默认路由就是你的真实连接。模式 2 和 3 在全隧道 VPN 后面有用，那时默认路由就是隧道。在代理后面，只有模式 4 有效。</p>
+<p>使用 <code>disable_non_proxied_udp</code> 时，Chrome 完全没有产生任何候选。RFC 8828 规定，当代理无法承载 UDP 时，模式 4 会回退到通过代理走 TCP。实际上，网页这时需要一个可以通过 TCP 或 TLS 访问的 TURN 服务器，走这条路径的通话质量会有所下降。对于通过代理浏览来说，这个取舍是对的。</p>
+
+<h2>在各个浏览器里设置策略</h2>
+<h3>Chrome</h3>
+<p>Chrome 的设置页面里没有这个开关。设置它有三种办法，从最持久到最不持久：</p>
+<ul>
+  <li><strong>企业策略。</strong><a href="https://chromeenterprise.google/policies/#WebRtcIPHandling" target="_blank" rel="noopener noreferrer">WebRtcIPHandling</a> 接受同样的四个取值，桌面版 Chrome 自 91 版起就支持。从 Chrome 133 开始，WebRtcIPHandlingUrl 可以按网站设置策略，所以你可以让视频通话的域名保持默认，而在其他所有地方强制走代理。设置方式与其他 Chrome 策略相同：Windows 上用注册表，macOS 上用配置描述文件，Linux 上用 /etc/opt/chrome/policies/managed 里的 JSON 文件。</li>
+  <li><strong>扩展</strong>，基于 Chrome 的 chrome.privacy API，它把同一个设置公开为 <code>network.webRTCIPHandlingPolicy</code>。选一个明确写着“Disable non-proxied UDP”并且仍在维护的。</li>
+  <li><strong>启动参数</strong>，用于测试和自动化。这个参数的名称取决于你运行的是哪个 Chrome 版本，下一节会说明。</li>
+</ul>
+<p>Edge 和其他 Chromium 浏览器共用同一个引擎。请查看它们各自的策略列表，找到它们用的名称，并用泄漏测试来验证。</p>
+
+<h3>Brave</h3>
+<p>Brave 把这四个取值放在设置里的“WebRTC IP handling policy”下（在设置里搜索 WebRTC）。选择“Disable non-proxied UDP”。</p>
+
+<h3>Firefox</h3>
+<p>Firefox 在 <code>about:config</code> 里提供这些控制：</p>
+<ul>
+  <li><code>media.peerconnection.ice.proxy_only_if_behind_proxy</code> 设为 true：配置了代理时，WebRTC 必须使用它。这是通过代理浏览时该设置的那一项，没有配置代理时，通话仍然正常。</li>
+  <li><code>media.peerconnection.ice.proxy_only</code> 设为 true：始终只走代理。<code>media.peerconnection.ice.proxy_only_if_pbmode</code> 只对隐私窗口做同样的事。</li>
+  <li><code>media.peerconnection.ice.default_address_only</code> 和 <code>media.peerconnection.ice.no_host</code>：把候选限制为默认路由，并去掉 host 候选，是 Firefox 对模式 2 和 3 的实现。在代理后面，它们与 Chrome 中间那几行有同样的弱点。</li>
+  <li><code>media.peerconnection.enabled</code> 设为 false：关闭 WebRTC。这样有效，但浏览器里的所有通话都会失效，而且一个根本没有 RTCPeerConnection 的浏览器会很显眼。</li>
+</ul>
+<p>Mozilla 今年在自己的产品里就遇到了这个泄漏。<a href="https://bugzilla.mozilla.org/show_bug.cgi?id=2026571" target="_blank" rel="noopener noreferrer">Mozilla bug 2026571</a>（CVE-2026-6782）报告说，在 Firefox 149 里开启 Firefox 内置的 VPN“IP Protection”时，网页仍然可以通过 STUN 得知真实的公网 IP。修复在 Firefox 151 里落地，并回移到了 150，做法是在 VPN 会话处于活动状态时，开启只走代理的 WebRTC 首选项。浏览器厂商自己的代理都需要这个设置，你的也一样。</p>
+
+<h3>Safari</h3>
+<p>Safari 没有可以强制 WebRTC 走代理的用户设置。WebKit 对其 ICE 候选过滤的<a href="https://webkit.org/blog/7763/a-closer-look-into-webrtc/" target="_blank" rel="noopener noreferrer">说明</a>指出，没有摄像头或麦克风权限的页面只会得到 server-reflexive 和 relay 候选。这隐藏了你的局域网地址，却恰好留下了会泄漏的那个候选。如果 Safari 的 WebRTC 地址必须与你的代理出口一致，就让整台机器走代理（全隧道 VPN，或路由器上的 VPN），这样 STUN 请求就从同一个 IP 发出。否则，请用一个可以为代理工作锁定设置的浏览器。</p>
+
+<h3>内容拦截器</h3>
+<p>uBlock Origin 以前那个阻止 WebRTC 泄漏本地 IP 地址的选项，在桌面浏览器里已经不存在了。它在 1.38 版里被移除，因为浏览器现在自己会隐藏局域网地址，而且 <a href="https://github.com/gorhill/uBlock/wiki/Prevent-WebRTC-from-leaking-local-IP-address" target="_blank" rel="noopener noreferrer">uBlock Origin 的 wiki</a> 说，它从来就不是为了隐藏你面向互联网的 IP。不要把内容拦截器当作代理后面的 WebRTC 保护。</p>
+
+<h2>悄悄失效的自动化参数</h2>
+<p>多数指南都把 <code>--force-webrtc-ip-handling-policy=disable_non_proxied_udp</code> 当作无头浏览器的启动参数。在我们的测试中，它是否有效取决于具体的版本：</p>
+<table>
+  <thead>
+    <tr><th>版本</th><th><code>--webrtc-ip-handling-policy</code></th><th><code>--force-webrtc-ip-handling-policy</code></th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Google Chrome 158.0.8127.91</td><td>生效：没有候选</td><td>被忽略：srflx 里是真实 IP</td></tr>
+    <tr><td>Chrome for Testing 159.0.8154.6</td><td>生效</td><td>被忽略</td></tr>
+    <tr><td>chrome-headless-shell 159.0.8154.6</td><td>被忽略</td><td>生效</td></tr>
+  </tbody>
+</table>
+<p>Chromium 的源码解释了原因。完整的 Chrome 把这个策略保存为配置文件首选项，而这个首选项对应的命令行开关是 <code>--webrtc-ip-handling-policy</code>。带 force- 的那个是更底层的开关，由 chrome-headless-shell（一个独立的精简版本）读取。你运行的是哪个版本，取决于所用的工具。Puppeteer 默认的无头模式运行的是完整的 Chrome for Testing，Playwright 在有界面模式或用 <code>channel: 'chromium'</code> 启动时也是如此。Playwright 默认的无头 Chromium，以及 <code>headless: 'shell'</code> 的 Puppeteer，运行的是 chrome-headless-shell。两个版本都不会对用不上的开关报错，所以两个都传：</p>
+<pre><code>const browser = await chromium.launch({
+  proxy: { server: 'http://proxy.example.com:8080', username: 'USER', password: 'PASS' },
+  args: [
+    '--webrtc-ip-handling-policy=disable_non_proxied_udp',
+    '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
+  ],
+});</code></pre>
+<p>两个参数都带上时，Chrome 158 和 chrome-headless-shell 各自返回的候选都是零个。每次浏览器升级之后，都请在自动化的浏览器里重新跑一次泄漏检查，因为失去作用的参数是不会报错的。对于 Playwright 下的 Firefox，通过 <code>firefoxUserPrefs: { 'media.peerconnection.ice.proxy_only_if_behind_proxy': true }</code> 来设置这个首选项。</p>
+
+<h2>屏蔽 DNS 拦不住它</h2>
+<p>一个诱人的捷径，是用 Chromium 的 <code>--host-resolver-rules</code> 参数，让浏览器在本地什么也解析不了，我们的 <a href="/blog/dns-leak-test-what-it-is-and-how-to-fix-it">DNS 泄漏测试指南</a>就用这个办法来修复零散的查询。它确实会破坏 STUN 这一步，但前提是 STUN 服务器是以主机名的形式给出的：</p>
+<pre><code># --host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE localhost"
+# STUN 写成 stun:stun.l.google.com:19302
+candidate:1968809625 1 udp 2113937151 7cf9eeb5-4e16-46c1-961a-05ae3ff23031.local 57392 typ host
+
+# 同样的参数，STUN 写成 stun:74.125.250.129:19302
+candidate:3558043903 1 udp 2113937151 25c2bf56-9acf-4fd4-ad6e-69a5ae6d8ddc.local 52136 typ host
+candidate:1357309069 1 udp 1677729535 203.0.113.45 18888 typ srflx raddr 0.0.0.0 rport 0</code></pre>
+<p>检测脚本只需要给它的 STUN 服务器用 IP 地址。请修复 WebRTC 策略本身。</p>
+
+<h2>替换地址，而不是隐藏它</h2>
+<p>有些用于 QA 和广告验证的浏览器配置文件并不阻止 WebRTC。它们把代理的出口 IP 报告为公网候选，因为一个完全不返回候选的浏览器本身就不寻常。这只在出口保持不变时才成立。如果配置文件在启动时查一次出口，之后代理又发生轮换，WebRTC 的地址和 HTTP 的地址就会渐渐分开，你就亲手造出了你想避免的那种不一致。请使用持续时间比浏览会话更长的粘性会话（取舍见<a href="/blog/rotating-vs-sticky-proxy-sessions">轮换与粘性会话</a>），并在正式工作之前，在这个配置文件里运行泄漏测试。</p>
+
+<h2>BuyProxy 在这件事上能做什么，不能做什么</h2>
+<p>没有任何代理，包括我们的，能修复 WebRTC 泄漏；这要靠浏览器的策略。代理能控制的，是一个出口 IP 能保持多久，当配置文件把出口报告为它的 WebRTC 地址时，这一点很重要。<a href="https://www.buyproxy.org/premium-residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-webrtc-leak-real-ip-behind-proxy" target="_blank" rel="noopener">高级住宅代理</a> $1.99/GB 起，粘性会话时长可在 3 分钟到 24 小时之间设置，并支持按州、城市和 ASN 定位。它们是真实的家庭宽带，所以设备下线时，IP 可能在会话结束之前就变了；长时间空闲之后，请再运行一次泄漏测试。基础版<a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-webrtc-leak-real-ip-behind-proxy" target="_blank" rel="noopener">住宅代理</a> $0.99/GB 起，覆盖 195+ 个国家，要么轮换，要么让一个 IP 保持约 10 分钟。BuyProxy 支持带用户名和密码认证的 HTTP、HTTPS 和 SOCKS5。最低充值 $5，额度永不过期，可以用银行卡或加密货币支付。所有价格都在<a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-webrtc-leak-real-ip-behind-proxy" target="_blank" rel="noopener">价格页</a>上。</p>

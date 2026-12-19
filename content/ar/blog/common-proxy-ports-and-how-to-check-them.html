@@ -1,0 +1,160 @@
+<!--
+title: منافذ البروكسي الشائعة (3128 و8080 و1080) وكيف تفحصها
+description: منافذ البروكسي الشائعة مقارنةً بسجل IANA، مع مخرجات حقيقية لـ nc وcurl تُظهر المنفذ المفتوح والمرفوض والمحجوب، ولماذا قد يضلّلك المنفذ المفتوح.
+tags: منافذ البروكسي, فحص المنافذ, حل المشكلات
+date: 2026-12-19
+-->
+<p>منافذ البروكسي التي ستصادفها أكثر من غيرها هي 8080 و3128 و1080 و8888، إضافة إلى منفذي الويب العاديين 80 و443. واحد منها فقط، هو 1080 لـ SOCKS، مسجّل لبروتوكول بروكسي؛ أما البقية فعادات ورثتها البرامج من إعداداتها الافتراضية، فالرقم وحده لا يخبرك بالكثير عمّا يستمع على المنفذ. استخدم المضيف والمنفذ كما أعطاك إياهما مزوّدك بالضبط، وتأكد أن المنفذ يرد بـ <code>nc</code>، ثم أثبت أن البروكسي يعمل بـ <code>curl -x</code>.</p>
+
+<h2>منافذ البروكسي المعتادة مقارنةً بسجل IANA</h2>
+<p>أغلب قوائم «منافذ البروكسي الشائعة» تنقل بعضها عن بعض. راجعنا كل منفذ في <a href="https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml" target="_blank" rel="noopener noreferrer">سجل IANA لأسماء الخدمات وأرقام المنافذ</a> في ديسمبر 2026، وقارنّا الإدخال الرسمي بالمصدر الفعلي لعادة استخدامه مع البروكسي.</p>
+<table>
+  <thead>
+    <tr><th>المنفذ</th><th>لماذا تستخدمه البروكسيات</th><th>ما سجّلته IANA</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>1080</td><td>SOCKS4 وSOCKS5. تقول مواصفة SOCKS5، وهي <a href="https://www.rfc-editor.org/rfc/rfc1928" target="_blank" rel="noopener noreferrer">RFC 1928</a>، إن الخدمة «توجد تقليديًا على منفذ TCP رقم 1080».</td><td>socks</td></tr>
+    <tr><td>3128</td><td>تقول وثائق Squid إنه «يستمع عادةً على المنفذ 3128»، ونسخه عنه كثير من بروكسيات HTTP الأخرى.</td><td>ndl-aas، «Active API Server Port». لا علاقة له بـ Squid.</td></tr>
+    <tr><td>8080</td><td>منفذ HTTP البديل الافتراضي. وضع بروكسي HTTP العادي في mitmproxy يبدأ عليه افتراضيًا.</td><td>http-alt، «HTTP Alternate (see port 80)»</td></tr>
+    <tr><td>8888</td><td>خيار ثانٍ شائع. تقول وثائق Fiddler Classic إن البروكسي فيه يكون عادةً على 8888.</td><td>ddi-tcp-1، «NewsEDGE server TCP». لا علاقة له.</td></tr>
+    <tr><td>8118</td><td>Privoxy، وهو بروكسي HTTP يرشّح المحتوى.</td><td>privoxy. من منتجات البروكسي القليلة التي لها إدخال خاص.</td></tr>
+    <tr><td>9050</td><td>منفذ SocksPort الافتراضي في Tor. يرتبط بـ localhost، فلا تستطيع أجهزة أخرى استخدامه.</td><td>versiera، «Versiera Agent Listener». لا علاقة له.</td></tr>
+    <tr><td>80 و443</td><td>منفذا الويب العاديان. تستمع بعض البوابات عليهما لأن الشبكات المقيِّدة نادرًا ما تحظرهما في الاتجاه الخارج.</td><td>http وhttps</td></tr>
+  </tbody>
+</table>
+<p>تنتج عن هذا نتيجتان عمليتان.</p>
+<p>الأولى: أي شيء يسمّي منفذًا برقمه يخمّن. يطبع <code>nc</code> على macOS عبارة <code>[tcp/http-alt]</code> بجانب 8080 لأنه يقرأ <code>/etc/services</code>، وهي نسخة محلية من قائمة IANA. وأداة فحص المنافذ لدينا تسمّي 3128 «Squid/HTTP Proxy» من جدول بحث ثابت. ولم تكلّم أي منهما الخدمة نفسها.</p>
+<p>الثانية: البروتوكول هو ما ضبطه المشغّل. قد تشغّل البوابة SOCKS5 على 8080 أو HTTP على 1080، وكثيرًا ما تستخدم البوابات التجارية أرقامًا لا تظهر في أي قائمة، وأحيانًا بمنفذ مختلف لكل بروتوكول أو نوع جلسة. حدّد المخطط صراحةً في عميلك (<code>http://</code> أو <code>socks5h://</code> في curl) بدل أن تستنتجه من الرقم. وإذا لم تكن متأكدًا من البروتوكول الذي تحتاجه، فإن <a href="/blog/socks5-vs-http-proxy">الفرق بين SOCKS5 وبروكسي HTTP</a> يشرح المفاضلات.</p>
+<p>عدم تطابق البروتوكول يفشل بطريقته المميزة. هنا وجّهنا عميل SOCKS5 في curl إلى منفذ محلي يرد بـ HTTP (curl 8.7.1 على macOS، ديسمبر 2026):</p>
+<pre><code>$ curl -sS -x socks5h://127.0.0.1:8898 https://example.com/ -o /dev/null
+curl: (97) Received invalid version in initial SOCKS5 response.</code></pre>
+<p>كان المنفذ مفتوحًا وردّ عليه شيء ما. لكنه تكلم بالبروتوكول الخطأ. رمز الخروج 97 هو «خطأ مصافحة البروكسي» في curl، ومعناه أن تغيّر المخطط لا المنفذ.</p>
+
+<h2>المنفذ الثاني: حيث يسمح لك البروكسي بالاتصال</h2>
+<p>يتضمن كل اتصال عبر بروكسي منفذين: الذي يستمع عليه البروكسي، والذي على الوجهة. يفحص الناس الأول وينسون الثاني.</p>
+<p>في HTTPS يطلب عميلك من البروكسي فتح نفق بالأمر <code>CONNECT host:port</code>. يحذّر القسم 9.3.6 من <a href="https://www.rfc-editor.org/rfc/rfc9110#section-9.3.6" target="_blank" rel="noopener noreferrer">RFC 9110</a> من أن نفقًا مفتوحًا إلى أي منفذ قد يحوّل البروكسي إلى محطة لإرسال البريد المزعج، ويقول إن على البروكسيات (SHOULD) أن تقصر CONNECT على مجموعة محدودة من المنافذ المعروفة. وهذا بالضبط ما تفعله <a href="https://www.squid-cache.org/Doc/config/http_access/" target="_blank" rel="noopener noreferrer">قواعد http_access المقترحة في Squid</a>: <code>acl SSL_ports port 443</code> مع <code>http_access deny CONNECT !SSL_ports</code>. وقائمة Safe_ports منفصلة ترفض أيضًا الطلبات العادية إلى أغلب المنافذ دون 1025.</p>
+<p>والنتيجة بروكسي يعمل مع كل موقع HTTPS عادي ويفشل مع <code>https://host:8443</code> أو IMAP عبر TLS على المنفذ 993 أو SSH المنقول عبر CONNECT. ولنُري كيف يبدو ذلك، شغّلنا بروكسي Python من 40 سطرًا على 127.0.0.1 بالقاعدة نفسها في إعداد Squid المقترح:</p>
+<pre><code>$ curl -v -x http://127.0.0.1:8899 https://example.com:8443/
+* Establish HTTP proxy tunnel to example.com:8443
+&gt; CONNECT example.com:8443 HTTP/1.1
+&lt; HTTP/1.1 403 Forbidden
+* CONNECT tunnel failed, response 403
+$ echo $?
+56</code></pre>
+<p>منفذ البروكسي سليم؛ أما منفذ الوجهة فمرفوض. يفتح curl نفقًا لعناوين HTTPS بـ CONNECT، لكنه يرسل عنوان <code>http://</code> العادي إلى بروكسي HTTP طلبًا عاديًا يحمل العنوان كاملًا ما لم تضف <code>--proxytunnel</code>، فيستطيع البروكسي نفسه أن يمرّر اختبار HTTP عاديًا وأن يرفض مع ذلك حركتك إلى 8443.</p>
+<p>تذكّر هذا حين تقرأ نتائج <a href="/tools/proxy-tester">فحص البروكسي</a> لدينا. مع بروكسي HTTP يرسل الفحص <code>http://ip-api.com/json</code> طلبًا عاديًا يحمل العنوان كاملًا، كما يفعل المتصفح، فينجح مع بروكسي لا يسمح بالأنفاق إلا إلى 443. والنجاح هناك يخبرك أن منفذ البروكسي يرد وأنه يمرّر HTTP العادي. ولا يثبت أن البروكسي سيفتح نفقًا إلى المنفذ الذي تحتاجه حركتك، فاختبر تلك الوجهة بـ curl كما في المثال أعلاه.</p>
+
+<h2>كيف يبدو المفتوح والمرفوض والمحجوب من الطرفية</h2>
+<p>يبدأ اتصال TCP بحزمة SYN. إذا كان شيء يستمع على المنفذ ردّ المضيف بـ SYN-ACK. وإن لم يكن، فبحسب <a href="https://www.rfc-editor.org/rfc/rfc9293" target="_blank" rel="noopener noreferrer">RFC 9293</a> يرسل المضيف حزمة إعادة ضبط (reset)، وتبلّغ العملاء عنها بعبارة «connection refused». وإذا أسقط جدار حماية حزمة SYN بصمت، لم يعد شيء، وانتظر العميل حتى تنتهي مهلته.</p>
+<p>شُغّلت هذه الأوامر بـ <code>nc</code> الذي يأتي مع macOS، ملفوفًا بمؤقّت. الأهداف هي scanme.nmap.org الذي يشغّله مشروع Nmap ليتدرّب الناس على الفحص (يطلبون بضع عمليات فحص يوميًا لا حلقة متواصلة)، وexample.com.</p>
+<pre><code>$ nc -vz -G 5 scanme.nmap.org 22
+Connection to scanme.nmap.org port 22 [tcp/ssh] succeeded!
+  elapsed 0.35s
+
+$ nc -vz -G 5 scanme.nmap.org 3128
+nc: connectx to scanme.nmap.org port 3128 (tcp) failed: Connection refused
+  elapsed 0.34s
+
+$ nc -vz -G 5 example.com 8081
+nc: connectx to example.com port 8081 (tcp) failed: Operation timed out
+nc: connectx to example.com port 8081 (tcp) failed: Operation timed out
+  elapsed 10.06s</code></pre>
+<p>انظر إلى الأزمنة. وصل الرفض بسرعة النجاح نفسها، لأن حزمة reset تعود في رحلة واحدة كما يعود SYN-ACK. واستغرق المنفذ المحجوب عشر ثوانٍ لأن لـ example.com عنواني IPv4 وأعطى nc كل واحد منهما الخمس ثوانٍ كاملة. فالرد السريع، نعم أو لا، يعني أنك وصلت إلى المضيف. والانتظار الذي يساوي مهلتك يعني أن شيئًا أسقط الحزم.</p>
+<p>والاستثناء جدار حماية مضبوط على الرفض لا الإسقاط. فهو يعيد حزمة reset أو خطأ ICMP، فيبدو المنفذ المحجوب مغلقًا أو يعطي «No route to host».</p>
+<p>يستطيع curl إجراء الفحص نفسه بمخطط telnet، ويبلّغ بتفاصيل أكثر:</p>
+<pre><code>$ curl -v --connect-timeout 5 telnet://scanme.nmap.org:3128
+*   Trying 45.33.32.156:3128...
+* connect to 45.33.32.156 port 3128 from 192.0.2.10 port 51685 failed: Connection refused
+* Failed to connect to scanme.nmap.org port 3128 after 292 ms: Couldn't connect to server
+(exit code 7)
+
+$ curl -v --connect-timeout 5 telnet://example.com:8081
+*   Trying 104.20.23.154:8081...
+* ipv4 connect timeout after 2498ms, move on!
+*   Trying 172.66.147.243:8081...
+* ipv4 connect timeout after 2495ms, move on!
+* Failed to connect to example.com port 8081 after 5005 ms: Timeout was reached
+(exit code 28)</code></pre>
+<p>المنفذ نفسه، والإعداد نفسه بخمس ثوانٍ، ونصف الانتظار: وزّع curl ميزانيته على العنوانين، بينما أنفق nc الميزانية كلها على كل منهما. (المخرجات مقتطعة؛ واستُبدل عنوان المصدر بعنوان توثيقي.)</p>
+
+<h2>المنفذ المفتوح ليس دائمًا الخادم الذي تقصده</h2>
+<p>في التشغيل نفسه بدا المنفذ 8080 على example.com سليمًا:</p>
+<pre><code>$ nc -vz -G 5 example.com 8080
+Connection to example.com port 8080 [tcp/http-alt] succeeded!
+  elapsed 0.05s
+
+$ curl -v --max-time 8 http://example.com:8080/
+* Connected to example.com (104.20.23.154) port 8080
+&gt; GET / HTTP/1.1
+&gt; Host: example.com:8080
+* Operation timed out after 8004 milliseconds with 0 bytes received</code></pre>
+<p>نجحت المصافحة في 50 ms، ثم لم يصل أي رد على الطلب طوال ثماني ثوانٍ. يُقدَّم example.com عبر Cloudflare، وتعدّ <a href="https://developers.cloudflare.com/fundamentals/reference/network-ports/" target="_blank" rel="noopener noreferrer">وثائق منافذ الشبكة</a> لدى Cloudflare المنفذ 8080 بين المنافذ التي تعمل كبروكسي لها، وتحذّر من أن أدوات الفحص الأمني قد تبلّغ عن منافذ غير 80 و443 على أنها مفتوحة على شبكتها. كانت المصافحة مع حافة CDN، لا مع شيء يشغّله صاحب الموقع على 8080.</p>
+<p>وموازنات الأحمال والحماية من هجمات DDoS التي تُتمّ المصافحات نيابةً عن الخادم تفعل الشيء نفسه. اعتبر «مفتوح» تعني أن شيئًا ما قبل اتصال TCP عند ذلك العنوان، ثم أتبعه بطلب بروكسي حقيقي.</p>
+
+<h2>فحص منفذ البروكسي خطوة بخطوة</h2>
+<h3>1. هل المنفذ قابل للوصول من مكانك؟</h3>
+<ul>
+  <li><strong>macOS:</strong> <code>nc -vz -G 5 HOST PORT</code>. في إصدار macOS، يمثّل <code>-G</code> مهلة الاتصال؛ وتوثّق صفحة man الخيار <code>-w</code> مهلةَ خمول، فاستخدم <code>-G</code> لتحديد محاولة الاتصال.</li>
+  <li><strong>Linux (OpenBSD netcat):</strong> <code>nc -vz -w 5 HOST PORT</code>. صياغة الرسائل تختلف قليلًا عن macOS.</li>
+  <li><strong>Windows PowerShell:</strong> <code>Test-NetConnection -ComputerName HOST -Port PORT</code>، ثم اقرأ سطر <code>TcpTestSucceeded</code>. لا يميّز بين المرفوض وانتهاء المهلة، لكن الفشل البطيء يعطي الإشارة نفسها المذكورة أعلاه.</li>
+  <li><strong>أي مكان فيه curl:</strong> <code>curl -v --connect-timeout 5 telnet://HOST:PORT</code>.</li>
+</ul>
+<p>افحص فقط المضيفات التي تملكها أو المسموح لك باختبارها، مثل خادمك أنت أو بوابة تدفع ثمنها.</p>
+
+<h3>2. هل يعمل البروكسي على ذلك المنفذ؟</h3>
+<pre><code>curl -v --connect-timeout 10 -x http://USER:PASS@HOST:PORT https://api.ipify.org
+curl -v --connect-timeout 10 -x socks5h://USER:PASS@HOST:PORT https://api.ipify.org</code></pre>
+<p>البروكسي العامل يعيد IP الخروج الخاص به في جسم الرد. فإن لم يفعل، فإن رمز خروج curl وآخر أسطره يضيّقان الاحتمالات:</p>
+<table>
+  <thead>
+    <tr><th>ما يبلّغ به curl</th><th>معناه</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>الرمز 7، «Couldn't connect to server» بعد بضع مئات من ms</td><td>مرفوض أو لا يمكن الوصول إليه: منفذ خاطئ، أو الخدمة متوقفة، أو تستمع على localhost فقط</td></tr>
+    <tr><td>الرمز 28، «Timeout was reached»</td><td>محجوب: جدار حماية على أحد الطرفين، أو المضيف متوقف</td></tr>
+    <tr><td>«CONNECT tunnel failed, response 407» (الرمز 56)</td><td>المنفذ والبروتوكول صحيحان؛ وبيانات الدخول خاطئة أو ناقصة</td></tr>
+    <tr><td>«CONNECT tunnel failed, response 403» (الرمز 56)</td><td>رفض البروكسي تلك الوجهة، وغالبًا لأن منفذها غير 443</td></tr>
+    <tr><td>الرمز 97، خطأ مصافحة SOCKS</td><td>بروتوكول خاطئ لذلك المنفذ، كما في المثال أعلاه</td></tr>
+    <tr><td>الرمز 0 وعنوان IP في الجسم</td><td>يعمل. تأكد أن العنوان ليس عنوانك.</td></tr>
+  </tbody>
+</table>
+<p>معاني رموز الخروج مأخوذة من دليل <code>curl</code>. وللحصول على قائمة تحقق كاملة تمتد إلى الموقع والتسريبات، راجع <a href="/blog/how-to-test-if-your-proxy-is-working">كيف تفحص البروكسي وتتأكد أنه يعمل</a>.</p>
+
+<h2>لماذا يقول فاحص المنافذ لدينا «مفتوح» أو «مغلق» فقط</h2>
+<p><a href="/tools/port-scanner">فحص المنافذ</a> يفتح اتصال TCP بكل منفذ من خادمنا، فيجيب عن سؤال مختلف عمّا يجيب عنه <code>nc</code> على حاسوبك: هل هذا المنفذ قابل للوصول من الإنترنت العام؟ وهذا ما يفعله بالضبط:</p>
+<ul>
+  <li>يقبل حتى 50 منفذًا في كل فحص، مفردة أو نطاقات مثل 8080-8090، بمهلة من 1 إلى 10 ثوانٍ. ويملأ الإعداد الجاهز «بروكسي» المنافذ 3128 و8080 و8888 و1080 و3129 و9090.</li>
+  <li>يحلّل اسم المضيف مرة واحدة ويفحص أول عنوان يعود. فالبوابة ذات العناوين المتعددة تُفحص على أحدها.</li>
+  <li>المصافحة المكتملة تظهر <strong>مفتوحًا</strong> مع زمن الاتصال بالميلي ثانية. وكل ما عدا ذلك (مرفوض أو مُسقَط أو انتهت مهلته أو لا يمكن الوصول إليه) يظهر <strong>مغلقًا</strong>، بلا زمن. ولا يستطيع أن يخبرك أي نوع من الفشل كان.</li>
+  <li>يفحص TCP فقط، ولا يتكلم HTTP ولا SOCKS، ولا يختبر بيانات الدخول.</li>
+  <li>يرفض localhost والنطاقات الخاصة مثل 10.x و172.16-31.x و192.168.x وغيرها من النطاقات المحجوزة، ومنها العناوين التوثيقية المستخدمة في أمثلة مثل 203.0.113.10.</li>
+</ul>
+<p>اجمعه مع فحص من جهازك، فتحدّد النتيجتان معًا موضع المشكلة:</p>
+<table>
+  <thead>
+    <tr><th>فحص المنافذ</th><th>nc من جهازك</th><th>السبب المرجّح</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>مفتوح</td><td>نجح</td><td>المنفذ سليم. افحص البروتوكول وبيانات الدخول بعد ذلك.</td></tr>
+    <tr><td>مفتوح</td><td>انتهت المهلة</td><td>شبكتك تحظر الحركة الخارجة إلى ذلك المنفذ.</td></tr>
+    <tr><td>مغلق</td><td>رُفض، بسرعة</td><td>الخدمة متوقفة، أو المنفذ خاطئ، أو مرتبطة بـ localhost.</td></tr>
+    <tr><td>مغلق</td><td>انتهت المهلة</td><td>جدار حماية أمام الخادم، أو المضيف غير متصل.</td></tr>
+    <tr><td>مغلق</td><td>نجح</td><td>الخادم لا يقبل إلا عناوين مصدر معينة، مثل عنوانك. أمر متوقع إن أعددت قائمة سماح.</td></tr>
+  </tbody>
+</table>
+
+<h2>إصلاح المنافذ المرفوضة وذات المهلة المنتهية والمحجوبة</h2>
+<h3>مرفوض: تحقق من المنفذ والخدمة وعنوان الربط</h3>
+<p>وصلت إلى المضيف ولا شيء يستمع على ذلك المنفذ. أعد فحص رقم المنفذ أولًا؛ 8800 بدل 8080 خطأ كلاسيكي. وعلى خادمك الخاص، تأكد أن الخدمة تعمل، ثم تحقق من العنوان الذي ترتبط به. هذا هو البروكسي التجريبي من قبل:</p>
+<pre><code>$ lsof -nP -iTCP:8899 -sTCP:LISTEN
+COMMAND  ...  NAME
+Python   ...  TCP 127.0.0.1:8899 (LISTEN)</code></pre>
+<p>يعني <code>127.0.0.1:8899</code> أنه يقبل الاتصالات من هذا الجهاز فقط، وهو ما أردناه للاختبار وهو خطأ تمامًا لبروكسي يُفترض أن تستخدمه أجهزة أخرى. يجب أن يستمع على <code>0.0.0.0</code> أو على عنوان عام. وفي Linux يعرض الأمر <code>sudo ss -tlnp</code> المعلومات نفسها.</p>
+<h3>انتهت المهلة: جد جدار الحماية الذي يسقطها</h3>
+<p>الحزم تُسقَط. تحقق بالترتيب من أن المضيف يعمل، ومن أن جدار الحماية السحابي (مجموعات الأمان في AWS، وقواعد جدار حماية Google Cloud، ومجموعات أمان الشبكة في Azure) يسمح بالحركة الواردة على المنفذ، ويفضل من عنوانك أنت فقط، ومن أن جدار حماية المضيف يسمح بها أيضًا: <code>sudo ufw allow 3128/tcp</code> على Ubuntu، و<code>firewall-cmd</code> على عائلة RHEL.</p>
+<h3>محجوب من جهتك: ترشيح الحركة الخارجة</h3>
+<p>كثيرًا ما تسمح شبكات الشركات والمدارس والفنادق وWi-Fi العامة بحركة خارجة إلى منافذ قليلة فقط مثل 80 و443. والعلامة هي منفذ يراه فاحص المنافذ مفتوحًا لكن مهلته تنتهي من حاسوبك. تأكد من ذلك عبر نقطة اتصال هاتفك، ثم استخدم منفذًا تسمح به الشبكة أو اسأل مديرها.</p>
+
+<h2>الاتصال ببوابة BuyProxy</h2>
+<p>تتكلم بروكسيات BuyProxy بروتوكولات HTTP وHTTPS وSOCKS5 مع مصادقة باسم مستخدم وكلمة مرور. ولا يوجد SOCKS4، فاختر SOCKS5 في العملاء التي تقدّم الاثنين، أو <code>socks5h://</code> في curl. استخدم المضيف والمنفذ اللذين تعطيك BuyProxy إياهما بدل أي قيمة افتراضية من الجدول أعلاه، ثم أجرِ الفحصين: <code>nc</code> للمنفذ، و<code>curl -x</code> للبروكسي.</p>
+<p>تبدأ البروكسيات <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-common-proxy-ports-and-how-to-check-them" target="_blank" rel="noopener">السكنية</a> وبروكسيات <a href="https://www.buyproxy.org/datacenter-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-common-proxy-ports-and-how-to-check-them" target="_blank" rel="noopener">مراكز البيانات</a> من $0.99/GB، وISP الدوّار من $1.49/GB، وIPv6 من $0.29/GB. أقل شحن $5، والرصيد لا تنتهي صلاحيته، ويمكنك الدفع ببطاقة أو بعملة رقمية. وكل الباقات في <a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-common-proxy-ports-and-how-to-check-them" target="_blank" rel="noopener">صفحة الأسعار</a>.</p>

@@ -1,0 +1,167 @@
+<!--
+title: User agent là gì? Cách đọc, kiểm tra và thay đổi
+description: User agent string cho website biết trình duyệt và hệ điều hành của bạn. Xem Chrome 158, curl và Python thật sự gửi gì, Client Hints thay đổi điều gì và cách đổi nó.
+tags: user agent, client hints, browser fingerprint
+date: 2026-12-19
+-->
+<p>User agent string là giá trị của header request <code>User-Agent</code>: một dòng văn bản mà trình duyệt, ứng dụng hoặc script gửi kèm mỗi HTTP request để cho biết nó là phần mềm gì. Máy chủ dùng nó để chọn giao diện, đếm trình duyệt và lọc bot. Trong Chrome hiện nay, chuỗi này cũng được cố ý làm mơ hồ, vì các chi tiết chính xác (phiên bản hệ điều hành cụ thể, loại CPU, số build đầy đủ) đã chuyển sang các header riêng gọi là User-Agent Client Hints.</p>
+<p>Mọi thứ dưới đây được ghi lại trên một chiếc Mac vào tháng 12 năm 2026: Apple M1 Pro chạy macOS 27.0.1, với Chrome 158, curl 8.7.1 và requests 2.32.5 của Python. Kết quả đã được rút gọn, và không có gì trong đó xác định được mạng của máy.</p>
+
+<h2>curl, Python và Chrome đã gửi gì từ cùng một chiếc Mac</h2>
+<p>curl in ra mọi request header nó gửi khi bạn thêm <code>-v</code>. Các dòng bắt đầu bằng <code>&gt;</code> là chiều đi ra:</p>
+<pre><code>$ curl -v https://httpbin.org/headers
+&gt; GET /headers HTTP/2
+&gt; Host: httpbin.org
+&gt; User-Agent: curl/8.7.1
+&gt; Accept: */*</code></pre>
+<p>Thư viện requests của Python giữ các header nó đã gửi trên đối tượng response:</p>
+<pre><code>import requests
+r = requests.get("https://httpbin.org/headers", timeout=10)
+print(r.request.headers)
+
+{'User-Agent': 'python-requests/2.32.5', 'Accept-Encoding': 'gzip, deflate', 'Accept': '*/*', 'Connection': 'keep-alive'}</code></pre>
+<p>Với Chrome, chúng tôi chạy Chrome 158 đã cài ở chế độ headless đối với một máy chủ Python cục bộ nhỏ in ra mọi header nó nhận được. Đây là toàn bộ request của trang, trừ <code>Accept-Language</code>:</p>
+<pre><code>GET / HTTP/1.1
+Host: 127.0.0.1:18766
+Connection: keep-alive
+sec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"
+sec-ch-ua-mobile: ?0
+sec-ch-ua-platform: "macOS"
+Upgrade-Insecure-Requests: 1
+User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36
+Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7
+Sec-Fetch-Site: none
+Sec-Fetch-Mode: navigate
+Sec-Fetch-User: ?1
+Sec-Fetch-Dest: document
+Accept-Encoding: gzip, deflate, br, zstd</code></pre>
+<p>Có ba điều đáng chú ý. Các script tự xưng danh thẳng thắn, vì vậy <code>curl/</code> và <code>python-requests/</code> là những chuỗi đầu tiên mà bộ lọc bot tìm. Chrome mô tả một chiếc Mac Intel chạy macOS 10.15.7 trong khi đang chạy trên Apple Silicon với macOS 27. Và Chrome headless ghi <code>HeadlessChrome</code> vào user agent của nó trong khi header <code>sec-ch-ua</code> vẫn nói “Google Chrome”, một mâu thuẫn mà nó mang theo mặc định. Chrome có cửa sổ bình thường gửi cùng dòng đó với <code>Chrome/158.0.0.0</code> ở vị trí này.</p>
+
+<h2>Đọc chuỗi từng token một</h2>
+<p>Ngữ pháp đến từ đặc tả HTTP, RFC 9110: các product token như <code>name/version</code>, mỗi token có thể theo sau bởi một chú thích trong ngoặc đơn, quan trọng nhất đứng trước. Chính RFC đó yêu cầu các bản triển khai đừng mượn token của sản phẩm khác để tuyên bố tương thích. Các trình duyệt đã làm đúng như vậy suốt hai mươi năm, và một chuỗi Chrome phần lớn là các token mượn:</p>
+<table>
+  <thead>
+    <tr><th>Token</th><th>Ý nghĩa thật sự</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>Mozilla/5.0</code></td><td>Di sản cũ. Vào thập niên 1990, máy chủ chỉ gửi frame và các tính năng phong phú khác cho những trình duyệt tự nhận là Mozilla (Netscape), nên mọi trình duyệt khác bắt đầu giả làm Mozilla và không bao giờ dừng.</td></tr>
+    <tr><td><code>(Macintosh; Intel Mac OS X 10_15_7)</code></td><td>Chú thích nền tảng. Bị đóng băng bởi UA reduction, giải thích ở dưới.</td></tr>
+    <tr><td><code>AppleWebKit/537.36</code></td><td>Token engine, đóng băng ở giá trị này từ khi engine Blink của Chrome tách khỏi WebKit năm 2013.</td></tr>
+    <tr><td><code>(KHTML, like Gecko)</code></td><td>WebKit phát triển từ engine KHTML của KDE, và “like Gecko” giúp nó nhận được các trang viết cho Firefox.</td></tr>
+    <tr><td><code>Chrome/158.0.0.0</code></td><td>Trình duyệt thực sự và phiên bản chính. Số minor, build và patch giờ luôn là số không.</td></tr>
+    <tr><td><code>Safari/537.36</code></td><td>Cho phép các website tìm “Safari” coi Chrome là trình duyệt WebKit.</td></tr>
+  </tbody>
+</table>
+<p>Các trình duyệt Chromium khác giữ nền đó và nối thêm token riêng: <code>Edg/</code> cho Edge, <code>OPR/</code> cho Opera, và Chrome trên iPhone dùng <code>CriOS/</code>. Firefox có bố cục riêng. Trên Windows, bản phát hành hiện tại (Firefox 161) gửi:</p>
+<pre><code>Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:161.0) Gecko/20100101 Firefox/161.0</code></pre>
+<p>Các crawler muốn được nhận diện đặt tên và URL liên hệ vào phần chú thích, như Googlebot làm với <code>Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)</code>. Website quan tâm sẽ xác minh những khai báo đó bằng reverse DNS, không tin vào chuỗi.</p>
+<p>Vì mọi trình duyệt Chromium đều chứa <code>Chrome/</code> và mọi trình duyệt WebKit đều chứa <code>Safari/</code>, một parser phải kiểm tra token cụ thể nhất trước. Công cụ <a href="/tools/user-agent">Kiểm tra user agent</a> của chúng tôi kiểm tra tên bot và script trước (curl, python-requests, wget, Scrapy, bất cứ thứ gì chứa “bot”, “crawl” hay “spider”), rồi đến <code>Edg/</code>, <code>OPR/</code>, <code>Chrome/</code>, <code>Chromium/</code> và <code>Firefox/</code>, và chỉ gọi một chuỗi là Safari khi nó cũng mang token <code>Version/</code>. <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/User-Agent" target="_blank" rel="noopener noreferrer">Tài liệu User-Agent của MDN</a> lưu các chuỗi ví dụ hiện hành cho từng trình duyệt nếu bạn cần thêm.</p>
+
+<h2>Vì sao Chrome báo Intel Mac OS X 10_15_7 trên một chiếc Mac Apple Silicon</h2>
+<p>Đó là User-Agent reduction, mà Chromium triển khai theo từng giai đoạn từ Chrome 101 đến Chrome 113, vào năm 2022 và 2023. <a href="https://www.chromium.org/updates/ua-reduction/" target="_blank" rel="noopener noreferrer">Trang UA reduction của Chromium</a> liệt kê những gì đã bị đóng băng:</p>
+<ul>
+  <li>Các phiên bản minor, build và patch luôn là <code>0.0.0</code> (từ Chrome 101).</li>
+  <li>Mỗi hệ điều hành desktop báo một nền tảng cố định (từ Chrome 107): <code>Windows NT 10.0; Win64; x64</code>, <code>Macintosh; Intel Mac OS X 10_15_7</code>, <code>X11; Linux x86_64</code> hoặc <code>X11; CrOS x86_64 14541.0.0</code>.</li>
+  <li>Android báo <code>Linux; Android 10; K</code> dù phiên bản và mẫu điện thoại thật là gì (từ Chrome 110).</li>
+  <li>Từ Chrome 113, mọi lần tải trang đều nhận chuỗi đã rút gọn. Đợt thử nghiệm cho website được chọn không rút gọn đã kết thúc.</li>
+</ul>
+<p>Có hai hệ quả thực tế. Bạn không phân biệt được Windows 11 với Windows 10 bằng chuỗi này; Microsoft nói thẳng rằng nó sẽ không được cập nhật để phân biệt chúng. Và bất kỳ parser nào đọc token nền tảng đều báo giá trị bị đóng băng. Công cụ của chúng tôi hiện mọi chiếc Mac hiện nay là macOS 10.15.7 và mọi máy Windows dùng Chromium là “Windows 10 / 11”. Parser đọc đúng; chính trình duyệt mới là bên mơ hồ.</p>
+
+<h2>Chi tiết đã đi đâu: User-Agent Client Hints</h2>
+<p>Thông tin bị bỏ khỏi chuỗi giờ đi trong các request header <code>Sec-CH-UA-*</code>. Các trình duyệt Chromium gửi ba header trong số đó theo mặc định trên kết nối an toàn: <code>Sec-CH-UA</code> (hãng và phiên bản chính), <code>Sec-CH-UA-Mobile</code> và <code>Sec-CH-UA-Platform</code>, ba header bạn thấy trong bản ghi ở trên. Bất cứ thứ gì chính xác hơn đều phải được máy chủ yêu cầu bằng một response header <code>Accept-CH</code>, như <a href="https://developer.chrome.com/docs/privacy-security/user-agent-client-hints" target="_blank" rel="noopener noreferrer">tài liệu Client Hints của Chrome</a> mô tả.</p>
+<p>Để xem lượt qua lại đó, chúng tôi sửa máy chủ cục bộ để nó trả lời bằng:</p>
+<pre><code>Accept-CH: Sec-CH-UA-Platform-Version, Sec-CH-UA-Full-Version-List, Sec-CH-UA-Arch, Sec-CH-UA-Bitness, Sec-CH-UA-Model
+Critical-CH: Sec-CH-UA-Platform-Version</code></pre>
+<p><code>Critical-CH</code> cho Chrome biết trang phụ thuộc vào hint đó, nên thay vì chờ lần tải trang kế tiếp, nó thử lại ngay lập tức. Máy chủ ghi log hai request liên tiếp (rút gọn còn dòng user agent và các dòng hint):</p>
+<pre><code>---- GET / HTTP/1.1
+sec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"
+sec-ch-ua-mobile: ?0
+sec-ch-ua-platform: "macOS"
+User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36
+---- GET / HTTP/1.1
+User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36
+sec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"
+sec-ch-ua-mobile: ?0
+sec-ch-ua-arch: "arm"
+sec-ch-ua-platform: "macOS"
+sec-ch-ua-platform-version: "27.0.1"
+sec-ch-ua-model: ""
+sec-ch-ua-bitness: "64"
+sec-ch-ua-full-version-list: "Chromium";v="158.0.8127.91", "Not.A/Brand";v="24.0.0.0", "Google Chrome";v="158.0.8127.91"</code></pre>
+<p>Cùng trình duyệt tự gọi mình là Mac Intel trên 10.15.7, khi được hỏi lại báo CPU ARM 64 bit, macOS 27.0.1 và số build đầy đủ. JavaScript trên trang đó nhận được cùng câu trả lời từ <code>navigator.userAgentData.getHighEntropyValues()</code>:</p>
+<pre><code>{"architecture":"arm","bitness":"64","mobile":false,"model":"","platform":"macOS","platformVersion":"27.0.1", ...}</code></pre>
+<p>Máy chủ là <code>http://127.0.0.1</code> thường; Chrome gửi các hint vì nó coi localhost là secure context. Một website công khai phải dùng HTTPS mới nhận được chúng.</p>
+<p>Ba chi tiết giúp ích khi bạn đọc các header này:</p>
+<ul>
+  <li><strong>Hãng giả là cố ý.</strong> “Not.A/Brand” là GREASE: Chrome trộn vào một hãng bịa có tên và phiên bản thay đổi, để máy chủ không mã cứng một danh sách hãng chính xác rồi hỏng khi nó đổi.</li>
+  <li><strong>Windows 11 nằm trong một hint.</strong> Theo <a href="https://learn.microsoft.com/en-us/microsoft-edge/web-platform/how-to-detect-win11" target="_blank" rel="noopener noreferrer">tài liệu Edge của Microsoft</a>, <code>Sec-CH-UA-Platform-Version</code> từ 13.0.0 trở lên nghĩa là Windows 11, còn 1.0.0 đến 10.0.0 nghĩa là Windows 10.</li>
+  <li><strong>Chỉ Chromium mới gửi chúng.</strong> Firefox và Safari chưa triển khai User-Agent Client Hints; <a href="https://caniuse.com/wf-ua-client-hints" target="_blank" rel="noopener noreferrer">caniuse</a> cho thấy chưa hỗ trợ đến Firefox 164 và Safari 27.3 tính đến tháng 12 năm 2026. Không có <code>Sec-CH-UA</code> từ Firefox hay Safari là bình thường. Không có <code>Sec-CH-UA</code> từ thứ tự nhận là Chrome qua HTTPS tự nó là một tín hiệu.</li>
+</ul>
+
+<h2>Đổi chuỗi thì các hint bị bỏ lại</h2>
+<p>Đây là chỗ phần lớn việc giả mạo user agent đổ vỡ. Chúng tôi khởi chạy cùng Chrome đó với cờ <code>--user-agent</code> đặt là một chuỗi Chrome của Windows và ghi lại request lần nữa:</p>
+<pre><code>sec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"
+sec-ch-ua-mobile: ?0
+sec-ch-ua-platform: "macOS"
+User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36</code></pre>
+<p>Chuỗi nói Windows; hint hai dòng trên nói macOS. Chrome thật không bao giờ gửi cặp này, nên đó là một trong những phép kiểm tra rẻ nhất mà bộ lọc bot có thể chạy. Nó còn xa mới là phép duy nhất:</p>
+<ul>
+  <li><strong>Phần còn lại của bộ header.</strong> So request của Chrome với của curl: không có <code>Sec-Fetch-*</code>, không có <code>Upgrade-Insecure-Requests</code>, và <code>Accept: */*</code> thay cho danh sách dài của Chrome. Chép user agent của Chrome vào một script chỉ đổi một dòng trong số cả chục dòng.</li>
+  <li><strong>Giao thức.</strong> requests nói HTTP/1.1 (<code>r.raw.version</code> trả về 11 trong lần chạy của chúng tôi), trong khi curl thương lượng HTTP/2 với cùng máy chủ, như trình duyệt vẫn làm.</li>
+  <li><strong>Bắt tay TLS.</strong> ClientHello được gửi trước mọi header và cho biết thư viện TLS đứng sau client. Các sản phẩm quản lý bot tóm tắt nó thành dấu vân tay JA3 hoặc JA4. Một user agent Chrome đến trên một bắt tay của Python hay curl tự mâu thuẫn trước khi máy chủ đọc một header nào.</li>
+  <li><strong>Vị trí và ngôn ngữ.</strong> JavaScript đọc được múi giờ và ngôn ngữ của trình duyệt và so với nơi IP được định vị; hãy xem <a href="/blog/why-does-my-ip-show-the-wrong-location">vì sao IP có thể hiện sai vị trí</a> trước khi đổ lỗi cho proxy về một sự lệch.</li>
+  <li><strong>Loại IP.</strong> Một user agent iPhone từ dải datacenter là một cặp kỳ lạ. Địa chỉ di động và dân cư hợp với hồ sơ trình duyệt của người dùng thông thường; <a href="/blog/residential-vs-datacenter-proxies">proxy dân cư và proxy datacenter</a> trình bày khác biệt.</li>
+</ul>
+<p>Quy tắc chúng tôi làm theo: chạy một trình duyệt thật, giữ user agent của chính nó, và đổi những gì bao quanh nó (IP, múi giờ, locale). Nếu bạn cần thể hiện một trình duyệt khác, chẳng hạn để test cách website của chính bạn phục vụ người dùng Android, hãy đổi các hint cùng với chuỗi. Cả DevTools lẫn Puppeteer đều làm được, như bên dưới.</p>
+
+<h2>Cách kiểm tra user agent của bạn</h2>
+<ul>
+  <li><strong>Trong trình duyệt:</strong> mở công cụ Kiểm tra user agent. Nó hiện chuỗi gốc của bạn kèm nút sao chép, một tab Thông tin đã phân tích (trình duyệt, phiên bản, engine, hệ điều hành, loại thiết bị và cờ Bot / Crawler) và một tab Header gốc. Tab đó liệt kê mười một header từ request nền của chính trang đến máy chủ của chúng tôi: <code>user-agent</code>, <code>accept</code>, <code>accept-language</code>, <code>accept-encoding</code>, ba hint <code>sec-ch-ua</code> mặc định, <code>dnt</code>, <code>upgrade-insecure-requests</code>, <code>sec-fetch-site</code> và <code>sec-fetch-mode</code>. Vì request đó là một lần tải script chứ không phải tải trang, hãy kỳ vọng <code>accept: */*</code> và <code>sec-fetch-mode: cors</code> ở đó, không phải các giá trị khi tải trang như đã thấy ở trên. Công cụ không yêu cầu các hint high-entropy.</li>
+  <li><strong>Trong console của DevTools:</strong> <code>navigator.userAgent</code> trả về chuỗi. Trong các trình duyệt Chromium, <code>await navigator.userAgentData.getHighEntropyValues(['platformVersion', 'architecture'])</code> trả về các hint chi tiết. Firefox và Safari không có <code>navigator.userAgentData</code>.</li>
+  <li><strong>Từ một script:</strong> <code>curl -v</code> hoặc <code>r.request.headers</code> trong Python, như ở phần đầu, cho thấy chính xác code của bạn gửi gì. Hãy trỏ chúng vào một echo trung lập như httpbin.org/headers để xem cái gì đã đến.</li>
+</ul>
+
+<h2>Cách đổi nó, theo từng client</h2>
+<h3>Chrome</h3>
+<p>Mở DevTools, nhấn <code>Cmd+Shift+P</code> trên Mac hoặc <code>Ctrl+Shift+P</code> ở nơi khác, chạy “Show Network conditions”, bỏ đánh dấu “Use browser default” ở mục User agent, rồi chọn hoặc gõ một chuỗi và tải lại trang. Mục “User agent client hints” bên dưới đặt hãng và nền tảng tương ứng, nên hãy điền nó vào. Hướng dẫn của Google về <a href="https://developer.chrome.com/docs/devtools/device-mode/override-user-agent" target="_blank" rel="noopener noreferrer">ghi đè user agent trong DevTools</a> đi qua từng bước. Hãy coi nó là công cụ test, không phải một cài đặt của trình duyệt.</p>
+<h3>Safari</h3>
+<p>Bật Safari &gt; Settings &gt; Advanced &gt; “Show features for web developers”. Menu Develop khi đó xuất hiện trên thanh menu, và Develop &gt; User Agent đổi chuỗi. Safari không gửi Client Hints, nên không có gì cần giữ đồng bộ.</p>
+<h3>Firefox</h3>
+<p>Trong Responsive Design Mode, chọn một thiết bị sẽ đặt user agent của thiết bị đó, và Add Custom Device cho phép bạn nhập thiết bị riêng. Để ghi đè toàn cục, hãy tạo một preference kiểu chuỗi tên <code>general.useragent.override</code> trong <code>about:config</code>; xóa nó để quay về mặc định.</p>
+<h3>curl</h3>
+<pre><code>curl -v -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36" https://httpbin.org/headers</code></pre>
+<p><code>-A ""</code> xóa hẳn header (chúng tôi đã kiểm tra: khi đó httpbin chỉ nhận Host và Accept), còn <code>-A " "</code> gửi nó trống. Bắt tay TLS vẫn thuộc về curl.</p>
+<h3>Python requests</h3>
+<pre><code>import requests
+
+s = requests.Session()
+s.headers.update({
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "Accept-Language": "en-US,en;q=0.9",
+})
+r = s.get("https://httpbin.org/headers", timeout=10)
+print(r.request.headers["User-Agent"])</code></pre>
+<p>Cách đó sửa header, không sửa phiên bản HTTP hay dấu vân tay TLS. Với các đích kiểm tra những thứ đó, hãy điều khiển một trình duyệt thật.</p>
+<h3>Puppeteer và các cờ của Chrome</h3>
+<p><code>page.setUserAgent()</code> hiện tại của Puppeteer nhận một đối tượng tùy chọn, và trường <code>userAgentMetadata</code> của nó đặt các Client Hints cùng với chuỗi:</p>
+<pre><code>await page.setUserAgent({
+  userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36',
+  userAgentMetadata: {
+    brands: [
+      { brand: 'Chromium', version: '158' },
+      { brand: 'Google Chrome', version: '158' },
+    ],
+    platform: 'Windows',
+    platformVersion: '13.0.0',
+    architecture: 'x86',
+    model: '',
+    mobile: false,
+  },
+});</code></pre>
+<p>Cờ khởi chạy <code>--user-agent</code> của chính Chrome chỉ thay chuỗi, như bản ghi ở trên cho thấy. Tùy chọn context <code>userAgent</code> của Playwright được ghi là một cách ghi đè chuỗi mà không nói gì về hint, nên dùng thứ gì đi nữa, hãy tải một header echo trong trình duyệt đó và đọc cái gì thật sự đi ra.</p>
+
+<h2>Proxy đổi IP của bạn, không đổi user agent</h2>
+<p>Với URL <code>http://</code>, HTTP proxy chuyển tiếp User-Agent của bạn nguyên vẹn, trừ khi nó được cấu hình để viết lại. Với URL <code>https://</code>, nó chuyển một đường hầm đã mã hóa và không bao giờ thấy các header bên trong. Một điểm kỳ quặc: curl cũng đặt User-Agent của nó vào request <code>CONNECT</code> gửi cho proxy, nên người vận hành proxy thấy <code>curl/8.7.1</code> ngay cả khi các header của website đã được mã hóa. Những gì proxy có thể và không thể thêm vào request của bạn được trình bày trong <a href="/blog/proxy-headers-x-forwarded-for-via-forwarded">header proxy: X-Forwarded-For, Via và Forwarded</a>.</p>
+
+<h2>Cho IP khớp với hồ sơ trình duyệt</h2>
+<p>Khi phía trình duyệt đã nhất quán, IP phải khớp với nó: địa chỉ dân cư hoặc di động cho hồ sơ trình duyệt người dùng thông thường, ở quốc gia khớp với múi giờ và ngôn ngữ, được giữ suốt phiên. BuyProxy (buyproxy.org) bán <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-what-is-a-user-agent-string" target="_blank" rel="noopener">proxy dân cư</a> từ $0.99/GB với nhắm theo quốc gia ở hơn 195 quốc gia, hoặc xoay, hoặc sticky session giữ một IP trong khoảng 10 phút. <a href="https://www.buyproxy.org/premium-residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-what-is-a-user-agent-string" target="_blank" rel="noopener">Premium Residential</a> ($1.99/GB) thêm nhắm theo bang, thành phố và ASN, với thời lượng sticky session do bạn đặt từ 3 phút đến 24 giờ; đây là các kết nối gia đình thật, nên một IP có thể đổi sớm nếu thiết bị offline. Cho user agent di động có <a href="https://www.buyproxy.org/mobile-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-what-is-a-user-agent-string" target="_blank" rel="noopener">proxy di động</a> từ $3.99/GB. Tất cả đều chạy qua HTTP, HTTPS và SOCKS5 với xác thực bằng username và password, nạp tối thiểu từ $5 bằng thẻ hoặc crypto, và credit không hết hạn. Với bất kỳ nhà cung cấp nào, hãy xác nhận IP đầu ra trong <a href="/tools/my-ip">IP của tôi</a> và các header đi ra trong một header echo trước khi mở rộng quy mô.</p>

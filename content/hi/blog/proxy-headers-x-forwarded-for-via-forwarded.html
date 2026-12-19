@@ -1,0 +1,188 @@
+<!--
+title: X-Forwarded-For, Via और Forwarded: प्रॉक्सी हेडर
+description: X-Forwarded-For, Via और Forwarded जैसे प्रॉक्सी हेडर क्या बताते हैं, लोकल प्रॉक्सी के टेस्ट से: HTTP पर क्या लीक होता है, HTTPS में क्यों नहीं, और जांच कैसे करें।
+tags: प्रॉक्सी हेडर, x-forwarded-for, प्रॉक्सी एनोनिमिटी
+date: 2026-12-19
+-->
+<p>प्रॉक्सी हेडर वे रिक्वेस्ट हेडर हैं जो प्रॉक्सी आपकी रिक्वेस्ट आगे भेजते समय जोड़ती है। <code>X-Forwarded-For</code> उस IP एड्रेस को रखता है जिससे प्रॉक्सी को रिक्वेस्ट मिली, यानी फ़ॉरवर्ड प्रॉक्सी के मामले में आपका IP। <code>Via</code> बताता है कि रिक्वेस्ट को किसी प्रॉक्सी ने संभाला, और <code>Forwarded</code> मानकीकृत हेडर है जो दोनों बातें रख सकता है। प्रॉक्सी इन्हें सिर्फ़ उन सादी <code>http://</code> रिक्वेस्ट में जोड़ सकती है जिन्हें वह आगे भेजती है; HTTPS टनल के अंदर वह हेडर को छूती ही नहीं।</p>
+<p>तार पर यह कैसा दिखता है, यह देखने के लिए हमने 45 लाइन की एक फ़ॉरवर्ड प्रॉक्सी लिखी, उससे रिक्वेस्ट भेजीं और लॉग किया कि दूसरे सिरे पर ठीक-ठीक क्या पहुंचा। सब कुछ दिसंबर 2026 में macOS पर curl 8.7.1 और Python 3.9 से चलाया गया। आउटपुट छोटे किए गए हैं, टाइमस्टैंप हटाए गए हैं, और जहां इस Mac का पब्लिक IP आया वहां डॉक्यूमेंटेशन वाला एड्रेस 203.0.113.7 रखा गया है।</p>
+
+<h2>45 लाइन की प्रॉक्सी जो जान-बूझकर लीक करती है</h2>
+<p>नीचे की प्रॉक्सी सादे HTTP को हर रिक्वेस्ट दोबारा बनाकर संभालती है और HTTPS को <code>CONNECT</code> टनल खोलकर। उसकी एक ही सेटिंग है कि वह कितना उजागर करे: <code>transparent</code> में <code>Via</code> और <code>X-Forwarded-For</code> जुड़ते हैं, <code>anonymous</code> में सिर्फ़ <code>Via</code>, और <code>elite</code> में कुछ नहीं।</p>
+<pre><code># mini_proxy.py: एक छोटी प्रॉक्सी जो दिखाती है कि प्रॉक्सी क्या जोड़ सकती है
+import http.client, select, socket, sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlsplit
+
+MODE = sys.argv[1]  # transparent | anonymous | elite
+HOP_BY_HOP = {"proxy-connection", "proxy-authorization", "connection", "keep-alive"}
+
+class Proxy(BaseHTTPRequestHandler):
+    def do_GET(self):  # सादे http:// URL पूरे रूप में आते हैं
+        url = urlsplit(self.path)
+        headers = {k: v for k, v in self.headers.items() if k.lower() not in HOP_BY_HOP}
+        if MODE in ("transparent", "anonymous"):
+            headers["Via"] = "1.1 mini-proxy"
+        if MODE == "transparent":
+            headers["X-Forwarded-For"] = self.client_address[0]
+        up = http.client.HTTPConnection(url.hostname, url.port or 80, timeout=10)
+        up.request("GET", url.path + ("?" + url.query if url.query else ""), headers=headers)
+        resp = up.getresponse()
+        body = resp.read()
+        self.send_response(resp.status)
+        for k, v in resp.getheaders():
+            if k.lower() not in HOP_BY_HOP | {"transfer-encoding", "content-length"}:
+                self.send_header(k, v)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_CONNECT(self):  # https:// URL: टनल खोलें और बाइट बिना पढ़े आगे भेजें
+        host, port = self.path.rsplit(":", 1)
+        remote = socket.create_connection((host, int(port)), timeout=10)
+        self.send_response(200, "Connection established")
+        self.end_headers()
+        pair = {self.connection: remote, remote: self.connection}
+        while True:
+            ready, _, _ = select.select(list(pair), [], [], 10)
+            if not ready:
+                return
+            for s in ready:
+                data = s.recv(65536)
+                if not data:
+                    return
+                pair[s].sendall(data)
+
+ThreadingHTTPServer(("127.0.0.1", 18888), Proxy).serve_forever()</code></pre>
+<p>यह जान-बूझकर 127.0.0.1 से बंधी है। ऐसा खिलौना कभी पब्लिक इंटरफ़ेस पर न चलाएं: खुली प्रॉक्सी को लगातार स्कैन किया जाता है और मिलते ही उनका दुरुपयोग होता है।</p>
+<p><code>python3 mini_proxy.py transparent</code> चलाकर हमने <code>nc -l 127.0.0.1 18080</code> एक सादे सर्वर की तरह शुरू किया जो जो भी मिले उसे छाप देता है, और प्रॉक्सी से एक रिक्वेस्ट भेजी:</p>
+<pre><code>$ curl -x http://127.0.0.1:18888 http://127.0.0.1:18080/
+
+GET / HTTP/1.1
+Accept-Encoding: identity
+Host: 127.0.0.1:18080
+User-Agent: curl/8.7.1
+Accept: */*
+Via: 1.1 mini-proxy
+X-Forwarded-For: 127.0.0.1</code></pre>
+<p>आखिरी दो लाइनें ही लीक हैं। <code>127.0.0.1</code> बस वही जगह है जहां curl चला; प्रॉक्सी किसी रिमोट सर्वर पर होती तो इस फ़ील्ड में आपका घर का IP होता। <code>elite</code> मोड में वही रिक्वेस्ट इन दो लाइनों के बिना पहुंचती है। पहले हेडर पर भी ध्यान दें: curl ने <code>Accept-Encoding: identity</code> कभी भेजा ही नहीं था। Python के http.client ने आगे भेजते समय उसे जोड़ा। असली प्रॉक्सी सॉफ़्टवेयर भी रिक्वेस्ट में ऐसे छोटे बदलाव करते हैं (यहां कोई डिफ़ॉल्ट हेडर, वहां हेडर का अलग क्रम), और ये फ़र्क भी ऐसी चीज़ हैं जिन्हें सर्वर मिलाकर देख सकता है।</p>
+
+<h2>हर हेडर क्या बताता है और उसे कौन जोड़ता है</h2>
+<table>
+  <thead>
+    <tr><th>हेडर</th><th>आमतौर पर कौन जोड़ता है</th><th>क्या उजागर करता है</th><th>स्टैंडर्ड</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>X-Forwarded-For</code></td><td>फ़ॉरवर्ड प्रॉक्सी, लोड बैलेंसर, CDN</td><td>क्लाइंट का IP, फिर क्रम से हर प्रॉक्सी</td><td>कोई नहीं; व्यवहार में चलता है</td></tr>
+    <tr><td><code>X-Real-IP</code></td><td>ज़्यादातर nginx रिवर्स प्रॉक्सी</td><td>एक क्लाइंट IP</td><td>कोई नहीं</td></tr>
+    <tr><td><code>Forwarded</code></td><td>कुछ प्रॉक्सी और गेटवे</td><td>क्लाइंट (<code>for</code>), प्रॉक्सी (<code>by</code>), होस्ट और प्रोटोकॉल</td><td>RFC 7239</td></tr>
+    <tr><td><code>Via</code></td><td>कोई भी HTTP प्रॉक्सी, स्पेसिफ़िकेशन के हिसाब से</td><td>कि रिक्वेस्ट को प्रॉक्सी ने संभाला, अक्सर उसका नाम और सॉफ़्टवेयर</td><td>RFC 9110</td></tr>
+    <tr><td><code>Proxy-Connection</code></td><td>क्लाइंट, अपनी प्रॉक्सी के नाम</td><td>प्रॉक्सी का इस्तेमाल, अगर प्रॉक्सी इसे आगे भेज दे</td><td>कोई नहीं; RFC 9110 इसे हटाने को कहता है</td></tr>
+    <tr><td><code>CF-Connecting-IP</code>, <code>True-Client-IP</code></td><td>डेस्टिनेशन साइट के आगे लगे CDN</td><td>वह विज़िटर IP जो CDN ने देखा</td><td>वेंडर के अपने</td></tr>
+  </tbody>
+</table>
+
+<h3>X-Forwarded-For</h3>
+<p>हर प्रॉक्सी वह एड्रेस जोड़ती है जिससे उसे रिक्वेस्ट मिली, इसलिए लिस्ट बाएं से दाएं दावा किए गए क्लाइंट से सबसे हाल की प्रॉक्सी तक पढ़ी जाती है। आखिरी हॉप का एड्रेस, यानी जो सर्वर से असल में जुड़ा है, लिस्ट में नहीं होता; सर्वर उसे TCP पीयर के रूप में देखता है। रिक्वेस्ट में कई <code>X-Forwarded-For</code> लाइनें हों तो वे क्रम से एक ही लिस्ट गिनी जाती हैं, और <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-For" target="_blank" rel="noopener noreferrer">MDN का X-Forwarded-For रेफ़रेंस</a> साफ़ कहता है कि उनमें से सिर्फ़ एक पढ़ना काफ़ी नहीं। इस हेडर को कोई RFC परिभाषित नहीं करता, इसीलिए कॉमा के बाद की जगह, पोर्ट और IPv6 फ़ॉर्मेट पर अलग-अलग इम्प्लीमेंटेशन अलग चलते हैं।</p>
+
+<h3>Forwarded</h3>
+<p><a href="https://www.rfc-editor.org/rfc/rfc7239.html" target="_blank" rel="noopener noreferrer">RFC 7239</a> (2014) ने X- वाले हेडरों की जगह एक संरचित फ़ील्ड रखी:</p>
+<pre><code>Forwarded: for=192.0.2.43, for=198.51.100.17;by=203.0.113.60;proto=http;host=example.com
+Forwarded: for="[2001:db8:cafe::17]:4711"
+Forwarded: for=_hidden, for=unknown</code></pre>
+<p>IPv6 एड्रेस को कोट और ब्रैकेट में लिखना ज़रूरी है। दिलचस्प बात यह है कि RFC प्राइवेसी के बारे में क्या कहता है: हेडर “should be turned off by default” होना चाहिए, और जब प्रॉक्सी <code>for</code> या <code>by</code> इस्तेमाल करे, तो डिफ़ॉल्ट वैल्यू असली एड्रेस की जगह धुंधला पहचानकर्ता होना चाहिए (अंडरस्कोर से शुरू होने वाला टोकन, जो हर रिक्वेस्ट के लिए नया बने)। इन डिफ़ॉल्ट को मानने वाली प्रॉक्सी उस प्रॉक्सी से बहुत कम लीक करेगी जो X-Forwarded-For की आदतें अपना ले। व्यवहार में कम ही ऐसा करती हैं, और सतर्क सर्वर दोनों हेडर जांचते हैं।</p>
+
+<h3>Via</h3>
+<p>इस लिस्ट में Via अकेला हेडर है जिसे मुख्य HTTP स्पेसिफ़िकेशन ज़रूरी बनाता है। <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-7.6.3" target="_blank" rel="noopener noreferrer">RFC 9110, सेक्शन 7.6.3</a> कहता है कि प्रॉक्सी को हर आगे भेजे संदेश में उपयुक्त Via भेजना MUST है, जैसे <code>Via: 1.0 fred, 1.1 p.example.net</code>। असली होस्ट नेम की जगह छद्मनाम की इजाज़त है, और सॉफ़्टवेयर वाली टिप्पणी वैकल्पिक है। इसलिए Via में आमतौर पर कोई IP नहीं होता, लेकिन यह हमेशा बता देता है कि प्रॉक्सी मौजूद है। जो प्रॉक्सी “एलीट” के नाम पर बिकती हैं वे यह नियम जान-बूझकर तोड़ती हैं।</p>
+
+<h3>Proxy-Connection</h3>
+<p>यह आपके अपने क्लाइंट से आता है। curl हर रिक्वेस्ट के साथ, सादी हो या <code>CONNECT</code>, प्रॉक्सी को <code>Proxy-Connection: Keep-Alive</code> भेजता है (नीचे के कैप्चर देखें)। इसे प्रॉक्सी से आगे जाना ही नहीं था, और RFC 9110 इसे उन फ़ील्ड में गिनता है जिन्हें बिचौलिए को आगे भेजने से पहले हटाना SHOULD है। जो प्रॉक्सी इसे आगे जाने देती है वह साइट को बता देती है कि बीच में प्रॉक्सी थी। हमारा खिलौना प्रॉक्सी इसे <code>Proxy-Authorization</code> के साथ हटा देता है।</p>
+
+<p>इन हेडरों के अलग-अलग मेल ही ट्रांसपेरेंट, एनोनिमस और एलीट के लेबल बताते हैं; उन लेबलों को <a href="/blog/proxy-anonymity-levels-explained">प्रॉक्सी एनोनिमिटी लेवल समझें</a> में समझाया गया है। इस लेख का बाकी हिस्सा हेडरों को खुद देखने के बारे में है।</p>
+
+<h2>http:// और https:// URL में आपकी प्रॉक्सी क्या देखती है</h2>
+<p>प्रॉक्सी की तरफ़ का नज़ारा देखने के लिए हमने curl को नकली क्रेडेंशियल के साथ <code>nc</code> पर लगाया, जो प्रॉक्सी बना हुआ था। <code>http://</code> URL के लिए प्रॉक्सी को पूरी रिक्वेस्ट मिलती है:</p>
+<pre><code>$ curl -x http://user:pass@127.0.0.1:18081 http://example.com/
+
+GET http://example.com/ HTTP/1.1
+Host: example.com
+Proxy-Authorization: Basic dXNlcjpwYXNz
+User-Agent: curl/8.7.1
+Accept: */*
+Proxy-Connection: Keep-Alive</code></pre>
+<p><code>https://</code> URL के लिए उसे सिर्फ़ टनल खोलने की रिक्वेस्ट मिलती है:</p>
+<pre><code>$ curl -x http://user:pass@127.0.0.1:18082 https://example.com/
+
+CONNECT example.com:443 HTTP/1.1
+Host: example.com:443
+Proxy-Authorization: Basic dXNlcjpwYXNz
+User-Agent: curl/8.7.1
+Proxy-Connection: Keep-Alive</code></pre>
+<p><code>CONNECT</code> के बाद प्रॉक्सी 200 से जवाब देती है और, RFC 9110 के शब्दों में, खुद को दोनों दिशाओं में डेटा के “blind forwarding” तक सीमित रखती है। ट्रांसपेरेंट प्रॉक्सी से <code>https://httpbin.org/headers</code> खींचने पर उसके लॉग में एक ही लाइन दिखी, <code>"CONNECT httpbin.org:443 HTTP/1.1" 200 -</code>, और httpbin को सिर्फ़ <code>Host</code>, <code>User-Agent</code> और <code>Accept</code> मिले। वही प्रॉक्सी, वही मोड, कोई लीक नहीं, क्योंकि हेडर TLS के अंदर थे।</p>
+<p>इससे चार नतीजे निकलते हैं:</p>
+<ul>
+  <li><strong>हेडर का व्यवहार सादे HTTP पर टेस्ट करें।</strong> HTTPS पर साफ़ नतीजा इस बारे में कुछ साबित नहीं करता कि प्रॉक्सी HTTP ट्रैफ़िक के साथ क्या करती है।</li>
+  <li><strong>TLS इंटरसेप्ट करने वाली प्रॉक्सी अपवाद हैं।</strong> जिस कॉर्पोरेट गेटवे का रूट सर्टिफ़िकेट आपकी मशीन पर इंस्टॉल है, वह टनल को डिक्रिप्ट करके अपनी पसंद का कोई भी हेडर जोड़ सकता है।</li>
+  <li><strong>SOCKS5 HTTP को पार्स किए बिना TCP आगे भेजता है</strong>, इसलिए सामान्य SOCKS5 सर्वर दोनों प्रोटोकॉल पर इनमें से कोई हेडर नहीं जोड़ते। समझौतों के लिए <a href="/blog/socks5-vs-http-proxy">SOCKS5 बनाम HTTP प्रॉक्सी</a> देखें।</li>
+  <li><strong>Basic auth एन्कोडिंग है, एन्क्रिप्शन नहीं।</strong> <code>dXNlcjpwYXNz</code> असल में <code>user:pass</code> का base64 है। प्रॉक्सी से सादे-HTTP कनेक्शन पर आपके और प्रॉक्सी के बीच रास्ते में मौजूद कोई भी इसे पढ़ सकता है।</li>
+</ul>
+
+<h2>ऑनलाइन चेकर लीक करती प्रॉक्सी को एलीट क्यों बता सकता है</h2>
+<p>कोई भी हेडर जांच उस इको सर्वर पर टिकी है जो बताता है कि क्या पहुंचा, और पब्लिक इको सर्विसें सब कुछ नहीं दिखातीं। यही ट्रांसपेरेंट प्रॉक्सी तीन सादे-HTTP इको URL के सामने:</p>
+<pre><code>$ curl -x http://127.0.0.1:18888 http://httpbin.org/headers
+{
+  "headers": {
+    "Accept": "*/*",
+    "Accept-Encoding": "identity",
+    "Host": "httpbin.org",
+    "User-Agent": "curl/8.7.1"
+  }
+}
+
+$ curl -x http://127.0.0.1:18888 "http://httpbin.org/headers?show_env=1"
+{
+  "headers": {
+    "Accept": "*/*",
+    "Accept-Encoding": "identity",
+    "Host": "httpbin.org",
+    "User-Agent": "curl/8.7.1",
+    "Via": "1.1 mini-proxy",
+    "X-Forwarded-For": "127.0.0.1,203.0.113.7",
+    "X-Forwarded-Proto": "http"
+  }
+}
+
+$ curl -x http://127.0.0.1:18888 http://postman-echo.com/headers
+{"headers":{"host":"postman-echo.com","x-forwarded-proto":"https","via":"1.1 mini-proxy","accept":"*/*","user-agent":"curl/8.7.1","accept-encoding":"gzip"}}</code></pre>
+<p>httpbin.org ने <code>/headers</code> से <code>Via</code> और <code>X-Forwarded-For</code> दोनों छान दिए और उन्हें सिर्फ़ <code>?show_env=1</code> के साथ दिखाया। postman-echo.com ने <code>Via</code> दिखाया लेकिन <code>X-Forwarded-For</code> गिरा दिया। और <code>show_env</code> का आउटपुट उलटी दिक्कत दिखाता है: httpbin के अपने लोड बैलेंसर ने वह एड्रेस जोड़ दिया जो उसने देखा (203.0.113.7), इसलिए बिल्कुल साफ़ प्रॉक्सी के साथ भी <code>X-Forwarded-For</code> वहां होता। CDN के पीछे के इको पर सिर्फ़ यह देखना कि हेडर का नाम मौजूद है या नहीं, दोनों तरफ़ से भरोसेमंद नहीं है।</p>
+<p>हमारे अपने टूल पढ़ने में यह मायने रखता है:</p>
+<ul>
+  <li><strong><a href="/tools/proxy-tester">प्रॉक्सी टेस्टर</a>:</strong> यह HTTP, SOCKS4 और SOCKS5 प्रॉक्सी को <code>http://ip-api.com/json</code> खींचकर टेस्ट करता है और एग्ज़िट IP, देश, शहर, ISP और जवाब का समय बताता है। इससे पता चलता है कि प्रॉक्सी चलती है या नहीं और किस IP से निकलती है। HTTP प्रॉक्सी को सामान्य फ़ॉरवर्ड-प्रॉक्सी रिक्वेस्ट (<code>GET http://...</code>, जैसे ब्राउज़र भेजता है) मिलती हैं, इसलिए प्रॉक्सी के पास हेडर जोड़ने का पूरा मौका होता है। एनोनिमिटी का लेबल प्रॉक्सी से जाने वाली दो और रिक्वेस्ट से आता है, <code>http://httpbin.org/headers</code> और <code>http://postman-echo.com/headers</code> पर; टेस्टर दोनों के लौटाए हेडर नाम मिला लेता है, और पहले जवाब के बाद दूसरे के लिए 1.5 सेकंड तक रुकता है। <code>X-Forwarded-For</code>, <code>X-Real-IP</code> या <code>Forwarded</code> का मतलब ट्रांसपेरेंट; <code>Via</code>, <code>X-Proxy-ID</code> या कोई <code>Proxy-*</code> हेडर का मतलब एनोनिमस; इनमें से कोई नहीं तो एलीट; दोनों से जवाब न आए तो अज्ञात। वह हेडर के नाम परखता है, वैल्यू नहीं। लेबल को ऊपर के इको नतीजों को ध्यान में रखकर पढ़ें: दोनों सर्विसें इको करने से पहले <code>X-Forwarded-For</code> और <code>X-Real-IP</code> हटा देती हैं, इसलिए जो प्रॉक्सी सिर्फ़ <code>X-Forwarded-For</code> जोड़ती है वह एलीट आती है। जब हमने टेस्टर का कोड ट्रांसपेरेंट मोड वाली खिलौना प्रॉक्सी पर चलाया, तो उसने उसे एनोनिमस आंका, उस <code>Via</code> से जो postman-echo ने जाने दिया। एलीट का मतलब है कि उन दो इको पर कुछ नहीं दिखा, यह नहीं कि प्रॉक्सी साफ़ साबित हो गई; सबूत अगले सेक्शन का टेस्ट है।</li>
+  <li><strong><a href="/tools/headers">HTTP हेडर चेकर</a>:</strong> यह आपके ब्राउज़र से हमारे सर्वर तक पहुंचा हर रिक्वेस्ट हेडर गिनाता है और प्रॉक्सी से जुड़े बारह नाम निशान के साथ दिखाता है, जिनमें <code>X-Forwarded-For</code>, <code>X-Real-IP</code>, <code>Forwarded</code>, <code>Via</code>, <code>Proxy-Connection</code>, <code>X-Proxy-ID</code>, <code>CF-Connecting-IP</code> और <code>True-Client-IP</code> शामिल हैं। यह साइट एक CDN और लोड बैलेंसर के पीछे चलती है जो हर रिक्वेस्ट में <code>X-Forwarded-For</code>, <code>CF-Connecting-IP</code> और <code>True-Client-IP</code> जोड़ते हैं, इसलिए चेकर इन तीनों को तब भी गिनता है जब आप प्रॉक्सी इस्तेमाल न करें। मायने उनकी वैल्यू रखती हैं: प्रॉक्सी चालू होने पर उनमें प्रॉक्सी का एग्ज़िट IP और हमारे एज के एड्रेस होने चाहिए, आपका घर का IP कभी नहीं। आपका ब्राउज़र चेकर तक HTTPS से पहुंचता है, इसलिए यह जांच यह देखती है कि आपका ब्राउज़र और एक्सटेंशन क्या भेजते हैं और कौन-सा IP पहुंचा, यह नहीं कि HTTP प्रॉक्सी सादे-HTTP ट्रैफ़िक में क्या डालेगी।</li>
+</ul>
+
+<h2>पक्की जांच: ऐसा इको सर्वर जो आपके नियंत्रण में हो</h2>
+<p>किसी खास प्रॉक्सी का असली जवाब चाहिए तो उस मशीन पर कच्ची रिक्वेस्ट देखें जो आपकी अपनी है। कोई भी छोटा VPS चलेगा:</p>
+<ol>
+  <li>प्रॉक्सी बंद रखकर <a href="/tools/my-ip">मेरा IP एड्रेस</a> में अपना असली IP नोट कर लें, ताकि आप उसे पहचान सकें।</li>
+  <li>सर्वर पर उसके फ़ायरवॉल में एक पोर्ट खोलें और <code>nc -l 8080</code> चलाएं। macOS जैसा BSD netcat इसी रूप में चलता है; कुछ Linux डिस्ट्रो का पारंपरिक netcat <code>nc -l -p 8080</code> मांगता है।</li>
+  <li>अपनी मशीन से प्रॉक्सी के ज़रिए सादी-HTTP रिक्वेस्ट भेजें: <code>curl -x http://user:pass@proxy-host:port http://your-server-ip:8080/</code></li>
+  <li>पढ़ें कि netcat ने क्या छापा, फिर दोनों सिरों पर Ctrl+C दबाएं (netcat कभी जवाब नहीं देता, इसलिए curl इंतज़ार करता रहता है)।</li>
+</ol>
+<p>आउटपुट में किसी भी हेडर में अपना असली IP कहीं भी खोजें। फिर <code>Via</code>, <code>Forwarded</code>, <code>X-Forwarded-For</code>, <code>X-Real-IP</code>, <code>Proxy-Connection</code>, <code>X-Proxy-ID</code> और <code>Client-IP</code> या <code>X-Originating-IP</code> जैसे क्लाइंट-एड्रेस के कम दिखने वाले नाम खोजें। प्लेसहोल्डर वैल्यू भी गिनी जाती है: <code>X-Forwarded-For: unknown</code> आपका एड्रेस छिपाता है पर साइट को बता देता है कि प्रॉक्सी थी। प्रोवाइडर एग्ज़िट IP घुमाता हो तो टेस्ट कुछ बार दोहराएं, क्योंकि हर रिक्वेस्ट अलग रास्ता ले सकती है। चालू होने, ऑथेंटिकेशन और टाइमआउट की दिक्कतों के लिए <a href="/blog/how-to-test-if-your-proxy-is-working">प्रॉक्सी चल रही है या नहीं, कैसे जांचें</a> देखें।</p>
+<p>प्रॉक्सी आपकी अपनी Squid हो तो उसके दस्तावेज़ डिफ़ॉल्ट बताते हैं: <a href="https://www.squid-cache.org/Doc/config/forwarded_for/" target="_blank" rel="noopener noreferrer"><code>forwarded_for</code></a> डिफ़ॉल्ट रूप में <code>on</code> है और क्लाइंट IP जोड़ता है; <code>off</code> उसे <code>unknown</code> से बदलता है; <code>delete</code> हेडर हटा देता है; <code>truncate</code> सिर्फ़ क्लाइंट IP रखता है। उसका <code>via</code> निर्देश भी डिफ़ॉल्ट रूप में चालू है। इसलिए स्टॉक Squid तब तक ट्रांसपेरेंट प्रॉक्सी है जब तक आप <code>forwarded_for delete</code> और <code>via off</code> सेट न करें।</p>
+
+<h2>अपने सर्वर पर X-Forwarded-For बिना धोखा खाए पढ़ना</h2>
+<p>अब समस्या को पलटें: वेबसाइट आप चलाते हैं तो कोई भी क्लाइंट कोई भी हेडर भेज सकता है। मनगढ़ंत वैल्यू वाली एक रिक्वेस्ट दिखाती है कि क्या होता है:</p>
+<pre><code>$ curl -H "X-Forwarded-For: 192.0.2.55" "https://httpbin.org/headers?show_env=1"
+    "X-Forwarded-For": "192.0.2.55,203.0.113.7",</code></pre>
+<p>httpbin के लोड बैलेंसर ने हेडर बदलने के बजाय असली क्लाइंट एड्रेस जोड़ दिया, जो आम व्यवहार है; Cloudflare भी उन रिक्वेस्ट के लिए यही जोड़ना बताता है जो पहले से X-Forwarded-For के साथ आती हैं। जो एप्लीकेशन सबसे बाएं एंट्री पर भरोसा करता है वह <code>192.0.2.55</code> को लॉग करेगा, रेट-लिमिट करेगा या अलाउलिस्ट करेगा, जो ऐसा एड्रेस है जिसे क्लाइंट ने बस टाइप कर दिया। इसी तरह IP रेट लिमिट और एडमिन अलाउलिस्ट बायपास होती हैं।</p>
+<p>हल यह है कि लिस्ट दाईं ओर से पढ़ें और सिर्फ़ उन एंट्री पर भरोसा करें जो आपकी अपनी प्रॉक्सी ने जोड़ीं। MDN दो तरीके बताता है: अपनी प्रॉक्सी गिनें (एक लोड बैलेंसर हो तो सबसे दाईं एंट्री क्लाइंट है), या भरोसेमंद प्रॉक्सी रेंज की लिस्ट रखें और दाईं ओर से उन्हें छोड़ते हुए पहले ऐसे एड्रेस तक जाएं जिस पर आप भरोसा नहीं करते। nginx का <a href="https://nginx.org/en/docs/http/ngx_http_realip_module.html" target="_blank" rel="noopener noreferrer">realip मॉड्यूल</a> दूसरा तरीका करता है:</p>
+<pre><code>set_real_ip_from 10.0.0.0/8;     # आपके लोड बैलेंसर
+real_ip_header   X-Forwarded-For;
+real_ip_recursive on;            # दाईं ओर से भरोसेमंद एड्रेस छोड़ते जाएं</code></pre>
+<p>Express में <code>app.set('trust proxy', 1)</code> ऐप के आगे ठीक एक हॉप पर भरोसा करता है। CDN के पीछे, <code>CF-Connecting-IP</code> या <code>True-Client-IP</code> सिर्फ़ उन कनेक्शन पर मानें जो उस CDN की घोषित रेंज से आएं, और पक्का करें कि ओरिजिन तक किसी और रास्ते से पहुंचा न जा सके।</p>
+<p>प्रॉक्सी यूज़र के लिए दो सबक हैं। नकली <code>X-Forwarded-For</code> खुद जोड़ने से इस तरह कॉन्फ़िगर की गई साइट शायद ही धोखा खाती है। और ट्रांसपेरेंट प्रॉक्सी अच्छी तरह कॉन्फ़िगर की गई साइट पर भी नुकसान करती है: साइट प्रॉक्सी को क्लाइंट मान लेती है, लेकिन आपका असली IP फिर भी हेडर में बैठा रहता है, जिसे उसके लॉग और फ्रॉड सिस्टम पढ़ सकते हैं।</p>
+
+<h2>BuyProxy एंडपॉइंट को उसी तरह जांचना</h2>
+<p>हेडर का व्यवहार उस गेटवे का होता है जिससे आप जुड़ते हैं, इसलिए किसी भी प्रोवाइडर पर भरोसा करने से पहले इको-सर्वर टेस्ट चलाएं, BuyProxy पर भी। BuyProxy (buyproxy.org) GB के हिसाब से <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-proxy-headers-x-forwarded-for-via-forwarded" target="_blank" rel="noopener">रेसिडेंशियल प्रॉक्सी</a> $0.99/GB से, <a href="https://www.buyproxy.org/datacenter-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-proxy-headers-x-forwarded-for-via-forwarded" target="_blank" rel="noopener">डेटासेंटर प्रॉक्सी</a> $0.99/GB से, रोटेटिंग ISP प्रॉक्सी $1.49/GB से और IPv6 प्रॉक्सी $0.29/GB से बेचता है (पूरी लिस्ट <a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-proxy-headers-x-forwarded-for-via-forwarded" target="_blank" rel="noopener">कीमतों वाले पेज</a> पर)। वे यूजरनेम और पासवर्ड ऑथेंटिकेशन के साथ HTTP, HTTPS और SOCKS5 सपोर्ट करती हैं, इसलिए SOCKS5 या <code>https://</code> टारगेट इस्तेमाल करके आप HTTP हेडर के संभालने को रास्ते से बाहर ही रख सकते हैं। टॉप-अप $5 से शुरू होते हैं, कार्ड या क्रिप्टो से, और क्रेडिट कभी एक्सपायर नहीं होते।</p>

@@ -1,0 +1,192 @@
+<!--
+title: DNS-Leak beheben: Resolver prüfen, socks5h nutzen
+description: Ein DNS-Leak-Test zeigt, welcher Resolver Ihre Abfragen bearbeitet. Tests mit curl, Chrome und dig zeigen, wie SOCKS5 leckt und was socks5h behebt.
+tags: dns leak, socks5, proxy datenschutz
+date: 2026-12-19
+-->
+<p>Ein DNS-Leak-Test zeigt, welcher DNS-Resolver für Sie Hostnamen in IP-Adressen übersetzt. Führen Sie ihn mit eingeschaltetem Proxy oder VPN aus. Nennt er trotzdem den Resolver Ihres Providers oder den öffentlichen Resolver, den Ihr Router normalerweise nutzt, werden die Namen der Seiten, die Sie besuchen, außerhalb des Tunnels aufgelöst, obwohl die Verbindungen selbst mit der IP des Proxys den Rechner verlassen. Bei Proxys liegt die Ursache fast immer an einer Einstellung des Clients: ein SOCKS5-Client, der Namen selbst auflöst (<code>socks5://</code>), statt den Hostnamen an den Proxy zu übergeben (<code>socks5h://</code>). HTTP-Proxys haben dieses Problem bei den Seiten, die Sie abrufen, nicht.</p>
+<p>Alles Folgende haben wir am 2. Dezember 2026 auf einem Mac (macOS 27.0.1) mit curl 8.7.1, dig 9.10.6 und Google Chrome 158 ausgeführt, gegen einen kleinen protokollierenden Proxy auf 127.0.0.1. Die Ausgaben sind gekürzt, und öffentliche Adressen dieses Rechners und seines Providers sind durch Dokumentationsbereiche ersetzt (192.0.2.x, 198.51.100.x, 203.0.113.x, 2001:db8::).</p>
+<p>Zuerst ein Hinweis zu unserem eigenen Tool: Unsere Seite <a href="/tools/dns-leak">DNS-Leak-Test</a> erkennt Ihren Resolver nicht. Sie vergleicht die IP, die unser Server per HTTP sieht, mit den Adressen, die Ihr Browser über WebRTC preisgibt. Der Abschnitt über das Testen Ihres Resolvers erklärt, was die Seite prüft und wie Sie den Resolver-Test durchführen, den sie nicht leistet.</p>
+
+<h2>Was Ihr Resolver erfährt, während der Proxy Ihre IP verbirgt</h2>
+<p>Eine Abfrage ist ein kleines Paket, das nach der Adresse zu einem Namen fragt, und es kommt von Ihrer IP. Wer den Resolver betreibt, kann den Namen zusammen mit Ihrer Adresse und einem Zeitstempel protokollieren. An den meisten Heimanschlüssen ist das der Provider: Der Router gibt sich selbst als DNS-Server aus und leitet nach oben weiter. Auf diesem Mac zeigt <code>scutil --dns</code> das übliche Bild, einen Resolver auf dem Router sowie die Multicast-DNS-Einträge, die macOS für .local-Namen führt:</p>
+<pre><code>$ scutil --dns
+resolver #1
+  nameserver[0] : 192.168.1.1
+  if_index : 15 (en0)
+  flags    : Request A records
+  reach    : 0x00020002 (Reachable,Directly Reachable Address)
+resolver #2
+  domain   : local
+  options  : mdns
+...</code></pre>
+<p>Der Proxy ändert die Adresse, die die Website sieht. Am Log des Resolvers ändert er nichts, wenn die Abfrage nie über den Proxy lief.</p>
+<p>Öffentliche Resolver können mehr weitergeben, als man erwartet. Mit EDNS Client Subnet (ECS) kann ein Resolver einen Teil Ihrer Adresse an den autoritativen Nameserver weiterreichen, damit ein CDN einen nahen Server wählen kann. <a href="https://www.rfc-editor.org/rfc/rfc7871" target="_blank" rel="noopener noreferrer">RFC 7871</a>, das es definiert, empfiehlt, IPv4-Adressen auf 24 Bit zu kürzen, was Sie immer noch auf einen Block von 256 Adressen bei Ihrem Provider eingrenzt. Google betreibt einen Testnamen, dessen Antwort wiedergibt, was sein Nameserver erhalten hat, sodass Sie das beobachten können:</p>
+<pre><code>$ dig +short TXT o-o.myaddr.l.google.com @8.8.8.8
+"192.0.2.21"
+"edns0-client-subnet 203.0.113.0/24"
+
+$ dig +short TXT o-o.myaddr.l.google.com @1.1.1.1
+"2001:db8:cf::6"
+
+$ dig +short TXT o-o.myaddr.l.google.com @9.9.9.9
+"192.0.2.30"</code></pre>
+<p>Über 8.8.8.8 sah der Nameserver von Google zwei Dinge: die Adresse des Google-Resolvers und das /24, in dem unser Mac sitzt. Über 1.1.1.1 von Cloudflare und 9.9.9.9 von Quad9 sah er nur den Resolver. Stellen Sie sich nun ein Skript vor, das Namen lokal über Google Public DNS auflöst und sich dann über einen Proxy in einem anderen Land verbindet. Akzeptiert der DNS-Anbieter des Ziels ECS, erfährt er Ihr Heim-Subnetz einen Moment, bevor eine Verbindung vom Proxy ankommt, und das CDN kann mit einem Edge-Server nahe Ihrem Zuhause antworten statt nahe Ihrem Exit. Das ergibt einen langsameren Weg und einen Standortkonflikt, dieselbe Art von Widerspruch, die <a href="/blog/why-does-my-ip-show-the-wrong-location">warum Ihre IP den falschen Standort zeigt</a> erklärt. Löst der Proxy die Abfrage auf, gehört jedes mitgesendete Subnetz dem Proxy.</p>
+
+<h2>Eine Frage entscheidet: Wer macht aus dem Namen eine Adresse</h2>
+<p>Jedes Proxy-Protokoll hat einen Moment, in dem der Client dem Proxy sagt, wohin er sich verbinden soll. Was er in diese Nachricht schreibt, verrät Ihnen, ob vorher eine lokale Abfrage stattfand.</p>
+<table>
+  <thead>
+    <tr><th>Einstellung des Clients</th><th>Was der Proxy erhält</th><th>Wer das Ziel auflöst</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>HTTP-Proxy, https://-URL</td><td><code>CONNECT example.com:443</code></td><td>Proxy</td></tr>
+    <tr><td>HTTP-Proxy, http://-URL</td><td>Die vollständige URL in der Anfragezeile</td><td>Proxy</td></tr>
+    <tr><td>SOCKS4</td><td>Eine IPv4-Adresse mit 4 Byte</td><td>Ihr Rechner</td></tr>
+    <tr><td>SOCKS4a</td><td>Ein Hostname</td><td>Proxy</td></tr>
+    <tr><td>SOCKS5, Adresstyp 0x01 oder 0x04</td><td>Eine IPv4- oder IPv6-Adresse</td><td>Ihr Rechner</td></tr>
+    <tr><td>SOCKS5, Adresstyp 0x03</td><td>Ein Hostname</td><td>Proxy</td></tr>
+  </tbody>
+</table>
+<p>SOCKS5 erlaubt beides. <a href="https://www.rfc-editor.org/rfc/rfc1928" target="_blank" rel="noopener noreferrer">RFC 1928</a> definiert in der Verbindungsanfrage ein Adresstyp-Byte (ATYP): X'01' für IPv4, X'03' für einen Domainnamen, X'04' für IPv6. Dem Protokoll ist es gleich, welches; der Client wählt. Bei curl bedeutet <code>socks5://</code> nach Konvention „lokal auflösen und eine Adresse senden“ und <code>socks5h://</code> „den Hostnamen senden“, und das <a href="https://everything.curl.dev/usingcurl/proxies/socks.html" target="_blank" rel="noopener noreferrer">SOCKS-Kapitel von Everything curl</a> nennt für jedes Schema, welche Seite auflöst, SOCKS4 und SOCKS4a eingeschlossen. <a href="https://requests.readthedocs.io/en/latest/user/advanced/#socks" target="_blank" rel="noopener noreferrer">Python requests dokumentiert dieselbe Regel</a> und sagt, es folge damit bewusst curl.</p>
+
+<h3>Was ein SOCKS5-Proxy von curl tatsächlich erhält</h3>
+<p>Um den Unterschied auf der Leitung zu sehen, statt der Dokumentation zu vertrauen, haben wir einen Python-Proxy mit etwa 100 Zeilen geschrieben, der auf 127.0.0.1:1080 lauscht, SOCKS5 und HTTP CONNECT spricht, jede Anfrage protokolliert und den Verkehr weiterleitet. Dann haben wir drei curl-Anfragen an dieselbe URL geschickt:</p>
+<pre><code>$ curl -sv -o /dev/null -x socks5://127.0.0.1:1080 https://example.com
+* Host example.com:443 was resolved.
+* SOCKS5 connect to 104.20.23.154:443 (locally resolved)
+
+$ curl -sv -o /dev/null -x socks5h://127.0.0.1:1080 https://example.com
+* SOCKS5 connect to example.com:443 (remotely resolved)
+
+$ curl -sv -o /dev/null -x http://127.0.0.1:1080 https://example.com
+&gt; CONNECT example.com:443 HTTP/1.1
+
+# Log des Proxys
+SOCKS5 CMD=1 ATYP=0x01 (IPv4) target=104.20.23.154:443
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=example.com:443
+HTTP  CONNECT example.com:443 HTTP/1.1</code></pre>
+<p>Bei <code>socks5://</code> fragte curl den Systemresolver nach example.com und gab dem Proxy dann eine nackte Adresse. Ein echter Proxy würde sich mit dem richtigen Server verbinden, es sieht also nichts kaputt aus. Gerade deshalb übersieht man dieses Leak so leicht: Alles funktioniert. Die anderen beiden Anfragen übergaben den Namen und lösten ihn nie lokal auf.</p>
+<p>In jedem Fall löst curl den Hostnamen des Proxys selbst weiterhin lokal auf. Diese Abfrage verrät Ihrem Resolver, welchen Proxy-Dienst Sie nutzen, nicht welche Seiten Sie besuchen, und der einzige Weg daran vorbei ist, den Proxy per IP-Adresse einzutragen.</p>
+
+<h3>Browser: Chrome sendet immer den Namen, Firefox tut es seit 128 standardmäßig</h3>
+<p>Die <a href="https://chromium.googlesource.com/chromium/src/+/main/net/docs/proxy.md" target="_blank" rel="noopener noreferrer">Proxy-Dokumentation von Chromium</a> sagt, dass Chrome bei einem SOCKS5-Proxy die Namensauflösung immer dem Proxy überlässt und dies nicht ändern lässt, dass es bei SOCKS4 immer lokal auflöst, weil es SOCKS4a nicht nutzt, und dass es überhaupt keine SOCKS5-Authentifizierungsmethode unterstützt. Wir haben ein frisches Headless-Profil von Chrome 158 auf den protokollierenden Proxy gerichtet und example.com geladen. Der Proxy sah in etwa einer Sekunde 12 SOCKS5-Verbindungen, jede mit ATYP 0x03:</p>
+<pre><code>SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=clients2.google.com:80
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=www.gstatic.com:443
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=accounts.google.com:443
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=update.googleapis.com:443
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=example.com:443
+...</code></pre>
+<p>Zehn der zwölf waren Hintergrundanfragen von Chrome selbst an Google, eine Erinnerung daran, dass ein Browser hinter einem Proxy nie nur Ihre Seite abruft.</p>
+<p>Firefox löste früher lokal auf, wenn Sie nicht „Proxy DNS when using SOCKS v5“ ankreuzten. <a href="https://bugzilla.mozilla.org/show_bug.cgi?id=1741375" target="_blank" rel="noopener noreferrer">Mozilla-Bug 1741375</a> hat das in Firefox 128 geändert, indem die Einstellung in zwei geteilt wurde: <code>network.proxy.socks5_remote_dns</code> steht jetzt standardmäßig auf true, während <code>network.proxy.socks_remote_dns</code>, das nur noch SOCKS4 betrifft, aus bleibt. Setzen Sie bei jedem Firefox vor 128 das Häkchen selbst.</p>
+<p>Browser machen weiterhin einige eigene Abfragen. Chrome löst den STUN-Server, den WebRTC nutzt, über Ihren lokalen Resolver auf, selbst wenn SOCKS5 eingestellt ist: Als wir das lokale DNS mit <code>--host-resolver-rules</code> sperrten, scheiterte der STUN-Schritt. Über STUN findet eine Seite auch Ihre echte IP hinter einem Proxy heraus, ein eigenes Leak mit eigenen Lösungen, das <a href="/blog/webrtc-leak-real-ip-behind-proxy">wie WebRTC Ihre IP hinter einem Proxy verrät</a> behandelt.</p>
+
+<h2>Ihren Resolver selbst testen, weil unsere Seite es nicht tut</h2>
+<p>Das prüft unsere Seite DNS-Leak-Test genau: die IP, die unser Server bei Ihrer HTTP-Anfrage sieht, mit Land, Provider und Reverse-DNS-Name; die IPv4-Adressen, die Ihr Browser über WebRTC preisgibt; und ob beide abweichen. Die beiden DNS-over-HTTPS-Zeilen sind Abfragen von example.com, die unser Server bei Cloudflare und Google macht. Sie zeigen, dass diese Dienste antworten, und sagen nichts über Ihren Rechner. Ein grünes Ergebnis dort bedeutet also „keine WebRTC-Abweichung“, nicht „kein DNS-Leak“. Diese drei Methoden testen den Resolver selbst.</p>
+
+<h3>Im Browser: eine Abfrage erzwingen, nach der niemand gefragt hat</h3>
+<p>Resolver-Tests lassen Ihren Browser einige zufällige Subdomains unter einer Domain abrufen, die die Testseite kontrolliert, etwa k3x9q2.test.example. Kein Resolver hat diese Namen im Cache, jede Abfrage läuft also bis zum autoritativen Nameserver der Seite, der die Adresse des fragenden Resolvers aufzeichnet und Ihnen anzeigt. dnsleaktest.com (den erweiterten Test ausführen), browserleaks.com/dns und ipleak.net arbeiten alle so.</p>
+<ol>
+  <li>Führen Sie den Test bei ausgeschaltetem Proxy aus und notieren Sie die Resolver und ihre Provider.</li>
+  <li>Schalten Sie den Proxy im selben Browser ein, starten Sie den Browser neu, damit zwischengespeicherte Abfragen und offene Verbindungen verschwinden, und führen Sie den Test erneut aus.</li>
+  <li>Bei einem HTTP-Proxy oder SOCKS5 mit Remote-DNS sollte sich die Liste ändern, hin zu Resolvern im Netz des Proxys oder nahe seinem Exit. Stehen Ihr Provider oder Ihr üblicher öffentlicher Resolver weiter darin, löst der Browser lokal auf.</li>
+</ol>
+<p>Zwei Dinge bringen Leute zum Stolpern. Ein großer öffentlicher Resolver erscheint überall als Adressen in seinem eigenen Netz, beurteilen Sie also nach Land und danach, ob sich die Liste geändert hat, nicht allein nach dem Namen des Betreibers. Und ein Browser-Test deckt nur diesen Browser ab. Ihre Skripte, Ihr Mailprogramm und der Updater Ihres Betriebssystems haben jeweils eigene Proxy-Einstellungen oder gar keine.</p>
+
+<h3>Im Terminal: den Resolver fragen, wer er ist</h3>
+<p>Akamai betreibt einen Namen, der mit der Adresse des Resolvers antwortet, der ihn angefragt hat. Fragen Sie ihn über den Standardresolver ab und dann über ein paar öffentliche:</p>
+<pre><code>$ dig +short whoami.akamai.net
+198.51.100.53        # der Provider-Resolver, an den unser Router weiterleitet
+$ dig +short whoami.akamai.net @1.1.1.1
+192.0.2.10           # eine Adresse im Netz von Cloudflare
+$ dig +short whoami.akamai.net @8.8.8.8
+192.0.2.20           # eine Adresse im Netz von Google</code></pre>
+<p>Auf einem Mac sollten Sie das erste Ergebnis mit Vorsicht behandeln. dig liest seinen Server aus /etc/resolv.conf, und unter macOS beginnt diese Datei mit Apples eigenem Hinweis, dass die meisten Prozesse sie für die Namensauflösung „nicht heranziehen“. Die tatsächliche Konfiguration, einschließlich der Resolver pro Domain, die VPN-Clients hinzufügen, gibt <code>scutil --dns</code> aus. Um einen Namen so aufzulösen wie Safari oder curl, nutzen Sie <code>dscacheutil -q host -a name example.com</code>. Unter Windows geht <code>Resolve-DnsName</code> über den Systemresolver, unter Linux mit systemd-resolved <code>resolvectl query</code>.</p>
+<p>Die Abfrage <code>o-o.myaddr.l.google.com</code> von vorhin ist die zweite Hälfte dieser Prüfung: Führen Sie sie gegen den Resolver aus, den Sie nutzen, und sehen Sie nach, ob Ihr Subnetz mit Ihren Abfragen wandert.</p>
+
+<h3>Für ein Skript oder eine App: abfangen, was sie sendet</h3>
+<p>Bei Code ist die verlässlichste Prüfung, ihn auf einen falschen SOCKS5-Server zu richten, der die Verbindungsanfrage protokolliert und dann ablehnt. Das ist alles (Python 3.8 oder neuer, nur Standardbibliothek):</p>
+<pre><code># socks5-sniff.py: protokolliert, was ein SOCKS5-Client anfragt, und lehnt dann ab
+import socket
+
+srv = socket.create_server(("127.0.0.1", 1081))
+print("listening on 127.0.0.1:1081", flush=True)
+while True:
+    c, _ = srv.accept()
+    c.recv(262)                        # Begrüßung: Version, Anmeldemethoden
+    c.sendall(bytes([5, 0]))           # „keine Anmeldung“ wählen
+    req = c.recv(262)                  # VER CMD RSV ATYP ADDR PORT
+    atyp, port = req[3], int.from_bytes(req[-2:], "big")
+    if atyp == 1:
+        print("IPv4", socket.inet_ntoa(req[4:8]), port, "&lt;- client resolved it", flush=True)
+    elif atyp == 3:
+        print("NAME", req[5:5 + req[4]].decode(), port, "&lt;- proxy would resolve it", flush=True)
+    elif atyp == 4:
+        print("IPv6", socket.inet_ntop(socket.AF_INET6, req[4:20]), port, "&lt;- client resolved it", flush=True)
+    c.sendall(bytes([5, 2, 0, 1, 0, 0, 0, 0, 0, 0]))  # "not allowed by ruleset"
+    c.close()</code></pre>
+<p>Starten Sie ihn und richten Sie Ihren Client dann ohne Benutzername und Passwort auf 127.0.0.1:1081, denn der Sniffer bietet nur die Methode ohne Authentifizierung an. Das sind vier curl-Aufrufe, darunter die Variable ALL_PROXY, die curl und viele andere Tools lesen:</p>
+<pre><code>$ curl -s -x socks5://127.0.0.1:1081 https://example.org
+$ curl -s -x socks5h://127.0.0.1:1081 https://example.org
+$ ALL_PROXY=socks5://127.0.0.1:1081 curl -s https://www.wikipedia.org
+$ curl -s --socks5-hostname 127.0.0.1:1081 https://www.wikipedia.org
+
+listening on 127.0.0.1:1081
+IPv4 104.20.26.136 443 &lt;- client resolved it
+NAME example.org 443 &lt;- proxy would resolve it
+IPv4 103.102.166.224 443 &lt;- client resolved it
+NAME www.wikipedia.org 443 &lt;- proxy would resolve it</code></pre>
+<p>Eine NAME-Zeile heißt, dass der Client Hostnamen auch an Ihren echten Proxy übergibt. Eine IPv4- oder IPv6-Zeile heißt, dass er den Namen zuerst selbst nachgeschlagen hat. Jeder curl-Aufruf endet mit einem Fehler, was zu erwarten ist, weil der Sniffer die Verbindung nach dem Protokollieren ablehnt. Wenn Sie root haben, ist ein Paketmitschnitt die andere ehrliche Prüfung: <code>sudo tcpdump -n -i en0 port 53</code> auf einem Mac (<code>-i any</code> unter Linux) zeigt unverschlüsselte DNS-Abfragen, während sie den Rechner verlassen. DNS über HTTPS oder TLS sieht er nicht.</p>
+
+<h2>Lösungen, Client für Client</h2>
+<table>
+  <thead>
+    <tr><th>Client</th><th>Standard</th><th>Lösung</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>curl mit <code>socks5://</code> oder <code>ALL_PROXY=socks5://</code></td><td>Löst lokal auf</td><td><code>socks5h://</code> oder <code>--socks5-hostname</code> nutzen</td></tr>
+    <tr><td>curl mit einem <code>http://</code>-Proxy</td><td>Proxy löst auf</td><td>Nichts zu ändern</td></tr>
+    <tr><td>Python requests mit <code>socks5://</code></td><td>Löst lokal auf</td><td><code>socks5h://</code> nutzen</td></tr>
+    <tr><td>Firefox ab 128, SOCKS v5</td><td>Proxy löst auf</td><td>„Proxy DNS when using SOCKS v5“ angekreuzt lassen</td></tr>
+    <tr><td>Firefox vor 128, SOCKS v5</td><td>Löst lokal auf</td><td>„Proxy DNS when using SOCKS v5“ ankreuzen</td></tr>
+    <tr><td>Chrome und andere Chromium-Browser, SOCKS5</td><td>Proxy löst auf</td><td><code>--host-resolver-rules</code> für vereinzelte Abfragen ergänzen; keine SOCKS5-Authentifizierung, nutzen Sie bei einem Proxy mit Login also einen HTTP-Endpunkt</td></tr>
+    <tr><td>Alles mit SOCKS4</td><td>Löst lokal auf, nur IPv4</td><td>Auf SOCKS5 mit Remote-DNS oder einen HTTP-Proxy umsteigen</td></tr>
+  </tbody>
+</table>
+
+<h3>curl und Python</h3>
+<pre><code># eine Anfrage
+curl -x socks5h://USER:PASS@proxy.example.com:1080 https://example.com
+
+# jedes curl in dieser Shell
+export ALL_PROXY=socks5h://USER:PASS@proxy.example.com:1080</code></pre>
+<p>Für requests installieren Sie die SOCKS-Unterstützung mit <code>pip install "requests[socks]"</code> und nutzen dann das h-Schema für beide Schlüssel:</p>
+<pre><code>import requests
+
+proxy = "socks5h://USER:PASS@proxy.example.com:1080"
+r = requests.get("https://example.com",
+                 proxies={"http": proxy, "https": proxy},
+                 timeout=30)
+print(r.status_code)</code></pre>
+<p>Ohne das h löst requests auf Ihrem Rechner auf, bevor es sich verbindet. Raten Sie bei anderen Bibliotheken nicht anhand der Dokumentation: Führen Sie den Sniffer von oben aus und lesen Sie das Log.</p>
+
+<h3>Chrome, Puppeteer und Playwright</h3>
+<pre><code>google-chrome --proxy-server="http://proxy.example.com:8080" --host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE proxy.example.com"</code></pre>
+<p>Das zweite Flag lässt jede Abfrage scheitern, die Chrome selbst machen würde, außer für den Hostnamen des Proxys. Die Seiten laden trotzdem, weil der Proxy sie auflöst: Bei einem HTTP-Proxy und so gesperrtem lokalem DNS lud Chrome 158 in unserem Test example.com normal, und der Proxy erhielt <code>CONNECT example.com:443</code> mit intaktem Namen. Alles, was eine lokale Abfrage braucht, etwa der WebRTC-STUN-Schritt, funktioniert nicht mehr, und genau das ist der Zweck. Unter macOS liegt die Programmdatei unter /Applications/Google Chrome.app/Contents/MacOS/Google Chrome. Puppeteer und Playwright reichen dieselben Flags über ihre Startargumente durch:</p>
+<pre><code>const browser = await chromium.launch({
+  proxy: { server: 'http://proxy.example.com:8080', username: 'USER', password: 'PASS' },
+  args: ['--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE proxy.example.com'],
+});</code></pre>
+
+<h2>Wenn ein VPN das Leak verursacht</h2>
+<p>Die meisten, die nach einem DNS-Leak-Test suchen, nutzen ein VPN, und die Ursachen unterscheiden sich, weil ein VPN Routen ändert, statt Namen an einen Proxy zu übergeben.</p>
+<ul>
+  <li><strong>Windows fragt jedes Netz.</strong> Microsofts Beschreibung der Richtlinie „Turn off smart multi-homed name resolution“ (Netzwerk, DNS-Client) sagt, dass DNS-Abfragen selbst bei aktivierter Richtlinie zuerst weiterhin über alle Netze gesendet werden; die Richtlinie stoppt nur die parallelen LLMNR- und NetBIOS-Abfragen. Diese Richtlinie umzuschalten, ein gängiger Tipp, schließt die Lücke also nicht. Der VPN-Client muss DNS außerhalb des Tunnels blockieren, was die meisten als „DNS leak protection“ bezeichnen.</li>
+  <li><strong>IPv6 außerhalb eines reinen IPv4-Tunnels.</strong> Gibt Ihr Router einen IPv6-DNS-Server bekannt und das VPN transportiert nur IPv4, gehen Abfragen an diesen Server direkt hinaus. Nutzen Sie ein VPN, das IPv6 tunnelt oder blockiert.</li>
+  <li><strong>DNS über HTTPS im Browser.</strong> Chrome, Edge und Firefox können Abfragen direkt an einen DoH-Anbieter senden. Die Verschlüsselung hindert Ihren Provider am Mitlesen, aber es bleibt ein Resolver, den Sie für diese Sitzung nicht gewählt haben, und sendet dieser Anbieter ECS, erhält der Nameserver weiter Ihr Subnetz. Richten Sie „Secure DNS“ auf den Resolver des VPN oder schalten Sie es während der Verbindung ab.</li>
+  <li><strong>Split Tunneling.</strong> Apps, die vom Tunnel ausgenommen sind, nutzen absichtlich den normalen Resolver.</li>
+</ul>
+<p>Führen Sie den Browser-Test nach Neuverbindungen, Netzwechseln und Betriebssystem-Updates erneut aus; DNS-Einstellungen springen gern unbemerkt zurück. Bestätigen Sie dann den Exit selbst mit den Prüfungen aus <a href="/blog/how-to-test-if-your-proxy-is-working">So prüfen Sie, ob Ihr Proxy funktioniert</a>.</p>
+
+<h2>BuyProxy-Endpunkte nutzen, ohne Abfragen preiszugeben</h2>
+<p>Ein Proxy kann nur einen Namen auflösen, den er erhält, deshalb liegt die Lösung bei jedem Anbieter in Ihrem Client. <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-dns-leak-test-what-it-is-and-how-to-fix-it" target="_blank" rel="noopener">BuyProxy</a> unterstützt HTTP, HTTPS und SOCKS5 mit Anmeldung per Benutzername und Passwort und bietet kein SOCKS4. Die Falle der lokalen Abfrage aus der Tabelle oben vermeiden Sie also, indem Sie in Skripten <code>socks5h://</code> schreiben und in Browsern den HTTP-Endpunkt nutzen, wo Chrome sich bei SOCKS5 gar nicht anmelden kann. Residential Proxys beginnen bei $0.99/GB mit Länderauswahl in über 195 Ländern. <a href="https://www.buyproxy.org/premium-residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-dns-leak-test-what-it-is-and-how-to-fix-it" target="_blank" rel="noopener">Premium Residential</a> ab $1.99/GB ergänzt Auswahl nach Bundesstaat, Stadt und ASN, wenn ein Land nicht genau genug ist. Die Mindestaufladung beträgt $5, das Guthaben verfällt nie, und Sie können per Karte oder Krypto zahlen. Alle Preise stehen auf der <a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-dns-leak-test-what-it-is-and-how-to-fix-it" target="_blank" rel="noopener">Preisseite</a>.</p>

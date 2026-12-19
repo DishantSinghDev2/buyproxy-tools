@@ -1,0 +1,62 @@
+<!--
+title: Địa chỉ IP là gì? IP public, IP private, IPv4, IPv6
+description: Địa chỉ IP là gì, cách xem IP public và IP private trên Windows, Mac, Linux, iPhone và Android, IP cho người khác biết gì về bạn và cách đổi IP.
+tags: địa chỉ ip, ipv4, ipv6, kiến thức mạng
+date: 2026-12-19
+-->
+<p>IP public của bạn là địa chỉ mà website thấy, và trang <a href="/tools/my-ip">IP của tôi</a> hiện nó ngay khi tải xong. Thiết bị của bạn còn có một địa chỉ thứ hai, địa chỉ private bên trong mạng của bạn. Phần lớn sự nhầm lẫn về địa chỉ IP đến từ việc lẫn lộn hai loại này.</p>
+
+<h2>IP public và IP private</h2>
+<p>Nhà cung cấp internet cấp cho kết nối của bạn một <strong>địa chỉ public</strong>. Mọi thiết bị trong nhà dùng chung nó: với website, điện thoại và laptop của bạn trên cùng một Wi-Fi trông như một khách truy cập. Bên trong mạng, router cấp cho mỗi thiết bị một <strong>địa chỉ private</strong> để phân biệt chúng. Địa chỉ private lấy từ ba dải dành riêng:</p>
+<ul>
+  <li><code>10.0.0.0 – 10.255.255.255</code></li>
+  <li><code>172.16.0.0 – 172.31.255.255</code></li>
+  <li><code>192.168.0.0 – 192.168.255.255</code></li>
+</ul>
+<p>Nếu một địa chỉ bắt đầu bằng 192.168 thì đó không phải địa chỉ mà website thấy, và hàng triệu nhà khác cũng dùng đúng địa chỉ ấy.</p>
+
+<h2>Cách xem địa chỉ IP của bạn</h2>
+<h3>Địa chỉ public</h3>
+<p>Mở <a href="/tools/my-ip">IP của tôi</a>. Trang này còn cho thấy nhà cung cấp, vị trí gần đúng và việc địa chỉ có bị liệt kê là proxy hay VPN không. Trên dòng lệnh, lệnh này làm được điều tương tự:</p>
+<pre><code>curl https://api.ipify.org</code></pre>
+<h3>Địa chỉ private</h3>
+<table>
+  <thead>
+    <tr><th>Hệ thống</th><th>Xem ở đâu</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Windows</td><td>Mở Command Prompt và gõ <code>ipconfig</code>; tìm dòng “IPv4 Address”</td></tr>
+    <tr><td>Mac</td><td>Cài đặt Hệ thống → Mạng → kết nối của bạn → Chi tiết; hoặc <code>ipconfig getifaddr en0</code> trong Terminal</td></tr>
+    <tr><td>Linux</td><td><code>ip addr</code> hoặc <code>hostname -I</code></td></tr>
+    <tr><td>iPhone</td><td>Cài đặt → Wi-Fi → biểu tượng (i) cạnh mạng của bạn</td></tr>
+    <tr><td>Android</td><td>Cài đặt → Wi-Fi → mạng của bạn → chi tiết; tên mục khác nhau tùy hãng</td></tr>
+  </tbody>
+</table>
+
+<h2>IPv4 và IPv6</h2>
+<p>Địa chỉ <strong>IPv4</strong> có bốn số từ 0 đến 255, ví dụ <code>203.0.113.45</code>. Như vậy có khoảng 4,3 tỷ địa chỉ, ít hơn số thiết bị hiện có. Các dải trống cuối cùng đã được giao cho các tổ chức đăng ký khu vực vào năm 2011.</p>
+<p>Địa chỉ <strong>IPv6</strong> dài hơn nhiều và có chữ cái, ví dụ <code>2001:db8:85a3::8a2e:370:7334</code>. Chúng nhiều đến mức mỗi thiết bị có thể có địa chỉ riêng. Nhiều kết nối hiện có cả hai loại, và trình duyệt chọn một loại cho từng website. Vì vậy hai trang “IP của tôi” có thể hiện cho bạn hai địa chỉ khác nhau, và cả hai đều đúng.</p>
+
+<h2>Vì sao nhiều người dùng chung một địa chỉ</h2>
+<p>Vì địa chỉ IPv4 khan hiếm, nhiều nhà cung cấp cho vài khách hàng dùng chung một địa chỉ public. Cơ chế này gọi là carrier-grade NAT, và nó rất bình thường trên mạng di động. Bạn nhận ra nó khi muốn truy cập một thiết bị ở nhà từ bên ngoài mà port forwarding không chạy, hoặc khi một website hiện captcha cho bạn vì việc của một người lạ.</p>
+
+<h2>Địa chỉ động và địa chỉ tĩnh</h2>
+<p>Phần lớn kết nối gia đình có địa chỉ <strong>động</strong>. Nó có thể đổi khi router khởi động lại, hoặc giữ nguyên hàng tháng. Địa chỉ <strong>tĩnh</strong> thì không bao giờ đổi. Công ty và máy chủ cần loại này, và nhiều nhà cung cấp tính thêm phí.</p>
+
+<h2>Địa chỉ IP cho người khác biết gì về bạn</h2>
+<ul>
+  <li><strong>Quốc gia</strong>: gần như luôn đúng.</li>
+  <li><strong>Thành phố</strong>: một ước đoán thường sai, nhất là trên mạng di động. Bài <a href="/blog/why-does-my-ip-show-the-wrong-location">Vì sao IP của tôi hiện sai vị trí?</a> giải thích lý do.</li>
+  <li><strong>Nhà cung cấp</strong>: có, vì địa chỉ được đăng ký cho họ.</li>
+  <li><strong>Loại kết nối</strong>: gia đình, mạng di động, data center hay proxy đã biết.</li>
+</ul>
+<p>Nó không cho biết tên hay địa chỉ nhà của bạn. Chỉ nhà cung cấp mới nối được địa chỉ với một hợp đồng, và họ giao thông tin đó cho cơ quan chức năng theo luật của nước bạn.</p>
+
+<h2>Cách đổi địa chỉ IP</h2>
+<ol>
+  <li><strong>Khởi động lại router.</strong> Với địa chỉ động, bạn có thể nhận địa chỉ mới. Một số nhà cung cấp cần router tắt một lúc.</li>
+  <li><strong>Đổi mạng.</strong> Khi tắt Wi-Fi, điện thoại dùng địa chỉ của mạng di động.</li>
+  <li><strong>Dùng VPN.</strong> Toàn bộ traffic của thiết bị đi qua một máy chủ khác và mang địa chỉ của nó.</li>
+  <li><strong>Dùng proxy.</strong> Cách này đổi địa chỉ cho một trình duyệt hoặc một chương trình, và bạn chọn được quốc gia. <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-what-is-my-ip" target="_blank" rel="noopener">BuyProxy</a> có địa chỉ nhà dân ở hơn 195 quốc gia từ $0.99/GB.</li>
+</ol>
+<p>Sau đó hãy kiểm tra kết quả. Mở lại <a href="/tools/my-ip">IP của tôi</a> và chạy <a href="/tools/dns-leak">bài test rò rỉ</a>: trình duyệt có thể làm lộ địa chỉ thật của bạn qua WebRTC dù bản thân trang vẫn tải qua proxy.</p>

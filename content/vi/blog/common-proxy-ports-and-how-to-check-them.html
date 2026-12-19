@@ -1,0 +1,160 @@
+<!--
+title: Port proxy phổ biến (3128, 8080, 1080) và cách kiểm tra
+description: Các port proxy phổ biến đối chiếu với bảng IANA, kèm kết quả nc và curl thật cho port mở, bị từ chối và bị lọc, và vì sao một port mở vẫn có thể gây hiểu lầm.
+tags: port proxy, kiểm tra port, xử lý sự cố
+date: 2026-12-19
+-->
+<p>Các port proxy bạn gặp nhiều nhất là 8080, 3128, 1080 và 8888, cộng thêm các port web thông thường 80 và 443. Chỉ một trong số đó, 1080 cho SOCKS, được đăng ký cho một giao thức proxy; những port còn lại là thói quen thừa hưởng từ mặc định của phần mềm, nên chỉ nhìn con số thì bạn biết rất ít về thứ đang lắng nghe. Hãy dùng đúng host và port mà nhà cung cấp đưa cho bạn, kiểm tra port có phản hồi bằng <code>nc</code>, rồi chứng minh proxy chạy được bằng <code>curl -x</code>.</p>
+
+<h2>Các port proxy thường gặp, đối chiếu với bảng đăng ký IANA</h2>
+<p>Hầu hết các danh sách “port proxy phổ biến” chép lại nhau. Chúng tôi đã tra từng port trong <a href="https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml" target="_blank" rel="noopener noreferrer">bảng đăng ký tên dịch vụ và số port của IANA</a> vào tháng 12 năm 2026 và so mục chính thức với nguồn gốc thật sự của thói quen dùng proxy.</p>
+<table>
+  <thead>
+    <tr><th>Port</th><th>Vì sao proxy dùng nó</th><th>IANA đã đăng ký gì</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>1080</td><td>SOCKS4 và SOCKS5. Đặc tả SOCKS5, <a href="https://www.rfc-editor.org/rfc/rfc1928" target="_blank" rel="noopener noreferrer">RFC 1928</a>, nói dịch vụ này “conventionally located on TCP port 1080”.</td><td>socks</td></tr>
+    <tr><td>3128</td><td>Tài liệu của Squid nói Squid “normally listens to port 3128”, và nhiều HTTP proxy khác sao chép theo.</td><td>ndl-aas, “Active API Server Port”. Không liên quan đến Squid.</td></tr>
+    <tr><td>8080</td><td>Port HTTP thay thế mặc định. Chế độ HTTP proxy thông thường của mitmproxy khởi động trên port này theo mặc định.</td><td>http-alt, “HTTP Alternate (see port 80)”</td></tr>
+    <tr><td>8888</td><td>Lựa chọn thứ hai phổ biến. Tài liệu của Fiddler Classic nói proxy của nó thường ở port 8888.</td><td>ddi-tcp-1, “NewsEDGE server TCP”. Không liên quan.</td></tr>
+    <tr><td>8118</td><td>Privoxy, một HTTP proxy có lọc nội dung.</td><td>privoxy. Một trong số ít sản phẩm proxy có mục riêng.</td></tr>
+    <tr><td>9050</td><td>SocksPort mặc định của Tor. Nó chỉ bind vào localhost, nên máy khác không dùng được.</td><td>versiera, “Versiera Agent Listener”. Không liên quan.</td></tr>
+    <tr><td>80 và 443</td><td>Các port web thông thường. Một số gateway lắng nghe ở đây vì các mạng hạn chế hiếm khi chặn chiều đi ra.</td><td>http và https</td></tr>
+  </tbody>
+</table>
+<p>Từ đó rút ra hai hệ quả thực tế.</p>
+<p>Thứ nhất, bất cứ thứ gì gọi tên một port theo con số đều chỉ là đoán. Lệnh <code>nc</code> trên macOS in <code>[tcp/http-alt]</code> cạnh 8080 vì nó đọc <code>/etc/services</code>, một bản sao cục bộ của danh sách IANA. Công cụ Kiểm tra port của chúng tôi gắn nhãn 3128 là “Squid/HTTP Proxy” từ một bảng tra cố định. Cả hai đều chưa hề nói chuyện với dịch vụ.</p>
+<p>Thứ hai, giao thức là thứ mà người vận hành đã cấu hình. Một gateway có thể chạy SOCKS5 trên 8080 hoặc HTTP trên 1080, và các gateway thương mại thường dùng những con số không có trong danh sách nào, đôi khi mỗi giao thức hoặc loại phiên một port khác nhau. Hãy đặt scheme rõ ràng trong client của bạn (<code>http://</code> hoặc <code>socks5h://</code> trong curl) thay vì suy ra từ con số. Nếu bạn không chắc cần giao thức nào, bài <a href="/blog/socks5-vs-http-proxy">SOCKS5 và HTTP proxy</a> trình bày các đánh đổi.</p>
+<p>Việc lệch giao thức hỏng theo kiểu dễ nhận ra riêng của nó. Ở đây chúng tôi trỏ client SOCKS5 của curl vào một port cục bộ trả lời bằng HTTP (curl 8.7.1, macOS, tháng 12 năm 2026):</p>
+<pre><code>$ curl -sS -x socks5h://127.0.0.1:8898 https://example.com/ -o /dev/null
+curl: (97) Received invalid version in initial SOCKS5 response.</code></pre>
+<p>Port mở và có thứ đã trả lời. Nó chỉ nói sai giao thức. Mã thoát 97 là “lỗi bắt tay proxy” của curl, và nó nghĩa là bạn nên đổi scheme, không phải đổi port.</p>
+
+<h2>Port thứ hai: nơi proxy cho phép bạn kết nối đến</h2>
+<p>Mỗi kết nối qua proxy dính đến hai port: port mà proxy lắng nghe và port ở đích. Mọi người kiểm tra port đầu và quên port sau.</p>
+<p>Với HTTPS, client yêu cầu proxy mở một đường hầm bằng <code>CONNECT host:port</code>. Mục 9.3.6 của <a href="https://www.rfc-editor.org/rfc/rfc9110#section-9.3.6" target="_blank" rel="noopener noreferrer">RFC 9110</a> cảnh báo rằng một đường hầm mở đến port bất kỳ có thể biến proxy thành relay spam, và nói proxy SHOULD giới hạn CONNECT trong một tập port đã biết. <a href="https://www.squid-cache.org/Doc/config/http_access/" target="_blank" rel="noopener noreferrer">Các quy tắc http_access được đề xuất</a> của Squid làm đúng như vậy: <code>acl SSL_ports port 443</code> cộng với <code>http_access deny CONNECT !SSL_ports</code>. Một danh sách Safe_ports riêng cũng từ chối các request thường đến phần lớn port dưới 1025.</p>
+<p>Kết quả là một proxy chạy được với mọi website HTTPS bình thường và lỗi với <code>https://host:8443</code>, IMAP qua TLS ở port 993, hay SSH đi đường hầm qua CONNECT. Để cho thấy nó trông thế nào, chúng tôi chạy một proxy Python 40 dòng trên 127.0.0.1 với cùng quy tắc như cấu hình đề xuất của Squid:</p>
+<pre><code>$ curl -v -x http://127.0.0.1:8899 https://example.com:8443/
+* Establish HTTP proxy tunnel to example.com:8443
+&gt; CONNECT example.com:8443 HTTP/1.1
+&lt; HTTP/1.1 403 Forbidden
+* CONNECT tunnel failed, response 403
+$ echo $?
+56</code></pre>
+<p>Port của proxy ổn; port ở đích bị từ chối. curl tạo đường hầm cho URL HTTPS bằng CONNECT, nhưng nếu bạn không thêm <code>--proxytunnel</code>, nó gửi URL <code>http://</code> thường đến HTTP proxy như một request bình thường mang theo URL đầy đủ, nên cùng một proxy có thể vượt qua bài test HTTP thường mà vẫn từ chối traffic của bạn đến 8443.</p>
+<p>Hãy nhớ điều này khi đọc kết quả của <a href="/tools/proxy-tester">Check proxy</a>. Với HTTP proxy, nó gửi <code>http://ip-api.com/json</code> như một request bình thường mang theo URL đầy đủ, giống cách trình duyệt làm, nên nó vẫn qua được với một proxy chỉ cho phép đường hầm đến 443. Qua ở đó cho bạn biết port của proxy có phản hồi và chuyển tiếp HTTP thường. Nó không chứng minh proxy sẽ mở đường hầm đến port mà traffic của bạn cần, nên hãy test đích đó bằng curl như ở trên.</p>
+
+<h2>Mở, bị từ chối và bị lọc trông thế nào trong terminal</h2>
+<p>Một kết nối TCP bắt đầu bằng SYN. Nếu có thứ lắng nghe trên port, host trả lời bằng SYN-ACK. Nếu không có gì lắng nghe, <a href="https://www.rfc-editor.org/rfc/rfc9293" target="_blank" rel="noopener noreferrer">RFC 9293</a> quy định host gửi một reset, và client báo là “connection refused”. Nếu tường lửa lặng lẽ loại bỏ SYN, không có gì quay lại và client chờ đến khi hết timeout.</p>
+<p>Những lệnh này chạy bằng <code>nc</code> đi kèm macOS, bọc trong một bộ đếm giờ. Các đích là scanme.nmap.org, do dự án Nmap vận hành để mọi người tập quét (họ xin chỉ quét vài lần mỗi ngày, không chạy vòng lặp), và example.com.</p>
+<pre><code>$ nc -vz -G 5 scanme.nmap.org 22
+Connection to scanme.nmap.org port 22 [tcp/ssh] succeeded!
+  elapsed 0.35s
+
+$ nc -vz -G 5 scanme.nmap.org 3128
+nc: connectx to scanme.nmap.org port 3128 (tcp) failed: Connection refused
+  elapsed 0.34s
+
+$ nc -vz -G 5 example.com 8081
+nc: connectx to example.com port 8081 (tcp) failed: Operation timed out
+nc: connectx to example.com port 8081 (tcp) failed: Operation timed out
+  elapsed 10.06s</code></pre>
+<p>Hãy nhìn thời gian. Lần bị từ chối đến nhanh như lần thành công, vì reset quay về trong một vòng khứ hồi, giống SYN-ACK. Port bị lọc mất mười giây vì example.com có hai địa chỉ IPv4 và nc cho mỗi địa chỉ đủ năm giây. Vậy một phản hồi nhanh, dù có hay không, nghĩa là bạn đã đến được host. Một khoảng chờ khớp với timeout của bạn nghĩa là có thứ đã loại bỏ các gói tin.</p>
+<p>Ngoại lệ là tường lửa được đặt để reject thay vì drop. Nó gửi lại reset hoặc lỗi ICMP, nên một port bị chặn có thể trông như đóng hoặc cho ra “No route to host”.</p>
+<p>curl làm được cùng phép kiểm tra đó bằng scheme telnet, và nó báo nhiều chi tiết hơn:</p>
+<pre><code>$ curl -v --connect-timeout 5 telnet://scanme.nmap.org:3128
+*   Trying 45.33.32.156:3128...
+* connect to 45.33.32.156 port 3128 from 192.0.2.10 port 51685 failed: Connection refused
+* Failed to connect to scanme.nmap.org port 3128 after 292 ms: Couldn't connect to server
+(exit code 7)
+
+$ curl -v --connect-timeout 5 telnet://example.com:8081
+*   Trying 104.20.23.154:8081...
+* ipv4 connect timeout after 2498ms, move on!
+*   Trying 172.66.147.243:8081...
+* ipv4 connect timeout after 2495ms, move on!
+* Failed to connect to example.com port 8081 after 5005 ms: Timeout was reached
+(exit code 28)</code></pre>
+<p>Cùng port, cùng thiết lập năm giây, thời gian chờ chỉ bằng một nửa: curl chia ngân sách thời gian cho hai địa chỉ, còn nc dùng toàn bộ ngân sách cho từng địa chỉ. (Kết quả đã rút gọn; địa chỉ nguồn được thay bằng một địa chỉ tài liệu.)</p>
+
+<h2>Port mở không phải lúc nào cũng là máy chủ bạn muốn</h2>
+<p>Trong cùng lượt chạy, port 8080 của example.com trông có vẻ ổn:</p>
+<pre><code>$ nc -vz -G 5 example.com 8080
+Connection to example.com port 8080 [tcp/http-alt] succeeded!
+  elapsed 0.05s
+
+$ curl -v --max-time 8 http://example.com:8080/
+* Connected to example.com (104.20.23.154) port 8080
+&gt; GET / HTTP/1.1
+&gt; Host: example.com:8080
+* Operation timed out after 8004 milliseconds with 0 bytes received</code></pre>
+<p>Lần bắt tay thành công trong 50 ms, rồi request không nhận lại gì suốt tám giây. example.com được phục vụ qua Cloudflare, và <a href="https://developers.cloudflare.com/fundamentals/reference/network-ports/" target="_blank" rel="noopener noreferrer">tài liệu về port mạng</a> của Cloudflare liệt kê 8080 trong các port nó proxy và cảnh báo rằng các công cụ quét bảo mật có thể báo các port khác 80 và 443 là mở trên mạng của họ. Lần bắt tay là với một edge của CDN, không phải với thứ gì mà chủ website chạy trên port 8080.</p>
+<p>Load balancer và hệ thống chống DDoS hoàn tất bắt tay thay cho máy chủ cũng làm đúng như vậy. Hãy coi “mở” là “có thứ đã nhận một kết nối TCP tại địa chỉ đó” và tiếp theo là một request proxy thật.</p>
+
+<h2>Kiểm tra port proxy, từng bước</h2>
+<h3>1. Port có đến được từ chỗ bạn đứng không?</h3>
+<ul>
+  <li><strong>macOS:</strong> <code>nc -vz -G 5 HOST PORT</code>. Trên bản macOS, <code>-G</code> là timeout kết nối; trang man của nó ghi <code>-w</code> là timeout nhàn rỗi, nên hãy dùng <code>-G</code> để giới hạn lần thử kết nối.</li>
+  <li><strong>Linux (OpenBSD netcat):</strong> <code>nc -vz -w 5 HOST PORT</code>. Các thông báo được diễn đạt hơi khác so với macOS.</li>
+  <li><strong>Windows PowerShell:</strong> <code>Test-NetConnection -ComputerName HOST -Port PORT</code>, rồi đọc dòng <code>TcpTestSucceeded</code>. Nó không phân biệt bị từ chối với hết thời gian, nhưng một lần lỗi chậm cũng là gợi ý giống như trên.</li>
+  <li><strong>Bất cứ đâu có curl:</strong> <code>curl -v --connect-timeout 5 telnet://HOST:PORT</code>.</li>
+</ul>
+<p>Chỉ quét các host bạn sở hữu hoặc được phép test, như máy chủ của chính bạn hoặc một gateway bạn trả tiền.</p>
+
+<h3>2. Proxy trên port đó có chạy không?</h3>
+<pre><code>curl -v --connect-timeout 10 -x http://USER:PASS@HOST:PORT https://api.ipify.org
+curl -v --connect-timeout 10 -x socks5h://USER:PASS@HOST:PORT https://api.ipify.org</code></pre>
+<p>Một proxy chạy tốt trả về IP đầu ra của nó trong phần thân phản hồi. Nếu không, mã thoát và vài dòng cuối của curl giúp thu hẹp nguyên nhân:</p>
+<table>
+  <thead>
+    <tr><th>curl báo gì</th><th>Ý nghĩa</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Exit 7, “Couldn't connect to server” sau vài trăm ms</td><td>Bị từ chối hoặc không đến được: sai port, dịch vụ ngừng, hoặc chỉ lắng nghe trên localhost</td></tr>
+    <tr><td>Exit 28, “Timeout was reached”</td><td>Bị lọc: tường lửa ở một trong hai phía, hoặc host đã tắt</td></tr>
+    <tr><td>“CONNECT tunnel failed, response 407” (exit 56)</td><td>Port và giao thức đúng; thông tin đăng nhập sai hoặc thiếu</td></tr>
+    <tr><td>“CONNECT tunnel failed, response 403” (exit 56)</td><td>Proxy từ chối đích đó, thường là port khác 443</td></tr>
+    <tr><td>Exit 97, lỗi bắt tay SOCKS</td><td>Sai giao thức cho port đó, như ví dụ ở trên</td></tr>
+    <tr><td>Exit 0 và một IP trong phần thân</td><td>Đang chạy. Hãy kiểm tra IP đó không phải của bạn.</td></tr>
+  </tbody>
+</table>
+<p>Ý nghĩa của các mã thoát lấy từ tài liệu hướng dẫn của <code>curl</code>. Để có danh sách kiểm tra đầy đủ đi tiếp đến vị trí và rò rỉ, xem <a href="/blog/how-to-test-if-your-proxy-is-working">cách check proxy live hay die</a>.</p>
+
+<h2>Vì sao công cụ Kiểm tra port chỉ nói Mở hoặc Đóng</h2>
+<p><a href="/tools/port-scanner">Kiểm tra port</a> mở một kết nối TCP đến từng port từ máy chủ của chúng tôi, nên nó trả lời một câu hỏi khác với <code>nc</code> trên laptop của bạn: port này có đến được từ internet công cộng không? Đây là chính xác những gì nó làm:</p>
+<ul>
+  <li>Nó nhận tối đa 50 port mỗi lần quét, dưới dạng port đơn hoặc dải như 8080-8090, với timeout từ 1 đến 10 giây. Mẫu Proxy điền sẵn 3128, 8080, 8888, 1080, 3129 và 9090.</li>
+  <li>Nó phân giải tên host một lần và quét địa chỉ đầu tiên nhận được. Một gateway có nhiều địa chỉ chỉ được test trên một địa chỉ.</li>
+  <li>Một lần bắt tay hoàn tất hiện là <strong>Mở</strong> kèm thời gian kết nối tính bằng mili giây. Mọi trường hợp khác (bị từ chối, bị loại bỏ, hết thời gian hoặc không đến được) hiện là <strong>Đóng</strong>, không kèm thời gian. Nó không thể cho bạn biết đó là kiểu lỗi nào.</li>
+  <li>Nó chỉ kiểm tra TCP, không nói HTTP hay SOCKS, và không test thông tin đăng nhập.</li>
+  <li>Nó từ chối localhost, các dải riêng như 10.x, 172.16-31.x và 192.168.x, và các dải dành riêng khác, gồm cả các địa chỉ tài liệu dùng trong ví dụ như 203.0.113.10.</li>
+</ul>
+<p>Hãy kết hợp nó với một phép kiểm tra từ máy của chính bạn, và hai kết quả cùng nhau chỉ ra vấn đề nằm ở đâu:</p>
+<table>
+  <thead>
+    <tr><th>Kiểm tra port</th><th>nc từ máy của bạn</th><th>Nguyên nhân có thể</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Mở</td><td>Thành công</td><td>Port ổn. Tiếp theo hãy kiểm tra giao thức và thông tin đăng nhập.</td></tr>
+    <tr><td>Mở</td><td>Hết thời gian</td><td>Mạng của bạn chặn traffic đi ra đến port đó.</td></tr>
+    <tr><td>Đóng</td><td>Bị từ chối, nhanh</td><td>Dịch vụ ngừng, sai port, hoặc bind vào localhost.</td></tr>
+    <tr><td>Đóng</td><td>Hết thời gian</td><td>Một tường lửa phía trước máy chủ, hoặc host đang offline.</td></tr>
+    <tr><td>Đóng</td><td>Thành công</td><td>Máy chủ chỉ nhận một số IP nguồn nhất định, như IP của bạn. Điều này là bình thường nếu bạn đã lập danh sách cho phép.</td></tr>
+  </tbody>
+</table>
+
+<h2>Sửa port bị từ chối, hết thời gian và bị chặn</h2>
+<h3>Bị từ chối: kiểm tra port, dịch vụ và địa chỉ bind</h3>
+<p>Bạn đã đến được host và không có gì lắng nghe trên port đó. Trước hết hãy kiểm tra lại số port; 8800 thay cho 8080 là lỗi gõ kinh điển. Trên máy chủ của chính bạn, hãy xác nhận dịch vụ đang chạy, rồi kiểm tra nó bind vào địa chỉ nào. Đây là proxy test lúc nãy:</p>
+<pre><code>$ lsof -nP -iTCP:8899 -sTCP:LISTEN
+COMMAND  ...  NAME
+Python   ...  TCP 127.0.0.1:8899 (LISTEN)</code></pre>
+<p><code>127.0.0.1:8899</code> nghĩa là nó chỉ nhận kết nối từ chính máy này, đúng thứ chúng tôi cần cho một bài test và hoàn toàn sai với một proxy mà các máy khác cần dùng. Nó cần lắng nghe trên <code>0.0.0.0</code> hoặc một địa chỉ public. Trên Linux, <code>sudo ss -tlnp</code> cho cùng thông tin.</p>
+<h3>Hết thời gian: tìm tường lửa đang loại bỏ gói tin</h3>
+<p>Các gói tin đang bị loại bỏ. Hãy kiểm tra lần lượt: host đang chạy, tường lửa của cloud (security group của AWS, quy tắc tường lửa của Google Cloud, network security group của Azure) cho phép traffic đi vào port đó, tốt nhất chỉ từ IP của bạn, và tường lửa của host cũng vậy: <code>sudo ufw allow 3128/tcp</code> trên Ubuntu, <code>firewall-cmd</code> trên các hệ thống họ RHEL.</p>
+<h3>Bị chặn ở phía bạn: lọc traffic đi ra</h3>
+<p>Mạng công ty, trường học, khách sạn và Wi-Fi công cộng thường chỉ cho traffic đi ra đến vài port như 80 và 443. Dấu hiệu là một port mà Kiểm tra port thấy là mở nhưng lại hết thời gian từ laptop của bạn. Hãy xác nhận từ điểm phát sóng của điện thoại, rồi dùng một port mà mạng cho phép hoặc nhờ quản trị viên của nó.</p>
+
+<h2>Kết nối đến gateway của BuyProxy</h2>
+<p>Proxy BuyProxy nói HTTP, HTTPS và SOCKS5 với xác thực bằng username và password. Không có SOCKS4, nên hãy chọn SOCKS5 trong các client cho cả hai, hoặc <code>socks5h://</code> trong curl. Hãy dùng host và port mà BuyProxy đưa cho bạn thay vì một mặc định từ bảng ở trên, rồi chạy hai phép kiểm tra: <code>nc</code> cho port, <code>curl -x</code> cho proxy.</p>
+<p>Proxy <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-common-proxy-ports-and-how-to-check-them" target="_blank" rel="noopener">dân cư</a> và <a href="https://www.buyproxy.org/datacenter-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-common-proxy-ports-and-how-to-check-them" target="_blank" rel="noopener">datacenter</a> bắt đầu từ $0.99/GB, ISP xoay từ $1.49/GB và IPv6 từ $0.29/GB. Nạp tối thiểu là $5, credit không hết hạn, và bạn có thể trả bằng thẻ hoặc crypto. Mọi gói đều có trên <a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-common-proxy-ports-and-how-to-check-them" target="_blank" rel="noopener">trang bảng giá</a>.</p>

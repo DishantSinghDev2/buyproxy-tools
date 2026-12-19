@@ -1,0 +1,57 @@
+<!--
+title: Proxy elite, anonimowe i transparentne: czym się różnią
+description: Co znaczą poziomy anonimowości proxy elite, anonymous i transparent, które nagłówki HTTP o nich decydują, dlaczego HTTPS zmienia obraz i jak sprawdzić swoje proxy.
+tags: anonimowość proxy, proxy elite, typy proxy
+date: 2026-12-19
+-->
+<p>Te trzy poziomy odpowiadają na jedno wąskie pytanie: co proxy wpisuje do twojego zapytania HTTP, zanim przekaże je dalej? Elite znaczy nic, anonimowe znaczy „był tu proxy”, a transparentne znaczy „był tu proxy, a oto prawdziwy adres odwiedzającego”. Etykiety pochodzą z list proxy i checkerów. Żaden standard ich nie definiuje, więc dwa checkery mogą ocenić to samo proxy inaczej.</p>
+
+<h2>Porównanie trzech poziomów</h2>
+<table>
+  <thead>
+    <tr><th>Poziom</th><th>Nagłówki, które dodaje</th><th>Czego dowiaduje się strona</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Elite (wysoka anonimowość)</td><td>Żadne</td><td>Tylko adres IP proxy</td></tr>
+    <tr><td>Anonimowe</td><td><code>Via</code> lub podobny</td><td>Że proxy jest w użyciu, ale nie twój adres</td></tr>
+    <tr><td>Transparentne</td><td><code>X-Forwarded-For</code>, często też <code>Via</code></td><td>Proxy i twój prawdziwy adres IP</td></tr>
+  </tbody>
+</table>
+
+<h2>Proxy elite</h2>
+<p>Proxy elite przekazuje twoje zapytanie dalej, nie dodając niczego. Patrząc wyłącznie na nagłówki, strona nie odróżni go od bezpośrednich odwiedzin. Prawie każde dzisiejsze płatne proxy działa w ten sposób.</p>
+
+<h2>Proxy anonimowe</h2>
+<p>Proxy anonimowe dodaje wiersz taki jak ten:</p>
+<pre><code>Via: 1.1 proxy.example.com</code></pre>
+<p>Twój adres pozostaje ukryty, ale strona, która nie chce proxy, może odrzucić zapytanie. Standard HTTP faktycznie wymaga od proxy dodawania <code>Via</code>, więc to nie oznaka złego proxy. Po prostu nie jest to to, czego chcesz, jeśli wolisz nie być zauważony.</p>
+
+<h2>Proxy transparentne</h2>
+<p>Proxy transparentne przekazuje twój adres dalej:</p>
+<pre><code>X-Forwarded-For: 203.0.113.45
+Via: 1.1 proxy.example.com</code></pre>
+<p>Firmy, szkoły i dostawcy internetu prowadzą je, żeby buforować strony lub filtrować treści, często bez tego, by ktokolwiek musiał cokolwiek ustawiać. To uprawnione zastosowanie. Prywatność nim nie jest: jeśli kupisz proxy, które okaże się transparentne, poproś o zwrot pieniędzy.</p>
+
+<h2>Na stronach HTTPS poziomy prawie nie mają znaczenia</h2>
+<p>Tego punktu brakuje w większości wyjaśnień. Gdy otwierasz stronę <code>https://</code> przez proxy HTTP, przeglądarka prosi proxy o tunel (<code>CONNECT</code>) i szyfruje wszystko w jego wnętrzu. Proxy nie może odczytać zapytania ani dodać do niego nagłówków. Proxy transparentne może więc ujawnić twój adres tylko na niezaszyfrowanych stronach <code>http://</code> albo gdy łamie szyfrowanie własnym certyfikatem, jak robią to niektóre sieci firmowe.</p>
+<p>Proxy SOCKS5 przekazuje bajty i nic nie wie o HTTP, więc też nie dodaje żadnych nagłówków.</p>
+
+<h2>Elite nie znaczy niewidzialne</h2>
+<p>Nagłówki to tylko jedna z rzeczy, na które patrzą strony. Nawet proxy elite można zauważyć:</p>
+<ul>
+  <li><strong>Po adresie.</strong> Bazy wymieniają, które adresy IP należą do centrów danych, VPN i znanych proxy. <a href="/tools/ip-lookup">Sprawdzanie lokalizacji IP</a> pokazuje, co mówią o twoim.</li>
+  <li><strong>Przez WebRTC.</strong> Przeglądarka może ujawnić twój prawdziwy adres z pominięciem proxy. <a href="/tools/dns-leak">Test wycieku</a> to sprawdza.</li>
+  <li><strong>Przez sprzeczności.</strong> Adres IP w Brazylii razem z niemieckim językiem przeglądarki i polską strefą czasową jest nietypowy.</li>
+</ul>
+<p>Jeśli to ważne dla twojego projektu, wybierz proxy rezydencjalne, które jest też elite. Czy go potrzebujesz, pomoże ocenić artykuł <a href="/blog/residential-vs-datacenter-proxies">proxy rezydencjalne czy datacenter</a>.</p>
+
+<h2>Jak sprawdzić poziom swojego proxy</h2>
+<ol>
+  <li>Przetestuj proxy <a href="/tools/proxy-tester">testem proxy</a>. Wysyła zwykłe zapytania HTTP do dwóch usług, które odsyłają otrzymane nagłówki, i ocenia proxy po tym, co zobaczyły.</li>
+  <li>Żeby zobaczyć surowe nagłówki samemu, wyślij zapytanie na własny serwer. Niektóre publiczne usługi echo ukrywają <code>X-Forwarded-For</code>, więc proxy może tam wypaść lepiej, niż jest.</li>
+  <li>Przeszukaj wynik pod kątem swojego prawdziwego IP. Jeśli pojawia się gdziekolwiek, proxy jest transparentne, cokolwiek mówi jego sprzedawca.</li>
+</ol>
+<p>Nasz poradnik o <a href="/blog/proxy-headers-x-forwarded-for-via-forwarded">nagłówkach proxy</a> omawia każdy nagłówek i pokazuje, jak wykonać ten test na własnym serwerze.</p>
+
+<h2>Który poziom jest ci potrzebny?</h2>
+<p>Do zbierania danych, sprawdzania cen, kontroli reklam albo prywatności wybierz elite. Anonimowe wystarczy, jeśli chcesz tylko pojawić się w innym kraju, a stronie proxy nie przeszkadza. Proxy transparentne należą do sieci firmowych, a nie do ustawień twojej przeglądarki.</p>

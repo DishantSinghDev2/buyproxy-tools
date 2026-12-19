@@ -1,0 +1,192 @@
+<!--
+title: DNS Leak Test: Sızıntıyı Kontrol Etme ve Giderme
+description: DNS leak testi, sorgularınızı hangi çözümleyicinin yürüttüğünü gösterir. curl, Chrome ve dig ile SOCKS5'in nasıl sızdırdığını ve socks5h'nin çözümünü görün.
+tags: dns sızıntısı, socks5, proxy gizliliği
+date: 2026-12-19
+-->
+<p>DNS leak testi, host adlarını sizin için IP adreslerine çeviren DNS çözümleyicinin hangisi olduğunu söyler. Proxy'niz veya VPN'iniz açıkken çalıştırın. Hâlâ ISP'nizin çözümleyicisini ya da router'ınızın normalde kullandığı herkese açık çözümleyiciyi listeliyorsa, bağlantıların kendisi proxy'nin IP'sinden çıksa bile ziyaret ettiğiniz sitelerin adları tünelin dışında sorgulanıyor demektir. Proxy'lerde neden hemen her zaman tek bir istemci ayarıdır: host adını proxy'ye vermek (<code>socks5h://</code>) yerine adları kendisi çözen bir SOCKS5 istemcisi (<code>socks5://</code>). HTTP proxy'lerde, istediğiniz siteler için bu sorun yoktur.</p>
+<p>Aşağıdakilerin hepsi 2 Aralık 2026'da, bir Mac'te (macOS 27.0.1) curl 8.7.1, dig 9.10.6 ve Google Chrome 158 ile, 127.0.0.1 üzerindeki küçük bir log tutan proxy'ye karşı çalıştırıldı. Çıktılar kısaltıldı; bu makineye ve ISP'sine ait genel adresler dokümantasyon aralıklarıyla (192.0.2.x, 198.51.100.x, 203.0.113.x, 2001:db8::) değiştirildi.</p>
+<p>Önce kendi aracımız hakkında bir not: <a href="/tools/dns-leak">DNS Leak Test</a> sayfamız çözümleyicinizi tespit etmez. Sunucumuzun HTTP üzerinden gördüğü IP'yi, tarayıcınızın WebRTC ile açığa çıkardığı adreslerle karşılaştırır. Çözümleyicinizi kendiniz test etme bölümü, sayfanın neyi kontrol ettiğini ve etmediği çözümleyici testini nasıl yapacağınızı anlatır.</p>
+
+<h2>Proxy IP'nizi gizlerken çözümleyiciniz ne öğrenir?</h2>
+<p>Sorgu, bir adın adresini soran küçük bir pakettir ve sizin IP'nizden gelir. Çözümleyiciyi kim işletiyorsa o adı, adresinizin ve bir zaman damgasının yanına kaydedebilir. Çoğu ev bağlantısında bu ISP'dir: router kendini DNS sunucusu olarak dağıtır ve yukarıya iletir. Bu Mac'te <code>scutil --dns</code> olağan tabloyu gösterir: router'daki bir çözümleyici ve macOS'un .local adları için tuttuğu multicast DNS girdileri:</p>
+<pre><code>$ scutil --dns
+resolver #1
+  nameserver[0] : 192.168.1.1
+  if_index : 15 (en0)
+  flags    : Request A records
+  reach    : 0x00020002 (Reachable,Directly Reachable Address)
+resolver #2
+  domain   : local
+  options  : mdns
+...</code></pre>
+<p>Proxy, web sitesinin gördüğü adresi değiştirir. Sorgu proxy üzerinden hiç geçmediyse çözümleyicinin log'una bir şey yapmaz.</p>
+<p>Herkese açık çözümleyiciler insanların beklediğinden fazlasını iletebilir. EDNS Client Subnet (ECS), bir çözümleyicinin adresinizin bir kısmını yetkili ad sunucusuna iletmesine izin verir; böylece bir CDN yakındaki bir sunucuyu seçebilir. Bunu tanımlayan <a href="https://www.rfc-editor.org/rfc/rfc7871" target="_blank" rel="noopener noreferrer">RFC 7871</a>, IPv4 adreslerinin 24 bite kısaltılmasını önerir; bu da sizi ISP'nizdeki 256 adreslik tek bir bloğa daraltır. Google, yanıtı ad sunucusunun aldığını yansıtan bir test adı işletir; böylece olanı izleyebilirsiniz:</p>
+<pre><code>$ dig +short TXT o-o.myaddr.l.google.com @8.8.8.8
+"192.0.2.21"
+"edns0-client-subnet 203.0.113.0/24"
+
+$ dig +short TXT o-o.myaddr.l.google.com @1.1.1.1
+"2001:db8:cf::6"
+
+$ dig +short TXT o-o.myaddr.l.google.com @9.9.9.9
+"192.0.2.30"</code></pre>
+<p>8.8.8.8 üzerinden Google'ın ad sunucusu iki şey gördü: Google'ın çözümleyicisinin adresini ve Mac'in bulunduğu /24 bloğunu. Cloudflare'in 1.1.1.1 ve Quad9'un 9.9.9.9 adreslerinden yalnızca çözümleyiciyi gördü. Şimdi adları Google Public DNS ile yerelde çözen ve sonra başka bir ülkedeki proxy üzerinden bağlanan bir betik düşünün. Hedefin DNS sağlayıcısı ECS kabul ediyorsa, proxy'den bir bağlantı gelmeden hemen önce ev alt ağınızı öğrenir ve CDN çıkışınıza yakın bir edge sunucu yerine evinize yakın bir edge sunucuyla yanıt verebilir. Bu size daha yavaş bir yol ve konum uyuşmazlığı verir; <a href="/blog/why-does-my-ip-show-the-wrong-location">IP adresinizin neden yanlış konum gösterdiğinde</a> açıklanan türden bir tutarsızlık. Sorguyu proxy yaptığında gönderilen alt ağ proxy'ninkidir.</p>
+
+<h2>Bir soru her şeyi belirler: adı adrese kim çevirir?</h2>
+<p>Her proxy protokolünde istemcinin proxy'ye nereye bağlanacağını söylediği bir an vardır. O mesaja ne koyduğu, önce yerel bir sorgu yapılıp yapılmadığını söyler.</p>
+<table>
+  <thead>
+    <tr><th>İstemci ayarı</th><th>Proxy'nin aldığı</th><th>Hedefi kim çözer</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>HTTP proxy, https:// URL</td><td><code>CONNECT example.com:443</code></td><td>Proxy</td></tr>
+    <tr><td>HTTP proxy, http:// URL</td><td>İstek satırında tam URL</td><td>Proxy</td></tr>
+    <tr><td>SOCKS4</td><td>4 baytlık bir IPv4 adresi</td><td>Sizin makineniz</td></tr>
+    <tr><td>SOCKS4a</td><td>Bir host adı</td><td>Proxy</td></tr>
+    <tr><td>SOCKS5, adres türü 0x01 veya 0x04</td><td>Bir IPv4 veya IPv6 adresi</td><td>Sizin makineniz</td></tr>
+    <tr><td>SOCKS5, adres türü 0x03</td><td>Bir host adı</td><td>Proxy</td></tr>
+  </tbody>
+</table>
+<p>SOCKS5 ikisine de izin verir. <a href="https://www.rfc-editor.org/rfc/rfc1928" target="_blank" rel="noopener noreferrer">RFC 1928</a>, connect isteğinde bir adres türü baytı (ATYP) tanımlar: IPv4 için X'01', alan adı için X'03', IPv6 için X'04'. Protokol hangisi olduğuna aldırmaz; istemci seçer. curl'ün kuralı <code>socks5://</code>'ün “yerelde çöz ve bir adres gönder”, <code>socks5h://</code>'ün “host adını gönder” anlamına gelmesidir ve <a href="https://everything.curl.dev/usingcurl/proxies/socks.html" target="_blank" rel="noopener noreferrer">Everything curl'ün SOCKS bölümü</a>, SOCKS4 ve SOCKS4a dahil her şema için hangi tarafın çözdüğünü listeler. <a href="https://requests.readthedocs.io/en/latest/user/advanced/#socks" target="_blank" rel="noopener noreferrer">Python requests aynı kuralı belgeler</a> ve bilerek curl'ü izlediğini söyler.</p>
+
+<h3>SOCKS5 proxy curl'den gerçekte ne alır?</h3>
+<p>Farkı belgelere güvenmek yerine hatta görmek için, 127.0.0.1:1080 üzerinde dinleyen, hem SOCKS5 hem HTTP CONNECT konuşan, her isteği log'layan ve trafiği ileten yaklaşık 100 satırlık bir Python proxy yazdık. Sonra aynı URL'ye üç curl isteği gönderdik:</p>
+<pre><code>$ curl -sv -o /dev/null -x socks5://127.0.0.1:1080 https://example.com
+* Host example.com:443 was resolved.
+* SOCKS5 connect to 104.20.23.154:443 (locally resolved)
+
+$ curl -sv -o /dev/null -x socks5h://127.0.0.1:1080 https://example.com
+* SOCKS5 connect to example.com:443 (remotely resolved)
+
+$ curl -sv -o /dev/null -x http://127.0.0.1:1080 https://example.com
+&gt; CONNECT example.com:443 HTTP/1.1
+
+# proxy'nin kaydettikleri
+SOCKS5 CMD=1 ATYP=0x01 (IPv4) target=104.20.23.154:443
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=example.com:443
+HTTP  CONNECT example.com:443 HTTP/1.1</code></pre>
+<p><code>socks5://</code> ile curl, example.com için sistem çözümleyicisine sordu ve proxy'ye yalın bir adres verdi. Gerçek bir proxy doğru sunucuya bağlanırdı; bu yüzden hiçbir şey bozuk görünmez. Bu sızıntının gözden kaçmasının nedeni budur: her şey çalışır. Diğer iki istek adı verdi ve yerelde hiç çözmedi.</p>
+<p>Her durumda curl proxy'nin kendi host adını yerelde çözer. Bu sorgu çözümleyicinize hangi siteleri ziyaret ettiğinizi değil, hangi proxy servisini kullandığınızı söyler ve ondan kurtulmanın tek yolu proxy'yi IP adresiyle yapılandırmaktır.</p>
+
+<h3>Tarayıcılar: Chrome adı her zaman gönderir, Firefox 128'den beri varsayılan olarak</h3>
+<p><a href="https://chromium.googlesource.com/chromium/src/+/main/net/docs/proxy.md" target="_blank" rel="noopener noreferrer">Chromium proxy belgesi</a>, SOCKS5 proxy'de Chrome'un ad çözmeyi her zaman proxy'ye bıraktığını ve bunu değiştirecek bir seçenek olmadığını, SOCKS4'te SOCKS4a kullanmadığı için her zaman yerelde çözdüğünü ve hiçbir SOCKS5 doğrulama yöntemini desteklemediğini söyler. Yeni, başsız bir Chrome 158 profilini log tutan proxy'ye yönelttik ve example.com'u yükledik. Proxy yaklaşık bir saniyede 12 SOCKS5 bağlantısı gördü; hepsinde ATYP 0x03:</p>
+<pre><code>SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=clients2.google.com:80
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=www.gstatic.com:443
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=accounts.google.com:443
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=update.googleapis.com:443
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=example.com:443
+...</code></pre>
+<p>On ikisinin onu Chrome'un Google'a yaptığı kendi arka plan istekleriydi; proxy üzerindeki bir tarayıcının yalnızca sizin sayfanızı getirmediğinin hatırlatması.</p>
+<p>Firefox, “Proxy DNS when using SOCKS v5” kutusunu işaretlemediğiniz sürece yerelde çözerdi. <a href="https://bugzilla.mozilla.org/show_bug.cgi?id=1741375" target="_blank" rel="noopener noreferrer">Mozilla bug 1741375</a> bunu Firefox 128'de tercihi ikiye bölerek değiştirdi: <code>network.proxy.socks5_remote_dns</code> artık varsayılan olarak true; yalnızca SOCKS4'ü kapsayan <code>network.proxy.socks_remote_dns</code> ise kapalı kalıyor. 128'den eski her Firefox'ta kutuyu kendiniz işaretleyin.</p>
+<p>Tarayıcılar yine de birkaç kendi sorgusunu yapar. Chrome, WebRTC'nin kullandığı STUN sunucusunu SOCKS5 ayarlıyken bile yerel çözümleyiciniz üzerinden çözer: yerel DNS'i <code>--host-resolver-rules</code> ile engellediğimizde STUN adımı başarısız oldu. STUN, bir sayfanın proxy'nin arkasındaki gerçek IP'nizi bulma yoludur da; bu, kendi çözümleri olan ayrı bir sızıntıdır ve <a href="/blog/webrtc-leak-real-ip-behind-proxy">WebRTC'nin proxy arkasında IP'nizi nasıl ele verdiği</a> yazısında anlatılır.</p>
+
+<h2>Çözümleyicinizi kendiniz test edin, çünkü sayfamız etmiyor</h2>
+<p>DNS Leak Test sayfamızın tam olarak neyi kontrol ettiği şöyle: sunucumuzun HTTP isteğinizde gördüğü IP, ülkesi, ISP'si ve reverse DNS adıyla; tarayıcınızın WebRTC ile açığa çıkardığı IPv4 adresleri; ve ikisinin farklı olup olmadığı. İki DNS-over-HTTPS satırı, sunucumuzun Cloudflare ve Google'a yaptığı example.com sorgularıdır. Bu servislerin yanıt verdiğini gösterirler, makineniz hakkında hiçbir şey değil. Yani orada yeşil sonuç “WebRTC uyuşmazlığı yok” demektir, “DNS sızıntısı yok” değil. Bu üç yöntem çözümleyicinin kendisini test eder.</p>
+
+<h3>Tarayıcıda: kimsenin sormadığı bir ad sorgulatın</h3>
+<p>Çözümleyici testleri, tarayıcınıza test sitesinin kontrol ettiği bir alan adı altında k3x9q2.test.example gibi birkaç rastgele alt alan adı getirtir. Hiçbir çözümleyicinin bu adlar önbellekte yoktur; bu yüzden her sorgu sitenin yetkili ad sunucusuna kadar gider ve o, soran çözümleyicinin adresini kaydedip size gösterir. dnsleaktest.com (extended test'i çalıştırın), browserleaks.com/dns ve ipleak.net böyle çalışır.</p>
+<ol>
+  <li>Testi proxy kapalıyken çalıştırın ve çözümleyicileri ile ISP'lerini not edin.</li>
+  <li>Aynı tarayıcıda proxy'yi açın, önbellekteki sorguların ve açık bağlantıların düşmesi için tarayıcıyı yeniden başlatın ve testi yeniden çalıştırın.</li>
+  <li>HTTP proxy ile ya da uzaktan DNS'li SOCKS5 ile liste, proxy'nin ağındaki ya da çıkışına yakın çözümleyicilere dönüşmelidir. ISP'niz veya olağan herkese açık çözümleyiciniz hâlâ oradaysa tarayıcı yerelde çözüyordur.</li>
+</ol>
+<p>İki şey insanları şaşırtır. Büyük bir herkese açık çözümleyici nerede olursanız olun kendi ağındaki adresler olarak görünür; bu yüzden yalnızca işletmecinin adına göre değil, ülkeye ve listenin değişip değişmediğine göre karar verin. Ayrıca tarayıcı testi yalnızca o tarayıcıyı kapsar. Betikleriniz, e-posta istemciniz ve işletim sistemi güncelleyiciniz her birinin kendi proxy ayarına sahiptir, ya da hiç yoktur.</p>
+
+<h3>Terminalde: çözümleyiciye kim olduğunu sorun</h3>
+<p>Akamai, kendisini kim soruyorsa o çözümleyicinin adresiyle yanıt veren bir ad işletir. Onu varsayılan çözümleyici üzerinden, sonra birkaç herkese açık çözümleyici üzerinden sorgulayın:</p>
+<pre><code>$ dig +short whoami.akamai.net
+198.51.100.53        # router'ımın yönlendirdiği ISP çözümleyicisi
+$ dig +short whoami.akamai.net @1.1.1.1
+192.0.2.10           # Cloudflare ağında bir adres
+$ dig +short whoami.akamai.net @8.8.8.8
+192.0.2.20           # Google ağında bir adres</code></pre>
+<p>Mac'te ilk sonuca dikkatle yaklaşın. dig sunucusunu /etc/resolv.conf dosyasından okur ve macOS'ta o dosya, çoğu işlem tarafından ad çözümlemede “is not consulted” diyen Apple'ın kendi uyarısıyla açılır. Gerçek yapılandırmayı, VPN istemcilerinin eklediği alan adı başına çözümleyiciler dahil, <code>scutil --dns</code> yazdırır. Bir adı Safari veya curl'ün çözeceği gibi çözmek için <code>dscacheutil -q host -a name example.com</code> kullanın. Windows'ta <code>Resolve-DnsName</code> sistem çözümleyicisinden geçer; systemd-resolved'lu Linux'ta <code>resolvectl query</code> geçer.</p>
+<p>Daha önceki <code>o-o.myaddr.l.google.com</code> sorgusu bu kontrolün ikinci yarısıdır: kullandığınız her çözümleyiciye karşı çalıştırın ve alt ağınızın sorgularınızla birlikte gidip gitmediğine bakın.</p>
+
+<h3>Betik veya uygulama için: gönderdiğini yakalayın</h3>
+<p>Kod için en güvenilir kontrol, onu connect isteğini log'layıp sonra reddeden sahte bir SOCKS5 sunucusuna yöneltmektir. Hepsi bu (Python 3.8 veya üzeri, yalnızca standart kütüphane):</p>
+<pre><code># socks5-sniff.py: SOCKS5 istemcisinin ne istediğini kaydeder, sonra reddeder
+import socket
+
+srv = socket.create_server(("127.0.0.1", 1081))
+print("listening on 127.0.0.1:1081", flush=True)
+while True:
+    c, _ = srv.accept()
+    c.recv(262)                        # selamlama: sürüm, kimlik doğrulama yöntemleri
+    c.sendall(bytes([5, 0]))           # "kimlik doğrulama yok" seç
+    req = c.recv(262)                  # VER CMD RSV ATYP ADDR PORT
+    atyp, port = req[3], int.from_bytes(req[-2:], "big")
+    if atyp == 1:
+        print("IPv4", socket.inet_ntoa(req[4:8]), port, "&lt;- client resolved it", flush=True)
+    elif atyp == 3:
+        print("NAME", req[5:5 + req[4]].decode(), port, "&lt;- proxy would resolve it", flush=True)
+    elif atyp == 4:
+        print("IPv6", socket.inet_ntop(socket.AF_INET6, req[4:20]), port, "&lt;- client resolved it", flush=True)
+    c.sendall(bytes([5, 2, 0, 1, 0, 0, 0, 0, 0, 0]))  # "not allowed by ruleset"
+    c.close()</code></pre>
+<p>Çalıştırın, sonra istemcinizi kullanıcı adı ve şifre olmadan 127.0.0.1:1081'e yöneltin; çünkü sniffer yalnızca kimlik doğrulamasız yöntemi sunar. Bunlar, curl'ün ve birçok başka aracın okuduğu ALL_PROXY değişkeni dahil dört curl çağrısıdır:</p>
+<pre><code>$ curl -s -x socks5://127.0.0.1:1081 https://example.org
+$ curl -s -x socks5h://127.0.0.1:1081 https://example.org
+$ ALL_PROXY=socks5://127.0.0.1:1081 curl -s https://www.wikipedia.org
+$ curl -s --socks5-hostname 127.0.0.1:1081 https://www.wikipedia.org
+
+listening on 127.0.0.1:1081
+IPv4 104.20.26.136 443 &lt;- client resolved it
+NAME example.org 443 &lt;- proxy would resolve it
+IPv4 103.102.166.224 443 &lt;- client resolved it
+NAME www.wikipedia.org 443 &lt;- proxy would resolve it</code></pre>
+<p>NAME satırı, istemcinin gerçek proxy'nize de host adlarını vereceği anlamına gelir. IPv4 veya IPv6 satırı, adı önce kendisinin sorguladığı anlamına gelir. Her curl çağrısı bir hatayla çıkar; bu beklenen bir durumdur, çünkü sniffer log'ladıktan sonra bağlantıyı reddeder. Root yetkiniz varsa paket yakalama diğer dürüst kontroldür: Mac'te <code>sudo tcpdump -n -i en0 port 53</code> (Linux'ta <code>-i any</code>), düz DNS sorgularını çıkarken gösterir. DNS over HTTPS'i veya TLS'i göremez.</p>
+
+<h2>İstemci istemci çözümler</h2>
+<table>
+  <thead>
+    <tr><th>İstemci</th><th>Varsayılan</th><th>Çözüm</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>socks5://</code> veya <code>ALL_PROXY=socks5://</code> ile curl</td><td>Yerelde çözer</td><td><code>socks5h://</code> veya <code>--socks5-hostname</code> kullanın</td></tr>
+    <tr><td><code>http://</code> proxy ile curl</td><td>Proxy çözer</td><td>Değiştirilecek bir şey yok</td></tr>
+    <tr><td><code>socks5://</code> ile Python requests</td><td>Yerelde çözer</td><td><code>socks5h://</code> kullanın</td></tr>
+    <tr><td>Firefox 128 veya üzeri, SOCKS v5</td><td>Proxy çözer</td><td>“Proxy DNS when using SOCKS v5” işaretli kalsın</td></tr>
+    <tr><td>128'den eski Firefox, SOCKS v5</td><td>Yerelde çözer</td><td>“Proxy DNS when using SOCKS v5” kutusunu işaretleyin</td></tr>
+    <tr><td>Chrome ve diğer Chromium tarayıcıları, SOCKS5</td><td>Proxy çözer</td><td>Başıboş sorgular için <code>--host-resolver-rules</code> ekleyin; SOCKS5 doğrulaması yok, bu yüzden girişli bir proxy için HTTP uç noktası kullanın</td></tr>
+    <tr><td>SOCKS4 üzerindeki her şey</td><td>Yerelde çözer, yalnızca IPv4</td><td>Uzaktan DNS'li SOCKS5'e ya da HTTP proxy'ye geçin</td></tr>
+  </tbody>
+</table>
+
+<h3>curl ve Python</h3>
+<pre><code># tek istek
+curl -x socks5h://USER:PASS@proxy.example.com:1080 https://example.com
+
+# bu kabuktaki tüm curl komutları
+export ALL_PROXY=socks5h://USER:PASS@proxy.example.com:1080</code></pre>
+<p>requests için SOCKS desteğini <code>pip install "requests[socks]"</code> ile kurun, sonra iki anahtar için de h'li şemayı kullanın:</p>
+<pre><code>import requests
+
+proxy = "socks5h://USER:PASS@proxy.example.com:1080"
+r = requests.get("https://example.com",
+                 proxies={"http": proxy, "https": proxy},
+                 timeout=30)
+print(r.status_code)</code></pre>
+<p>h'yi düşürürseniz requests bağlanmadan önce sizin makinenizde çözer. Başka herhangi bir kütüphane için belgelerinden tahmin yürütmeyin: yukarıdaki sniffer'ı çalıştırın ve log'u okuyun.</p>
+
+<h3>Chrome, Puppeteer ve Playwright</h3>
+<pre><code>google-chrome --proxy-server="http://proxy.example.com:8080" --host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE proxy.example.com"</code></pre>
+<p>İkinci bayrak, Chrome'un kendi başına yapacağı her sorguyu, proxy'nin kendi host adı dışında başarısız kılar. Sayfalar yine de yüklenir; çünkü onları proxy çözer: HTTP proxy ve bu şekilde engellenmiş yerel DNS ile Chrome 158 testimizde example.com'u normal yükledi ve proxy <code>CONNECT example.com:443</code> isteğini adı bozulmadan aldı. WebRTC STUN adımı gibi yerel sorgu gerektiren her şey çalışmaz hâle gelir; amaç da budur. macOS'ta ikili dosya /Applications/Google Chrome.app/Contents/MacOS/Google Chrome yoludur. Puppeteer ve Playwright aynı bayrakları başlatma argümanlarıyla geçirir:</p>
+<pre><code>const browser = await chromium.launch({
+  proxy: { server: 'http://proxy.example.com:8080', username: 'USER', password: 'PASS' },
+  args: ['--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE proxy.example.com'],
+});</code></pre>
+
+<h2>Sızdıran şey VPN olduğunda</h2>
+<p>DNS leak testi arayanların çoğu bir VPN üzerindedir ve nedenler farklıdır; çünkü VPN, adları bir proxy'ye vermek yerine rotaları değiştirir.</p>
+<ul>
+  <li><strong>Windows her ağa sorar.</strong> Microsoft'un “Turn off smart multi-homed name resolution” politikası (Network, DNS Client) açıklaması, etkinleştirseniz bile DNS sorgularının yine önce tüm ağlara gönderildiğini söyler; politika yalnızca paralel LLMNR ve NetBIOS sorgularını durdurur. Yani yaygın bir ipucu olan bu politikayı çevirmek açığı kapatmaz. VPN istemcisinin DNS'i tünelin dışında engellemesi gerekir; çoğu bunu “DNS leak protection” diye adlandırır.</li>
+  <li><strong>Yalnızca IPv4 taşıyan tünelin dışındaki IPv6.</strong> Router'ınız bir IPv6 DNS sunucusu duyuruyorsa ve VPN yalnızca IPv4 taşıyorsa, o sunucuya giden sorgular doğrudan çıkar. IPv6'yı tüneleyen ya da engelleyen bir VPN kullanın.</li>
+  <li><strong>Tarayıcıda DNS over HTTPS.</strong> Chrome, Edge ve Firefox sorguları doğrudan bir DoH sağlayıcısına gönderebilir. Şifreleme ISP'nizin okumasını engeller, ama yine bu oturum için seçmediğiniz bir çözümleyicidir ve o sağlayıcı ECS gönderiyorsa ad sunucusu yine alt ağınızı alır. Güvenli DNS'i VPN'in çözümleyicisine yöneltin ya da bağlıyken kapatın.</li>
+  <li><strong>Split tunneling.</strong> Tünelin dışında bırakılan uygulamalar tasarım gereği normal çözümleyiciyi kullanır.</li>
+</ul>
+<p>Tarayıcı testini yeniden bağlanmalardan, ağ değişikliklerinden ve işletim sistemi güncellemelerinden sonra yeniden çalıştırın; DNS ayarları sessizce eski haline dönen türdendir. Sonra çıkışın kendisini <a href="/blog/how-to-test-if-your-proxy-is-working">proxy'nizin çalışıp çalışmadığı nasıl test edilir</a> yazısındaki kontrollerle doğrulayın.</p>
+
+<h2>Sorguları sızdırmadan BuyProxy uç noktalarını kullanmak</h2>
+<p>Bir proxy yalnızca aldığı adı çözebilir; bu yüzden hangi sağlayıcıyı kullanırsanız kullanın çözüm istemcinizdedir. <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-dns-leak-test-what-it-is-and-how-to-fix-it" target="_blank" rel="noopener">BuyProxy</a>, kullanıcı adı ve şifre doğrulamasıyla HTTP, HTTPS ve SOCKS5 destekler, SOCKS4 sunmaz; bu yüzden yukarıdaki tablodaki yerel sorgu tuzağından kaçınmak, betiklerde <code>socks5h://</code> yazmaya ve Chrome'un SOCKS5'e hiç giriş yapamadığı tarayıcılarda HTTP uç noktasını kullanmaya iner. Residential Proxy, 195'ten fazla ülkede ülke seçimiyle GB başına $0.99'dan başlar. Ülke yeterince belirgin olmadığında <a href="https://www.buyproxy.org/premium-residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-dns-leak-test-what-it-is-and-how-to-fix-it" target="_blank" rel="noopener">Premium Residential</a> (GB başına $1.99'dan) eyalet, şehir ve ASN seçimi ekler. En düşük yükleme $5'tır, kredilerin süresi dolmaz ve kartla ya da kriptoyla ödeyebilirsiniz. Tüm fiyatlar <a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-dns-leak-test-what-it-is-and-how-to-fix-it" target="_blank" rel="noopener">fiyatlar sayfasında</a>.</p>

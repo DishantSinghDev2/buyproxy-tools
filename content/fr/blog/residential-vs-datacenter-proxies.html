@@ -1,0 +1,61 @@
+<!--
+title: Proxy résidentiel ou datacenter : lequel choisir ?
+description: Proxy résidentiel ou datacenter ? Comparaison de la détection, de la vitesse et du prix, et une méthode simple pour savoir ce qu’exige votre site cible.
+tags: proxy résidentiel, proxy datacenter, types de proxy
+date: 2026-12-19
+-->
+<p>Commencez par le type le moins cher et ne montez que si le site vous y oblige. Cette seule règle fait économiser de l’argent à la plupart des gens, car la différence entre les deux types ne compte que sur les sites qui regardent à qui appartient une adresse IP.</p>
+
+<h2>La différence, c’est le propriétaire de l’adresse</h2>
+<p>Chaque adresse IP appartient à un bloc, et chaque bloc est enregistré au nom de quelqu’un. Un <strong>proxy datacenter</strong> utilise des adresses enregistrées au nom d’un hébergeur. Un <strong>proxy résidentiel</strong> utilise des adresses qu’un fournisseur d’accès a attribuées à une connexion domestique. Le logiciel du proxy peut être identique. Ce que voit le site, non.</p>
+<p>Vous pouvez le constater vous-même. Ouvrez la <a href="/tools/ip-lookup">recherche d’IP</a> et saisissez l’IP de sortie de votre proxy. Avec un proxy datacenter, le champ FAI nomme un hébergeur et l’indicateur d’hébergement est activé. Avec un proxy résidentiel, il nomme un fournisseur d’accès pour particuliers.</p>
+
+<h2>Comment les sites repèrent un proxy</h2>
+<p>Le contrôle le plus simple est une liste : quelles adresses appartiennent à des hébergeurs ? Des services de protection antibot comme Cloudflare, Akamai et DataDome utilisent cette information avec de nombreux autres signaux. Une requête venue d’un datacenter n’est pas bloquée partout, mais elle part avec moins de confiance.</p>
+<p>Une adresse résidentielle supprime ce signal-là, et lui seul. Si votre script envoie de mauvais en-têtes, présente l’empreinte TLS d’une bibliothèque Python ou ouvre 200 pages par minute, il se fait remarquer quelle que soit l’adresse. Les IP résidentielles peuvent aussi être listées comme proxies une fois que trop de gens en ont mal usé.</p>
+
+<h2>Vitesse</h2>
+<p>Les proxies datacenter sont sur des lignes rapides et répondent de façon régulière. Avec les proxies résidentiels, la requête fait un détour par la connexion domestique de quelqu’un : la latence est donc plus élevée et varie d’une sortie à l’autre. Valeurs indicatives :</p>
+<table>
+  <thead>
+    <tr><th>Type</th><th>Bande passante</th><th>Latence ajoutée</th><th>Régularité</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Datacenter</td><td>100 Mbps et plus</td><td>Faible, surtout la distance</td><td>Régulière</td></tr>
+    <tr><td>Résidentiel</td><td>5 à 50 Mbps</td><td>Souvent plusieurs centaines de ms</td><td>Varie selon la sortie</td></tr>
+    <tr><td>Mobile (4G/5G)</td><td>10 à 100 Mbps</td><td>Varie avec le signal</td><td>Variable</td></tr>
+  </tbody>
+</table>
+<p>Pour la plupart des scripts, le nombre d’allers-retours compte plus que la bande passante. <a href="/blog/why-is-my-proxy-slow">Pourquoi mon proxy est-il lent ?</a> montre comment mesurer où part le temps.</p>
+
+<h2>Prix</h2>
+<p>Les deux types se vendent au gigaoctet, et les proxies datacenter aussi à l’adresse IP. Sur l’ensemble du marché, le trafic résidentiel coûte en général plusieurs fois plus cher que le trafic datacenter, et le trafic mobile est le plus cher. Chez BuyProxy, les deux démarrent au même prix : <a href="https://www.buyproxy.org/datacenter-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-residential-vs-datacenter" target="_blank" rel="noopener">datacenter dès $0.99/GB</a> et <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-residential-vs-datacenter" target="_blank" rel="noopener">résidentiel dès $0.99/GB</a> dans plus de 195 pays. Les <a href="https://www.buyproxy.org/mobile-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-residential-vs-datacenter" target="_blank" rel="noopener">proxies mobiles</a> démarrent à $3.99/GB.</p>
+<p>Avec des forfaits au Go, c’est le poids des pages qui fait la facture. Bloquer les images, les polices et la vidéo dans votre script économise souvent plus qu’un tarif moins élevé.</p>
+
+<h2>Quand un proxy datacenter suffit</h2>
+<ul>
+  <li>Des données publiques sur des sites sans protection antibot stricte</li>
+  <li>Des API qui comptent les requêtes par adresse IP</li>
+  <li>Tester votre propre site depuis d’autres pays</li>
+  <li>De gros téléchargements, où la vitesse compte plus que le type d’adresse</li>
+</ul>
+
+<h2>Quand il vous faut un proxy résidentiel</h2>
+<ul>
+  <li>Des sites qui refusent les adresses d’hébergeurs ou y répondent par des captchas</li>
+  <li>Vérifier des prix, des publicités ou des résultats de recherche tels que les voit un visiteur local</li>
+  <li>Des sites qui montrent un autre contenu aux datacenters qu’aux particuliers</li>
+</ul>
+
+<h2>Quand les proxies mobiles valent leur prix</h2>
+<p>Les opérateurs mobiles mettent de nombreux clients derrière une seule adresse publique. Un site qui bloque une telle adresse exclut aussi de vrais clients : il y réfléchit donc à deux fois. Les proxies mobiles se justifient pour tester des applications et pour les sites qui attendent surtout des téléphones. Pour tout le reste, ils en font généralement plus qu’il n’en faut.</p>
+
+<h2>Savoir en dix minutes</h2>
+<ol>
+  <li>Prenez 20 pages typiques de votre site cible.</li>
+  <li>Ouvrez-les à travers un proxy datacenter, au rythme dont votre projet a réellement besoin.</li>
+  <li>Comptez les résultats : page complète, captcha, erreur 403 ou 429, page vide.</li>
+  <li>Refaites la même liste avec un proxy résidentiel.</li>
+</ol>
+<p>Si les deux passages se ressemblent, prenez le proxy datacenter. Si seul le passage résidentiel aboutit, vous savez ce que le prix plus élevé vous apporte. Si les deux échouent, l’adresse n’est pas le problème, et vous devez d’abord regarder vos en-têtes, votre rythme et votre empreinte de navigateur.</p>
+<p>Avant de commencer, vérifiez les deux proxies avec le <a href="/tools/proxy-tester">testeur de proxy</a>, pour qu’un proxy mort ne fausse pas la comparaison. Et respectez les règles du site : un proxy change votre adresse, pas ce que ses conditions d’utilisation autorisent.</p>

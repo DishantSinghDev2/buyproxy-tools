@@ -1,0 +1,146 @@
+<!--
+title: Fuga WebRTC: por qué se ve tu IP real con proxy
+description: Una fuga WebRTC revela tu IP real por STUN aunque uses proxy. Pruebas con Chrome 158 muestran qué política la detiene y qué indicador funciona.
+tags: fuga webrtc, privacidad del navegador, configurar proxy
+date: 2026-12-19
+-->
+<p>Una fuga WebRTC ocurre cuando una página web le pide a tu navegador que prepare una conexión entre pares y el navegador envía una petición STUN por UDP directamente desde tu conexión normal, esquivando el proxy. El servidor STUN responde con la IP pública que vio, el navegador anota esa dirección como candidato «server reflexive» (srflx) y el JavaScript de la página la lee. No interviene ningún aviso de permiso. Los ajustes de proxy del navegador cubren HTTP y HTTPS, así que un proxy impecable a nivel de cabeceras puede aun así entregar a una web tu IP doméstica por esta vía.</p>
+<p>La solución es hacer que el navegador rechace el UDP que no pasa por el proxy: la política <code>disable_non_proxied_udp</code> en Chrome y Brave, o <code>media.peerconnection.ice.proxy_only_if_behind_proxy</code> en Firefox. Los ajustes más suaves que sugieren muchas guías, incluida la protección mDNS que los navegadores activan ya por defecto, ocultan tu dirección de la red local y dejan expuesta la pública. Probamos cada uno de ellos el 2 de diciembre de 2026, y los resultados están más abajo.</p>
+
+<h2>Chrome 158 con un proxy: los mismos candidatos que sin él</h2>
+<p>La configuración: macOS 27.0.1, Google Chrome 158.0.8127.91 en modo sin interfaz con un perfil nuevo, y una página en localhost que crea una RTCPeerConnection con el servidor STUN público de Google (stun.l.google.com:19302), abre un canal de datos y registra todos los candidatos durante seis segundos. El proxy de Chrome apuntaba a un proxy con registro en 127.0.0.1 que habla SOCKS5 y HTTP. Nuestra dirección pública real se ha sustituido por 203.0.113.45, y de cada línea se han recortado los campos finales de generación y red:</p>
+<pre><code># sin proxy
+candidate:1211038799 1 udp 2113937151 d2a9cdd8-beaf-45c3-acb0-7a59aacd04c2.local 49388 typ host
+candidate:2373996918 1 udp 1677729535 203.0.113.45 18156 typ srflx raddr 0.0.0.0 rport 0
+
+# --proxy-server=socks5://127.0.0.1:1080
+candidate:2235577810 1 udp 2113937151 520dc979-4746-4408-836d-52a226963eae.local 57885 typ host
+candidate:2936849866 1 udp 1677729535 203.0.113.45 18589 typ srflx raddr 0.0.0.0 rport 0
+
+# --proxy-server=http://127.0.0.1:1080
+candidate:1227959509 1 udp 2113937151 847df70d-9f0b-4cb6-a7cd-e795b974779b.local 49336 typ host
+candidate:4233478700 1 udp 1677729535 203.0.113.45 18104 typ srflx raddr 0.0.0.0 rport 0</code></pre>
+<p>La IP doméstica está en las tres ejecuciones. El registro del proxy en esas ejecuciones no contenía nada de WebRTC, solo las descargas de actualización de componentes del propio Chrome. Eso concuerda con la documentación de proxy de Chromium, que dice que Chrome usa SOCKS5 solo para las peticiones de URL basadas en TCP y no puede retransmitir UDP por él. Un sitio que compare este candidato con la IP desde la que llegó tu petición HTTP ve dos direcciones distintas, y la segunda es la tuya. Esa discrepancia es una señal estándar de detección de proxies y se activa incluso con un proxy elite que no añade cabeceras reveladoras (el lado de las cabeceras se trata en <a href="/blog/proxy-anonymity-levels-explained">los niveles de anonimato de un proxy</a>).</p>
+
+<h2>Cómo leer una línea de candidato</h2>
+<p>Cada línea es un candidato ICE: una dirección y un puerto en los que se podría localizar al navegador. Lo que importa es la palabra que sigue a <code>typ</code>.</p>
+<table>
+  <thead>
+    <tr><th>Tipo</th><th>Qué es la dirección</th><th>Con un proxy en el navegador</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>host</code></td><td>Una dirección de una de tus propias interfaces de red</td><td>Sustituida por defecto por un nombre .local aleatorio en Chrome y Firefox</td></tr>
+    <tr><td><code>srflx</code> (server reflexive)</td><td>Tu IP pública y tu puerto, tal como los vio el servidor STUN</td><td>Tu IP real. Esta es la fuga.</td></tr>
+    <tr><td><code>prflx</code> (peer reflexive)</td><td>Una dirección que se aprende del otro par durante las comprobaciones de conectividad</td><td>Solo aparece cuando se está estableciendo una llamada real</td></tr>
+    <tr><td><code>relay</code></td><td>Una dirección en un servidor de retransmisión TURN</td><td>Solo si la página configura TURN, y es la IP del relé, no la tuya</td></tr>
+  </tbody>
+</table>
+<p>Los nombres .local proceden de un esquema en el que el navegador cambia la IP del host por un UUID aleatorio de versión 4 terminado en .local y responde por ese nombre solo mediante DNS multicast en tu red local. El <a href="https://datatracker.ietf.org/doc/html/draft-ietf-mmusic-mdns-ice-candidates-03" target="_blank" rel="noopener noreferrer">borrador del IETF sobre candidatos ICE con mDNS</a> hace además que el navegador ponga la dirección relacionada (raddr) del candidato srflx en 0.0.0.0, por eso ese campo no aporta información arriba. Firefox tiene la misma protección como <code>media.peerconnection.ice.obfuscate_host_addresses</code>, activada por defecto. Existe para impedir que los sitios tomen la huella de tu dirección de red local. Nunca se pensó para ocultar la pública: el borrador considera que una dirección que ya está expuesta a internet no necesita protección.</p>
+<p>La protección también se desactiva cuando un sitio tiene acceso a la cámara o al micrófono. El mismo Chrome, el mismo proxy SOCKS5, con la página con permiso de micrófono antes de recopilar:</p>
+<pre><code>candidate:2029392119 1 udp 2122260223 192.168.1.23 50964 typ host
+candidate:3066039664 1 udp 1686052607 203.0.113.45 17716 typ srflx raddr 192.168.1.23 rport 50964
+candidate:225793953 1 tcp 1518280447 192.168.1.23 9 typ host tcptype active</code></pre>
+<p>Ahora la página recibe la dirección de la red local (192.168.1.23 sustituye a la nuestra) además de la pública. Cualquier sitio al que hayas permitido usar tu cámara o tu micrófono recibe ambas.</p>
+<p>Hay algo que no pudimos probar: esta conexión no tiene IPv6. En una red de doble pila, el navegador recopila también candidatos IPv6, y las direcciones IPv6 suelen ser enrutables globalmente, así que un candidato srflx IPv6, o un candidato host IPv6 que el navegador no oculte, puede ser tu dirección real mientras IPv4 parece limpio. Si tu proxy solo transporta IPv4, lee las líneas IPv6 por separado.</p>
+
+<h2>Comprobar tu propio navegador en dos minutos</h2>
+<h3>Con nuestro test de fuga</h3>
+<p>Abre el <a href="/tools/dns-leak">test de fuga DNS</a> con el proxy activado. A pesar del nombre, la comprobación que ejecuta es de WebRTC. Hace lo que hacía nuestra página de pruebas, contra stun.l.google.com:19302, durante un máximo de cuatro segundos, y lista las direcciones IPv4 que encuentra en los candidatos. Las direcciones de 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8 y 169.254.0.0/16 se etiquetan como locales. Todas las demás se comparan con la IP que vio nuestro servidor en tu petición HTTP y se marcan como Coincide o ¡IP distinta!.</p>
+<ul>
+  <li><strong>¡IP distinta! junto a una dirección pública:</strong> WebRTC está llegando a internet fuera de tu proxy. Desactiva el proxy y compárala con <a href="/tools/my-ip">Mi IP</a>; normalmente será tu dirección doméstica.</li>
+  <li><strong>Coincide:</strong> la petición STUN salió desde la misma IP que tu tráfico HTTP, que es lo que debería producir una VPN de túnel completo.</li>
+  <li><strong>Ninguna detectada:</strong> ningún candidato llevaba una dirección IPv4. O WebRTC está restringido, que es lo que quieres con un proxy, o tu red bloquea el UDP hacia el servidor STUN de Google.</li>
+  <li><strong>Se lista una dirección local:</strong> tu navegador no está ocultando las direcciones de la red local en esta página, normalmente por una política distinta de la predeterminada (mira la tabla más abajo).</li>
+</ul>
+<p>Conoce sus límites antes de fiarte de un resultado limpio. Solo lee IPv4, así que se ignoran los candidatos IPv6, y omite los nombres .local porque no son direcciones. Si tu navegador llega a nuestro servidor por IPv6, el lado HTTP es una dirección IPv6 que ningún candidato IPv4 puede igualar, así que puedes ver ¡IP distinta! sin que haya ningún proxy de por medio. Las direcciones de 100.64.0.0/10 (CGNAT y algunas VPN superpuestas) no están en la lista de locales, así que también aparecerían como ¡IP distinta!. Usa un solo servidor STUN en un solo puerto, de modo que un sitio que ejecute su propio servidor STUN o TURN en el puerto 443 podría pasar donde el nuestro no pasó. Por último, el aviso ámbar «VPN/proxy detectado» es una señal aparte: los datos de IP marcan la dirección desde la que llegó tu petición HTTP como dirección de proxy o de hosting. No significa que se haya filtrado nada.</p>
+
+<h3>En la consola del navegador</h3>
+<pre><code>const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+pc.createDataChannel('');
+pc.onicecandidate = (e) =&gt; { if (e.candidate) console.log(e.candidate.candidate); };
+pc.createOffer().then((o) =&gt; pc.setLocalDescription(o));</code></pre>
+<p>Busca <code>typ srflx</code>; esto muestra también las líneas IPv6. Para ver cada candidato de cada conexión mientras se ejecuta una página, abre <code>chrome://webrtc-internals</code> (<code>edge://webrtc-internals</code> en Edge) o <code>about:webrtc</code> en Firefox.</p>
+
+<h2>Las cuatro políticas de gestión de IP de Chrome, probadas</h2>
+<p>Los navegadores basados en Chromium controlan esto con un único ajuste, la política de gestión de IP de WebRTC. Sus cuatro valores corresponden a los cuatro modos de <a href="https://www.rfc-editor.org/rfc/rfc8828" target="_blank" rel="noopener noreferrer">RFC 8828, WebRTC IP Address Handling Requirements</a>. Fijamos cada valor en un perfil nuevo y ejecutamos la misma página a través del proxy SOCKS5:</p>
+<table>
+  <thead>
+    <tr><th>Política</th><th>Modo de RFC 8828</th><th>Candidato host</th><th>Candidato srflx</th><th>¿Detiene la fuga con un proxy?</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>default</code></td><td>1: todas las interfaces</td><td>Nombre .local</td><td>IP pública real</td><td>No</td></tr>
+    <tr><td><code>default_public_and_private_interfaces</code></td><td>2: ruta por defecto más su dirección privada</td><td>IP de red local en claro</td><td>IP pública real, IP de red local como raddr</td><td>No, y revela más</td></tr>
+    <tr><td><code>default_public_interface_only</code></td><td>3: solo la ruta por defecto</td><td>Ninguno</td><td>IP pública real</td><td>No</td></tr>
+    <tr><td><code>disable_non_proxied_udp</code></td><td>4: forzar el proxy</td><td>Ninguno</td><td>Ninguno</td><td>Sí</td></tr>
+  </tbody>
+</table>
+<p>Dos filas merecen una segunda mirada. La segunda dejó nuestra dirección de red local en texto claro, tanto como candidato host como en el campo de dirección relacionada de srflx, porque en esta prueba Chrome aplicó su sustitución por .local solo con la política por defecto. Una extensión o una guía que elija «interfaces públicas y privadas» por privacidad muestra por tanto más a las páginas que la política por defecto. La tercera fila oculta las interfaces pero aun así informa de la dirección pública, porque con un proxy a nivel de navegador tu ruta por defecto es tu conexión real. Los modos 2 y 3 ayudan con una VPN de túnel completo, donde la ruta por defecto es el túnel. Con un proxy, solo funciona el modo 4.</p>
+<p>Con <code>disable_non_proxied_udp</code>, Chrome no produjo ningún candidato. RFC 8828 dice que el modo 4 recurre a TCP a través del proxy cuando el proxy no puede transportar UDP. En la práctica, la página necesita entonces un servidor TURN accesible por TCP o TLS, y las llamadas por esa vía pierden algo de calidad. Para navegar con proxy, es el compromiso correcto.</p>
+
+<h2>Configurar la política en cada navegador</h2>
+<h3>Chrome</h3>
+<p>La página de ajustes de Chrome no tiene ningún interruptor para esto. Hay tres formas de configurarlo, de la más duradera a la menos:</p>
+<ul>
+  <li><strong>Política empresarial.</strong> <a href="https://chromeenterprise.google/policies/#WebRtcIPHandling" target="_blank" rel="noopener noreferrer">WebRtcIPHandling</a> admite los mismos cuatro valores y está disponible en Chrome de escritorio desde la versión 91. WebRtcIPHandlingUrl, desde Chrome 133, fija la política por sitio, de modo que puedes dejar el dominio de tus videollamadas en el valor por defecto y forzar el proxy en todos los demás. Se configuran como cualquier política de Chrome: el registro en Windows, un perfil de configuración en macOS, un archivo JSON en /etc/opt/chrome/policies/managed en Linux.</li>
+  <li><strong>Una extensión</strong> basada en la API chrome.privacy de Chrome, que expone el mismo ajuste como <code>network.webRTCIPHandlingPolicy</code>. Elige una que nombre explícitamente «Disable non-proxied UDP» y que siga mantenida.</li>
+  <li><strong>Un indicador de arranque</strong>, para pruebas y automatización. El nombre del indicador depende de la compilación de Chrome que ejecutes, como muestra la sección siguiente.</li>
+</ul>
+<p>Edge y otros navegadores Chromium comparten el motor. Consulta sus propias listas de políticas para ver los nombres que usan y verifica con el test de fuga.</p>
+
+<h3>Brave</h3>
+<p>Brave pone los cuatro valores en sus ajustes, en «WebRTC IP handling policy» (busca WebRTC en los ajustes). Elige «Disable non-proxied UDP».</p>
+
+<h3>Firefox</h3>
+<p>Firefox expone los controles en <code>about:config</code>:</p>
+<ul>
+  <li><code>media.peerconnection.ice.proxy_only_if_behind_proxy</code> en true: cuando hay un proxy configurado, WebRTC tiene que usarlo. Es el que debes fijar para navegar con proxy, y las llamadas siguen funcionando con normalidad siempre que no haya ningún proxy configurado.</li>
+  <li><code>media.peerconnection.ice.proxy_only</code> en true: solo proxy, siempre. <code>media.peerconnection.ice.proxy_only_if_pbmode</code> hace lo mismo solo en las ventanas privadas.</li>
+  <li><code>media.peerconnection.ice.default_address_only</code> y <code>media.peerconnection.ice.no_host</code>: limitan los candidatos a la ruta por defecto y descartan los candidatos host, la versión de Firefox de los modos 2 y 3. Tienen la misma debilidad con un proxy que las filas centrales de Chrome.</li>
+  <li><code>media.peerconnection.enabled</code> en false: WebRTC desactivado. Funciona, pero se rompen todas las llamadas dentro del navegador, y un navegador sin ningún RTCPeerConnection llama la atención.</li>
+</ul>
+<p>Mozilla se topó con esta misma fuga en su propio producto este año. <a href="https://bugzilla.mozilla.org/show_bug.cgi?id=2026571" target="_blank" rel="noopener noreferrer">Mozilla bug 2026571</a> (CVE-2026-6782) informaba de que, con la VPN integrada de Firefox, IP Protection, activada en Firefox 149, una página aún podía averiguar la IP pública real mediante STUN. La corrección, que llegó en Firefox 151 y se trasladó a la 150, activa la preferencia de WebRTC solo con proxy mientras hay una sesión de VPN activa. Si el proxy del propio fabricante del navegador necesitaba ese ajuste, el tuyo también.</p>
+
+<h3>Safari</h3>
+<p>Safari no tiene ningún ajuste de usuario que fuerce WebRTC a través de un proxy. La <a href="https://webkit.org/blog/7763/a-closer-look-into-webrtc/" target="_blank" rel="noopener noreferrer">descripción de WebKit sobre su filtrado de candidatos ICE</a> dice que las páginas sin acceso a la cámara o al micrófono reciben solo candidatos server-reflexive y de relé. Eso oculta la dirección de tu red local y deja exactamente el candidato que filtra. Si la dirección WebRTC de Safari tiene que coincidir con la salida de tu proxy, enruta todo el equipo (una VPN de túnel completo, o una en tu router) para que la petición STUN salga desde la misma IP. De lo contrario, usa un navegador que puedas blindar para el trabajo con proxies.</p>
+
+<h3>Bloqueadores de contenido</h3>
+<p>La antigua opción de uBlock Origin para impedir que WebRTC filtre las direcciones IP locales ya no existe en los navegadores de escritorio. Se eliminó en la versión 1.38 porque los navegadores ocultan ahora ellos mismos las direcciones de la red local, y <a href="https://github.com/gorhill/uBlock/wiki/Prevent-WebRTC-from-leaking-local-IP-address" target="_blank" rel="noopener noreferrer">la wiki de uBlock Origin</a> dice que nunca se pensó para ocultar tu IP de cara a internet. No cuentes con un bloqueador de contenido como protección de WebRTC con un proxy.</p>
+
+<h2>El indicador de automatización que no hace nada en silencio</h2>
+<p>La mayoría de las guías dan <code>--force-webrtc-ip-handling-policy=disable_non_proxied_udp</code> como indicador de arranque para navegadores sin interfaz. En nuestras pruebas, que funcionara dependía de la compilación:</p>
+<table>
+  <thead>
+    <tr><th>Compilación</th><th><code>--webrtc-ip-handling-policy</code></th><th><code>--force-webrtc-ip-handling-policy</code></th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Google Chrome 158.0.8127.91</td><td>Aplicado: sin candidatos</td><td>Ignorado: IP real en srflx</td></tr>
+    <tr><td>Chrome for Testing 159.0.8154.6</td><td>Aplicado</td><td>Ignorado</td></tr>
+    <tr><td>chrome-headless-shell 159.0.8154.6</td><td>Ignorado</td><td>Aplicado</td></tr>
+  </tbody>
+</table>
+<p>El código fuente de Chromium lo explica. Chrome completo guarda la política como una preferencia del perfil, y su interruptor de línea de comandos para esa preferencia es <code>--webrtc-ip-handling-policy</code>. La variante con force- es un interruptor de más bajo nivel que lee en su lugar chrome-headless-shell, una compilación aparte y reducida. Qué compilación ejecutas depende de la herramienta. El modo headless por defecto de Puppeteer ejecuta Chrome for Testing completo, igual que Playwright con interfaz o lanzado con <code>channel: 'chromium'</code>. El Chromium headless por defecto de Playwright, y Puppeteer con <code>headless: 'shell'</code>, ejecutan chrome-headless-shell. Ninguna de las dos compilaciones se queja de un interruptor que no usa, así que pasa los dos:</p>
+<pre><code>const browser = await chromium.launch({
+  proxy: { server: 'http://proxy.example.com:8080', username: 'USER', password: 'PASS' },
+  args: [
+    '--webrtc-ip-handling-policy=disable_non_proxied_udp',
+    '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
+  ],
+});</code></pre>
+<p>Con los dos indicadores, Chrome 158 y chrome-headless-shell devolvieron cero candidatos cada uno. Repite una comprobación de fuga dentro del navegador automatizado tras cada actualización del navegador, porque un indicador que deja de aplicarse falla sin ningún error. Para Firefox con Playwright, fija la preferencia mediante <code>firefoxUserPrefs: { 'media.peerconnection.ice.proxy_only_if_behind_proxy': true }</code>.</p>
+
+<h2>Bloquear el DNS no lo detendrá</h2>
+<p>Un atajo tentador es impedir que el navegador resuelva nada en local con el indicador <code>--host-resolver-rules</code> de Chromium, la solución que usa nuestra <a href="/blog/dns-leak-test-what-it-is-and-how-to-fix-it">guía del test de fuga DNS</a> para las consultas sueltas. Eso sí rompe el paso de STUN, pero solo cuando el servidor STUN se indica como nombre de host:</p>
+<pre><code># --host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE localhost"
+# STUN indicado como stun:stun.l.google.com:19302
+candidate:1968809625 1 udp 2113937151 7cf9eeb5-4e16-46c1-961a-05ae3ff23031.local 57392 typ host
+
+# los mismos indicadores, STUN indicado como stun:74.125.250.129:19302
+candidate:3558043903 1 udp 2113937151 25c2bf56-9acf-4fd4-ad6e-69a5ae6d8ddc.local 52136 typ host
+candidate:1357309069 1 udp 1677729535 203.0.113.45 18888 typ srflx raddr 0.0.0.0 rport 0</code></pre>
+<p>A un script de detección le basta con usar una dirección IP para su servidor STUN. Corrige la propia política de WebRTC.</p>
+
+<h2>Sustituir la dirección en lugar de ocultarla</h2>
+<p>Algunos perfiles de navegador que se usan para QA y verificación de anuncios no bloquean WebRTC. Informan de la IP de salida del proxy como candidato público, ya que un navegador que no devuelve ningún candidato es por sí mismo algo inusual. Eso solo funciona mientras la salida se mantiene. Si el perfil consulta la salida una vez al arrancar y el proxy rota después, la dirección de WebRTC y la dirección HTTP se separan, y has construido justo la discrepancia que querías evitar. Usa una sesión sticky que dure más que la sesión de navegación (las ventajas e inconvenientes están en <a href="/blog/rotating-vs-sticky-proxy-sessions">proxy rotativo vs sesión sticky</a>) y ejecuta el test de fuga dentro del perfil antes del trabajo real.</p>
+
+<h2>Qué puede y qué no puede hacer BuyProxy aquí</h2>
+<p>Ningún proxy, el nuestro incluido, puede corregir una fuga WebRTC; eso lo hace la política del navegador. Lo que controla el proxy es cuánto se mantiene una IP de salida, algo que importa cuando un perfil informa de la salida como su dirección WebRTC. Los proxies <a href="https://www.buyproxy.org/premium-residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-webrtc-leak-real-ip-behind-proxy" target="_blank" rel="noopener">Residencial premium</a>, desde $1.99/GB, te permiten fijar la duración sticky entre 3 minutos y 24 horas, con selección por estado, ciudad y ASN. Son conexiones domésticas reales, así que una IP puede cambiar antes de que acabe la sesión si el dispositivo se desconecta; repite el test de fuga tras largos periodos de inactividad. Los <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-webrtc-leak-real-ip-behind-proxy" target="_blank" rel="noopener">proxies residenciales</a> básicos (Core), desde $0.99/GB en más de 195 países, o rotan o mantienen una IP unos 10 minutos. BuyProxy admite HTTP, HTTPS y SOCKS5 con autenticación por usuario y contraseña. La recarga mínima es de $5, los créditos no caducan y puedes pagar con tarjeta o con criptomonedas. Todas las tarifas están en la <a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-webrtc-leak-real-ip-behind-proxy" target="_blank" rel="noopener">página de precios</a>.</p>

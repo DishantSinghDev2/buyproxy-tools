@@ -1,0 +1,139 @@
+<!--
+title: プロキシが遅い原因: curlで各区間の時間を測る
+description: プロキシが遅い原因を、curlの実測で切り分けます。ハンドシェイク、距離、接続の再利用、出口の種類に時間がどう使われるか、速度テストでは見えない点も解説します。
+tags: プロキシ 遅い, プロキシ 速度, トラブルシューティング
+date: 2026-12-19
+-->
+<p>プロキシが遅い主な理由は、新しい接続のたびに、より長い経路で3〜4往復してからでないと最初の1バイトが届かないことと、多くの構成がリクエストごとに新しい接続を開いていることです。距離がそのコストを何倍にもし、レジデンシャルやモバイルの出口は、遅くて予測できないラストワンマイルを加えます。ブロックや再試行が、遅さに見えることもあります。どれが当てはまるかは、curlのタイミング変数で数分もあれば分かり、対処は、どの数値が大きいかで決まります。</p>
+
+<h2>帯域を疑う前に、往復の回数を数える</h2>
+<p>「プロキシが遅い」という不満の多くは、帯域ではなくレイテンシの問題です。HTTPプロキシ経由のコールドなHTTPSリクエストが、ページの最初の1バイトを見る前に何をするかを示します。「自分側の区間」は自分からゲートウェイまで、「全経路」は自分、ゲートウェイ、出口、サイトを端から端までつないだものです。</p>
+<table>
+  <thead>
+    <tr><th>手順</th><th>往復の回数</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>ゲートウェイとのTCPハンドシェイク</td><td>自分側の区間で1回</td></tr>
+    <tr><td>CONNECTリクエスト。ゲートウェイが出口を選び、出口がサイトにTCP接続を開く</td><td>自分側の区間で1回。加えて出口自身の名前解決と、サイトとのハンドシェイク</td></tr>
+    <tr><td>トンネル越しの、サイトとのTLS 1.3ハンドシェイク</td><td>全経路で1回</td></tr>
+    <tr><td>自分のリクエストと、応答の最初の1バイト</td><td>全経路で1回。加えてサーバーの処理時間</td></tr>
+  </tbody>
+</table>
+<p>すでに開いているトンネルなら、必要なのは最後の行だけです。ここがすべてです。経路が10 msなら違いに気づく人はいませんが、380 msなら、次のテストのとおり、リクエストごとに1秒以上の差になります。</p>
+<p>ユーザー名とパスワード付きのSOCKS5は、自分側の区間でさらにコストがかかります。クライアントは認証方式の一覧を送って、サーバーの選択を待ち、認証情報を送って承認を待ち、そのあとで接続要求を送ります（<a href="https://www.rfc-editor.org/rfc/rfc1928" target="_blank" rel="noopener noreferrer">RFC 1928</a>。パスワードの手順はRFC 1929で定義）。トンネルができるまでに、ゲートウェイへ3往復です。HTTPプロキシは、<a href="https://www.rfc-editor.org/rfc/rfc9110#section-9.3.6" target="_blank" rel="noopener noreferrer">RFC 9110の9.3.6節</a>の例のように、CONNECTリクエスト自体のProxy-Authorizationヘッダーで認証情報を受け取るので、必要なのは1往復です。ゲートウェイから遠く、短い接続をたくさん開く場合、この差は測定できる大きさになります。</p>
+
+<h2>測定結果: 同じリクエストを、近く・遠くで、コールドと再利用で</h2>
+<p>往復の回数を直接確かめるため、小さなHTTPSリクエストの時間を、AWSの2つのリージョンのAPIエンドポイントで測りました。同じサービスで、近いリージョンと別の大陸のリージョンです。2026年12月にmacOSでcurl 8.7.1を使い、1つのコマンドにURLを2回指定して、2回目の転送が1回目の接続を再利用するようにしました。次が、<code>t.txt</code>として保存した1行のフォーマットファイルです。</p>
+<pre><code>dns %{time_namelookup}  tcp %{time_connect}  tls %{time_appconnect}  ttfb %{time_starttransfer}  total %{time_total}  new_conns %{num_connects}</code></pre>
+<p>値は秒で、各転送の開始からの累積です。<code>new_conns</code>は、curlが新しい接続を開いたときは1、再利用したときは0です。出力は、近いほうが2回分、遠いほうが3回分に絞っています。</p>
+<pre><code># 近いリージョン
+dns 0.004266  tcp 0.032621  tls 0.066395  ttfb 0.096760  total 0.096834  new_conns 1
+dns 0.000010  tcp 0.000000  tls 0.000000  ttfb 0.029415  total 0.029483  new_conns 0
+dns 0.010828  tcp 0.038750  tls 0.074363  ttfb 0.109585  total 0.109677  new_conns 1
+dns 0.000009  tcp 0.000000  tls 0.000000  ttfb 0.029818  total 0.029947  new_conns 0
+
+# 別の大陸のリージョン
+dns 0.002630  tcp 0.391333  tls 0.783852  ttfb 1.176519  total 1.176748  new_conns 1
+dns 0.000394  tcp 0.000000  tls 0.000000  ttfb 0.394720  total 0.395455  new_conns 0
+dns 0.002365  tcp 0.378261  tls 1.110314  ttfb 1.479188  total 1.479638  new_conns 1
+dns 0.000044  tcp 0.000000  tls 0.000000  ttfb 0.378319  total 0.378759  new_conns 0
+dns 0.005862  tcp 0.372198  tls 0.743212  ttfb 1.120396  total 1.121040  new_conns 1
+dns 0.000082  tcp 0.000000  tls 0.000000  ttfb 0.385913  total 0.389975  new_conns 0</code></pre>
+<p>遠いエンドポイントでは、TCPハンドシェイクが約0.38秒の1往復でした。TLS 1.3のハンドシェイク（<a href="https://www.rfc-editor.org/rfc/rfc8446" target="_blank" rel="noopener noreferrer">RFC 8446</a>）がほぼ1往復、リクエスト自体がもう1往復を足すので、コールドなリクエストは1.12〜1.18秒かかりました。2回目の測定では、ハンドシェイクが1往復ではなく2往復かかり、合計が1.48秒に押し上げられました。経路を1回のサンプルで判断してはいけない理由です。再利用されたリクエストは、すべて0.38〜0.39秒、つまり1往復で終わりました。</p>
+<p>近いエンドポイントでも、3対1という比は同じですが、0.1秒と0.03秒では体感しにくい差です。距離は固定の罰則を加えるのではなく、すべての往復を何倍かにします。接続の再利用は、その大半をなくします。通信を遠くへ送り、リクエストごとに新しいトンネルを開くプロキシは、その両方の最悪の形を払っていることになります。</p>
+
+<h2>プロキシ経由では、time_connectは最初の1区間しか表さない</h2>
+<p>次に、遠いエンドポイントへのリクエストを、同じMac上で動かした40行のPython製HTTP CONNECTプロキシ経由で送りました。プロキシまでの区間のコストはほぼゼロで、ほかは何も変わりません。</p>
+<pre><code>$ curl -s -o /dev/null -o /dev/null -x http://127.0.0.1:8899 -w @t.txt https://FAR-ENDPOINT/ https://FAR-ENDPOINT/
+dns 0.000073  tcp 0.000296  tls 0.770886  ttfb 1.163515  total 1.163610  new_conns 1
+dns 0.000011  tcp 0.000000  tls 0.000000  ttfb 0.385398  total 0.385504  new_conns 0
+
+# プロキシ自身のログ（このリクエストの分）
+CONNECT FAR-ENDPOINT:443 HTTP/1.1 -&gt; upstream TCP connect 380 ms</code></pre>
+<p>合計はほとんど動きませんでしたが、列の値は変わりました。<code>tcp</code>が0.0003秒に下がったのは、<a href="https://curl.se/docs/manpage.html" target="_blank" rel="noopener noreferrer">curlのマニュアル</a>が<code>time_connect</code>を「to the remote host (or proxy)」へのTCP接続と定義しているからです。プロキシ経由では、それがプロキシです。サイトの名前解決とTCPハンドシェイク、つまりプロキシが行った380 msは、TLSとともに<code>time_appconnect</code>の中に隠れます。<code>time_namelookup</code>も同様に、プロキシのホスト名の分しか含みません。<code>curl -v</code>でのやり取りは次のとおりです。</p>
+<pre><code>*   Trying 127.0.0.1:8899...
+* Connected to 127.0.0.1 (127.0.0.1) port 8899
+* Establish HTTP proxy tunnel to FAR-ENDPOINT:443
+&gt; CONNECT FAR-ENDPOINT:443 HTTP/1.1
+&lt; HTTP/1.1 200 Connection established
+* CONNECT tunnel established, response 200
+* SSL connection using TLSv1.3 / AEAD-CHACHA20-POLY1305-SHA256 / [blank] / UNDEF
+&lt; HTTP/1.1 200 OK</code></pre>
+<p>つまり、プロキシ経由のリクエストでは、数値の差を次のように読みます。</p>
+<ul>
+  <li><strong>connectからdnsを引いた値:</strong> 自分からゲートウェイまでの往復だけです。</li>
+  <li><strong>tlsからconnectを引いた値:</strong> CONNECTのやり取り、出口の名前解決とサイトとのハンドシェイク、そして全経路にわたるTLSです。どの出口に当たったかで変わる部分です。</li>
+  <li><strong>ttfbからtlsを引いた値:</strong> 全経路での1往復と、サイトの処理時間です。</li>
+  <li><strong>totalからttfbを引いた値:</strong> ボディの転送で、最も遅い区間に制限されます。レジデンシャルの出口では、出口自身の回線であることが多いです。</li>
+</ul>
+<p>再利用された2回目のリクエストは、プロキシ経由でも0.385秒で、直接つないだ場合と同じでした。トンネルが一度開けば、近いプロキシはほとんど何も加えません。本物のゲートウェイにはその分の距離が加わりますが、原則は変わりません。コストはトンネルを開くことにあります。</p>
+
+<h2>自分のプロキシで同じテストをする</h2>
+<p>次を<code>timing.txt</code>として保存します（1行に1つの値で、改行はそのまま出力されます）。</p>
+<pre><code>dns      %{time_namelookup}
+connect  %{time_connect}
+tls      %{time_appconnect}
+ttfb     %{time_starttransfer}
+total    %{time_total}
+new      %{num_connects}
+status   %{http_code}
+</code></pre>
+<p>次に、同じ対象に、プロキシありとなしで、コマンドごとに2回ずつ実行します。コールドなリクエストと、再利用されたリクエストの両方が見えます。</p>
+<pre><code>curl -s -o /dev/null -o /dev/null -w @timing.txt -x http://USER:PASS@GATEWAY:PORT https://example.com/ https://example.com/
+curl -s -o /dev/null -o /dev/null -w @timing.txt https://example.com/ https://example.com/</code></pre>
+<p>CDNとオリジンサーバーでは動きが違うので、本当に気にしているサイトのURLを使ってください。10〜20回繰り返して、中央値と最悪の値を比べます。ローテーション型のプランでは、実行ごとに別の出口に当たることがあります。そのうえで、最も大きな差を次の表に当てはめます。</p>
+<table>
+  <thead>
+    <tr><th>最も大きな差</th><th>示すもの</th><th>最初に試すこと</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>connectからdnsを引いた値</td><td>ゲートウェイから遠い、または自分のネットワークが遅い</td><td>ジョブをゲートウェイの近くで動かす。直接つないだ場合の基準値を確認する</td></tr>
+    <tr><td>tlsからconnectを引いた値で、実行ごとに大きく変わる</td><td>遠い、または遅い出口。あるいはサイトから遠い出口</td><td>トンネルを再利用する。サイトの近くの国の出口を選ぶ。厳しい絞り込みをゆるめる</td></tr>
+    <tr><td>ttfbからtlsを引いた値</td><td>サイトが遅い、アクセスを絞っている、またはチャレンジページを返している</td><td>ステータスコードとボディを確認する。ペースを落とす</td></tr>
+    <tr><td>totalからttfbを引いた値</td><td>出口の帯域が低い</td><td>レスポンスを小さくする、または別の種類の出口にする</td></tr>
+    <tr><td>アプリのどのリクエストでもnewが1</td><td>接続を再利用していない</td><td>セッションとキープアライブ（下記）</td></tr>
+  </tbody>
+</table>
+<p>直接つないだ場合も同じくらい遅いなら、プロキシは原因ではありません。</p>
+
+<h2>原因を、確認する順に</h2>
+<h3>リクエストごとに新しいトンネル</h3>
+<p>最もよくある原因で、無害に見えるコードから生まれがちです。ループの中で<code>requests.get()</code>を呼ぶ、タスクごとに新しいHTTPクライアントを作る、リクエストのたびにゲートウェイに新しいIPを求める、といったものです。開いているトンネルは1つの出口に結び付いているので、新しいIPは必ず新しいトンネル、つまり上のテストのコールドな経路を意味します。毎回新しいIPが要らないタスクなら、接続を開いたままにし、スティッキーセッションを使って、新しい接続が同じ出口に着くようにします。どのジョブにどちらが必要かは、<a href="/blog/rotating-vs-sticky-proxy-sessions">ローテーションとスティッキーセッションの違い</a>で扱っています。</p>
+<pre><code>import requests
+from requests.adapters import HTTPAdapter
+
+PROXY = "http://USER:PASS@GATEWAY:PORT"
+
+s = requests.Session()
+s.proxies = {"http": PROXY, "https": PROXY}
+s.mount("https://", HTTPAdapter(pool_maxsize=40))  # スレッド数以上にする
+
+r = s.get("https://example.com/", timeout=(10, 30))  # (接続, 読み取り) 秒</code></pre>
+<p>サイトが対応していれば、HTTP/2はさらに効きます。多数のリクエストが1本のトンネルを共有できるからです。そのリクエストは、1つの出口IPも共有します。</p>
+
+<h3>長い経路: 自分、ゲートウェイ、出口、サイト</h3>
+<p>プロキシ経由のリクエストは、4つの地点を通ります。ヨーロッパのクライアントが、米国のゲートウェイを使い、ブラジルの出口から、バージニアにあるサイトに届くと、大西洋と赤道を何度もまたぎ、上の表のすべての往復が、そのぶんを払います。クライアントはゲートウェイの近くに置き、内容が許すなら、サイトの近くの国の出口を選んでください。市やASNでの指定は必要なときには役立ちますが、ゲートウェイが選べる出口のプールを狭めます。</p>
+
+<h3>出口は、誰かの家庭の回線</h3>
+<p>レジデンシャルの出口は、実在する家庭の端末です。ゲートウェイは公衆のインターネットを通ってそこに届き、応答はその家庭のアップロード回線から出ていきます。多くのケーブルやDSLでは、アップロードはダウンロードよりずっと遅い回線です。その回線は、家庭内のほかの通信と共有され、多くはWi-Fiの先にあり、セッションの途中でオフラインになることもあります。モバイルの出口には、無線ネットワークのスケジューリング遅延と、端末の移動で変わる条件が加わります。データセンタープロキシと、データセンターにあるISPプロキシは、帯域が確保されたサーバーで動くため、タイミングがずっと安定しています。対象が受け入れるなら、この安定性が選ぶ主な理由です。受け入れない場合は、<a href="/blog/residential-vs-datacenter-proxies">レジデンシャルとデータセンターのプロキシ</a>で扱っています。</p>
+
+<h3>SOCKSのハンドシェイクと、DNSの名前解決の場所</h3>
+<p>上で説明した往復の増加に加えて、SOCKSは、サイトのホスト名を名前解決する場所も変えます。curlで<code>socks5h://</code>と書けば、名前解決はプロキシが行います。<code>socks5://</code>なら、自分のマシンが名前解決をしてIPアドレスをプロキシに送ります。DNSで振り分けるCDNを使うサイトでは、ローカルで名前解決をすると、出口の近くではなく自分の近くのエッジが返ることがあり、出口は遠いサーバーと通信する羽目になります。さらに、問い合わせが自分のリゾルバーに送られ、これは<a href="/blog/dns-leak-test-what-it-is-and-how-to-fix-it">DNSリークテスト</a>で分かります。HTTPプロキシは、CONNECTリクエストでホスト名を受け取り、自分で名前解決をします。</p>
+
+<h3>並列数、プール、待ち行列</h3>
+<p>ワーカーが少なすぎると、レイテンシがスループットの上限になります。1リクエスト2秒で5スレッドなら、帯域に関係なく毎秒2.5リクエストです。多すぎると、プランの同時接続数の制限、サイトのレート制限、自分の接続プールの後ろにリクエストが並びます。<code>requests</code>のアダプターは、既定ではホストあたり最大10接続しか保持しません。40スレッドで動かすと、urllib3が「Connection pool is full, discarding connection」とログに出します。接続が使用後に捨てられ、次のリクエストがコールドで始まるという意味です。上のコードのように、プールのサイズをスレッド数に合わせ、その後、並列数を段階的（5、10、20、40）に上げて、毎秒のリクエスト数が増えなくなった所で止めます。</p>
+
+<h3>遅さに見える、ブロックと再試行</h3>
+<p>300 msで返ってくる403、429、チャレンジページは速いのではなく、素早く失敗しているだけです。すぐに再試行すれば、時間が2倍になり、GB単位課金のプランでは帯域も2倍になります。ステータスコードとボディを確認し、ゆらぎを付けてバックオフし、Retry-Afterヘッダーに従い、サイトのレート制限と規約を守ってください。タイムアウトも設定します。requestsでは、<code>timeout=(10, 30)</code>で、接続は10秒、バイトの間の待ちは30秒に制限されます。<a href="https://requests.readthedocs.io/en/latest/user/advanced/" target="_blank" rel="noopener noreferrer">requestsのドキュメント</a>は、どちらも実時間の上限ではないこと、接続のタイムアウトはIPアドレスごとに適用されることを指摘しています。つまり、使えないアドレスが2つあるホストは、失敗までに倍の時間がかかることがあります。</p>
+
+<h3>自分のクライアント</h3>
+<p>遅い部分がローカルにあることもあります。ダウンロードのスレッドでのCPU負荷の高い解析、使わない画像やフォントまで取得するヘッドレスブラウザ、プロキシの下で動いているVPN、弱いWi-Fiなどです。ジョブをゲートウェイの近くのサーバーで動かすと、いくつかが一度になくなります。</p>
+
+<h2>当社のスピードテストとプロキシチェッカーが測るもの</h2>
+<p>この調査には、どちらのツールも役立ちます。ただし、各数値に何が含まれるかを知っておく必要があります。</p>
+<p><a href="/tools/speed-test">スピードテスト</a>は、ブラウザ上で動き、当社のサーバーと通信します。Pingは、小さなリクエスト（サーバーが1 KBを返す）を4回送り、最速と最遅を捨てて、残り2つを平均します。ページは同じサーバーから読み込んだばかりなので、これらのリクエストはたいてい開いている接続に載ります。そのため値は、おおよそウォームな1往復に、わずかなサーバー時間を足したものです。ダウンロードは、5 MBの転送を1回、リクエストを出した時点から計るので、最初の1バイトを待つ時間も含まれます。アップロードは、2 MBのPOSTを1回、当社のサーバーが応答するまで計ります。プロキシをテストするには、ブラウザにプロキシを設定し、<a href="/tools/my-ip">グローバルIP確認</a>で出口IPが変わったことを確かめてから、もう一度実行します。その差が、当社のサーバーまでのプロキシ経路のコストです。測るのは当社のサーバーへの1本のストリームで、自分の対象サイトでも、並列スループットでもありません。</p>
+<p><a href="/tools/proxy-tester">プロキシチェッカー</a>は、代わりに当社のサーバー上で動きます。レイテンシは、テストの開始から、プロキシ経由で<code>http://ip-api.com/json</code>のレスポンスヘッダーが戻るまでの時間で、毎回、新しい接続で測ります。これには、当社のサーバーからプロキシへのTCPハンドシェイク、SOCKS4とSOCKS5ではSOCKSのハンドシェイク（HTTPプロキシには、ブラウザが通常のHTTPリクエストを送るのと同じく、CONNECTのやり取りなしにリクエストを直接渡します）、プロキシからip-api.comへの接続、リクエスト1回が含まれます。常にコールドなリクエストなので、自分のcurlテストの再利用された行ではなく、最初の行と比べてください。一括モードは、スレッド数、タイムアウト、待ち時間を調整して最大100件のプロキシをテストし、CSVに書き出せるので、国やゲートウェイを並べて比較するのに便利です。チェッカーのレイテンシは良好なのに、自分のリクエストが遅い場合は、自分とゲートウェイの間の経路を調べてください。</p>
+
+<h2>プロキシの種類を変えるのが対策になる場合</h2>
+<p>接続を再利用し、経路を短くしてもtlsの列が大きく、ばらつくなら、出口のラストワンマイルが限界である可能性が高いです。サイトがレジデンシャル以外のIPを受け入れるなら、同じスクリプトをデータセンターかISPの出口で動かし、同じ列を比べてから決めてください。</p>
+<p>BuyProxyは、<a href="https://www.buyproxy.org/isp-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-why-is-my-proxy-slow" target="_blank" rel="noopener">ローテーションISPプロキシ</a>を$1.49/GBから、<a href="https://www.buyproxy.org/datacenter-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-why-is-my-proxy-slow" target="_blank" rel="noopener">データセンタープロキシ</a>を$0.99/GBから販売しています。標準の<a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-why-is-my-proxy-slow" target="_blank" rel="noopener">レジデンシャルプロキシ</a>も$0.99/GBからで、国の指定と、1つのIPを約10分保持する任意のスティッキーセッションがあります。プレミアム・レジデンシャル（$1.99/GBから）は、州、市、ASNの指定が加わり、スティッキーセッションを3分から24時間の間で設定できます。どちらも実際の家庭回線なので、端末がオフラインになると、IPが早めに変わることがあります。すべてのプランが、ユーザー名とパスワードで、HTTP、HTTPS、SOCKS5に対応しています。最低チャージ額は$5で、クレジットは失効しません。少しだけ購入して、上の測定を自分の対象サイトで先に試せます。全プランは<a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-why-is-my-proxy-slow" target="_blank" rel="noopener">料金ページ</a>にあります。</p>

@@ -1,0 +1,167 @@
+<!--
+title: User agent: como ler, verificar e alterar
+description: A string de user agent diz aos sites o seu navegador e o sistema. Veja o que Chrome 158, curl e Python enviam, como os Client Hints a mudaram e como alterá-la.
+tags: user agent, client hints, fingerprint do navegador
+date: 2026-12-19
+-->
+<p>Uma string de user agent é o valor do header de requisição <code>User-Agent</code>: uma linha de texto que o seu navegador, app ou script envia em toda requisição HTTP para dizer que software ele é. Os servidores a usam para escolher um layout, contar navegadores e filtrar bots. No Chrome atual a string também é vaga de propósito, porque os detalhes precisos (versão exata do sistema, tipo de CPU, número completo da compilação) passaram para headers separados chamados User-Agent Client Hints.</p>
+<p>Tudo abaixo foi capturado em um único Mac em dezembro de 2026: um Apple M1 Pro com macOS 27.0.1, com Chrome 158, curl 8.7.1 e o requests 2.32.5 do Python. As saídas estão resumidas, e nada nelas identifica a rede da máquina.</p>
+
+<h2>O que o curl, o Python e o Chrome enviaram do mesmo Mac</h2>
+<p>O curl imprime todo header de requisição que envia quando você acrescenta <code>-v</code>. As linhas que começam com <code>&gt;</code> são de saída:</p>
+<pre><code>$ curl -v https://httpbin.org/headers
+&gt; GET /headers HTTP/2
+&gt; Host: httpbin.org
+&gt; User-Agent: curl/8.7.1
+&gt; Accept: */*</code></pre>
+<p>A biblioteca requests do Python guarda no objeto de resposta os headers que enviou:</p>
+<pre><code>import requests
+r = requests.get("https://httpbin.org/headers", timeout=10)
+print(r.request.headers)
+
+{'User-Agent': 'python-requests/2.32.5', 'Accept-Encoding': 'gzip, deflate', 'Accept': '*/*', 'Connection': 'keep-alive'}</code></pre>
+<p>Para o Chrome, rodamos o Chrome 158 instalado em modo sem interface contra um pequeno servidor Python local que imprime todo header recebido. Esta é a requisição completa da página, menos o <code>Accept-Language</code>:</p>
+<pre><code>GET / HTTP/1.1
+Host: 127.0.0.1:18766
+Connection: keep-alive
+sec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"
+sec-ch-ua-mobile: ?0
+sec-ch-ua-platform: "macOS"
+Upgrade-Insecure-Requests: 1
+User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36
+Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7
+Sec-Fetch-Site: none
+Sec-Fetch-Mode: navigate
+Sec-Fetch-User: ?1
+Sec-Fetch-Dest: document
+Accept-Encoding: gzip, deflate, br, zstd</code></pre>
+<p>Três coisas se destacam. Os scripts se identificam com clareza, e por isso <code>curl/</code> e <code>python-requests/</code> são as primeiras strings que os filtros de bots procuram. O Chrome descreve um Mac Intel com macOS 10.15.7 enquanto roda em Apple Silicon com macOS 27. E o Chrome sem interface escreve <code>HeadlessChrome</code> no user agent enquanto o header <code>sec-ch-ua</code> continua dizendo “Google Chrome”, uma contradição que ele traz por padrão. Um Chrome normal, com janela, envia a mesma linha com <code>Chrome/158.0.0.0</code> nesse lugar.</p>
+
+<h2>Lendo a string token por token</h2>
+<p>A gramática vem da especificação do HTTP, a RFC 9110: tokens de produto como <code>name/version</code>, cada um opcionalmente seguido de um comentário entre parênteses, do mais significativo ao menos. A mesma RFC pede que as implementações não tomem emprestados tokens de outros produtos para afirmar compatibilidade. Os navegadores fizeram exatamente isso por vinte anos, e uma string do Chrome é quase toda feita de tokens emprestados:</p>
+<table>
+  <thead>
+    <tr><th>Token</th><th>O que realmente significa</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>Mozilla/5.0</code></td><td>Legado. Nos anos 1990, os servidores enviavam frames e outros recursos avançados apenas aos navegadores que se identificavam como Mozilla (Netscape), então todos os outros começaram a dizer que eram Mozilla e nunca pararam.</td></tr>
+    <tr><td><code>(Macintosh; Intel Mac OS X 10_15_7)</code></td><td>Comentário de plataforma. Congelado pela redução do UA, explicada adiante.</td></tr>
+    <tr><td><code>AppleWebKit/537.36</code></td><td>Token do mecanismo, congelado neste valor desde que o mecanismo Blink do Chrome se separou do WebKit em 2013.</td></tr>
+    <tr><td><code>(KHTML, like Gecko)</code></td><td>O WebKit nasceu do mecanismo KHTML do KDE, e o “like Gecko” fez com que ele recebesse as páginas escritas para o Firefox.</td></tr>
+    <tr><td><code>Chrome/158.0.0.0</code></td><td>O navegador de fato e a versão principal. Os números secundário, de compilação e de patch são sempre zero agora.</td></tr>
+    <tr><td><code>Safari/537.36</code></td><td>Permite que sites que procuram “Safari” tratem o Chrome como um navegador WebKit.</td></tr>
+  </tbody>
+</table>
+<p>Os outros navegadores Chromium mantêm essa base e acrescentam o seu próprio token: <code>Edg/</code> no Edge, <code>OPR/</code> no Opera, e o Chrome no iPhone usa <code>CriOS/</code>. O Firefox tem um formato próprio. No Windows, a versão atual (Firefox 161) envia:</p>
+<pre><code>Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:161.0) Gecko/20100101 Firefox/161.0</code></pre>
+<p>Os rastreadores que querem ser reconhecidos colocam um nome e uma URL de contato no comentário, como o Googlebot faz com <code>Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)</code>. Os sites que se importam verificam essas afirmações por DNS reverso, e não confiando na string.</p>
+<p>Como todo navegador Chromium contém <code>Chrome/</code> e todo navegador WebKit contém <code>Safari/</code>, um analisador precisa testar primeiro o token mais específico. O nosso <a href="/tools/user-agent">verificador de user agent</a> verifica primeiro nomes de bots e scripts (curl, python-requests, wget, Scrapy, qualquer coisa que contenha “bot”, “crawl” ou “spider”), depois <code>Edg/</code>, <code>OPR/</code>, <code>Chrome/</code>, <code>Chromium/</code> e <code>Firefox/</code>, e só chama uma string de Safari quando ela também traz um token <code>Version/</code>. A <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/User-Agent" target="_blank" rel="noopener noreferrer">referência de User-Agent da MDN</a> mantém strings de exemplo atuais de cada navegador se você precisar de mais.</p>
+
+<h2>Por que o Chrome informa Intel Mac OS X 10_15_7 em um Mac Apple Silicon</h2>
+<p>Isso é a redução do User-Agent, que o Chromium implantou em fases entre o Chrome 101 e o Chrome 113, em 2022 e 2023. A <a href="https://www.chromium.org/updates/ua-reduction/" target="_blank" rel="noopener noreferrer">página de redução do UA do Chromium</a> lista o que foi congelado:</p>
+<ul>
+  <li>As versões secundária, de compilação e de patch são sempre <code>0.0.0</code> (a partir do Chrome 101).</li>
+  <li>Cada sistema de computador informa uma plataforma fixa (a partir do Chrome 107): <code>Windows NT 10.0; Win64; x64</code>, <code>Macintosh; Intel Mac OS X 10_15_7</code>, <code>X11; Linux x86_64</code> ou <code>X11; CrOS x86_64 14541.0.0</code>.</li>
+  <li>O Android informa <code>Linux; Android 10; K</code> seja qual for a versão real e o modelo do celular (a partir do Chrome 110).</li>
+  <li>A partir do Chrome 113, todo carregamento de página recebe a string reduzida. O teste de exclusão para sites acabou.</li>
+</ul>
+<p>Duas consequências práticas. Você não consegue distinguir o Windows 11 do Windows 10 pela string; a Microsoft diz com todas as letras que ela não será atualizada para diferenciá-los. E qualquer analisador que leia o token de plataforma informa o valor congelado. O nosso mostra todo Mac atual como macOS 10.15.7 e toda máquina Windows com Chromium como “Windows 10 / 11”. O analisador está lendo corretamente; o navegador é que está sendo vago.</p>
+
+<h2>Para onde foi o detalhe: User-Agent Client Hints</h2>
+<p>A informação retirada da string agora viaja em headers de requisição <code>Sec-CH-UA-*</code>. Os navegadores Chromium enviam três deles por padrão em conexões seguras: <code>Sec-CH-UA</code> (marcas e versões principais), <code>Sec-CH-UA-Mobile</code> e <code>Sec-CH-UA-Platform</code>, os três que você vê na captura acima. Qualquer coisa mais precisa precisa ser pedida pelo servidor com um header de resposta <code>Accept-CH</code>, como descreve a <a href="https://developer.chrome.com/docs/privacy-security/user-agent-client-hints" target="_blank" rel="noopener noreferrer">documentação de Client Hints do Chrome</a>.</p>
+<p>Para observar essa ida e volta, mudamos o servidor local para responder com:</p>
+<pre><code>Accept-CH: Sec-CH-UA-Platform-Version, Sec-CH-UA-Full-Version-List, Sec-CH-UA-Arch, Sec-CH-UA-Bitness, Sec-CH-UA-Model
+Critical-CH: Sec-CH-UA-Platform-Version</code></pre>
+<p>O <code>Critical-CH</code> diz ao Chrome que a página depende daquela dica, então, em vez de esperar o próximo carregamento de página, ele tentou de novo na hora. O servidor registrou duas requisições seguidas (resumidas às linhas do user agent e das dicas):</p>
+<pre><code>---- GET / HTTP/1.1
+sec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"
+sec-ch-ua-mobile: ?0
+sec-ch-ua-platform: "macOS"
+User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36
+---- GET / HTTP/1.1
+User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36
+sec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"
+sec-ch-ua-mobile: ?0
+sec-ch-ua-arch: "arm"
+sec-ch-ua-platform: "macOS"
+sec-ch-ua-platform-version: "27.0.1"
+sec-ch-ua-model: ""
+sec-ch-ua-bitness: "64"
+sec-ch-ua-full-version-list: "Chromium";v="158.0.8127.91", "Not.A/Brand";v="24.0.0.0", "Google Chrome";v="158.0.8127.91"</code></pre>
+<p>O mesmo navegador que se diz um Mac Intel com 10.15.7 informa, quando perguntado, uma CPU ARM de 64 bits, macOS 27.0.1 e o número completo da compilação. O JavaScript daquela página obteve a mesma resposta de <code>navigator.userAgentData.getHighEntropyValues()</code>:</p>
+<pre><code>{"architecture":"arm","bitness":"64","mobile":false,"model":"","platform":"macOS","platformVersion":"27.0.1", ...}</code></pre>
+<p>O servidor era um <code>http://127.0.0.1</code> simples; o Chrome enviou as dicas porque trata o localhost como contexto seguro. Um site público precisa estar em HTTPS para recebê-las.</p>
+<p>Três detalhes ajudam ao ler esses headers:</p>
+<ul>
+  <li><strong>A marca falsa é de propósito.</strong> “Not.A/Brand” é GREASE: o Chrome mistura uma marca inventada cujo nome e versão variam, para que os servidores não gravem no código uma lista exata de marcas e quebrem quando ela mudar.</li>
+  <li><strong>O Windows 11 mora em uma dica.</strong> Segundo a <a href="https://learn.microsoft.com/en-us/microsoft-edge/web-platform/how-to-detect-win11" target="_blank" rel="noopener noreferrer">documentação do Edge da Microsoft</a>, um <code>Sec-CH-UA-Platform-Version</code> de 13.0.0 ou maior significa Windows 11, e de 1.0.0 a 10.0.0 significa Windows 10.</li>
+  <li><strong>Só o Chromium as envia.</strong> O Firefox e o Safari não implementaram o User-Agent Client Hints; o <a href="https://caniuse.com/wf-ua-client-hints" target="_blank" rel="noopener noreferrer">caniuse</a> mostra nenhum suporte até o Firefox 164 e o Safari 27.3 em dezembro de 2026. Nenhum <code>Sec-CH-UA</code> vindo do Firefox ou do Safari é normal. Nenhum <code>Sec-CH-UA</code> vindo de algo que diz ser Chrome por HTTPS é um sinal em si.</li>
+</ul>
+
+<h2>Mudar a string deixa as dicas para trás</h2>
+<p>É aqui que a maior parte da falsificação de user agent desmorona. Iniciamos o mesmo Chrome com a opção <code>--user-agent</code> definida como uma string do Chrome para Windows e capturamos a requisição de novo:</p>
+<pre><code>sec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"
+sec-ch-ua-mobile: ?0
+sec-ch-ua-platform: "macOS"
+User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36</code></pre>
+<p>A string diz Windows; a dica duas linhas acima diz macOS. O Chrome de verdade nunca envia esse par, então é uma das verificações mais baratas que um filtro de bots pode fazer. Está longe de ser a única:</p>
+<ul>
+  <li><strong>O resto do conjunto de headers.</strong> Compare a requisição do Chrome com a do curl: nenhum <code>Sec-Fetch-*</code>, nenhum <code>Upgrade-Insecure-Requests</code> e <code>Accept: */*</code> em vez da longa lista do Chrome. Copiar o user agent do Chrome para um script muda uma linha de uma dúzia.</li>
+  <li><strong>O protocolo.</strong> O requests fala HTTP/1.1 (<code>r.raw.version</code> devolveu 11 na nossa execução), enquanto o curl negociou HTTP/2 com o mesmo servidor, como os navegadores normalmente fazem.</li>
+  <li><strong>O handshake TLS.</strong> O ClientHello é enviado antes de qualquer header e identifica a biblioteca TLS por trás do cliente. Os produtos de gestão de bots o resumem em fingerprints JA3 ou JA4. Um user agent de Chrome chegando em um handshake de Python ou de curl contradiz a si mesmo antes de o servidor ler um único header.</li>
+  <li><strong>Localização e idioma.</strong> O JavaScript pode ler o fuso horário e os idiomas do navegador e compará-los com o lugar em que o IP se geolocaliza; veja <a href="/blog/why-does-my-ip-show-the-wrong-location">por que um IP pode mostrar a localização errada</a> antes de culpar o proxy por uma divergência.</li>
+  <li><strong>O tipo de IP.</strong> Um user agent de iPhone vindo de uma faixa de datacenter é um par estranho. Endereços móveis e residenciais combinam com perfis de navegador de consumidor; <a href="/blog/residential-vs-datacenter-proxies">proxy residencial ou de datacenter</a> trata da diferença.</li>
+</ul>
+<p>A regra que seguimos: rode um navegador de verdade, mantenha o user agent dele e mude o que está em volta (IP, fuso horário, idioma). Se você precisa se apresentar como outro navegador, por exemplo para testar como o seu próprio site atende usuários de Android, mude as dicas junto com a string. Tanto o DevTools quanto o Puppeteer fazem isso, como mostrado abaixo.</p>
+
+<h2>Como verificar o seu user agent</h2>
+<ul>
+  <li><strong>No navegador:</strong> abra o verificador de user agent. Ele mostra a sua string bruta com um botão de copiar, uma aba Dados analisados (navegador, versão, mecanismo, SO, tipo de dispositivo e uma marcação Bot / rastreador) e uma aba Headers brutos. Essa aba lista onze headers da requisição em segundo plano que a própria página faz ao nosso servidor: <code>user-agent</code>, <code>accept</code>, <code>accept-language</code>, <code>accept-encoding</code>, as três dicas <code>sec-ch-ua</code> padrão, <code>dnt</code>, <code>upgrade-insecure-requests</code>, <code>sec-fetch-site</code> e <code>sec-fetch-mode</code>. Como essa requisição é uma busca por script e não um carregamento de página, espere <code>accept: */*</code> e <code>sec-fetch-mode: cors</code> ali, e não os valores de carregamento de página mostrados antes. O verificador não pede dicas de alta entropia.</li>
+  <li><strong>No console do DevTools:</strong> <code>navigator.userAgent</code> devolve a string. Nos navegadores Chromium, <code>await navigator.userAgentData.getHighEntropyValues(['platformVersion', 'architecture'])</code> devolve as dicas detalhadas. O Firefox e o Safari não têm <code>navigator.userAgentData</code>.</li>
+  <li><strong>De um script:</strong> <code>curl -v</code> ou <code>r.request.headers</code> no Python, como na primeira seção, mostram exatamente o que o seu código envia. Aponte-os para um eco neutro, como httpbin.org/headers, para ver o que chegou.</li>
+</ul>
+
+<h2>Como alterar, cliente por cliente</h2>
+<h3>Chrome</h3>
+<p>Abra o DevTools, pressione <code>Cmd+Shift+P</code> no Mac ou <code>Ctrl+Shift+P</code> nos outros sistemas, execute “Show Network conditions”, desmarque “Use browser default” em User agent, depois escolha ou digite uma string e recarregue. A seção “User agent client hints” logo abaixo define as marcas e a plataforma correspondentes, então preencha-a. O guia do Google para <a href="https://developer.chrome.com/docs/devtools/device-mode/override-user-agent" target="_blank" rel="noopener noreferrer">substituir o user agent no DevTools</a> mostra o passo a passo. Trate isso como uma ferramenta de teste, e não como uma configuração do navegador.</p>
+<h3>Safari</h3>
+<p>Ative Safari &gt; Ajustes &gt; Avançado &gt; “Mostrar recursos para desenvolvedores web”. O menu Desenvolver aparece então na barra de menus, e Desenvolver &gt; User Agent troca a string. O Safari não envia Client Hints, então não há nada para manter em sincronia.</p>
+<h3>Firefox</h3>
+<p>No Modo de Design Responsivo, escolher um dispositivo define o user agent dele, e Adicionar dispositivo personalizado permite digitar o seu. Para uma substituição global, crie uma preferência de string chamada <code>general.useragent.override</code> em <code>about:config</code>; apague-a para voltar ao padrão.</p>
+<h3>curl</h3>
+<pre><code>curl -v -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36" https://httpbin.org/headers</code></pre>
+<p><code>-A ""</code> remove o header por completo (conferimos: o httpbin recebeu então só Host e Accept) e <code>-A " "</code> o envia em branco. O handshake continua sendo do curl.</p>
+<h3>Python requests</h3>
+<pre><code>import requests
+
+s = requests.Session()
+s.headers.update({
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "Accept-Language": "en-US,en;q=0.9",
+})
+r = s.get("https://httpbin.org/headers", timeout=10)
+print(r.request.headers["User-Agent"])</code></pre>
+<p>Isso corrige o header, e não a versão do HTTP nem o fingerprint TLS. Para alvos que verificam isso, use um navegador de verdade.</p>
+<h3>Puppeteer e opções do Chrome</h3>
+<p>O <code>page.setUserAgent()</code> atual do Puppeteer recebe um objeto de opções, e o campo <code>userAgentMetadata</code> dele define os Client Hints junto com a string:</p>
+<pre><code>await page.setUserAgent({
+  userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36',
+  userAgentMetadata: {
+    brands: [
+      { brand: 'Chromium', version: '158' },
+      { brand: 'Google Chrome', version: '158' },
+    ],
+    platform: 'Windows',
+    platformVersion: '13.0.0',
+    architecture: 'x86',
+    model: '',
+    mobile: false,
+  },
+});</code></pre>
+<p>A opção de inicialização <code>--user-agent</code> do próprio Chrome só substitui a string, como a captura acima mostra. A opção de contexto <code>userAgent</code> do Playwright está documentada como uma substituição de string sem nada dito sobre as dicas, então, seja o que você usar, carregue um eco de headers naquele navegador e leia o que realmente sai.</p>
+
+<h2>Um proxy muda o seu IP, não o seu user agent</h2>
+<p>Em URLs <code>http://</code>, um proxy HTTP repassa o seu User-Agent como está, a menos que tenha sido configurado para reescrevê-lo. Em URLs <code>https://</code>, ele retransmite um túnel criptografado e nunca vê os headers internos. Uma peculiaridade: o curl também coloca o seu User-Agent na requisição <code>CONNECT</code> que envia ao proxy, então o operador do proxy vê <code>curl/8.7.1</code> mesmo quando os headers do site estão criptografados. O que os proxies podem e não podem acrescentar às suas requisições está em <a href="/blog/proxy-headers-x-forwarded-for-via-forwarded">headers de proxy: X-Forwarded-For, Via e Forwarded</a>.</p>
+
+<h2>Combinando o IP com o perfil do navegador</h2>
+<p>Depois que o lado do navegador estiver coerente, o IP precisa combinar com ele: um endereço residencial ou móvel para um perfil de navegador de consumidor, em um país que corresponda ao fuso horário e ao idioma, mantido durante toda a sessão. A BuyProxy (buyproxy.org) vende <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-what-is-a-user-agent-string" target="_blank" rel="noopener">proxies residenciais</a> a partir de $0.99/GB, com seleção por país em mais de 195 países, rotativos ou com sessões sticky que mantêm um IP por cerca de 10 minutos. O <a href="https://www.buyproxy.org/premium-residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-what-is-a-user-agent-string" target="_blank" rel="noopener">Residencial premium</a> ($1.99/GB) acrescenta seleção por estado, cidade e ASN, com uma duração de sessão sticky que você define de 3 minutos a 24 horas; são conexões domésticas reais, então um IP pode mudar antes do tempo se o dispositivo ficar offline. Para user agents de celular há os <a href="https://www.buyproxy.org/mobile-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-what-is-a-user-agent-string" target="_blank" rel="noopener">proxies móveis</a> a partir de $3.99/GB. Todos funcionam por HTTP, HTTPS e SOCKS5 com usuário e senha, as recargas começam em $5 por cartão ou criptomoeda e os créditos não expiram. Com qualquer provedor, confirme o IP de saída em <a href="/tools/my-ip">Qual é o meu IP</a> e os headers enviados em um eco de headers antes de aumentar a escala.</p>

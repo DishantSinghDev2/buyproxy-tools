@@ -1,0 +1,172 @@
+<!--
+title: Proxy Rotating vs Sticky: Kapan IP Anda Berganti
+description: Proxy rotating mengganti IP per koneksi, bukan per permintaan. Tes lokal menunjukkan efek keep-alive, kapan memakai sticky, dan berapa lama menahan IP.
+tags: proxy rotating, sesi sticky, dasar proxy
+date: 2026-12-19
+-->
+<p>Proxy <strong>rotating</strong> memberi Anda IP keluar baru setiap kali Anda membuka koneksi baru lewat gateway-nya. Sesi <strong>sticky</strong> terus mengirim lalu lintas Anda lewat exit yang sama selama waktu tertentu, terikat pada ID sesi yang Anda pilih. Pakai sticky saat situs harus mengaitkan satu langkah dengan langkah berikutnya (login, keranjang, formulir beberapa halaman), dan pakai rotating saat setiap permintaan berdiri sendiri.</p>
+<p>Satu detail mengubah cara Anda menulis klien. Untuk HTTPS, gateway rotating hanya bisa mengganti IP Anda saat koneksi baru dibuka, jadi "IP baru per permintaan" sebenarnya berarti "IP baru per koneksi", dan pustaka HTTP Anda yang menentukan seberapa sering itu terjadi. Tes lokal di bawah menunjukkan requests.Session pada gateway rotating berperilaku seperti bukan keduanya.</p>
+
+<h2>Apa yang dilihat gateway saat Anda mengambil halaman HTTPS</h2>
+<p>Klien Anda tidak pernah meminta halamannya sendiri kepada gateway. Ia mengirim permintaan CONNECT yang hanya menyebut host dan port. Gateway membuka koneksi TCP ke host itu dari salah satu exit-nya, membalas 200, dan sejak itu merelai byte terenkripsi yang tidak bisa dibacanya. Ini curl yang lewat gateway uji lokal yang dijelaskan di bagian berikutnya (dipangkas):</p>
+<pre><code>$ curl -sv -x http://USER-session-a1b2:PASS@127.0.0.1:3129 --cacert cert.pem https://localhost:9443/ip
+&gt; CONNECT localhost:9443 HTTP/1.1
+&gt; Host: localhost:9443
+&gt; Proxy-Authorization: Basic VVNFUi1zZXNzaW9uLWExYjI6UEFTUw==
+&gt; User-Agent: curl/8.7.1
+&gt; Proxy-Connection: Keep-Alive
+&gt;
+&lt; HTTP/1.1 200 Connection established
+&lt;
+* CONNECT tunnel established, response 200
+* (304) (OUT), TLS handshake, Client hello (1):
+...
+&gt; GET /ip HTTP/1.1
+&gt; Host: localhost:9443
+...
+{"ip": "203.0.113.14"}</code></pre>
+<p><a href="https://www.rfc-editor.org/rfc/rfc9110#section-9.3.6" target="_blank" rel="noopener noreferrer">RFC 9110, bagian 9.3.6 (CONNECT)</a> menyatakan bahwa setelah balasan sukses, proxy membatasi dirinya pada "blind forwarding of data, in both directions, until the tunnel is closed." Semua yang diketahui gateway tentang Anda berasal dari beberapa baris header di atas: host dan port tujuan, serta username, tempat penyedia menaruh ID sesi dan opsi penargetan. Baris GET, cookie Anda, dan setiap permintaan berikutnya pada koneksi itu berjalan di dalam TLS. Satu-satunya saat gateway bisa memilih exit adalah ketika terowongan dibuka.</p>
+<p>URL http:// biasa bekerja berbeda. Klien mengirim setiap permintaan ke proxy dengan URL lengkap di baris permintaan, bentuk absolut di <a href="https://www.rfc-editor.org/rfc/rfc9112#section-3.2.2" target="_blank" rel="noopener noreferrer">RFC 9112, bagian 3.2.2</a>, sehingga gateway melihat setiap permintaan dan bisa memilih exit baru untuk masing-masing, bahkan pada koneksi yang dipakai ulang. Dilakukan atau tidak, itu terserah penyedia, dan sangat sedikit yang layak diambil masih dilayani lewat HTTP biasa. SOCKS5 berperilaku seperti CONNECT: setiap perintah connect SOCKS membuka satu aliran TCP lewat satu exit. <a href="/blog/socks5-vs-http-proxy">Perbandingan SOCKS5 vs proxy HTTP</a> membahas perbedaan lainnya.</p>
+
+<h2>Sebuah tes: satu gateway rotating, dipanggil dengan lima cara berbeda</h2>
+<p>Untuk melihat efeknya tanpa menebak-nebak isi dapur penyedia mana pun, kami menulis lab Python kecil yang menjalankan dua server di 127.0.0.1:</p>
+<ul>
+  <li>Gateway mainan di port 3129. Setiap terowongan CONNECT baru mendapat alamat berikutnya dari 203.0.113.0/24, rentang dokumentasi yang mewakili IP exit sungguhan. Jika username proxy berisi "session-" diikuti sebuah ID, ID yang sama selalu mendapat exit yang sama, yaitu sesi sticky.</li>
+  <li>Origin HTTPS di port 9443 yang membalas dengan alamat exit dari terowongan tempat permintaan tiba. Seperti kebanyakan web server sungguhan, ia menutup koneksi keep-alive yang menganggur; di sini batasnya 5 detik.</li>
+</ul>
+<p>Semuanya dijalankan di macOS pada Desember 2026 dengan curl 8.7.1, Python 3.9.6 dan requests 2.32.5. Pertama, curl:</p>
+<pre><code># tiga kali jalan terpisah: tiga koneksi, tiga exit
+$ for i in 1 2 3; do curl -s -x http://127.0.0.1:3129 --cacert cert.pem https://localhost:9443/ip; echo; done
+{"ip": "203.0.113.10"}
+{"ip": "203.0.113.11"}
+{"ip": "203.0.113.12"}
+
+# satu kali jalan, dua URL: curl memakai ulang koneksinya, jadi satu exit
+$ curl -s -x http://127.0.0.1:3129 --cacert cert.pem https://localhost:9443/ip https://localhost:9443/ip
+{"ip": "203.0.113.13"}{"ip": "203.0.113.13"}
+
+# username sticky, tiga kali jalan terpisah: exit selalu sama
+$ for i in 1 2 3; do curl -s -x http://USER-session-a1b2:PASS@127.0.0.1:3129 --cacert cert.pem https://localhost:9443/ip; echo; done
+{"ip": "203.0.113.14"}
+{"ip": "203.0.113.14"}
+{"ip": "203.0.113.14"}</code></pre>
+<p>Lalu Python, lewat gateway tanpa ID sesi, jadi dalam mode rotating. Tanpa label print-nya, bagian Session dari skrip itu pada dasarnya begini:</p>
+<pre><code>PROXY = "http://127.0.0.1:3129"
+s = requests.Session()
+s.proxies.update({"http": PROXY, "https": PROXY})
+s.verify = "cert.pem"
+for _ in range(3):
+    print(s.get("https://localhost:9443/ip").json()["ip"])</code></pre>
+<p>Keluaran dari skrip lengkapnya:</p>
+<pre><code>requests.get(), 3 calls:
+   203.0.113.15
+   203.0.113.16
+   203.0.113.17
+requests.Session(), 3 calls:
+   203.0.113.18
+   203.0.113.18
+   203.0.113.18
+same Session, different hostname (127.0.0.1):
+   203.0.113.19
+same Session, back to localhost after 6 s idle:
+   203.0.113.20</code></pre>
+<p>Log gateway menunjukkan apa yang terjadi di baliknya (dipangkas pada panggilan Session):</p>
+<pre><code>[gateway   9.1s] tunnel 11: CONNECT localhost:9443 user=- -&gt; exit 203.0.113.18
+[gateway   9.1s] tunnel 12: CONNECT 127.0.0.1:9443 user=- -&gt; exit 203.0.113.19
+[gateway  14.1s] tunnel 11: closed after 2604 bytes
+[gateway  14.1s] tunnel 12: closed after 1832 bytes
+[gateway  15.1s] tunnel 13: CONNECT localhost:9443 user=- -&gt; exit 203.0.113.20</code></pre>
+<p>Tiga permintaan ke localhost lewat satu terowongan. Nama host kedua mendapat terowongannya sendiri. Kedua terowongan ditutup tepat 5 detik setelah pemakaian terakhir, saat origin memutus koneksi yang menganggur, dan permintaan berikutnya harus membuka terowongan 13 dengan exit baru.</p>
+
+<h2>Arti tes ini untuk kode sungguhan</h2>
+<ul>
+  <li><strong>Session pada paket rotating tidak merotasi.</strong> requests mempertahankan koneksi ke setiap host dan memakainya ulang, seperti dinyatakan <a href="https://requests.readthedocs.io/en/latest/user/advanced/#session-objects" target="_blank" rel="noopener noreferrer">dokumentasi requests tentang objek Session</a>, sehingga tiga panggilan keluar lewat satu exit. Browser dan klien HTTP/2 melangkah lebih jauh, membawa banyak permintaan ke satu situs lewat satu koneksi.</li>
+  <li><strong>Ia juga tidak sticky.</strong> Exit berganti ketika Session memanggil nama host kedua, karena setiap host mendapat koneksi pool-nya sendiri dan karenanya terowongannya sendiri. Exit berganti lagi setelah server menutup koneksi yang menganggur. Pada situs sungguhan Anda tidak mengendalikan timeout itu, jadi IP berganti di saat yang tidak Anda pilih: login di satu exit, halaman berikutnya di exit lain, dengan cookie sesi yang sama. Bagi pemeriksa penipuan, itu mirip sekali dengan cookie curian.</li>
+  <li><strong>Routing sticky bertahan melewati koneksi baru.</strong> ID sesi di username dicocokkan setiap kali terowongan dibuka, jadi proses curl yang terpisah tetap mendapat satu exit. Itulah sifat yang dibutuhkan alur multi-langkah, dan ia tidak bergantung pada cara klien Anda menangani koneksi.</li>
+  <li><strong>Isi respons yang tidak dibaca menghabiskan satu exit.</strong> Dokumentasi yang sama mencatat bahwa koneksi baru kembali ke pool setelah isi respons dibaca sampai habis. Dengan stream=True dan isi yang tidak pernah selesai Anda baca, panggilan berikutnya membuka koneksi baru, yang pada paket rotating berarti IP baru.</li>
+</ul>
+
+<h2>Samakan klien dengan mode yang Anda pilih</h2>
+<p>Jika Anda menginginkan IP segar untuk setiap permintaan, paksa koneksi segar untuk setiap permintaan. Proses curl terpisah melakukannya, begitu juga requests.get() tanpa Session. Dengan Session, kirim header Connection: close. Pada putaran baru dari lab yang sama:</p>
+<pre><code># s.get("https://localhost:9443/ip", headers={"Connection": "close"}), tiga kali
+Session + "Connection: close", 3 calls:
+   203.0.113.11
+   203.0.113.12
+   203.0.113.13</code></pre>
+<p>Harganya adalah koneksi TCP baru, pertukaran CONNECT, dan handshake TLS lewat gateway pada setiap permintaan, yang menambah latensi. <a href="/blog/why-is-my-proxy-slow">Kenapa Proxy Saya Lambat?</a> merinci biaya-biaya itu.</p>
+<p>Jika Anda menginginkan satu IP untuk beberapa nama host dan jeda menganggur, jangan mengandalkan keep-alive. Pakai ID sesi sticky. Kebanyakan penyedia mengatur stickiness lewat username proxy: Anda menambahkan parameter sesi dan ID karangan Anda, dan kadang durasi. Gateway memetakan ID itu ke sebuah exit sampai sesi berakhir atau exit-nya hilang. ID baru mendapat IP baru, jadi sepuluh worker dengan sepuluh ID biasanya mendapat sepuluh IP berbeda. Sintaks persisnya berbeda menurut penyedia, jadi salin dari dashboard Anda dan susun username di satu tempat saja:</p>
+<pre><code>import secrets
+
+GATEWAY = "gateway.example.com:PORT"
+PASSWORD = "PASS"
+# Hanya contoh bentuk. Pakai format yang didokumentasikan penyedia Anda.
+USER_TEMPLATE = "USER-session-{sid}"
+
+def sticky_proxy(sid=None):
+    sid = sid or secrets.token_hex(4)
+    user = USER_TEMPLATE.format(sid=sid)
+    url = f"http://{user}:{PASSWORD}@{GATEWAY}"
+    return sid, {"http": url, "https": url}</code></pre>
+<p>Beri setiap tugas ID-nya sendiri dan cookie jar-nya sendiri. Berbagi satu ID di banyak thread menaruh semuanya pada satu IP, yang merupakan cara tercepat menabrak batas laju per IP.</p>
+
+<h2>Tugas mana butuh mode mana</h2>
+<table>
+  <thead>
+    <tr><th>Tugas</th><th>Mode</th><th>Alasan</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Pengambilan halaman yang berdiri sendiri (halaman produk, daftar publik, hasil pencarian)</td><td>Rotating, satu koneksi per permintaan</td><td>Setiap permintaan berdiri sendiri, dan beban tersebar ke banyak IP</td></tr>
+    <tr><td>Paginasi</td><td>Sticky singkat, atau rotating jika setiap halaman punya URL sendiri</td><td>Sebagian situs mengikat kursor atau token halaman pada sesi, dan pergantian IP di tengah urutan bisa memicu pemeriksaan ulang</td></tr>
+    <tr><td>Login ke akun yang Anda kendalikan</td><td>Sticky</td><td>Cookie sesi sering dinilai risikonya terhadap IP, dan login yang disusul permintaan dari beberapa negara tampak seperti pengambilalihan akun</td></tr>
+    <tr><td>Keranjang dan checkout</td><td>Sticky, cukup lama untuk menyelesaikannya</td><td>Status keranjang tersimpan di sesi, dan pemeriksaan penipuan membandingkan IP antar langkah</td></tr>
+    <tr><td>Formulir multi-langkah (pemesanan, pengajuan)</td><td>Sticky</td><td>Token formulir dan status langkah terikat pada sesi</td></tr>
+    <tr><td>Mengelola akun yang Anda berwenang menjalankannya, sesuai aturan platform</td><td>Sticky panjang atau IP statis</td><td>IP yang konsisten per akun tampak seperti pemakaian normal</td></tr>
+    <tr><td>Pengecekan geo dan verifikasi iklan</td><td>Rotating dengan penargetan negara</td><td>Anda menginginkan banyak sudut pandang, bukan kesinambungan</td></tr>
+  </tbody>
+</table>
+<p>Mode apa pun yang Anda pakai, atur laju permintaan sesuai batas laju situs dan ikuti ketentuannya. Tidak ada mode yang membuat lalu lintas berat menjadi dapat diterima.</p>
+
+<h2>Berapa lama sesi sticky sebaiknya berlangsung</h2>
+<p>Panjang sesi adalah soal pertukaran. Terlalu pendek, IP berganti di tengah tugas: Anda ter-logout, keranjang kosong, atau situs meminta verifikasi lagi. Terlalu panjang, Anda bergantung pada satu exit lebih lama. Exit residential dan mobile adalah perangkat sungguhan yang bisa offline, dan setiap permintaan dalam sesi mendarat di satu IP, yang memusatkan lalu lintas Anda pada batas per IP situs itu.</p>
+<p>Atur panjangnya sesuai tugas terlama Anda ditambah margin. Login yang disusul 20 halaman dan memakan 3 menit cocok dengan sesi 5 sampai 10 menit. Pekerjaan akun yang tersebar sepanjang hari membutuhkan beberapa jam, atau IP statis. Ganti ID sesi di antara tugas, jangan pernah di tengah satu tugas.</p>
+
+<h2>Ketika exit sticky menghilang di tengah tugas</h2>
+<p>Sesi sticky bersifat best effort pada pool residential dan mobile. Router rumah di-reboot, ponsel berpindah jaringan, sebuah exit offline. Bergantung pada penyedia, gateway lalu mengembalikan galat koneksi atau diam-diam memindahkan ID sesi Anda ke IP baru. Siapkan diri untuk keduanya:</p>
+<ul>
+  <li><strong>Catat IP keluar</strong> di awal setiap tugas dengan memanggil layanan echo IP seperti https://api.ipify.org lewat ID sesi yang sama, dan periksa lagi sebelum langkah sensitif seperti checkout.</li>
+  <li><strong>Mulai ulang dari titik aman</strong> jika IP berubah. Jangan membawa cookie lama ke IP baru di tengah checkout. Mulai alurnya lagi dengan ID sesi baru dan cookie jar kosong.</li>
+  <li><strong>Jangan menghujani dengan percobaan ulang.</strong> Jeda singkat dan mulai ulang yang bersih lebih baik daripada sepuluh percobaan ulang seketika pada IP apa pun yang diberikan gateway berikutnya.</li>
+</ul>
+
+<h2>Mengecek rotasi dan stickiness pada paket Anda sendiri</h2>
+<p>Jangan percaya begitu saja pada deskripsi paket. Keempat pengecekan ini hanya butuh beberapa menit, dan dua yang pertama tidak membutuhkan apa pun selain terminal.</p>
+<h3>1. Ulangi permintaan ke layanan echo IP</h3>
+<p>Setiap proses curl membuka koneksi baru, jadi ini menunjukkan apa yang dilakukan gateway per koneksi:</p>
+<pre><code>for i in 1 2 3 4 5; do curl -s -x http://USER:PASS@gateway.example.com:PORT https://api.ipify.org; echo; sleep 2; done</code></pre>
+<p>Pada setup rotating Anda akan melihat sebagian besar IP berbeda; rotasi tidak menjanjikan keunikan, jadi pengulangan sesekali itu wajar. Ganti dengan username sticky dan Anda akan melihat IP yang sama lima kali.</p>
+<h3>2. Ukur berapa lama sesi benar-benar bertahan</h3>
+<p>Skrip ini melakukan polling lewat satu ID sesi setiap 30 detik dan hanya mencetak saat IP berubah:</p>
+<pre><code>import time, requests
+
+PROXY = "http://STICKY_USERNAME:PASS@gateway.example.com:PORT"
+proxies = {"http": PROXY, "https": PROXY}
+last, start = None, time.time()
+
+while time.time() - start &lt; 30 * 60:
+    try:
+        ip = requests.get("https://api.ipify.org", proxies=proxies, timeout=15).text.strip()
+    except requests.RequestException as e:
+        ip = f"error: {type(e).__name__}"
+    if ip != last:
+        print(f"{time.time() - start:6.0f}s  {ip}")
+        last = ip
+    time.sleep(30)</code></pre>
+<p>Skrip ini sengaja memakai requests.get(), bukan Session. Seperti ditunjukkan lab tadi, setiap panggilan requests.get() adalah koneksi baru, jadi Anda menguji pemetaan sesi gateway, bukan terowongan yang tetap hidup. Jalankan beberapa kali. Perubahan pertama memberi tahu Anda berapa lama sesi sebenarnya bertahan pada pool itu, yang lebih penting daripada panjang yang diiklankan.</p>
+<h3>3. Pakai Cek Proxy kami dalam mode Massal</h3>
+<p><a href="/tools/proxy-tester">Cek Proxy</a> menguji proxy dari server kami dengan mengambil http://ip-api.com/json lewat proxy itu, dan menerima proxy HTTP, SOCKS4 dan SOCKS5. Untuk mengecek rotasi tanpa menulis kode, pindah ke mode Massal dan tempel baris proxy yang sama sebanyak 10 kali (Massal menerima sampai 100 baris). Atur thread ke 1 dan jeda ke 1 atau 2 detik. Setiap baris mendapat koneksi segarnya sendiri, jadi baris rotating akan menampilkan campuran alamat di kolom IP keluar dan baris sticky akan menampilkan satu alamat di setiap baris. Kolom Lokasi dan ISP menunjukkan apakah penargetan negara Anda berfungsi, dan Ekspor CSV menyimpan setiap baris yang dites. Satu catatan: nilai anonimitas berasal dari dua permintaan terpisah ke layanan pemantul header, masing-masing pada koneksinya sendiri, sehingga pada baris rotating keduanya bisa keluar lewat exit yang berbeda dari yang tampil di kolom IP keluar. Data lokasi berasal dari database ip-api.com, jadi baca hasil tingkat kota dengan catatan di <a href="/blog/why-does-my-ip-show-the-wrong-location">kenapa lokasi IP bisa salah</a>.</p>
+<h3>4. Cek apa yang dilihat situs di browser Anda</h3>
+<p>Untuk pekerjaan di browser, rutekan browser lewat sesi sticky Anda dan buka <a href="/tools/my-ip">Cek IP Saya</a>. Halaman itu menampilkan IP yang dilihat situs, dengan lokasi, ISP, nomor AS, dan penanda Proxy/VPN, Hosting, dan Seluler. Periksa di awal dan akhir sesi untuk memastikan IP bertahan. Jangan memakai muat ulang halaman untuk menguji rotasi: browser memakai ulang koneksinya yang terbuka selama ada, persis seperti Session di lab, sehingga Anda bisa melihat IP yang sama pada paket rotating. Jika Anda baru mulai mengecek proxy, <a href="/blog/how-to-test-if-your-proxy-is-working">cara cek proxy aktif atau tidak</a> membahas dasarnya.</p>
+
+<h2>Memilih paket BuyProxy menurut kebutuhan sesi</h2>
+<p>Untuk pengambilan yang berdiri sendiri dan urutan singkat, <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-rotating-vs-sticky-proxy-sessions" target="_blank" rel="noopener">BuyProxy Residential</a> (mulai $0.99/GB) menawarkan IP rumahan rotating dengan penargetan negara di 195+ negara. Mode sticky pada paket Core Residential ini adalah pengaturan nyala/mati yang menahan satu IP sekitar 10 menit. Ketika tugas membutuhkan jendela waktu yang lebih panjang atau pasti, <a href="https://www.buyproxy.org/premium-residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-rotating-vs-sticky-proxy-sessions" target="_blank" rel="noopener">Premium Residential</a> (mulai $1.99/GB) memungkinkan Anda mengatur panjang sticky dari 3 menit sampai 24 jam dan menambahkan penargetan negara bagian, kota, dan ASN. Keduanya berjalan di koneksi rumah sungguhan, jadi IP sticky bisa berganti lebih awal jika perangkat di baliknya offline; saran mulai ulang di atas berlaku. Jika Anda butuh satu alamat selama berhari-hari, <a href="https://www.buyproxy.org/static-isp-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-rotating-vs-sticky-proxy-sessions" target="_blank" rel="noopener">proxy Static ISP</a> mulai $3.98 per IP.</p>
+<p>Paket per GB mendukung HTTP, HTTPS dan SOCKS5 dengan autentikasi username dan password, top-up mulai $5 dengan kartu atau kripto, dan kredit tidak kedaluwarsa. Bandingkan paket di <a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-rotating-vs-sticky-proxy-sessions" target="_blank" rel="noopener">halaman harga</a>, lalu jalankan pengecekan di atas untuk memastikan bagaimana sesi berperilaku pada paket Anda.</p>

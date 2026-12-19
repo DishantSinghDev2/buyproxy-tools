@@ -1,0 +1,57 @@
+<!--
+title: Proxy Elite, Anonymous, dan Transparent: Apa Bedanya
+description: Arti proxy elite, anonymous dan transparent, header HTTP yang menentukannya, mengapa HTTPS mengubah gambarnya, dan cara mengecek proxy Anda.
+tags: anonimitas proxy, proxy elite, jenis proxy
+date: 2026-12-19
+-->
+<p>Ketiga level ini menjawab satu pertanyaan sempit: apa yang ditulis proxy ke dalam permintaan HTTP Anda sebelum meneruskannya? Elite berarti tidak ada, anonymous berarti "ada proxy di sini", dan transparent berarti "ada proxy di sini, dan ini alamat asli pengunjungnya". Label itu berasal dari daftar proxy dan checker. Tidak ada standar yang mendefinisikannya, jadi dua checker bisa menilai proxy yang sama dengan hasil berbeda.</p>
+
+<h2>Perbandingan ketiga level</h2>
+<table>
+  <thead>
+    <tr><th>Level</th><th>Header yang ditambahkan</th><th>Yang diketahui situs web</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Elite (anonimitas tinggi)</td><td>Tidak ada</td><td>Hanya alamat IP proxy</td></tr>
+    <tr><td>Anonymous</td><td><code>Via</code> atau sejenisnya</td><td>Bahwa proxy dipakai, tetapi bukan alamat Anda</td></tr>
+    <tr><td>Transparent</td><td><code>X-Forwarded-For</code>, sering juga <code>Via</code></td><td>Proxy dan alamat IP asli Anda</td></tr>
+  </tbody>
+</table>
+
+<h2>Proxy elite</h2>
+<p>Proxy elite meneruskan permintaan Anda tanpa menambahkan apa pun. Kalau hanya melihat header, situs web tidak bisa membedakannya dari kunjungan langsung. Hampir semua proxy berbayar saat ini bekerja dengan cara ini.</p>
+
+<h2>Proxy anonymous</h2>
+<p>Proxy anonymous menambahkan baris seperti ini:</p>
+<pre><code>Via: 1.1 proxy.example.com</code></pre>
+<p>Alamat Anda tetap tersembunyi, tetapi situs web yang tidak menginginkan proxy bisa menolak permintaan. Standar HTTP sebenarnya mewajibkan proxy menambahkan <code>Via</code>, jadi ini bukan tanda proxy yang buruk. Hanya saja ini bukan yang Anda inginkan jika Anda lebih suka tidak ketahuan.</p>
+
+<h2>Proxy transparent</h2>
+<p>Proxy transparent meneruskan alamat Anda:</p>
+<pre><code>X-Forwarded-For: 203.0.113.45
+Via: 1.1 proxy.example.com</code></pre>
+<p>Perusahaan, sekolah, dan penyedia internet menjalankannya untuk menyimpan halaman di cache atau menyaring konten, sering tanpa ada yang perlu mengaturnya. Itu penggunaan yang sah. Privasi bukan salah satunya: kalau Anda membeli proxy dan ternyata transparent, minta uang Anda kembali.</p>
+
+<h2>Pada halaman HTTPS, level hampir tidak berpengaruh</h2>
+<p>Poin ini tidak ada di sebagian besar penjelasan. Saat Anda membuka halaman <code>https://</code> lewat proxy HTTP, browser meminta terowongan (<code>CONNECT</code>) ke proxy dan mengenkripsi semua yang ada di dalamnya. Proxy tidak bisa membaca permintaan dan tidak bisa menambahkan header ke dalamnya. Karena itu proxy transparent hanya bisa membuka alamat Anda pada halaman <code>http://</code> yang tidak terenkripsi, atau jika ia merusak enkripsi dengan sertifikatnya sendiri, seperti yang dilakukan sebagian jaringan perusahaan.</p>
+<p>Proxy SOCKS5 hanya meneruskan byte dan tidak tahu apa-apa tentang HTTP, jadi ia juga tidak menambahkan header.</p>
+
+<h2>Elite bukan berarti tak terlihat</h2>
+<p>Header hanyalah salah satu hal yang diperiksa situs web. Proxy elite pun bisa ketahuan:</p>
+<ul>
+  <li><strong>Lewat alamatnya.</strong> Database mencatat alamat IP mana yang milik data center, VPN, dan proxy yang dikenal. <a href="/tools/ip-lookup">Cek lokasi IP</a> menunjukkan apa kata database tentang alamat Anda.</li>
+  <li><strong>Lewat WebRTC.</strong> Browser bisa membuka alamat asli Anda melewati proxy. <a href="/tools/dns-leak">Tes kebocoran</a> memeriksanya.</li>
+  <li><strong>Lewat kontradiksi.</strong> Alamat IP di Brasil bersama bahasa browser Jerman dan zona waktu Polandia itu tidak lazim.</li>
+</ul>
+<p>Jika itu penting bagi proyek Anda, pilih proxy residential yang juga elite. <a href="/blog/residential-vs-datacenter-proxies">Proxy residential vs datacenter</a> membantu Anda memutuskan apakah Anda membutuhkannya.</p>
+
+<h2>Cara mengecek level proxy Anda</h2>
+<ol>
+  <li>Cek proxy dengan <a href="/tools/proxy-tester">alat cek proxy</a>. Alat ini mengirim permintaan HTTP biasa ke dua layanan yang mengembalikan header yang mereka terima, lalu menilai proxy dari apa yang mereka lihat.</li>
+  <li>Untuk melihat header mentahnya sendiri, kirim permintaan ke server milik Anda. Sebagian layanan echo publik menyembunyikan <code>X-Forwarded-For</code>, sehingga proxy bisa tampak lebih baik di sana daripada kenyataannya.</li>
+  <li>Cari alamat IP asli Anda di keluaran itu. Jika muncul di mana pun, proxy tersebut transparent, apa pun sebutan penjualnya.</li>
+</ol>
+<p>Panduan kami tentang <a href="/blog/proxy-headers-x-forwarded-for-via-forwarded">header proxy</a> membahas setiap header dan menunjukkan cara menjalankan tes itu di server Anda sendiri.</p>
+
+<h2>Level mana yang Anda butuhkan?</h2>
+<p>Untuk pengumpulan data, pengecekan harga, pengecekan iklan, atau privasi, pilih elite. Anonymous cukup jika Anda hanya ingin tampil di negara lain dan situsnya tidak peduli pada proxy. Proxy transparent cocok untuk jaringan perusahaan, bukan untuk pengaturan browser Anda.</p>

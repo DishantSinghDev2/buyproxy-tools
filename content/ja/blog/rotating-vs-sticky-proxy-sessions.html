@@ -1,0 +1,172 @@
+<!--
+title: ローテーションプロキシとスティッキー: IPが変わる条件
+description: ローテーションプロキシがIPを変えるのは接続ごとです。ローカルのテストでキープアライブの影響を確かめ、スティッキーの使いどころと保持時間を解説します。
+tags: ローテーション プロキシ, スティッキーセッション, プロキシ 基礎
+date: 2026-12-19
+-->
+<p><strong>ローテーション</strong>型のプロキシは、ゲートウェイ経由で新しい接続を開くたびに、新しい出口IPを割り当てます。<strong>スティッキー</strong>セッションは、自分で決めたセッションIDに結び付けて、決めた時間のあいだ同じ出口から通信を出し続けます。サイトが1つの手順を次の手順と結び付けて見る場合（ログイン、カート、複数ページのフォーム）はスティッキー、リクエストが1つずつ独立しているならローテーションが向いています。</p>
+<p>クライアントの書き方を変えるべき細かな点が1つあります。HTTPSでは、ローテーション型のゲートウェイがIPを変えられるのは新しい接続が開くときだけです。つまり「リクエストごとに新しいIP」は、実際には「接続ごとに新しいIP」を意味し、その頻度はHTTPライブラリが決めます。次のローカルテストでは、ローテーション型のゲートウェイに対するPythonのrequests.Sessionが、どちらのモードとも違う動きをしました。</p>
+
+<h2>HTTPSのページを取得するとき、ゲートウェイに見えるもの</h2>
+<p>クライアントがゲートウェイにページそのものを要求することはありません。送るのは、ホストとポートだけを示すCONNECTリクエストです。ゲートウェイはいずれかの出口からそのホストにTCP接続を開いて200を返し、以後は読めない暗号化されたバイト列を中継します。次は、次の節で説明するローカルのテスト用ゲートウェイをcurlで通した様子です（一部省略）。</p>
+<pre><code>$ curl -sv -x http://USER-session-a1b2:PASS@127.0.0.1:3129 --cacert cert.pem https://localhost:9443/ip
+&gt; CONNECT localhost:9443 HTTP/1.1
+&gt; Host: localhost:9443
+&gt; Proxy-Authorization: Basic VVNFUi1zZXNzaW9uLWExYjI6UEFTUw==
+&gt; User-Agent: curl/8.7.1
+&gt; Proxy-Connection: Keep-Alive
+&gt;
+&lt; HTTP/1.1 200 Connection established
+&lt;
+* CONNECT tunnel established, response 200
+* (304) (OUT), TLS handshake, Client hello (1):
+...
+&gt; GET /ip HTTP/1.1
+&gt; Host: localhost:9443
+...
+{"ip": "203.0.113.14"}</code></pre>
+<p><a href="https://www.rfc-editor.org/rfc/rfc9110#section-9.3.6" target="_blank" rel="noopener noreferrer">RFC 9110の9.3.6節（CONNECT）</a>は、成功の応答のあと、プロキシは「blind forwarding of data, in both directions, until the tunnel is closed」だけを行うとしています。ゲートウェイが自分について知るのは、上の数行のヘッダーから分かること、つまり接続先のホストとポート、そしてユーザー名だけです。提供元はユーザー名にセッションIDや指定オプションを入れます。GETの行、Cookie、その接続上のそれ以降のリクエストはすべてTLSの中を通ります。ゲートウェイが出口を選べるのは、トンネルを開く瞬間だけです。</p>
+<p>通常のhttp://のURLは仕組みが違います。クライアントは、<a href="https://www.rfc-editor.org/rfc/rfc9112#section-3.2.2" target="_blank" rel="noopener noreferrer">RFC 9112の3.2.2節</a>にある絶対形式で、URL全体をリクエスト行に入れてプロキシに送ります。ゲートウェイはすべてのリクエストが見えるので、接続を使い回していても、リクエストごとに別の出口を選ぶことができます。そうするかどうかは提供元しだいですが、いまでも通常のHTTPで配信されている、取得する価値のあるものはごくわずかです。SOCKS5はCONNECTと同じ動きです。SOCKSのconnectコマンドごとに、1つの出口を通る1本のTCPストリームが開きます。そのほかの違いは、<a href="/blog/socks5-vs-http-proxy">SOCKS5とHTTPプロキシの比較</a>にあります。</p>
+
+<h2>テスト: ローテーション型のゲートウェイを5通りで呼ぶ</h2>
+<p>提供元の内部を推測せずに影響を確かめるため、127.0.0.1で2つのサーバーを動かす小さなPythonの実験環境を作りました。</p>
+<ul>
+  <li>ポート3129のおもちゃのゲートウェイ。新しいCONNECTトンネルごとに、203.0.113.0/24（本物の出口IPの代わりに使うドキュメント用の範囲）から次のアドレスを割り当てます。プロキシのユーザー名に「session-」とそれに続くIDが含まれていれば、同じIDには常に同じ出口を割り当てます。これがスティッキーセッションです。</li>
+  <li>ポート9443のHTTPSオリジン。リクエストが届いたトンネルの出口アドレスを返します。実際の多くのWebサーバーと同じく、アイドル状態のキープアライブ接続を閉じます。ここでの制限は5秒です。</li>
+</ul>
+<p>すべて2026年12月に、macOS、curl 8.7.1、Python 3.9.6、requests 2.32.5で実行しました。まず、curlです。</p>
+<pre><code># 別々に3回実行: 接続3つ、出口3つ
+$ for i in 1 2 3; do curl -s -x http://127.0.0.1:3129 --cacert cert.pem https://localhost:9443/ip; echo; done
+{"ip": "203.0.113.10"}
+{"ip": "203.0.113.11"}
+{"ip": "203.0.113.12"}
+
+# 1回の実行でURL 2つ: curlは接続を再利用するので出口は1つ
+$ curl -s -x http://127.0.0.1:3129 --cacert cert.pem https://localhost:9443/ip https://localhost:9443/ip
+{"ip": "203.0.113.13"}{"ip": "203.0.113.13"}
+
+# スティッキー用ユーザー名で別々に3回実行: 毎回同じ出口
+$ for i in 1 2 3; do curl -s -x http://USER-session-a1b2:PASS@127.0.0.1:3129 --cacert cert.pem https://localhost:9443/ip; echo; done
+{"ip": "203.0.113.14"}
+{"ip": "203.0.113.14"}
+{"ip": "203.0.113.14"}</code></pre>
+<p>次に、セッションIDなしでゲートウェイを通すPythonです。つまりローテーションモードです。出力のラベルを省くと、スクリプトのSessionの部分は次のとおりです。</p>
+<pre><code>PROXY = "http://127.0.0.1:3129"
+s = requests.Session()
+s.proxies.update({"http": PROXY, "https": PROXY})
+s.verify = "cert.pem"
+for _ in range(3):
+    print(s.get("https://localhost:9443/ip").json()["ip"])</code></pre>
+<p>スクリプト全体の出力です。</p>
+<pre><code>requests.get(), 3 calls:
+   203.0.113.15
+   203.0.113.16
+   203.0.113.17
+requests.Session(), 3 calls:
+   203.0.113.18
+   203.0.113.18
+   203.0.113.18
+same Session, different hostname (127.0.0.1):
+   203.0.113.19
+same Session, back to localhost after 6 s idle:
+   203.0.113.20</code></pre>
+<p>内部で何が起きたかは、ゲートウェイのログに出ています（Sessionの呼び出し部分だけを抜粋）。</p>
+<pre><code>[gateway   9.1s] tunnel 11: CONNECT localhost:9443 user=- -&gt; exit 203.0.113.18
+[gateway   9.1s] tunnel 12: CONNECT 127.0.0.1:9443 user=- -&gt; exit 203.0.113.19
+[gateway  14.1s] tunnel 11: closed after 2604 bytes
+[gateway  14.1s] tunnel 12: closed after 1832 bytes
+[gateway  15.1s] tunnel 13: CONNECT localhost:9443 user=- -&gt; exit 203.0.113.20</code></pre>
+<p>localhostへの3つのリクエストは、1本のトンネルを通りました。2つ目のホスト名には、別のトンネルが開きました。2本とも、最後に使われてからちょうど5秒後に閉じています。オリジンがアイドル接続を切ったためで、次のリクエストでは、新しい出口のトンネル13を開く必要がありました。</p>
+
+<h2>このテストが実際のコードに意味すること</h2>
+<ul>
+  <li><strong>ローテーションのプランでも、Sessionはローテーションしない。</strong>requestsはホストごとの接続を開いたままにして使い回します。<a href="https://requests.readthedocs.io/en/latest/user/advanced/#session-objects" target="_blank" rel="noopener noreferrer">Sessionオブジェクトに関するrequestsのドキュメント</a>に書かれているとおりで、3回の呼び出しは1つの出口から出ました。ブラウザやHTTP/2のクライアントは、さらに進んで、1つのサイトへの多数のリクエストを1本の接続に載せます。</li>
+  <li><strong>スティッキーでもない。</strong>Sessionが2つ目のホスト名を呼ぶと出口が変わりました。ホストごとに別のプール接続があり、したがって別のトンネルになるからです。サーバーがアイドル接続を閉じた後も、また変わりました。実際のサイトではこのタイムアウトを管理できないので、IPが自分の意図しない瞬間に切り替わります。ログインは1つの出口、次のページは別の出口、セッションCookieは同じ、という状態です。不正検知には、Cookieが盗まれたようにしか見えません。</li>
+  <li><strong>スティッキーなルーティングは、新しい接続でも維持される。</strong>ユーザー名のセッションIDは、トンネルを開くたびに照合されるので、別々のcurlの実行でも1つの出口が保たれました。複数の手順を踏む処理に必要なのはこの性質で、クライアントが接続をどう扱うかには左右されません。</li>
+  <li><strong>読み切っていないレスポンスボディは、出口を失わせる。</strong>同じドキュメントによると、接続がプールに戻るのは、レスポンスボディを最後まで読み終えてからです。stream=Trueで、読み終えないボディがあると、次の呼び出しは新しい接続を開きます。ローテーションのプランでは、それが新しいIPを意味します。</li>
+</ul>
+
+<h2>選んだモードにクライアントを合わせる</h2>
+<p>リクエストごとに新しいIPがほしいなら、リクエストごとに新しい接続を強制します。別々に実行するcurlはそうなりますし、Sessionなしのrequests.get()もそうです。Sessionを使うなら、Connection: closeヘッダーを送ります。同じ実験環境をやり直した結果です。</p>
+<pre><code># s.get("https://localhost:9443/ip", headers={"Connection": "close"}), 3回
+Session + "Connection: close", 3 calls:
+   203.0.113.11
+   203.0.113.12
+   203.0.113.13</code></pre>
+<p>代償として、リクエストごとに、ゲートウェイ経由で新しいTCP接続、CONNECTのやり取り、TLSハンドシェイクが必要になり、レイテンシが増えます。それらのコストは、<a href="/blog/why-is-my-proxy-slow">プロキシが遅い原因</a>で詳しく分解しています。</p>
+<p>複数のホスト名とアイドルの間隔をまたいで1つのIPを使いたいなら、キープアライブに頼らず、スティッキーなセッションIDを使います。多くの提供元は、プロキシのユーザー名でスティッキーを指定します。セッションのパラメータと、自分で作ったID、場合によっては期間を付け足す形です。ゲートウェイは、セッションが切れるか出口がなくなるまで、そのIDを1つの出口に対応づけます。新しいIDには新しいIPが付くので、10個のIDで動かす10個のワーカーは、通常は10個の別々のIPを得ます。書式は提供元によって違うので、ダッシュボードからコピーして、ユーザー名を作る場所を1か所にまとめてください。</p>
+<pre><code>import secrets
+
+GATEWAY = "gateway.example.com:PORT"
+PASSWORD = "PASS"
+# 形の例にすぎません。提供元のドキュメントにある書式を使ってください。
+USER_TEMPLATE = "USER-session-{sid}"
+
+def sticky_proxy(sid=None):
+    sid = sid or secrets.token_hex(4)
+    user = USER_TEMPLATE.format(sid=sid)
+    url = f"http://{user}:{PASSWORD}@{GATEWAY}"
+    return sid, {"http": url, "https": url}</code></pre>
+<p>タスクごとに、専用のIDと専用のCookie jarを持たせてください。1つのIDを多数のスレッドで共有すると、全員が同じIPになり、IPごとのレート制限に最も早く当たります。</p>
+
+<h2>タスク別の向き不向き</h2>
+<table>
+  <thead>
+    <tr><th>タスク</th><th>モード</th><th>理由</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>独立したページの取得（商品ページ、公開の一覧、検索結果）</td><td>ローテーション、リクエストごとに1接続</td><td>リクエストが1つずつ独立していて、負荷も多数のIPに分散する</td></tr>
+    <tr><td>ページネーション</td><td>短いスティッキー。ページごとにURLがあるならローテーション</td><td>ページのカーソルやトークンをセッションに結び付けるサイトがあり、途中でIPが変わると再チェックが走ることがある</td></tr>
+    <tr><td>自分が管理するアカウントへのログイン</td><td>スティッキー</td><td>セッションCookieは、IPに対してリスク評価されることが多く、ログイン後に複数の国からリクエストが来ると乗っ取りに見える</td></tr>
+    <tr><td>カートと決済</td><td>スティッキー、完了まで足りる長さ</td><td>カートの状態はセッションに保持され、不正検知は手順をまたいでIPを比較する</td></tr>
+    <tr><td>複数の手順があるフォーム（予約、申込）</td><td>スティッキー</td><td>フォームのトークンと手順の状態がセッションに結び付いている</td></tr>
+    <tr><td>運用を許可されたアカウントの管理（プラットフォームの規則の範囲内）</td><td>長いスティッキー、または固定IP</td><td>アカウントごとに一貫したIPなら、通常の利用に見える</td></tr>
+    <tr><td>地域別の確認と広告の検証</td><td>国を指定したローテーション</td><td>必要なのは連続性ではなく、多数の観測地点</td></tr>
+  </tbody>
+</table>
+<p>どちらのモードでも、リクエストの間隔はサイトのレート制限に合わせ、規約に従ってください。どちらのモードも、大量のアクセスを許されたものにはしません。</p>
+
+<h2>スティッキーセッションの長さ</h2>
+<p>セッションの長さは、トレードオフです。短すぎると、作業の途中でIPが変わります。ログアウトされる、カートが空になる、再認証を求められる、といったことが起きます。長すぎると、1つの出口に長く依存することになります。レジデンシャルとモバイルの出口は、オフラインになることのある実際の端末で、セッション内のリクエストはすべて1つのIPに集中するため、そのサイトのIPごとの制限に対して、アクセスが一点に集まります。</p>
+<p>長さは、最も長いタスクに余裕を足した時間に設定します。ログインに続けて20ページ、合計3分かかる作業なら、5〜10分のセッションで足ります。1日にわたるアカウント作業には、数時間か、固定IPが必要です。セッションIDは、タスクの間で変え、タスクの途中では変えないでください。</p>
+
+<h2>作業の途中で、スティッキーな出口が消えたとき</h2>
+<p>レジデンシャルとモバイルのプールでは、スティッキーセッションはベストエフォートです。家庭のルーターが再起動する、スマホがネットワークを切り替える、出口がオフラインになる。提供元によって、ゲートウェイは接続エラーを返すか、黙ってセッションIDを新しいIPに移します。どちらにも備えてください。</p>
+<ul>
+  <li><strong>出口IPを記録する。</strong>各タスクの開始時に、同じセッションIDを通してhttps://api.ipify.orgのようなIPエコーを呼び、決済などの重要な手順の前にもう一度確認します。</li>
+  <li><strong>IPが変わったら、安全な地点からやり直す。</strong>決済の途中で、古いCookieを新しいIPに持ち越してはいけません。新しいセッションIDと空のCookie jarで、最初からやり直します。</li>
+  <li><strong>再試行を連打しない。</strong>短いバックオフと、きれいなやり直しのほうが、ゲートウェイが次に割り当てるIPで即座に10回再試行するより優れています。</li>
+</ul>
+
+<h2>自分のプランで、ローテーションとスティッキーを確かめる</h2>
+<p>プランの説明を鵜呑みにしないでください。次の4つの確認は数分で済み、最初の2つはターミナルだけでできます。</p>
+<h3>1. IPエコーに繰り返しリクエストする</h3>
+<p>curlは実行のたびに新しい接続を開くので、これでゲートウェイが接続ごとに何をするかが分かります。</p>
+<pre><code>for i in 1 2 3 4 5; do curl -s -x http://USER:PASS@gateway.example.com:PORT https://api.ipify.org; echo; sleep 2; done</code></pre>
+<p>ローテーションの設定なら、ほとんどが別々のIPになるはずです。ローテーションは重複しないことを約束しないので、たまに同じIPが出るのは普通です。スティッキーのユーザー名に替えると、5回とも同じIPになるはずです。</p>
+<h3>2. セッションが実際にどれだけ続くかを測る</h3>
+<p>1つのセッションIDで30秒ごとに問い合わせ、IPが変わったときだけ表示します。</p>
+<pre><code>import time, requests
+
+PROXY = "http://STICKY_USERNAME:PASS@gateway.example.com:PORT"
+proxies = {"http": PROXY, "https": PROXY}
+last, start = None, time.time()
+
+while time.time() - start &lt; 30 * 60:
+    try:
+        ip = requests.get("https://api.ipify.org", proxies=proxies, timeout=15).text.strip()
+    except requests.RequestException as e:
+        ip = f"error: {type(e).__name__}"
+    if ip != last:
+        print(f"{time.time() - start:6.0f}s  {ip}")
+        last = ip
+    time.sleep(30)</code></pre>
+<p>Sessionではなくrequests.get()を使っているのは、意図したものです。実験で見たとおり、requests.get()の呼び出しはすべて新しい接続なので、維持されたトンネルではなく、ゲートウェイのセッションの対応づけをテストできます。何度か実行してください。最初に変わった時点が、そのプールでセッションが実際に続く長さで、これは宣伝されている長さより大事です。</p>
+<h3>3. プロキシチェッカーを一括モードで使う</h3>
+<p><a href="/tools/proxy-tester">プロキシチェッカー</a>は、当社のサーバーからhttp://ip-api.com/jsonをプロキシ経由で取得してテストし、HTTP、SOCKS4、SOCKS5のプロキシに対応しています。コードを書かずにローテーションを確かめるには、一括モードに切り替え、同じプロキシの行を10回貼り付けます（一括は最大100行）。スレッド数は1、待ち時間は1〜2秒にします。各行は新しい接続を使うので、ローテーションの行なら「出口IP」の列にさまざまなアドレスが並び、スティッキーの行なら、どの行にも同じアドレスが出るはずです。「場所」と「ISP」の列で、国の指定が効いているかが分かり、「CSVで書き出し」でテストした全行を保存できます。注意点が1つあります。匿名性の判定は、ヘッダーを返す2つのサービスへの別々のリクエストで行い、それぞれが別の接続を使うため、ローテーションの行では、「出口IP」の列に出たものとは別の出口から出ることがあります。位置情報はip-api.comのデータベース由来なので、市レベルの結果は、<a href="/blog/why-does-my-ip-show-the-wrong-location">IPの場所が実際と違う理由</a>の注意点を踏まえて読んでください。</p>
+<h3>4. ブラウザでサイトに見える内容を確認する</h3>
+<p>ブラウザでの作業では、ブラウザをスティッキーセッション経由にして、<a href="/tools/my-ip">グローバルIP確認</a>を開きます。サイトに見えるIPが、場所、ISP、AS番号、プロキシ/VPN・ホスティング・モバイルの判定とともに表示されます。セッションの開始時と終了時に確認して、IPが維持されたかを調べます。ローテーションのテストに、ページの再読み込みは使わないでください。ブラウザは、開いている接続があればそれを使い回すので、実験のSessionと同じく、ローテーションのプランでも同じIPが見えます。プロキシの確認が初めてなら、<a href="/blog/how-to-test-if-your-proxy-is-working">プロキシが動いているか確認する方法</a>で基本を扱っています。</p>
+
+<h2>セッションの必要に応じたBuyProxyのプランの選び方</h2>
+<p>独立した取得や短い手順なら、<a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-rotating-vs-sticky-proxy-sessions" target="_blank" rel="noopener">BuyProxyのレジデンシャル</a>（$0.99/GBから）が、195以上の国と地域で国を指定できるローテーション型の家庭用IPを提供します。このレジデンシャルプランのスティッキーモードはオンとオフを切り替える設定で、1つのIPを約10分保持します。もっと長い、または予測できる時間が必要なタスクには、<a href="https://www.buyproxy.org/premium-residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-rotating-vs-sticky-proxy-sessions" target="_blank" rel="noopener">プレミアム・レジデンシャル</a>（$1.99/GBから）で、スティッキーの長さを3分から24時間の間で設定でき、州、市、ASNの指定も加わります。どちらも実際の家庭回線で動くため、背後の端末がオフラインになると、スティッキーのIPが早めに変わることがあります。上の再スタートの助言が当てはまります。何日も同じアドレスが必要なら、<a href="https://www.buyproxy.org/static-isp-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-rotating-vs-sticky-proxy-sessions" target="_blank" rel="noopener">固定ISPプロキシ</a>が1 IPあたり$3.98からです。</p>
+<p>GB単位課金のプランは、HTTP、HTTPS、SOCKS5に、ユーザー名とパスワードによる認証付きで対応しています。チャージは$5から、カードか暗号資産で、クレジットは失効しません。プランの比較は<a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-rotating-vs-sticky-proxy-sessions" target="_blank" rel="noopener">料金ページ</a>にあります。そのうえで、上の確認を実行し、自分のプランでセッションがどう動くかを確かめてください。</p>

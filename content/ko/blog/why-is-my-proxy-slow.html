@@ -1,0 +1,139 @@
+<!--
+title: 프록시가 느린 이유: curl로 구간별 시간 재기
+description: 프록시가 느린 이유를 curl 실제 측정값으로 보여 드립니다. 핸드셰이크, 거리, 연결 재사용, 출구 종류에 시간이 어떻게 쓰이는지와 속도 테스트가 놓치는 점을 알아봅니다.
+tags: 프록시 속도, 문제 해결, 성능
+date: 2026-12-19
+-->
+<p>프록시가 느린 이유는 대개 새 연결마다 첫 바이트가 도착하기 전에 더 긴 경로로 서너 번의 왕복을 치러야 하는데, 많은 구성이 요청마다 새 연결을 열기 때문입니다. 거리는 그 비용을 곱하고, 주거용과 모바일 출구는 느리고 예측하기 어려운 마지막 구간을 더하며, 차단이나 재시도가 느림처럼 보일 수도 있습니다. curl의 시간 변수를 보면 어느 쪽인지 몇 분 안에 알 수 있고, 해결책은 어떤 수치가 큰지에 따라 완전히 달라집니다.</p>
+
+<h2>대역폭을 탓하기 전에 왕복 횟수부터 세기</h2>
+<p>“프록시가 느리다”는 불만은 대부분 대역폭이 아니라 지연 시간에 관한 것입니다. HTTP 프록시를 거치는 처음 HTTPS 요청이 페이지의 바이트를 하나라도 받기 전에 해야 하는 일은 다음과 같습니다. “내 구간”은 나에서 게이트웨이까지이고, “전체 경로”는 나, 게이트웨이, 출구, 사이트를 끝에서 끝까지 잇는 것입니다.</p>
+<table>
+  <thead>
+    <tr><th>단계</th><th>왕복 횟수</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>게이트웨이와의 TCP 핸드셰이크</td><td>내 구간에서 1</td></tr>
+    <tr><td>CONNECT 요청. 게이트웨이가 출구를 고르고 출구가 사이트로 TCP를 엶</td><td>내 구간에서 1, 여기에 출구 자체의 DNS 조회와 사이트와의 핸드셰이크</td></tr>
+    <tr><td>터널을 통한 사이트와의 TLS 1.3 핸드셰이크</td><td>전체 경로에서 1</td></tr>
+    <tr><td>내 요청과 응답의 첫 바이트</td><td>전체 경로에서 1, 여기에 서버 처리 시간</td></tr>
+  </tbody>
+</table>
+<p>이미 열려 있는 터널의 요청에는 마지막 행만 필요합니다. 이것이 핵심입니다. 10ms 경로에서는 차이를 아무도 느끼지 못하지만, 380ms 경로에서는 요청마다 1초가 넘는 차이가 나며, 아래 테스트가 이를 보여 줍니다.</p>
+<p>사용자 이름과 비밀번호를 쓰는 SOCKS5는 내 구간에서 비용이 더 듭니다. 클라이언트가 인증 방식 목록을 보내고 서버의 선택을 기다리고, 자격 증명을 보내고 승인을 기다린 다음, 연결 요청을 보냅니다(<a href="https://www.rfc-editor.org/rfc/rfc1928" target="_blank" rel="noopener noreferrer">RFC 1928</a>이며 비밀번호 단계는 RFC 1929에 정의되어 있습니다). 터널이 생기기 전에 게이트웨이까지 세 번 왕복하는 셈입니다. HTTP 프록시는 <a href="https://www.rfc-editor.org/rfc/rfc9110#section-9.3.6" target="_blank" rel="noopener noreferrer">RFC 9110의 9.3.6절</a> 예시처럼 CONNECT 요청 자체의 Proxy-Authorization 헤더로 자격 증명을 받으므로 한 번이면 됩니다. 게이트웨이에서 멀고 짧은 연결을 많이 연다면 이 차이는 측정할 수 있을 만큼 큽니다.</p>
+
+<h2>측정 결과: 같은 요청을 가까운 곳과 먼 곳에, 처음과 재사용으로</h2>
+<p>왕복 횟수를 직접 보려고, AWS의 지역별 API 엔드포인트 두 곳, 즉 같은 서비스의 가까운 지역과 다른 대륙의 지역에 작은 HTTPS 요청 하나를 보내 시간을 쟀습니다. 2026년 12월에 macOS에서 curl 8.7.1로 실행했고, 한 명령에 URL을 두 번 주어 두 번째 전송이 첫 번째 연결을 재사용하게 했습니다. 아래는 <code>t.txt</code>로 저장한 한 줄짜리 형식 파일입니다.</p>
+<pre><code>dns %{time_namelookup}  tcp %{time_connect}  tls %{time_appconnect}  ttfb %{time_starttransfer}  total %{time_total}  new_conns %{num_connects}</code></pre>
+<p>값은 초 단위이며 각 전송이 시작된 시점부터의 누적값입니다. <code>new_conns</code>는 curl이 새 연결을 열었으면 1, 재사용했으면 0입니다. 가까운 곳 두 번, 먼 곳 세 번의 실행으로 출력을 줄였습니다.</p>
+<pre><code># 가까운 리전
+dns 0.004266  tcp 0.032621  tls 0.066395  ttfb 0.096760  total 0.096834  new_conns 1
+dns 0.000010  tcp 0.000000  tls 0.000000  ttfb 0.029415  total 0.029483  new_conns 0
+dns 0.010828  tcp 0.038750  tls 0.074363  ttfb 0.109585  total 0.109677  new_conns 1
+dns 0.000009  tcp 0.000000  tls 0.000000  ttfb 0.029818  total 0.029947  new_conns 0
+
+# 다른 대륙의 리전
+dns 0.002630  tcp 0.391333  tls 0.783852  ttfb 1.176519  total 1.176748  new_conns 1
+dns 0.000394  tcp 0.000000  tls 0.000000  ttfb 0.394720  total 0.395455  new_conns 0
+dns 0.002365  tcp 0.378261  tls 1.110314  ttfb 1.479188  total 1.479638  new_conns 1
+dns 0.000044  tcp 0.000000  tls 0.000000  ttfb 0.378319  total 0.378759  new_conns 0
+dns 0.005862  tcp 0.372198  tls 0.743212  ttfb 1.120396  total 1.121040  new_conns 1
+dns 0.000082  tcp 0.000000  tls 0.000000  ttfb 0.385913  total 0.389975  new_conns 0</code></pre>
+<p>먼 엔드포인트에서 TCP 핸드셰이크는 약 0.38초의 한 번 왕복이었습니다. TLS 1.3 핸드셰이크(<a href="https://www.rfc-editor.org/rfc/rfc8446" target="_blank" rel="noopener noreferrer">RFC 8446</a>)가 대략 한 번, 요청 자체가 또 한 번을 더했으므로 처음 요청은 1.12~1.18초가 들었습니다. 가운데 실행은 핸드셰이크가 한 번이 아니라 두 번의 왕복이 걸려 합계가 1.48초가 되었는데, 경로를 샘플 하나로 판단하면 안 되는 이유입니다. 재사용된 요청은 모두 0.38~0.39초에 끝났습니다. 한 번의 왕복입니다.</p>
+<p>가까운 엔드포인트도 3 대 1의 같은 비율을 보이지만 0.1초 대 0.03초는 체감하기 어렵습니다. 거리는 고정된 벌점을 더하는 것이 아니라 모든 왕복에 곱해지고, 연결 재사용이 그 대부분을 없앱니다. 트래픽을 멀리 보내면서 요청마다 새 터널을 여는 프록시는 둘의 최악을 한꺼번에 치릅니다.</p>
+
+<h2>프록시를 거치면 time_connect는 첫 번째 구간만 설명합니다</h2>
+<p>다음으로 같은 Mac에서 실행되는 40줄짜리 Python HTTP CONNECT 프록시를 거쳐 먼 요청을 보냈습니다. 프록시까지의 구간은 비용이 거의 없고 나머지는 모두 그대로입니다.</p>
+<pre><code>$ curl -s -o /dev/null -o /dev/null -x http://127.0.0.1:8899 -w @t.txt https://FAR-ENDPOINT/ https://FAR-ENDPOINT/
+dns 0.000073  tcp 0.000296  tls 0.770886  ttfb 1.163515  total 1.163610  new_conns 1
+dns 0.000011  tcp 0.000000  tls 0.000000  ttfb 0.385398  total 0.385504  new_conns 0
+
+# 해당 요청에 대한 프록시 자체 로그
+CONNECT FAR-ENDPOINT:443 HTTP/1.1 -&gt; upstream TCP connect 380 ms</code></pre>
+<p>합계는 거의 변하지 않았지만 열은 변했습니다. <code>tcp</code>가 0.0003초로 줄었는데, <a href="https://curl.se/docs/manpage.html" target="_blank" rel="noopener noreferrer">curl 매뉴얼</a>이 <code>time_connect</code>를 “원격 호스트(또는 프록시)”로의 TCP 연결 시간으로 정의하기 때문입니다. 프록시를 거치면 그것은 프록시입니다. 프록시가 한 사이트의 DNS 조회와 TCP 핸드셰이크 380ms는 이제 TLS와 함께 <code>time_appconnect</code> 안에 숨어 있습니다. <code>time_namelookup</code>도 마찬가지로 프록시의 호스트 이름만 다룹니다. <code>curl -v</code>로 본 주고받음은 다음과 같습니다.</p>
+<pre><code>*   Trying 127.0.0.1:8899...
+* Connected to 127.0.0.1 (127.0.0.1) port 8899
+* Establish HTTP proxy tunnel to FAR-ENDPOINT:443
+&gt; CONNECT FAR-ENDPOINT:443 HTTP/1.1
+&lt; HTTP/1.1 200 Connection established
+* CONNECT tunnel established, response 200
+* SSL connection using TLSv1.3 / AEAD-CHACHA20-POLY1305-SHA256 / [blank] / UNDEF
+&lt; HTTP/1.1 200 OK</code></pre>
+<p>따라서 프록시를 거친 요청에서는 구간 사이의 차이를 이렇게 읽으세요.</p>
+<ul>
+  <li><strong>connect에서 dns를 뺀 값:</strong> 게이트웨이까지의 내 왕복 시간이며 그 밖의 것은 없습니다.</li>
+  <li><strong>tls에서 connect를 뺀 값:</strong> CONNECT 교환, 출구의 DNS 조회와 사이트와의 핸드셰이크, 전체 경로에 걸친 TLS입니다. 어느 출구를 받았는지에 좌우되는 부분입니다.</li>
+  <li><strong>ttfb에서 tls를 뺀 값:</strong> 전체 경로의 한 번 왕복에 사이트의 처리 시간을 더한 값입니다.</li>
+  <li><strong>total에서 ttfb를 뺀 값:</strong> 가장 느린 구간에 제한되는 본문 전송으로, 주거용 출구에서는 출구 자신의 회선인 경우가 많습니다.</li>
+</ul>
+<p>재사용된 두 번째 요청은 프록시를 거쳐도 0.385초가 걸려 직접 연결과 같았습니다. 터널이 열리면 가까운 프록시는 거의 아무것도 더하지 않습니다. 실제 게이트웨이는 자기 거리를 더하겠지만 원칙은 같습니다. 비용은 터널을 여는 데 있습니다.</p>
+
+<h2>내 프록시에서 같은 테스트 실행하기</h2>
+<p>다음을 <code>timing.txt</code>로 저장하세요(한 줄에 값 하나이며, 줄바꿈은 그대로 출력됩니다).</p>
+<pre><code>dns      %{time_namelookup}
+connect  %{time_connect}
+tls      %{time_appconnect}
+ttfb     %{time_starttransfer}
+total    %{time_total}
+new      %{num_connects}
+status   %{http_code}
+</code></pre>
+<p>그런 다음 같은 대상을 프록시를 쓰고 쓰지 않고 실행하되, 명령마다 두 번씩 보내 처음 요청과 재사용된 요청을 모두 보세요.</p>
+<pre><code>curl -s -o /dev/null -o /dev/null -w @timing.txt -x http://USER:PASS@GATEWAY:PORT https://example.com/ https://example.com/
+curl -s -o /dev/null -o /dev/null -w @timing.txt https://example.com/ https://example.com/</code></pre>
+<p>CDN과 오리진 서버는 동작이 다르므로 실제로 관심 있는 사이트의 URL을 쓰세요. 10~20번 반복해서 중앙값과 최악의 실행을 비교하세요. 로테이팅 요금제에서는 실행마다 다른 출구에 걸릴 수 있습니다. 그런 다음 가장 큰 차이를 맞춰 보세요.</p>
+<table>
+  <thead>
+    <tr><th>가장 큰 차이</th><th>의미</th><th>먼저 해 볼 것</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>connect에서 dns를 뺀 값</td><td>게이트웨이에서 멀거나 내 네트워크가 느림</td><td>작업을 게이트웨이와 더 가까운 곳에서 실행, 직접 연결 기준값 확인</td></tr>
+    <tr><td>tls에서 connect를 뺀 값이 실행마다 크게 변함</td><td>멀거나 느린 출구, 또는 사이트에서 먼 출구</td><td>터널 재사용, 사이트와 가까운 출구 국가 선택, 좁은 지정 완화</td></tr>
+    <tr><td>ttfb에서 tls를 뺀 값</td><td>사이트가 느리거나, 속도를 제한하거나, 확인 페이지를 제공 중</td><td>상태 코드와 본문 확인, 속도 줄이기</td></tr>
+    <tr><td>total에서 ttfb를 뺀 값</td><td>출구의 대역폭이 낮음</td><td>더 작은 응답, 또는 다른 출구 종류</td></tr>
+    <tr><td>앱의 모든 요청에서 new가 1</td><td>연결 재사용 없음</td><td>세션과 keep-alive(아래)</td></tr>
+  </tbody>
+</table>
+<p>프록시 없이 직접 실행해도 똑같이 느리다면 프록시는 문제가 아닙니다.</p>
+
+<h2>원인을 확인하는 순서</h2>
+<h3>요청마다 새 터널</h3>
+<p>가장 흔한 원인이며, 무해해 보이는 코드에서 나오는 경우가 많습니다. 반복문에서 <code>requests.get()</code>을 호출하거나, 작업마다 새 HTTP 클라이언트를 만들거나, 요청마다 게이트웨이에 새 IP를 요구하는 경우입니다. 열린 터널은 출구 하나에 묶여 있으므로 새 IP는 항상 새 터널, 즉 위 테스트의 처음 경로를 뜻합니다. 작업에 매번 새 IP가 필요하지 않다면 연결을 열어 두고, 새 연결이 같은 출구에 닿도록 스티키 세션을 쓰세요. 어떤 작업에 무엇이 필요한지는 <a href="/blog/rotating-vs-sticky-proxy-sessions">로테이팅과 스티키 프록시 세션</a>에서 다룹니다.</p>
+<pre><code>import requests
+from requests.adapters import HTTPAdapter
+
+PROXY = "http://USER:PASS@GATEWAY:PORT"
+
+s = requests.Session()
+s.proxies = {"http": PROXY, "https": PROXY}
+s.mount("https://", HTTPAdapter(pool_maxsize=40))  # 최소한 스레드 수만큼
+
+r = s.get("https://example.com/", timeout=(10, 30))  # (연결, 읽기) 초 단위</code></pre>
+<p>사이트가 지원한다면 HTTP/2가 더 도움이 됩니다. 많은 요청이 터널 하나를 공유할 수 있기 때문입니다. 그 요청들은 출구 IP도 하나를 공유합니다.</p>
+
+<h3>긴 경로: 나, 게이트웨이, 출구, 사이트</h3>
+<p>프록시를 거친 요청은 네 지점을 지납니다. 유럽의 클라이언트가 미국 게이트웨이를 쓰고 브라질에서 나가 버지니아에 호스팅된 사이트에 닿으면 대서양과 적도를 여러 번 건너고, 위 표의 모든 왕복이 그 비용을 전부 치릅니다. 클라이언트는 게이트웨이 가까이에 두고, 콘텐츠가 허용한다면 사이트와 가까운 출구 국가를 고르세요. 도시나 ASN 지정은 필요할 때 유용하지만 게이트웨이가 고를 수 있는 출구의 풀을 줄입니다.</p>
+
+<h3>출구는 누군가의 가정 회선입니다</h3>
+<p>주거용 출구는 실제 가정의 기기입니다. 게이트웨이는 공용 인터넷으로 그 기기에 도달하고, 응답은 그 가정의 업로드 회선으로 나가는데, 많은 케이블과 DSL 요금제에서 업로드는 다운로드보다 훨씬 느립니다. 그 회선을 가정에서 하는 다른 모든 활동과 함께 쓰고, 대개 Wi-Fi 뒤에 있으며, 세션 도중에 오프라인이 될 수 있습니다. 모바일 출구에는 무선망의 스케줄링 지연과 휴대폰이 움직이면서 바뀌는 조건이 더해집니다. 데이터센터 프록시와 데이터센터에 호스팅된 ISP 프록시는 회선이 확보된 서버에서 동작하므로 측정값이 훨씬 일정합니다. 대상이 받아 준다면 이 일관성이 그것들을 고르는 가장 큰 이유입니다. 받아 주지 않는 경우는 <a href="/blog/residential-vs-datacenter-proxies">주거용과 데이터센터 프록시 비교</a>에서 다룹니다.</p>
+
+<h3>SOCKS 핸드셰이크와 DNS가 일어나는 곳</h3>
+<p>앞에서 설명한 추가 왕복 외에도, SOCKS는 사이트의 호스트 이름을 어디서 조회하는지를 바꿉니다. curl에서 <code>socks5h://</code>는 프록시가 조회하고, <code>socks5://</code>는 내 컴퓨터가 조회해 프록시에 IP 주소를 보냅니다. DNS로 유도하는 CDN의 사이트에서는 로컬에서 조회하면 출구 가까이가 아니라 내 가까이의 엣지가 돌아올 수 있어서, 출구가 먼 서버와 통신하게 됩니다. 조회가 내 리졸버로 가는 문제도 있으며, 이는 <a href="/blog/dns-leak-test-what-it-is-and-how-to-fix-it">DNS 유출 테스트</a>로 확인됩니다. HTTP 프록시는 CONNECT 요청에서 호스트 이름을 받아 직접 조회합니다.</p>
+
+<h3>동시성, 풀, 대기열</h3>
+<p>작업자가 너무 적으면 지연 시간이 처리량의 상한이 됩니다. 요청당 2초에 스레드 5개면 대역폭과 상관없이 초당 요청 2.5건입니다. 너무 많으면 요청이 요금제의 동시 접속 제한, 사이트의 속도 제한, 또는 내 연결 풀 뒤에서 대기합니다. <code>requests</code> 어댑터는 기본적으로 호스트당 최대 10개의 연결만 유지합니다. 스레드 40개를 돌리면 urllib3가 “Connection pool is full, discarding connection”을 기록하는데, 이는 연결이 사용 후 버려지고 다음 요청이 처음부터 시작한다는 뜻입니다. 위 코드처럼 풀 크기를 스레드 수에 맞춘 다음, 동시성을 5, 10, 20, 40처럼 단계적으로 올리고 초당 요청 수가 더 늘지 않는 지점에서 멈추세요.</p>
+
+<h3>느림처럼 보이는 차단과 재시도</h3>
+<p>300ms에 도착한 403, 429, 또는 확인 페이지는 빠른 것이 아니라 빨리 실패한 것이며, 즉시 재시도하면 시간이 두 배가 되고 GB 단위 요금제에서는 대역폭도 두 배가 됩니다. 상태 코드와 본문을 확인하고, 지터를 둔 백오프를 쓰고, Retry-After 헤더를 따르고, 사이트의 속도 제한과 약관을 지키세요. 타임아웃도 설정하세요. requests에서 <code>timeout=(10, 30)</code>은 연결을 10초, 바이트 사이의 대기를 30초로 제한합니다. <a href="https://requests.readthedocs.io/en/latest/user/advanced/" target="_blank" rel="noopener noreferrer">requests 문서</a>는 둘 다 전체 시간 제한이 아니며 연결 타임아웃이 IP 주소마다 적용된다고 지적하므로, 죽은 주소가 둘인 호스트는 실패하는 데 두 배가 걸릴 수 있습니다.</p>
+
+<h3>내 클라이언트</h3>
+<p>느린 부분이 로컬에 있을 때도 있습니다. 다운로드 스레드의 CPU 부담이 큰 파싱, 쓰지도 않는 이미지와 글꼴을 가져오는 헤드리스 브라우저, 프록시 밑에서 돌고 있는 VPN, 약한 Wi-Fi 연결 등입니다. 작업을 게이트웨이 가까운 서버에서 실행하면 이 중 여럿이 한꺼번에 사라집니다.</p>
+
+<h2>속도 측정과 프록시 테스터가 정확히 무엇을 재는가</h2>
+<p>두 도구 모두 이 용도에 유용하지만, 각 수치에 무엇이 들어 있는지 알아야 합니다.</p>
+<p><a href="/tools/speed-test">프록시 속도 측정</a>은 브라우저에서 실행되며 저희 서버와 통신합니다. 핑은 작은 요청 네 건(서버가 각각 1KB를 반환)이며 가장 빠른 것과 가장 느린 것을 버리고 나머지 둘을 평균합니다. 페이지를 방금 같은 서버에서 로드했으므로 이 요청들은 대개 열려 있는 연결을 타고, 따라서 수치는 대략 한 번의 따뜻한 왕복에 약간의 서버 시간을 더한 값입니다. 다운로드는 5MB 전송 한 번을 요청이 나간 순간부터 재므로 첫 바이트까지의 대기도 포함됩니다. 업로드는 2MB POST 한 번을 저희 서버가 응답할 때까지 잽니다. 이 도구로 프록시를 테스트하려면 브라우저에 프록시를 설정하고, <a href="/tools/my-ip">내 아이피 확인</a>에서 출구 IP가 바뀌었는지 확인한 뒤 다시 실행하세요. 그 차이가 저희 서버까지 가는 프록시 경로의 비용입니다. 이것은 대상이 아니라 저희 서버로 가는 스트림 하나이며 병렬 처리량의 측정이 아닙니다.</p>
+<p><a href="/tools/proxy-tester">프록시 테스터</a>는 반대로 저희 서버에서 실행됩니다. 지연 시간은 테스트를 시작한 순간부터 <code>http://ip-api.com/json</code>의 응답 헤더가 내 프록시를 거쳐 돌아올 때까지이며, 매번 새 연결입니다. 저희 서버에서 내 프록시로의 TCP 핸드셰이크, SOCKS4와 SOCKS5의 SOCKS 핸드셰이크(HTTP 프록시는 브라우저가 일반 HTTP 요청을 보내는 방식대로 CONNECT 교환 없이 요청을 바로 받습니다), 프록시에서 ip-api.com으로의 연결, 요청 한 번이 들어 있습니다. 항상 처음 요청이므로 curl 테스트에서 재사용된 요청이 아니라 첫 행과 비교하세요. 대량 모드는 스레드, 타임아웃, 지연을 조정하면서 최대 100개의 프록시를 테스트하고 CSV로 내보내므로 국가나 게이트웨이를 나란히 비교하기 쉽습니다. 테스터의 지연 시간이 괜찮은데 내 요청이 느리다면 나와 게이트웨이 사이의 경로를 보세요.</p>
+
+<h2>다른 프록시 종류가 해결책일 때</h2>
+<p>연결을 재사용하고 경로를 줄인 뒤에도 tls 열이 크고 들쭉날쭉하다면 출구의 마지막 구간이 한계일 가능성이 큽니다. 사이트가 주거용이 아닌 IP를 받아 준다면, 결정하기 전에 같은 스크립트를 데이터센터나 ISP 출구로 실행해 같은 열을 비교해 보세요.</p>
+<p>BuyProxy는 <a href="https://www.buyproxy.org/isp-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-why-is-my-proxy-slow" target="_blank" rel="noopener">로테이팅 ISP 프록시</a>를 $1.49/GB부터, <a href="https://www.buyproxy.org/datacenter-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-why-is-my-proxy-slow" target="_blank" rel="noopener">데이터센터 프록시</a>를 $0.99/GB부터 판매합니다. 코어 <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-why-is-my-proxy-slow" target="_blank" rel="noopener">주거용 프록시</a>도 $0.99/GB부터이며, 국가 지정과 IP 하나를 약 10분 유지하는 선택형 스티키 세션이 있습니다. 프리미엄 주거용은 $1.99/GB부터이고 주, 도시, ASN 지정과 3분에서 24시간까지 정할 수 있는 스티키 세션이 추가됩니다. 실제 가정 회선이므로 기기가 오프라인이 되면 IP가 일찍 바뀔 수 있습니다. 모든 요금제가 사용자 이름과 비밀번호로 HTTP, HTTPS, SOCKS5를 지원합니다. 최소 충전 금액은 $5이고 크레딧은 만료되지 않으므로, 조금만 구매해서 위의 측정을 내 대상에 먼저 실행해 볼 수 있습니다. 모든 요금제는 <a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-why-is-my-proxy-slow" target="_blank" rel="noopener">요금 페이지</a>에 있습니다.</p>

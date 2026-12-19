@@ -1,0 +1,146 @@
+<!--
+title: تسريب WebRTC: لماذا يظهر IP الحقيقي خلف البروكسي
+description: يكشف تسريب WebRTC عنوان IP الحقيقي عبر STUN حتى خلف البروكسي. اختبارات على Chrome 158 تبيّن أي سياسة توقفه وأي راية تشغيل تعمل وكيف تتحقق.
+tags: تسريب webrtc, خصوصية المتصفح, إعداد البروكسي
+date: 2026-12-19
+-->
+<p>يحدث تسريب WebRTC حين تطلب صفحة ويب من متصفحك تجهيز اتصال نظير إلى نظير، فيرسل المتصفح طلب STUN عبر UDP مباشرةً من اتصالك العادي، متجاوزًا البروكسي. يرد خادم STUN بعنوان IP العام الذي رآه، ويدرج المتصفح هذا العنوان مرشّحًا من نوع «server reflexive» (اختصارًا srflx)، وتقرؤه جافاسكربت في الصفحة. ولا يظهر أي طلب إذن. إعدادات البروكسي في المتصفح تغطي HTTP وHTTPS، فيمكن لبروكسي نظيف تمامًا على مستوى الترويسات أن يسلّم الموقع عنوان IP المنزلي بهذه الطريقة.</p>
+<p>الإصلاح أن تجعل المتصفح يرفض UDP الذي لا يمرّ عبر البروكسي: سياسة <code>disable_non_proxied_udp</code> في Chrome وBrave، أو <code>media.peerconnection.ice.proxy_only_if_behind_proxy</code> في Firefox. أما الإعدادات الأخف التي تقترحها أدلة كثيرة، ومنها حماية mDNS التي تفعّلها المتصفحات الآن افتراضيًا، فتخفي عنوان شبكتك المحلية وتترك العنوان العام مكشوفًا. اختبرنا كلًّا من هذه في 2 ديسمبر 2026، والنتائج أدناه.</p>
+
+<h2>Chrome 158 خلف بروكسي: المرشّحون أنفسهم كما بدونه</h2>
+<p>الإعداد: macOS 27.0.1، وGoogle Chrome 158.0.8127.91 يعمل بلا واجهة بملف تعريف جديد، وصفحة على localhost تنشئ RTCPeerConnection مع خادم STUN العام لدى Google (stun.l.google.com:19302)، وتفتح قناة بيانات وتسجّل كل مرشّح مدة ست ثوانٍ. وجّهنا بروكسي Chrome إلى بروكسي مسجِّل على 127.0.0.1 يتكلم SOCKS5 وHTTP. استُبدل عنواننا العام الحقيقي بـ 203.0.113.45، وحُذف من كل سطر حقلا الجيل والشبكة الأخيران:</p>
+<pre><code># بلا بروكسي
+candidate:1211038799 1 udp 2113937151 d2a9cdd8-beaf-45c3-acb0-7a59aacd04c2.local 49388 typ host
+candidate:2373996918 1 udp 1677729535 203.0.113.45 18156 typ srflx raddr 0.0.0.0 rport 0
+
+# --proxy-server=socks5://127.0.0.1:1080
+candidate:2235577810 1 udp 2113937151 520dc979-4746-4408-836d-52a226963eae.local 57885 typ host
+candidate:2936849866 1 udp 1677729535 203.0.113.45 18589 typ srflx raddr 0.0.0.0 rport 0
+
+# --proxy-server=http://127.0.0.1:1080
+candidate:1227959509 1 udp 2113937151 847df70d-9f0b-4cb6-a7cd-e795b974779b.local 49336 typ host
+candidate:4233478700 1 udp 1677729535 203.0.113.45 18104 typ srflx raddr 0.0.0.0 rport 0</code></pre>
+<p>عنوان IP المنزلي حاضر في التشغيلات الثلاثة. ولم يحتوِ سجل البروكسي في هذه التشغيلات على شيء من WebRTC، بل على تنزيلات تحديث مكونات Chrome وحدها. وهذا يوافق وثائق البروكسي في Chromium، التي تقول إن Chrome يستخدم SOCKS5 لطلبات العناوين المبنية على TCP فقط ولا يستطيع تمرير UDP عبره. والموقع الذي يقارن هذا المرشّح بعنوان IP الذي جاء منه طلب HTTP يرى عنوانين مختلفين، والثاني منهما عنوانك أنت. هذا التناقض إشارة قياسية لكشف البروكسي، وتعمل حتى مع بروكسي Elite لا يضيف أي ترويسة كاشفة (وجانب الترويسات في <a href="/blog/proxy-anonymity-levels-explained">مستويات إخفاء البروكسي</a>).</p>
+
+<h2>كيف تقرأ سطر مرشّح</h2>
+<p>كل سطر هو مرشّح ICE: عنوان ومنفذ يمكن الوصول إلى المتصفح عليهما. والمهم هو الكلمة بعد <code>typ</code>.</p>
+<table>
+  <thead>
+    <tr><th>النوع</th><th>ما هو العنوان</th><th>خلف بروكسي في المتصفح</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>host</code></td><td>عنوان على إحدى واجهات شبكتك أنت</td><td>يُستبدل باسم .local عشوائي افتراضيًا في Chrome وFirefox</td></tr>
+    <tr><td><code>srflx</code> (server reflexive)</td><td>عنوان IP العام ومنفذك كما رآهما خادم STUN</td><td>عنوان IP الحقيقي. وهذا هو التسريب.</td></tr>
+    <tr><td><code>prflx</code> (peer reflexive)</td><td>عنوان عُرف من النظير الآخر أثناء فحوصات الاتصال</td><td>لا يظهر إلا بعد بدء إعداد مكالمة حقيقية</td></tr>
+    <tr><td><code>relay</code></td><td>عنوان على خادم ترحيل TURN</td><td>فقط إذا ضبطت الصفحة TURN، وهو عنوان المرحِّل لا عنوانك</td></tr>
+  </tbody>
+</table>
+<p>تأتي أسماء .local من آلية يستبدل فيها المتصفح عنوان IP المضيف بمعرّف UUID عشوائي من الإصدار 4 ينتهي بـ .local، ويجيب عن ذلك الاسم وحده عبر DNS متعدد الإرسال في شبكتك المحلية. ويجعل <a href="https://datatracker.ietf.org/doc/html/draft-ietf-mmusic-mdns-ice-candidates-03" target="_blank" rel="noopener noreferrer">مسودة IETF عن مرشّحي mDNS ICE</a> المتصفحَ أيضًا يضبط العنوان المرتبط (raddr) لمرشّح srflx على 0.0.0.0، ولهذا لا يحمل ذلك الحقل أعلاه أي معلومة. ولدى Firefox الحماية نفسها باسم <code>media.peerconnection.ice.obfuscate_host_addresses</code>، وهي مفعّلة افتراضيًا. وُجدت لتمنع المواقع من أخذ بصمة لعنوان شبكتك المحلية. ولم يُقصد بها أبدًا إخفاء العنوان العام: فالمسودة ترى أن العنوان المكشوف أصلًا للإنترنت لا يحتاج إلى حماية.</p>
+<p>وتتوقف الحماية أيضًا حين يحصل موقع على إذن الكاميرا أو الميكروفون. Chrome نفسه وبروكسي SOCKS5 نفسه، مع منح الصفحة الميكروفون قبل جمع المرشّحين:</p>
+<pre><code>candidate:2029392119 1 udp 2122260223 192.168.1.23 50964 typ host
+candidate:3066039664 1 udp 1686052607 203.0.113.45 17716 typ srflx raddr 192.168.1.23 rport 50964
+candidate:225793953 1 tcp 1518280447 192.168.1.23 9 typ host tcptype active</code></pre>
+<p>الآن تحصل الصفحة على عنوان الشبكة المحلية (192.168.1.23 بديل عن عنواننا) إضافةً إلى العنوان العام. وأي موقع سمحت له باستخدام الكاميرا أو الميكروفون يحصل على الاثنين.</p>
+<p>أمر واحد لم نستطع اختباره: هذا الاتصال لا يدعم IPv6. وفي شبكة مزدوجة المكدّس يجمع المتصفح مرشّحي IPv6 أيضًا، وعناوين IPv6 قابلة للتوجيه عالميًا في العادة، فقد يكون مرشّح srflx بـ IPv6، أو مرشّح host بـ IPv6 لا يخفيه المتصفح، هو عنوانك الحقيقي بينما يبدو IPv4 نظيفًا. وإذا كان بروكسيك ينقل IPv4 فقط فاقرأ أسطر IPv6 على حدة.</p>
+
+<h2>افحص متصفحك في دقيقتين</h2>
+<h3>بأداة اختبار التسريب لدينا</h3>
+<p>افتح <a href="/tools/dns-leak">اختبار تسريب DNS</a> والبروكسي يعمل. رغم الاسم، فالفحص الذي يجريه فحص WebRTC. يفعل ما فعلته صفحة الاختبار لدينا، أمام stun.l.google.com:19302، مدة تصل إلى أربع ثوانٍ، ويعرض عناوين IPv4 التي يجدها في المرشّحين. العناوين في 10.0.0.0/8 و172.16.0.0/12 و192.168.0.0/16 و127.0.0.0/8 و169.254.0.0/16 تُوسَم «محلي». وكل عنوان آخر يُقارن بعنوان IP الذي رآه خادمنا في طلب HTTP الخاص بك، ويوسَم «مطابق» أو «عنوان مختلف!».</p>
+<ul>
+  <li><strong>«عنوان مختلف!» بجانب عنوان عام:</strong> يصل WebRTC إلى الإنترنت خارج بروكسيك. أوقف البروكسي وقارنه بـ<a href="/tools/my-ip">ما هو IP الخاص بي</a>؛ سيكون في الغالب عنوانك المنزلي.</li>
+  <li><strong>«مطابق»:</strong> خرج طلب STUN من IP نفسه الذي تخرج منه حركة HTTP، وهذا ما ينبغي أن ينتجه VPN كامل النفق.</li>
+  <li><strong>«لم يُكتشف شيء»:</strong> لم يحمل أي مرشّح عنوان IPv4. إما أن WebRTC مقيّد، وهذا المطلوب خلف بروكسي، أو أن شبكتك تحجب UDP إلى خادم STUN لدى Google.</li>
+  <li><strong>ظهور عنوان محلي:</strong> متصفحك لا يخفي عناوين الشبكة المحلية في هذه الصفحة، وعادةً بسبب سياسة غير افتراضية (انظر الجدول لاحقًا).</li>
+</ul>
+<p>اعرف حدود الأداة قبل أن تثق بنتيجة نظيفة. هي تقرأ IPv4 فقط، فيُتجاهل مرشّحو IPv6، وتتخطى أسماء .local لأنها ليست عناوين. وإذا وصل متصفحك إلى خادمنا عبر IPv6، فجانب HTTP عنوان IPv6 لا يطابقه أي مرشّح IPv4، فقد ترى «عنوان مختلف!» دون أي بروكسي. والعناوين في 100.64.0.0/10 (NAT على مستوى المزوّد وبعض شبكات VPN التراكبية) ليست في قائمة المحلية، فتظهر هي أيضًا «عنوان مختلف!». وتستخدم خادم STUN واحدًا على منفذ واحد، فقد يمرّ موقع يشغّل خادم STUN أو TURN خاصًا به على المنفذ 443 حيث لم تمرّ أداتنا. وأخيرًا، لافتة «تم اكتشاف VPN/بروكسي» إشارة منفصلة: تصنّف بيانات IP العنوانَ الذي جاء منه طلب HTTP بروكسي أو عنوان استضافة. ولا تعني أن شيئًا تسرّب.</p>
+
+<h3>في وحدة تحكم المتصفح</h3>
+<pre><code>const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+pc.createDataChannel('');
+pc.onicecandidate = (e) =&gt; { if (e.candidate) console.log(e.candidate.candidate); };
+pc.createOffer().then((o) =&gt; pc.setLocalDescription(o));</code></pre>
+<p>ابحث عن <code>typ srflx</code>؛ وهذا يُظهر أسطر IPv6 أيضًا. ولرؤية كل مرشّح في كل اتصال أثناء عمل صفحة، افتح <code>chrome://webrtc-internals</code> (<code>edge://webrtc-internals</code> في Edge) أو <code>about:webrtc</code> في Firefox.</p>
+
+<h2>سياسات Chrome الأربع لمعالجة IP، بعد الاختبار</h2>
+<p>تتحكم المتصفحات المبنية على Chromium في هذا بإعداد واحد هو سياسة معالجة IP في WebRTC. تقابل قيمه الأربع الأوضاع الأربعة في <a href="https://www.rfc-editor.org/rfc/rfc8828" target="_blank" rel="noopener noreferrer">RFC 8828، متطلبات معالجة عناوين IP في WebRTC</a>. ضبطنا كل قيمة في ملف تعريف جديد وشغّلنا الصفحة نفسها عبر بروكسي SOCKS5:</p>
+<table>
+  <thead>
+    <tr><th>السياسة</th><th>وضع RFC 8828</th><th>مرشّح host</th><th>مرشّح srflx</th><th>هل توقف التسريب خلف بروكسي؟</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>default</code></td><td>1: كل الواجهات</td><td>اسم .local</td><td>IP العام الحقيقي</td><td>لا</td></tr>
+    <tr><td><code>default_public_and_private_interfaces</code></td><td>2: المسار الافتراضي وعنوانه الخاص</td><td>IP الشبكة المحلية الخام</td><td>IP العام الحقيقي، وIP الشبكة المحلية في raddr</td><td>لا، ويكشف أكثر</td></tr>
+    <tr><td><code>default_public_interface_only</code></td><td>3: المسار الافتراضي فقط</td><td>لا شيء</td><td>IP العام الحقيقي</td><td>لا</td></tr>
+    <tr><td><code>disable_non_proxied_udp</code></td><td>4: فرض البروكسي</td><td>لا شيء</td><td>لا شيء</td><td>نعم</td></tr>
+  </tbody>
+</table>
+<p>صفّان يستحقان نظرة ثانية. الثاني وضع عنوان شبكتنا المحلية نصًا صريحًا، مرشّحَ host وفي حقل العنوان المرتبط في srflx، لأن Chrome في هذا الاختبار طبّق استبدال .local تحت السياسة الافتراضية فقط. فإضافة أو دليل يختار «الواجهات العامة والخاصة» طلبًا للخصوصية يُري الصفحات أكثر مما تُريه الحالة الافتراضية. والصف الثالث يخفي الواجهات لكنه يبلّغ مع ذلك بالعنوان العام، لأن المسار الافتراضي خلف بروكسي على مستوى المتصفح هو اتصالك الحقيقي. الوضعان 2 و3 يفيدان خلف VPN كامل النفق، حيث يكون المسار الافتراضي هو النفق. أما خلف بروكسي فلا ينفع إلا الوضع 4.</p>
+<p>مع <code>disable_non_proxied_udp</code> لم ينتج Chrome أي مرشّح أصلًا. تقول RFC 8828 إن الوضع 4 يعود إلى TCP عبر البروكسي حين لا يستطيع البروكسي حمل UDP. وعمليًا تحتاج الصفحة حينها إلى خادم TURN يمكن الوصول إليه عبر TCP أو TLS، وتفقد المكالمات عبر هذا المسار بعض جودتها. وللتصفح عبر بروكسي هذه هي المقايضة الصحيحة.</p>
+
+<h2>ضبط السياسة في كل متصفح</h2>
+<h3>Chrome</h3>
+<p>صفحة إعدادات Chrome ليس فيها مفتاح لهذا. وهناك ثلاث طرق لضبطه، من الأدوم إلى الأقل:</p>
+<ul>
+  <li><strong>سياسة المؤسسات.</strong> تقبل <a href="https://chromeenterprise.google/policies/#WebRtcIPHandling" target="_blank" rel="noopener noreferrer">WebRtcIPHandling</a> القيم الأربع نفسها وهي مدعومة في Chrome لسطح المكتب منذ الإصدار 91. أما WebRtcIPHandlingUrl، من Chrome 133، فتضبط السياسة لكل موقع، فتترك نطاق مكالمات الفيديو على الافتراضي وتفرض البروكسي في كل مكان آخر. اضبطها كأي سياسة في Chrome: السجل في Windows، وملف إعداد في macOS، وملف JSON في /etc/opt/chrome/policies/managed في Linux.</li>
+  <li><strong>إضافة</strong> مبنية على واجهة chrome.privacy في Chrome، التي تعرض الإعداد نفسه باسم <code>network.webRTCIPHandlingPolicy</code>. اختر إضافة تذكر «Disable non-proxied UDP» صراحةً وما زالت تُصان.</li>
+  <li><strong>راية تشغيل</strong>، للاختبار والأتمتة. يعتمد اسم الراية على إصدار Chrome الذي تشغّله، كما يبيّن القسم التالي.</li>
+</ul>
+<p>Edge ومتصفحات Chromium الأخرى تشترك في المحرك. راجع قوائم سياساتها لمعرفة الأسماء التي تستخدمها، وتحقق باختبار التسريب.</p>
+
+<h3>Brave</h3>
+<p>يضع Brave القيم الأربع في إعداداته تحت «WebRTC IP handling policy» (ابحث في الإعدادات عن WebRTC). اختر «Disable non-proxied UDP».</p>
+
+<h3>Firefox</h3>
+<p>يعرض Firefox أدوات التحكم في <code>about:config</code>:</p>
+<ul>
+  <li><code>media.peerconnection.ice.proxy_only_if_behind_proxy</code> مضبوطًا على true: حين يكون هناك بروكسي مضبوط، يجب أن يستخدمه WebRTC. وهذا هو الإعداد المناسب للتصفح عبر بروكسي، وتستمر المكالمات في العمل بصورة طبيعية كلما لم يكن هناك بروكسي.</li>
+  <li><code>media.peerconnection.ice.proxy_only</code> مضبوطًا على true: عبر البروكسي فقط طوال الوقت. و<code>media.peerconnection.ice.proxy_only_if_pbmode</code> يفعل الشيء نفسه للنوافذ الخاصة فقط.</li>
+  <li><code>media.peerconnection.ice.default_address_only</code> و<code>media.peerconnection.ice.no_host</code>: يقصران المرشّحين على المسار الافتراضي ويسقطان مرشّحي host، وهما مقابل Firefox للوضعين 2 و3. وفيهما نقطة الضعف نفسها خلف بروكسي كما في صفّي Chrome الأوسطين.</li>
+  <li><code>media.peerconnection.enabled</code> مضبوطًا على false: إيقاف WebRTC. ينجح، لكن تتعطل كل مكالمة داخل المتصفح، ومتصفح بلا RTCPeerConnection على الإطلاق يلفت الانتباه.</li>
+</ul>
+<p>واجهت Mozilla هذا التسريب نفسه في منتجها هذا العام. أبلغت <a href="https://bugzilla.mozilla.org/show_bug.cgi?id=2026571" target="_blank" rel="noopener noreferrer">ثغرة Mozilla رقم 2026571</a> (CVE-2026-6782) أنه مع تفعيل VPN المدمج في Firefox، وهو IP Protection في Firefox 149، ما زالت الصفحة تستطيع معرفة IP العام الحقيقي عبر STUN. والإصلاح، الذي نزل في Firefox 151 ورُحّل إلى 150، يفعّل تفضيل WebRTC عبر البروكسي فقط ما دامت جلسة VPN نشطة. وإذا احتاج بروكسي صانع المتصفح نفسه إلى هذا الإعداد، فبروكسيك يحتاج إليه أيضًا.</p>
+
+<h3>Safari</h3>
+<p>ليس في Safari إعداد للمستخدم يفرض مرور WebRTC عبر بروكسي. يقول <a href="https://webkit.org/blog/7763/a-closer-look-into-webrtc/" target="_blank" rel="noopener noreferrer">وصف WebKit لترشيح مرشّحي ICE</a> إن الصفحات بلا إذن كاميرا أو ميكروفون لا تحصل إلا على مرشّحي server-reflexive وrelay. وهذا يخفي عنوان شبكتك المحلية ويترك المرشّح الذي يسرّب بالضبط. فإذا كان لا بد أن يطابق عنوان WebRTC في Safari مخرج بروكسيك، فمرّر الجهاز كله (VPN كامل النفق، أو واحد على راوترك) ليخرج طلب STUN من IP نفسه. وإلا فاستخدم متصفحًا تستطيع إحكام إعداده للعمل عبر البروكسي.</p>
+
+<h3>مانعات المحتوى</h3>
+<p>خيار uBlock Origin القديم لمنع WebRTC من تسريب عناوين IP المحلية لم يعد موجودًا في متصفحات سطح المكتب. أُزيل في الإصدار 1.38 لأن المتصفحات صارت تخفي عناوين الشبكة المحلية بنفسها، وتقول <a href="https://github.com/gorhill/uBlock/wiki/Prevent-WebRTC-from-leaking-local-IP-address" target="_blank" rel="noopener noreferrer">ويكي uBlock Origin</a> إنه لم يُقصد به أبدًا إخفاء IP المواجه للإنترنت. فلا تعدّ مانع محتوى حماية من WebRTC خلف بروكسي.</p>
+
+<h2>راية الأتمتة التي لا تفعل شيئًا بصمت</h2>
+<p>أغلب الأدلة تعطي <code>--force-webrtc-ip-handling-policy=disable_non_proxied_udp</code> راية تشغيل للمتصفحات بلا واجهة. وفي اختباراتنا، كان نجاحها يتوقف على الإصدار:</p>
+<table>
+  <thead>
+    <tr><th>الإصدار</th><th><code>--webrtc-ip-handling-policy</code></th><th><code>--force-webrtc-ip-handling-policy</code></th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Google Chrome 158.0.8127.91</td><td>تعمل: لا مرشّحين</td><td>تُتجاهَل: IP الحقيقي في srflx</td></tr>
+    <tr><td>Chrome for Testing 159.0.8154.6</td><td>تعمل</td><td>تُتجاهَل</td></tr>
+    <tr><td>chrome-headless-shell 159.0.8154.6</td><td>تُتجاهَل</td><td>تعمل</td></tr>
+  </tbody>
+</table>
+<p>مصدر Chromium يفسّر ذلك. يحتفظ Chrome الكامل بالسياسة تفضيلًا في ملف التعريف، ومفتاح سطر الأوامر لذلك التفضيل هو <code>--webrtc-ip-handling-policy</code>. أما صيغة force- فمفتاح أدنى مستوى يقرؤه chrome-headless-shell، وهو إصدار منفصل مجرَّد. والإصدار الذي تشغّله يتوقف على الأداة. الوضع الافتراضي بلا واجهة في Puppeteer يشغّل Chrome for Testing الكامل، وكذلك Playwright حين يعمل بواجهة أو بـ <code>channel: 'chromium'</code>. أما Chromium بلا واجهة الافتراضي في Playwright، وPuppeteer مع <code>headless: 'shell'</code>، فيشغّلان chrome-headless-shell. ولا يشتكي أي من الإصدارين من مفتاح لا يستخدمه، فمرّر الاثنين:</p>
+<pre><code>const browser = await chromium.launch({
+  proxy: { server: 'http://proxy.example.com:8080', username: 'USER', password: 'PASS' },
+  args: [
+    '--webrtc-ip-handling-policy=disable_non_proxied_udp',
+    '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
+  ],
+});</code></pre>
+<p>مع الراية بشكليها، أعاد Chrome 158 وchrome-headless-shell صفر مرشّحين لكل منهما. أعد فحص التسريب داخل المتصفح الآلي بعد كل ترقية للمتصفح، لأن راية توقفت عن العمل تفشل دون خطأ. وفي Firefox تحت Playwright اضبط التفضيل عبر <code>firefoxUserPrefs: { 'media.peerconnection.ice.proxy_only_if_behind_proxy': true }</code>.</p>
+
+<h2>حجب DNS لن يوقفه</h2>
+<p>اختصار مغرٍ أن تمنع المتصفح من تحليل أي شيء محليًا براية <code>--host-resolver-rules</code> في Chromium، وهو الإصلاح الذي يستخدمه <a href="/blog/dns-leak-test-what-it-is-and-how-to-fix-it">دليل اختبار تسريب DNS</a> لدينا لعمليات البحث الشاردة. هذا يكسر فعلًا خطوة STUN، لكن فقط حين يُعطى خادم STUN باسم مضيف:</p>
+<pre><code># --host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE localhost"
+# أُعطي STUN بالشكل stun:stun.l.google.com:19302
+candidate:1968809625 1 udp 2113937151 7cf9eeb5-4e16-46c1-961a-05ae3ff23031.local 57392 typ host
+
+# الخيارات نفسها، وأُعطي STUN بالشكل stun:74.125.250.129:19302
+candidate:3558043903 1 udp 2113937151 25c2bf56-9acf-4fd4-ad6e-69a5ae6d8ddc.local 52136 typ host
+candidate:1357309069 1 udp 1677729535 203.0.113.45 18888 typ srflx raddr 0.0.0.0 rport 0</code></pre>
+<p>لا يحتاج سكربت الكشف إلا إلى استخدام عنوان IP لخادم STUN. أصلح سياسة WebRTC نفسها.</p>
+
+<h2>استبدال العنوان بدل إخفائه</h2>
+<p>بعض ملفات تعريف المتصفح المستخدمة في ضمان الجودة والتحقق من الإعلانات لا تحجب WebRTC. فهي تبلّغ بـ IP الخروج للبروكسي مرشّحًا عامًا، لأن متصفحًا لا يعيد أي مرشّح هو نفسه أمر غير معتاد. ولا يصح هذا إلا ما دام الخروج ثابتًا. فإذا بحث الملف عن الخروج مرة عند التشغيل ثم دوّر البروكسي بعد ذلك، يبتعد عنوان WebRTC عن عنوان HTTP، فتكون قد صنعت بنفسك التناقض الذي أردت تجنبه. استخدم جلسة ثابتة تدوم أكثر من جلسة التصفح (المقايضات في <a href="/blog/rotating-vs-sticky-proxy-sessions">الجلسات الدوّارة والثابتة</a>)، وشغّل اختبار التسريب داخل الملف قبل العمل الفعلي.</p>
+
+<h2>ما تستطيعه BuyProxy وما لا تستطيعه هنا</h2>
+<p>لا يستطيع أي بروكسي، ومنه بروكسينا، إصلاح تسريب WebRTC؛ سياسة المتصفح هي التي تفعل. ما يتحكم فيه البروكسي هو مدة ثبات IP الخروج، وهذا يهم حين يبلّغ ملف تعريف بالخروج عنوانًا لـ WebRTC. تتيح بروكسيات <a href="https://www.buyproxy.org/premium-residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-webrtc-leak-real-ip-behind-proxy" target="_blank" rel="noopener">السكني بريميوم</a>، من $1.99/GB، أن تضبط مدة الجلسة الثابتة من 3 دقائق إلى 24 ساعة، مع استهداف الولاية والمدينة وASN. وهي اتصالات منزلية حقيقية، فقد يتغير العنوان قبل انتهاء الجلسة إذا انقطع الجهاز؛ فأعد اختبار التسريب بعد فترات الخمول الطويلة. أما <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-webrtc-leak-real-ip-behind-proxy" target="_blank" rel="noopener">البروكسيات السكنية</a> الأساسية، من $0.99/GB في أكثر من 195 دولة، فإما أن تدوّر أو تُبقي عنوانًا واحدًا نحو 10 دقائق. وتدعم BuyProxy بروتوكولات HTTP وHTTPS وSOCKS5 بمصادقة باسم مستخدم وكلمة مرور. أقل شحن $5، والرصيد لا تنتهي صلاحيته، ويمكنك الدفع ببطاقة أو بعملة رقمية. وكل الأسعار في <a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-webrtc-leak-real-ip-behind-proxy" target="_blank" rel="noopener">صفحة الأسعار</a>.</p>

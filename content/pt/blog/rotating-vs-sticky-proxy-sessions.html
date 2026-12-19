@@ -1,0 +1,172 @@
+<!--
+title: Proxy rotativo ou sessão sticky: quando o seu IP muda
+description: Proxies rotativos trocam o IP por conexão, não por requisição. Um teste local mostra como o keep-alive distorce a rotação, quando usar sticky e quanto manter um IP.
+tags: proxy rotativo, sessão sticky, básico de proxy
+date: 2026-12-19
+-->
+<p>Um proxy <strong>rotativo</strong> dá a você um novo IP de saída cada vez que você abre uma nova conexão pelo gateway dele. Uma sessão <strong>sticky</strong> continua enviando o seu tráfego pela mesma saída por um tempo definido, associada a um ID de sessão que você escolhe. Use sticky quando o site precisa ligar uma etapa à seguinte (um login, um carrinho, um formulário de várias páginas) e use rotação quando cada requisição vale por si.</p>
+<p>Um detalhe muda a forma como você deve escrever o seu cliente. No HTTPS, um gateway rotativo só pode mudar o seu IP quando uma conexão nova é aberta, então “um IP novo por requisição” na verdade quer dizer “um IP novo por conexão”, e é a sua biblioteca HTTP que decide a frequência com que isso acontece. O teste local abaixo mostra uma requests.Session do Python em um gateway rotativo se comportando como nenhum dos dois modos.</p>
+
+<h2>O que o gateway vê quando você busca uma página HTTPS</h2>
+<p>O seu cliente nunca pede a página em si ao gateway. Ele envia uma requisição CONNECT que nomeia apenas o host e a porta. O gateway abre uma conexão TCP com esse host a partir de uma de suas saídas, responde 200 e, daí em diante, retransmite bytes criptografados que não consegue ler. Este é o curl passando pelo gateway de teste local descrito na próxima seção (resumido):</p>
+<pre><code>$ curl -sv -x http://USER-session-a1b2:PASS@127.0.0.1:3129 --cacert cert.pem https://localhost:9443/ip
+&gt; CONNECT localhost:9443 HTTP/1.1
+&gt; Host: localhost:9443
+&gt; Proxy-Authorization: Basic VVNFUi1zZXNzaW9uLWExYjI6UEFTUw==
+&gt; User-Agent: curl/8.7.1
+&gt; Proxy-Connection: Keep-Alive
+&gt;
+&lt; HTTP/1.1 200 Connection established
+&lt;
+* CONNECT tunnel established, response 200
+* (304) (OUT), TLS handshake, Client hello (1):
+...
+&gt; GET /ip HTTP/1.1
+&gt; Host: localhost:9443
+...
+{"ip": "203.0.113.14"}</code></pre>
+<p>A <a href="https://www.rfc-editor.org/rfc/rfc9110#section-9.3.6" target="_blank" rel="noopener noreferrer">RFC 9110, seção 9.3.6 (CONNECT)</a> diz que, depois de uma resposta bem-sucedida, o proxy se limita ao “encaminhamento cego de dados, nos dois sentidos, até o túnel ser fechado”. Tudo o que o gateway descobre sobre você vem das poucas linhas de header acima: o host e a porta de destino e o nome de usuário, que é onde os provedores colocam IDs de sessão e opções de seleção. A linha GET, os seus cookies e todas as requisições seguintes naquela conexão trafegam dentro do TLS. O único momento em que o gateway pode escolher uma saída é quando o túnel é aberto.</p>
+<p>URLs http:// comuns funcionam de outro modo. O cliente envia cada requisição ao proxy com a URL completa na linha de requisição, a forma absoluta da <a href="https://www.rfc-editor.org/rfc/rfc9112#section-3.2.2" target="_blank" rel="noopener noreferrer">RFC 9112, seção 3.2.2</a>, de modo que o gateway vê cada requisição e poderia escolher uma saída nova para cada uma, mesmo em uma conexão reutilizada. Se ele faz isso, depende do provedor, e quase nada que valha a pena buscar ainda é servido por HTTP simples. O SOCKS5 se comporta como o CONNECT: cada comando de conexão SOCKS abre um fluxo TCP por uma saída. A <a href="/blog/socks5-vs-http-proxy">comparação entre SOCKS5 e proxy HTTP</a> trata das outras diferenças.</p>
+
+<h2>Um teste: um gateway rotativo, chamado de cinco jeitos diferentes</h2>
+<p>Para ver o efeito sem adivinhar nada sobre o funcionamento interno de nenhum provedor, escrevemos um pequeno laboratório em Python que roda dois servidores em 127.0.0.1:</p>
+<ul>
+  <li>Um gateway de brinquedo na porta 3129. Todo túnel CONNECT novo recebe o próximo endereço de 203.0.113.0/24, uma faixa de documentação que representa IPs de saída reais. Se o nome de usuário do proxy contém “session-” seguido de um ID, o mesmo ID sempre recebe a mesma saída, o que é uma sessão sticky.</li>
+  <li>Uma origem HTTPS na porta 9443 que responde com o endereço de saída do túnel por onde a requisição chegou. Como a maioria dos servidores web reais, ela fecha conexões keep-alive ociosas; aqui o limite é de 5 segundos.</li>
+</ul>
+<p>Tudo rodou no macOS em dezembro de 2026 com curl 8.7.1, Python 3.9.6 e requests 2.32.5. Primeiro, o curl:</p>
+<pre><code># três execuções separadas: três conexões, três saídas
+$ for i in 1 2 3; do curl -s -x http://127.0.0.1:3129 --cacert cert.pem https://localhost:9443/ip; echo; done
+{"ip": "203.0.113.10"}
+{"ip": "203.0.113.11"}
+{"ip": "203.0.113.12"}
+
+# uma execução, duas URLs: o curl reaproveita a conexão, então uma saída
+$ curl -s -x http://127.0.0.1:3129 --cacert cert.pem https://localhost:9443/ip https://localhost:9443/ip
+{"ip": "203.0.113.13"}{"ip": "203.0.113.13"}
+
+# usuário sticky, três execuções separadas: sempre a mesma saída
+$ for i in 1 2 3; do curl -s -x http://USER-session-a1b2:PASS@127.0.0.1:3129 --cacert cert.pem https://localhost:9443/ip; echo; done
+{"ip": "203.0.113.14"}
+{"ip": "203.0.113.14"}
+{"ip": "203.0.113.14"}</code></pre>
+<p>Depois o Python, pelo gateway sem ID de sessão, ou seja, em modo rotativo. Sem os rótulos de impressão, a parte da Session do script se resume a isto:</p>
+<pre><code>PROXY = "http://127.0.0.1:3129"
+s = requests.Session()
+s.proxies.update({"http": PROXY, "https": PROXY})
+s.verify = "cert.pem"
+for _ in range(3):
+    print(s.get("https://localhost:9443/ip").json()["ip"])</code></pre>
+<p>Saída do script completo:</p>
+<pre><code>requests.get(), 3 calls:
+   203.0.113.15
+   203.0.113.16
+   203.0.113.17
+requests.Session(), 3 calls:
+   203.0.113.18
+   203.0.113.18
+   203.0.113.18
+same Session, different hostname (127.0.0.1):
+   203.0.113.19
+same Session, back to localhost after 6 s idle:
+   203.0.113.20</code></pre>
+<p>O log do gateway mostra o que aconteceu por baixo (resumido às chamadas da Session):</p>
+<pre><code>[gateway   9.1s] tunnel 11: CONNECT localhost:9443 user=- -&gt; exit 203.0.113.18
+[gateway   9.1s] tunnel 12: CONNECT 127.0.0.1:9443 user=- -&gt; exit 203.0.113.19
+[gateway  14.1s] tunnel 11: closed after 2604 bytes
+[gateway  14.1s] tunnel 12: closed after 1832 bytes
+[gateway  15.1s] tunnel 13: CONNECT localhost:9443 user=- -&gt; exit 203.0.113.20</code></pre>
+<p>Três requisições para localhost passaram por um único túnel. O segundo nome de host recebeu um túnel próprio. Os dois túneis fecharam exatamente 5 segundos depois do último uso, quando a origem derrubou as conexões ociosas, e a requisição seguinte teve de abrir o túnel 13 com uma saída nova.</p>
+
+<h2>O que o teste significa para código de verdade</h2>
+<ul>
+  <li><strong>Uma Session em um plano rotativo não rotaciona.</strong> O requests mantém aberta a conexão com cada host e a reutiliza, como diz a <a href="https://requests.readthedocs.io/en/latest/user/advanced/#session-objects" target="_blank" rel="noopener noreferrer">documentação do requests sobre objetos Session</a>, então três chamadas saíram por uma só saída. Navegadores e clientes HTTP/2 vão além e levam muitas requisições a um site por uma única conexão.</li>
+  <li><strong>Também não é sticky.</strong> A saída mudou quando a Session chamou um segundo nome de host, porque cada host recebe a sua própria conexão no pool e, portanto, o seu próprio túnel. Mudou de novo depois que o servidor fechou uma conexão ociosa. Em um site real você não controla esse timeout, então o IP troca em momentos que você não escolheu: o login em uma saída e a página seguinte em outra, com o mesmo cookie de sessão. Para uma verificação antifraude, isso se parece muito com um cookie roubado.</li>
+  <li><strong>O roteamento sticky sobrevive a conexões novas.</strong> O ID de sessão no nome de usuário é associado toda vez que um túnel é aberto, então execuções separadas do curl mantiveram uma só saída. Essa é a propriedade de que os fluxos de várias etapas precisam, e ela não depende de como o seu cliente trata as conexões.</li>
+  <li><strong>Corpos de resposta não lidos custam uma saída.</strong> A mesma documentação observa que uma conexão só volta ao pool depois que o corpo da resposta foi lido por inteiro. Com stream=True e um corpo que você nunca termina de ler, a chamada seguinte abre uma conexão nova, o que em um plano rotativo significa um IP novo.</li>
+</ul>
+
+<h2>Faça o cliente combinar com o modo escolhido</h2>
+<p>Se você quer um IP novo para cada requisição, force uma conexão nova para cada requisição. Execuções separadas do curl fazem isso, e requests.get() sem uma Session também. Com uma Session, envie um header Connection: close. Em uma nova execução do mesmo laboratório:</p>
+<pre><code># s.get("https://localhost:9443/ip", headers={"Connection": "close"}), três vezes
+Session + "Connection: close", 3 calls:
+   203.0.113.11
+   203.0.113.12
+   203.0.113.13</code></pre>
+<p>O custo é uma nova conexão TCP, uma troca de CONNECT e um handshake TLS pelo gateway a cada requisição, o que acrescenta latência. <a href="/blog/why-is-my-proxy-slow">Por que o meu proxy está lento?</a> detalha esses custos.</p>
+<p>Se você quer um só IP em vários nomes de host e pausas ociosas, não conte com o keep-alive. Use um ID de sessão sticky. A maioria dos provedores define a persistência pelo nome de usuário do proxy: você acrescenta um parâmetro de sessão e um ID inventado por você, e às vezes uma duração. O gateway associa esse ID a uma saída até a sessão expirar ou a saída desaparecer. Um ID novo recebe um IP novo, então dez workers com dez IDs normalmente recebem dez IPs diferentes. A sintaxe exata varia por provedor, então copie-a do seu painel e monte o nome de usuário em um só lugar:</p>
+<pre><code>import secrets
+
+GATEWAY = "gateway.example.com:PORT"
+PASSWORD = "PASS"
+# Só um exemplo de formato. Use o que seu provedor documenta.
+USER_TEMPLATE = "USER-session-{sid}"
+
+def sticky_proxy(sid=None):
+    sid = sid or secrets.token_hex(4)
+    user = USER_TEMPLATE.format(sid=sid)
+    url = f"http://{user}:{PASSWORD}@{GATEWAY}"
+    return sid, {"http": url, "https": url}</code></pre>
+<p>Dê a cada tarefa o seu próprio ID e o seu próprio conjunto de cookies. Compartilhar um ID entre muitas threads põe todas no mesmo IP, que é o jeito mais rápido de atingir um limite de taxa por IP.</p>
+
+<h2>Que tarefas precisam de qual modo</h2>
+<table>
+  <thead>
+    <tr><th>Tarefa</th><th>Modo</th><th>Por quê</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Buscas de página independentes (páginas de produto, listagens públicas, resultados de busca)</td><td>Rotativo, uma conexão por requisição</td><td>Cada requisição vale por si e a carga se espalha por muitos IPs</td></tr>
+    <tr><td>Paginação</td><td>Sticky curto, ou rotativo se cada página tem a própria URL</td><td>Alguns sites ligam cursores ou tokens de página à sessão, e uma troca de IP no meio da sequência pode provocar novas verificações</td></tr>
+    <tr><td>Login em uma conta que você controla</td><td>Sticky</td><td>Os cookies de sessão costumam ter o risco avaliado em relação ao IP, e um login seguido de requisições de vários países parece uma invasão</td></tr>
+    <tr><td>Carrinhos e checkouts</td><td>Sticky, por tempo suficiente para terminar</td><td>O estado do carrinho vive na sessão, e as verificações antifraude comparam IPs entre as etapas</td></tr>
+    <tr><td>Formulários de várias etapas (reservas, candidaturas)</td><td>Sticky</td><td>Tokens de formulário e o estado das etapas estão ligados à sessão</td></tr>
+    <tr><td>Gerenciar contas que você tem autorização para operar, dentro das regras da plataforma</td><td>Sticky longo ou um IP estático</td><td>Um IP consistente por conta parece uso normal</td></tr>
+    <tr><td>Verificações geográficas e de anúncios</td><td>Rotativo com seleção por país</td><td>Você quer muitos pontos de observação, não continuidade</td></tr>
+  </tbody>
+</table>
+<p>Qualquer que seja o modo, ajuste o ritmo das requisições aos limites de taxa do site e siga os termos dele. Nenhum dos modos torna aceitável um tráfego pesado.</p>
+
+<h2>Quanto tempo uma sessão sticky deve durar</h2>
+<p>A duração da sessão é um compromisso. Curta demais, e o IP muda no meio da tarefa: você é deslogado, o carrinho esvazia ou o site pede nova verificação. Longa demais, e você depende de uma só saída por mais tempo. As saídas residenciais e móveis são dispositivos reais que ficam offline, e toda requisição da sessão cai em um só IP, o que concentra o seu tráfego contra os limites por IP daquele site.</p>
+<p>Defina a duração como a sua tarefa mais longa mais uma margem. Um login seguido de 20 páginas que leva 3 minutos cabe em uma sessão de 5 a 10 minutos. Um trabalho com contas espalhado por um dia precisa de horas, ou de um IP estático. Troque o ID de sessão entre tarefas, nunca no meio de uma.</p>
+
+<h2>Quando uma saída sticky some no meio da tarefa</h2>
+<p>As sessões sticky são de melhor esforço em pools residenciais e móveis. O roteador de uma casa reinicia, um celular troca de rede, uma saída fica offline. Dependendo do provedor, o gateway então devolve um erro de conexão ou move em silêncio o seu ID de sessão para um IP novo. Prepare-se para os dois casos:</p>
+<ul>
+  <li><strong>Registre o IP de saída</strong> no início de cada tarefa chamando um serviço de eco de IP, como https://api.ipify.org, pelo mesmo ID de sessão, e confira de novo antes das etapas sensíveis, como o checkout.</li>
+  <li><strong>Recomece de um ponto seguro</strong> se o IP mudar. Não leve cookies antigos para um IP novo no meio de um checkout. Inicie o fluxo de novo com um ID de sessão novo e um conjunto de cookies vazio.</li>
+  <li><strong>Não martele com novas tentativas.</strong> Uma pausa curta e um recomeço limpo valem mais que dez tentativas imediatas em qualquer IP que o gateway entregue em seguida.</li>
+</ul>
+
+<h2>Verificando rotação e persistência no seu próprio plano</h2>
+<p>Não aceite a descrição de um plano na fé. Estas quatro verificações levam alguns minutos, e as duas primeiras só precisam de um terminal.</p>
+<h3>1. Repita requisições a um eco de IP</h3>
+<p>Cada execução do curl abre uma conexão nova, então isto mostra o que o gateway faz por conexão:</p>
+<pre><code>for i in 1 2 3 4 5; do curl -s -x http://USER:PASS@gateway.example.com:PORT https://api.ipify.org; echo; sleep 2; done</code></pre>
+<p>Em uma configuração rotativa você deve ver sobretudo IPs diferentes; a rotação não promete unicidade, então uma repetição ocasional é normal. Troque por um nome de usuário sticky e você deve ver o mesmo IP cinco vezes.</p>
+<h3>2. Meça quanto tempo uma sessão dura de verdade</h3>
+<p>Este código consulta por um só ID de sessão a cada 30 segundos e imprime apenas quando o IP muda:</p>
+<pre><code>import time, requests
+
+PROXY = "http://STICKY_USERNAME:PASS@gateway.example.com:PORT"
+proxies = {"http": PROXY, "https": PROXY}
+last, start = None, time.time()
+
+while time.time() - start &lt; 30 * 60:
+    try:
+        ip = requests.get("https://api.ipify.org", proxies=proxies, timeout=15).text.strip()
+    except requests.RequestException as e:
+        ip = f"error: {type(e).__name__}"
+    if ip != last:
+        print(f"{time.time() - start:6.0f}s  {ip}")
+        last = ip
+    time.sleep(30)</code></pre>
+<p>Ele usa requests.get() em vez de uma Session de propósito. Como o laboratório mostrou, cada chamada de requests.get() é uma conexão nova, então você testa o mapeamento de sessões do gateway, e não um túnel mantido vivo. Rode algumas vezes. A primeira mudança diz quanto tempo as sessões realmente duram naquele pool, o que importa mais que a duração anunciada.</p>
+<h3>3. Use o nosso verificador de proxy no modo em lote</h3>
+<p>O <a href="/tools/proxy-tester">verificador de proxy</a> testa proxies a partir do nosso servidor buscando http://ip-api.com/json por eles, e aceita proxies HTTP, SOCKS4 e SOCKS5. Para verificar a rotação sem escrever código, mude para o modo Em lote e cole a mesma linha de proxy 10 vezes (o modo em lote aceita até 100 linhas). Defina as threads como 1 e o intervalo como 1 ou 2 segundos. Cada linha recebe conexões novas, então uma linha rotativa deve mostrar uma mistura de endereços na coluna IP de saída e uma linha sticky deve mostrar um só endereço em todas as linhas. As colunas Local e ISP mostram se a sua seleção por país está funcionando, e Exportar CSV salva todas as linhas testadas. Uma ressalva: a nota de anonimato vem de duas requisições separadas a serviços que devolvem os headers, cada uma em sua própria conexão, então em uma linha rotativa elas podem sair por uma saída diferente da mostrada na coluna IP de saída. Os dados de localização vêm do banco de dados do ip-api.com, então leia os resultados no nível de cidade com as ressalvas de <a href="/blog/why-does-my-ip-show-the-wrong-location">por que um IP pode mostrar a localização errada</a>.</p>
+<h3>4. Veja o que um site enxerga no seu navegador</h3>
+<p>Para trabalho no navegador, direcione o navegador pela sua sessão sticky e abra <a href="/tools/my-ip">Qual é o meu IP</a>. Ela mostra o IP que um site vê, com localização, ISP, número do AS e as marcações de Proxy/VPN, Hospedagem e Móvel. Confira no início e no fim de uma sessão para confirmar que o IP se manteve. Não use recarregamentos de página para testar a rotação: o navegador reutiliza a conexão aberta enquanto tem uma, exatamente como a Session do laboratório, e você pode ver o mesmo IP em um plano rotativo. Se você está começando a verificar proxies, <a href="/blog/how-to-test-if-your-proxy-is-working">como testar se o seu proxy está funcionando</a> cobre o básico.</p>
+
+<h2>Escolhendo um plano da BuyProxy conforme a necessidade de sessão</h2>
+<p>Para buscas independentes e sequências curtas, o <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-rotating-vs-sticky-proxy-sessions" target="_blank" rel="noopener">Residencial da BuyProxy</a> (a partir de $0.99/GB) oferece IPs residenciais rotativos com seleção por país em mais de 195 países. O modo sticky neste plano Residencial básico é uma opção de liga e desliga que mantém um IP por cerca de 10 minutos. Quando uma tarefa precisa de uma janela mais longa ou previsível, o <a href="https://www.buyproxy.org/premium-residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-rotating-vs-sticky-proxy-sessions" target="_blank" rel="noopener">Residencial premium</a> (a partir de $1.99/GB) permite definir a duração sticky de 3 minutos a 24 horas e acrescenta seleção por estado, cidade e ASN. Os dois rodam em conexões domésticas reais, então um IP sticky pode mudar antes do tempo se o dispositivo por trás dele ficar offline; vale a recomendação de recomeçar descrita acima. Se você precisa de um só endereço por dias, os <a href="https://www.buyproxy.org/static-isp-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-rotating-vs-sticky-proxy-sessions" target="_blank" rel="noopener">proxies ISP estáticos</a> começam em $3.98 por IP.</p>
+<p>Os planos por GB aceitam HTTP, HTTPS e SOCKS5 com autenticação por usuário e senha, as recargas começam em $5 por cartão ou criptomoeda e os créditos não expiram. Compare os planos na <a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-rotating-vs-sticky-proxy-sessions" target="_blank" rel="noopener">página de preços</a> e depois rode as verificações acima para confirmar como as sessões se comportam no seu.</p>

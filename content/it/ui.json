@@ -1,0 +1,1297 @@
+{
+  "siteDescription": "Strumenti proxy gratuiti di BuyProxy: proxy tester, controllo IP, DNS leak test e altro. Proxy residenziali da $0.99/GB.",
+  "chrome": {
+    "homeLabel": "Home di BuyProxy Tools",
+    "nav": {
+      "proxyTester": "Proxy Tester",
+      "myIp": "Il mio IP",
+      "blog": "Blog",
+      "pricing": "Prezzi",
+      "getProxies": "Acquista proxy"
+    },
+    "theme": {
+      "label": "Passa dal tema chiaro a quello scuro",
+      "title": "Cambia tema chiaro / scuro"
+    },
+    "language": "Lingua",
+    "footer": {
+      "tagline": "Strumenti gratuiti per proxy e rete, eseguiti lato server da {brand}. Nessuna registrazione.",
+      "tools": "Strumenti",
+      "proxies": "Proxy",
+      "resources": "Risorse",
+      "allPricing": "Tutti i prezzi",
+      "blog": "Blog",
+      "extension": "Estensione per browser",
+      "openSource": "Open source",
+      "privacy": "Privacy",
+      "terms": "Termini",
+      "copyright": "Strumenti proxy gratuiti, senza registrazione."
+    },
+    "toolLinks": {
+      "proxy-tester": "Proxy Tester",
+      "my-ip": "Qual è il mio IP",
+      "dns-leak": "DNS Leak Test",
+      "ip-lookup": "IP Lookup",
+      "headers": "Header HTTP",
+      "user-agent": "User Agent",
+      "port-scanner": "Scansione porte",
+      "speed-test": "Speed Test"
+    }
+  },
+  "products": {
+    "ctaFrom": "{name} da",
+    "cardFrom": "da {price}",
+    "perGb": "Paghi a GB · i crediti non scadono",
+    "dedicated": "IP dedicati, illimitati e API",
+    "units": {
+      "/GB": "/GB",
+      "/IP": "/IP",
+      "/10 IPs": "/10 IP",
+      "/month": "/mese",
+      "/1K calls": "/1K chiamate"
+    },
+    "items": {
+      "residential": {
+        "name": "Proxy residenziali",
+        "blurb": "IP domestici rotanti e sticky in oltre 195 paesi, con selezione del paese."
+      },
+      "datacenter": {
+        "name": "Proxy datacenter",
+        "blurb": "Pool veloce di IPv4 datacenter a consumo per GB, senza costi per singolo IP."
+      },
+      "ipv6": {
+        "name": "Proxy IPv6",
+        "blurb": "La tariffa per GB più bassa, per lavori ad alto volume su siti compatibili con IPv6."
+      },
+      "isp": {
+        "name": "Proxy ISP",
+        "blurb": "IP rotanti registrati presso un ISP, con la velocità di un datacenter."
+      },
+      "premium": {
+        "name": "Residenziali premium",
+        "blurb": "Selezione per stato, città e ASN, con una durata della sessione sticky che scegli tu."
+      },
+      "mobile": {
+        "name": "Proxy mobile",
+        "blurb": "Veri IP di operatori 4G/5G in oltre 100 paesi, senza noleggio di dispositivi."
+      },
+      "static-isp": {
+        "name": "Proxy ISP statici",
+        "blurb": "IP ISP statici dedicati per paese, in affitto da 1 settimana a 12 mesi."
+      },
+      "dedicated-ipv4": {
+        "name": "IPv4 dedicati",
+        "blurb": "Proxy IPv4 datacenter privati per paese. Si paga una volta, senza rinnovo automatico."
+      },
+      "dedicated-ipv6": {
+        "name": "IPv6 dedicati",
+        "blurb": "Proxy IPv6 dedicati da 10 IP, in affitto per paese."
+      },
+      "isp-unlimited": {
+        "name": "Proxy ISP illimitati",
+        "blurb": "Banda senza limiti su IP ISP a un prezzo mensile fisso."
+      },
+      "dedicated-mobile": {
+        "name": "Mobile dedicati",
+        "blurb": "IP mobili condivisi o dedicati, per paese e operatore."
+      },
+      "scraper-api": {
+        "name": "Scraper API",
+        "blurb": "API a pagamento per chiamata per dati di social, marketplace e librerie di annunci."
+      }
+    }
+  },
+  "home": {
+    "title": "Strumenti proxy gratuiti: tester e controllo IP",
+    "description": "Strumenti proxy online gratuiti: proxy tester, controllo IP, DNS leak test, verifica dello user agent e altro. Senza registrazione.",
+    "eyebrow": "Strumenti gratuiti",
+    "h1": "Strumenti per proxy e rete",
+    "intro": "Strumenti gratuiti per testare i proxy, controllare gli indirizzi IP e trovare le perdite di privacy. Girano sul nostro server e non serve nessun account.",
+    "live": "Online",
+    "tools": {
+      "proxy-tester": {
+        "name": "Proxy Tester",
+        "description": "Testa proxy HTTP, SOCKS4 e SOCKS5 uno alla volta o in blocco. Controlla velocità, IP di uscita, posizione, ISP e livello di anonimato.",
+        "keywords": [
+          "bulk",
+          "anonimato",
+          "latenza",
+          "geolocalizzazione"
+        ]
+      },
+      "my-ip": {
+        "name": "Qual è il mio IP",
+        "description": "Scopri il tuo indirizzo IP pubblico, l'ISP, l'ASN e la posizione, e se risulta segnalato come proxy o VPN.",
+        "keywords": [
+          "IPv4",
+          "IPv6",
+          "posizione"
+        ]
+      },
+      "dns-leak": {
+        "name": "DNS Leak Test",
+        "description": "Confronta l'IP che vedono i siti con gli indirizzi che WebRTC rivela dietro il tuo proxy o la tua VPN.",
+        "keywords": [
+          "privacy",
+          "VPN",
+          "DNS"
+        ]
+      },
+      "ip-lookup": {
+        "name": "IP Lookup",
+        "description": "Cerca qualsiasi indirizzo IP o dominio: posizione, ISP, ASN e indicatori di proxy o hosting.",
+        "keywords": [
+          "ASN",
+          "ISP",
+          "geolocalizzazione"
+        ]
+      },
+      "user-agent": {
+        "name": "Controllo User Agent",
+        "description": "Vedi lo user agent che invia il tuo browser e cosa ne ricavano i siti. Puoi analizzare anche qualsiasi altro user agent.",
+        "keywords": [
+          "browser",
+          "fingerprint"
+        ]
+      },
+      "port-scanner": {
+        "name": "Scansione porte",
+        "description": "Controlla quali porte TCP sono aperte su un host o su un server proxy e con che rapidità rispondono.",
+        "keywords": [
+          "TCP",
+          "firewall",
+          "connettività"
+        ]
+      },
+      "headers": {
+        "name": "Ispezione header HTTP",
+        "description": "Vedi gli header HTTP esatti che invia il tuo browser o il tuo proxy, con evidenziati quelli che tradiscono un proxy.",
+        "keywords": [
+          "anonimato",
+          "header",
+          "Via"
+        ]
+      },
+      "speed-test": {
+        "name": "Speed Test proxy",
+        "description": "Misura velocità di download, velocità di upload e ping attraverso il tuo proxy.",
+        "keywords": [
+          "banda",
+          "velocità",
+          "Mbps"
+        ]
+      }
+    },
+    "cta": {
+      "title": "Ti servono proxy che funzionano davvero?",
+      "detail": "BuyProxy: oltre 195 paesi · HTTP, HTTPS e SOCKS5 · crediti che non scadono · residenziali da $0.99/GB",
+      "residential": "Acquista proxy residenziali",
+      "pricing": "Prezzi"
+    }
+  },
+  "toolsCrumb": "Strumenti",
+  "faqHeading": "Domande frequenti",
+  "toolPages": {
+    "proxy-tester": {
+      "title": "Proxy Tester: test proxy online gratuito",
+      "description": "Testa proxy HTTP, SOCKS4 e SOCKS5 online, uno alla volta o 100 insieme. Vedi velocità, anonimato, IP di uscita, posizione e ISP. Gratis, senza registrazione.",
+      "keywords": [
+        "proxy tester",
+        "proxy checker",
+        "test proxy online",
+        "controllo proxy",
+        "verifica proxy",
+        "socks proxy checker",
+        "bulk proxy tester",
+        "proxy checker gratis",
+        "livello di anonimato del proxy",
+        "velocità del proxy"
+      ],
+      "ogTitle": "Proxy Tester e Checker gratuito — BuyProxy Tools",
+      "ogDescription": "Testa proxy HTTP, SOCKS4 e SOCKS5 in blocco. Controlla velocità, anonimato e posizione.",
+      "crumb": "Proxy Tester",
+      "h1": "Proxy Tester gratuito",
+      "intro": "Testa proxy HTTP, SOCKS4 e SOCKS5 uno alla volta o in blocco. Vedi IP di uscita, latenza, posizione, ISP e livello di anonimato. Il test parte dal nostro server, quindi il proxy non vede mai il tuo IP.",
+      "cta": {
+        "title": "Ti servono proxy affidabili che passano i controlli?",
+        "detail": "Oltre 195 paesi · sessioni rotanti e sticky · HTTP, HTTPS e SOCKS5 · IP residenziali e mobili",
+        "label": "Proxy residenziali"
+      },
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "Che cos'è un proxy checker"
+        },
+        {
+          "type": "p",
+          "html": "Un <strong>proxy checker</strong> (o proxy tester) invia una richiesta di prova attraverso un server proxy e riporta com'è andata: se il proxy ha risposto, quanto tempo ha impiegato e quale indirizzo IP, paese e ISP ha visto l'altra parte."
+        },
+        {
+          "type": "p",
+          "html": "Quando fai passare il traffico da un proxy, il sito dovrebbe vedere l'indirizzo IP del proxy al posto del tuo. Il checker lo verifica e legge gli header che il proxy aggiunge alla richiesta. Sono quegli header a determinare il suo <strong>livello di anonimato</strong>."
+        },
+        {
+          "type": "h2",
+          "text": "Come usare il proxy tester"
+        },
+        {
+          "type": "steps",
+          "items": [
+            {
+              "title": "Scegli Singolo o Bulk",
+              "desc": "Singolo testa un proxy e mostra ogni dettaglio. Bulk accetta un elenco fino a 100 proxy e li testa in parallelo."
+            },
+            {
+              "title": "Inserisci i proxy",
+              "desc": "Formati accettati: host:port, host:port:user:pass, user:pass@host:port, con o senza http://, socks4:// o socks5:// davanti."
+            },
+            {
+              "title": "Imposta thread, timeout e ritardo",
+              "desc": "I thread indicano quanti test girano contemporaneamente, il timeout quanti secondi aspettare ogni proxy, e il ritardo aggiunge una pausa tra un test e l'altro per i pool rotanti."
+            },
+            {
+              "title": "Avvia e filtra",
+              "desc": "Clicca su Testa tutti e guarda i risultati comparire. Filtra per Attivi o Non attivi, poi esporta i proxy funzionanti in TXT o CSV."
+            }
+          ]
+        },
+        {
+          "type": "h2",
+          "text": "Livelli di anonimato dei proxy"
+        },
+        {
+          "type": "levels",
+          "items": [
+            {
+              "title": "Elite",
+              "color": "ok",
+              "desc": "Detto anche ad alto anonimato. Il proxy non aggiunge header che parlino di un proxy, quindi la richiesta sembra diretta."
+            },
+            {
+              "title": "Anonymous",
+              "color": "brand-ink",
+              "desc": "Il proxy dichiara di esserci, di solito con un header Via, ma non inoltra il tuo indirizzo IP."
+            },
+            {
+              "title": "Transparent",
+              "color": "warn",
+              "desc": "Il proxy inoltra il tuo vero indirizzo IP in X-Forwarded-For. Non offre nessuna privacy."
+            }
+          ]
+        },
+        {
+          "type": "h2",
+          "text": "Formati di proxy supportati"
+        },
+        {
+          "type": "formats",
+          "lines": [
+            "192.0.2.10:8080",
+            "192.0.2.10:8080:username:password",
+            "username:password@192.0.2.10:8080",
+            "http://192.0.2.10:8080",
+            "http://username:password@192.0.2.10:8080",
+            "socks4://192.0.2.10:1080",
+            "socks5://username:password@192.0.2.10:1080"
+          ]
+        },
+        {
+          "type": "h2",
+          "text": "Perché testare i proxy da un server"
+        },
+        {
+          "type": "p",
+          "html": "Una pagina web non può scegliere un proxy: il JavaScript nel browser usa sempre la connessione su cui è impostato il browser. Quindi una pagina che dice di testare un proxy «nel tuo browser» non può farlo. La richiesta deve partire da un server a cui si può indicare quale proxy usare, ed è così che funziona questo strumento."
+        },
+        {
+          "type": "p",
+          "html": "Il tuo indirizzo IP non partecipa al test. Il proxy vede il nostro server, e il sito dietro il proxy vede il proxy."
+        },
+        {
+          "type": "h2",
+          "text": "Le credenziali del proxy sono cifrate nel browser"
+        },
+        {
+          "type": "p",
+          "html": "Indirizzo, nome utente e password del proxy vengono <strong>cifrati nel tuo browser</strong> prima dell'invio, con <strong>ECDH P-256 e AES-256-GCM</strong>. Il nostro server li decifra in memoria, esegue il test e li scarta."
+        },
+        {
+          "type": "cards",
+          "items": [
+            {
+              "icon": "🔑",
+              "title": "Cifrate prima dell'invio",
+              "desc": "Il browser crea una nuova coppia di chiavi a ogni richiesta e invia solo il pacchetto cifrato."
+            },
+            {
+              "icon": "🚫",
+              "title": "Illeggibili lungo il percorso",
+              "desc": "Le reti e le CDN tra te e il nostro server trasportano solo il pacchetto cifrato, non le credenziali."
+            },
+            {
+              "icon": "🧹",
+              "title": "Non vengono salvate",
+              "desc": "Le credenziali restano in memoria per la durata del test. Non vengono scritte in un database né in un log."
+            }
+          ]
+        },
+        {
+          "type": "h2",
+          "text": "Consigli per risultati accurati"
+        },
+        {
+          "type": "tips",
+          "items": [
+            "Per i pool rotanti imposta un ritardo di 1–2 secondi, così il pool ha il tempo di assegnare IP di uscita diversi.",
+            "Se i proxy vanno in timeout, aumenta il timeout. I proxy residenziali e mobili rispondono più lentamente di quelli datacenter.",
+            "Imposta i thread a 1 per testare un pool rotante rigorosamente una richiesta dopo l'altra.",
+            "Testa lo stesso proxy due o tre volte prima di scartarlo. Un errore può dipendere da un nodo di uscita difettoso e non dal proxy.",
+            "Esporta i proxy funzionanti in TXT per avere un elenco pulito da usare nei tuoi strumenti."
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "Che cos'è un proxy tester?",
+          "a": "Uno strumento che invia una richiesta attraverso un server proxy e mostra se ha funzionato, quanto tempo ci ha messo, quale indirizzo IP è uscito dall'altra parte, dove si trova quell'indirizzo e se il proxy si tradisce."
+        },
+        {
+          "q": "Come faccio a verificare se il mio proxy funziona?",
+          "a": "Inserisci host e porta, aggiungi nome utente e password se il tuo proxy li richiede e clicca su «Testa proxy». Nel giro di pochi secondi vedi l'IP di uscita, la latenza e il livello di anonimato, oppure il motivo del fallimento."
+        },
+        {
+          "q": "Quali formati di proxy sono supportati?",
+          "a": "Proxy HTTP, HTTPS, SOCKS4 e SOCKS5. In modalità Bulk puoi incollare host:port, host:port:user:pass o user:pass@host:port, con o senza un prefisso come http:// o socks5://."
+        },
+        {
+          "q": "Che cosa significa il livello di anonimato?",
+          "a": "I proxy elite non aggiungono nulla che riveli un proxy. I proxy anonymous rivelano che c'è un proxy ma nascondono il tuo IP. I proxy transparent passano il tuo vero IP al sito."
+        },
+        {
+          "q": "Perché il proxy mostra il mio IP?",
+          "a": "Vuol dire che il traffico non passa dal proxy. Le cause più comuni sono un programma che ignora l'impostazione del proxy, il protocollo sbagliato, o un proxy configurato solo per alcuni indirizzi. Prova lo stesso proxy in questo strumento: se qui l'IP di uscita è diverso, il problema sta nelle tue impostazioni."
+        },
+        {
+          "q": "Quanti proxy posso testare contemporaneamente?",
+          "a": "Fino a 100 per esecuzione in modalità Bulk, con da 1 a 50 test in parallelo. Non c'è un limite al numero di esecuzioni."
+        },
+        {
+          "q": "A cosa serve un ritardo tra i test?",
+          "a": "Un proxy rotante assegna un nuovo IP di uscita a ogni richiesta o ogni pochi secondi. Se molti test partono nello stesso istante, più d'uno può uscire dallo stesso indirizzo. Un breve ritardo li distanzia."
+        },
+        {
+          "q": "Nome utente e password del proxy sono al sicuro?",
+          "a": "Vengono cifrati nel tuo browser con ECDH P-256 e AES-256-GCM prima dell'invio. Il server li decifra in memoria solo per il test e non li salva né li registra nei log."
+        },
+        {
+          "q": "Lo strumento è gratuito?",
+          "a": "Sì. È gratuito e non richiede un account."
+        }
+      ]
+    },
+    "my-ip": {
+      "title": "Qual è il mio IP pubblico? Controllo gratuito",
+      "description": "Scopri subito il tuo indirizzo IP pubblico, con ISP, posizione, ASN, fuso orario e se risulta segnalato come proxy, VPN o hosting. Gratis, senza registrazione.",
+      "keywords": [
+        "qual è il mio ip",
+        "il mio ip",
+        "qual è il mio ip pubblico",
+        "che ip ho",
+        "controllo ip",
+        "indirizzo ip pubblico",
+        "scoprire il mio ip",
+        "posizione del mio ip",
+        "what is my ip"
+      ],
+      "ogTitle": "Qual è il mio indirizzo IP — BuyProxy Tools",
+      "ogDescription": "Vedi il tuo IP pubblico, l'ISP, la posizione, l'ASN e gli indicatori di proxy o VPN.",
+      "crumb": "Qual è il mio IP",
+      "h1": "Qual è il mio indirizzo IP?",
+      "intro": "Scopri il tuo indirizzo IP pubblico, la sua posizione, l'ISP e l'ASN, e se i siti ti scambiano per un utente di proxy o VPN.",
+      "cta": {
+        "title": "Vuoi un IP residenziale pulito che non venga segnalato?",
+        "detail": "Veri IP di ISP domestici · oltre 195 paesi · sessioni rotanti o sticky · crediti che non scadono",
+        "label": "Proxy residenziali"
+      },
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "Come viene rilevato il tuo indirizzo IP"
+        },
+        {
+          "type": "p",
+          "html": "Ogni connessione a un sito porta con sé l'indirizzo a cui deve tornare la risposta. È il tuo indirizzo IP pubblico, e il server lo vede senza che tu faccia nulla. Questa pagina mostra l'indirizzo ricevuto dal nostro server, poi lo cerca nel <strong>database di ip-api</strong> per ricavare posizione, ISP, ASN e gli indicatori di proxy, hosting e rete mobile."
+        },
+        {
+          "type": "h2",
+          "text": "Il significato dei campi"
+        },
+        {
+          "type": "cards",
+          "items": [
+            {
+              "title": "ISP",
+              "desc": "L'azienda che fornisce la connessione. Con un proxy o una VPN qui compare il suo fornitore, non il tuo."
+            },
+            {
+              "title": "ASN",
+              "desc": "Autonomous System Number: l'identificativo della rete a cui appartiene il tuo indirizzo. Serve a instradare il traffico su internet."
+            },
+            {
+              "title": "Organizzazione",
+              "desc": "Il proprietario registrato del blocco di indirizzi. Nei data center e presso i provider cloud spesso è diverso dall'ISP."
+            },
+            {
+              "title": "Indicatore proxy",
+              "desc": "Si attiva quando ip-api conosce l'indirizzo come proxy, VPN o nodo di uscita Tor."
+            },
+            {
+              "title": "Indicatore hosting",
+              "desc": "Si attiva quando l'indirizzo appartiene a un data center o a un provider cloud come AWS, Google Cloud o Hetzner, e non a una connessione domestica."
+            },
+            {
+              "title": "Indicatore mobile",
+              "desc": "Si attiva quando l'indirizzo appartiene a un operatore mobile. Molti telefoni condividono uno stesso indirizzo di questo tipo."
+            }
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "Che cos'è un indirizzo IP pubblico?",
+          "a": "L'indirizzo che il tuo provider internet assegna alla tua connessione. Lo vede ogni sito che apri e rivela la tua posizione approssimativa e il tuo provider. L'indirizzo che il router dà al telefono o al computer, come 192.168.x.x, è privato e dall'esterno non si vede."
+        },
+        {
+          "q": "Che cosa significa «proxy rilevato»?",
+          "a": "Il database di ip-api elenca l'indirizzo come appartenente a un proxy, a una VPN o a una rete di anonimizzazione. Alcuni siti allora mostrano un captcha o limitano l'accesso."
+        },
+        {
+          "q": "Che cosa significa «hosting»?",
+          "a": "L'indirizzo è registrato a un data center o a un provider cloud e non a un provider internet domestico. VPN, proxy datacenter e bot usano spesso indirizzi di questo tipo."
+        },
+        {
+          "q": "Perché il mio IP mostra la posizione sbagliata?",
+          "a": "La posizione viene da un database che stima dove si usa un indirizzo, non dal GPS. Il paese è quasi sempre giusto. La città spesso è sbagliata e sulle reti mobili può essere lontana più di 100 km."
+        },
+        {
+          "q": "Come posso nascondere il mio indirizzo IP?",
+          "a": "Fai passare il traffico da un proxy o da una VPN: i siti vedranno il suo indirizzo. I proxy residenziali usano indirizzi di provider internet domestici, perciò sono i più difficili da distinguere dai visitatori normali."
+        }
+      ]
+    },
+    "dns-leak": {
+      "title": "DNS Leak Test: controllo perdite DNS e WebRTC",
+      "description": "Controlla se il browser rivela il tuo vero IP dietro un proxy o una VPN. Confronta l'IP visibile con WebRTC e spiega come trovare e correggere una perdita DNS.",
+      "keywords": [
+        "dns leak test",
+        "test perdita dns",
+        "webrtc leak test",
+        "perdita ip webrtc",
+        "dns leak proxy",
+        "dns leak vpn",
+        "la mia vpn perde",
+        "ip leak test",
+        "come risolvere dns leak"
+      ],
+      "ogTitle": "Test di perdita DNS e WebRTC — BuyProxy Tools",
+      "ogDescription": "Controlla se il browser rivela il tuo vero IP dietro un proxy o una VPN.",
+      "crumb": "DNS Leak Test",
+      "h1": "DNS Leak Test e test WebRTC",
+      "intro": "Sei dietro un proxy o una VPN? Questo test confronta l'indirizzo IP che vedono i siti con gli indirizzi che il browser fornisce tramite WebRTC. Più sotto trovi come nascono le perdite DNS e come correggerle.",
+      "cta": {
+        "title": "Proxy che risolvono il DNS al posto tuo",
+        "detail": "IP residenziali · SOCKS5 con DNS remoto (socks5h) · oltre 195 paesi · crediti che non scadono",
+        "label": "Proxy residenziali"
+      },
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "Due modi in cui la connessione può perdere"
+        },
+        {
+          "type": "leaks",
+          "items": [
+            {
+              "title": "Perdita DNS",
+              "color": "warn",
+              "points": [
+                "Il tuo dispositivo risolve i nomi di dominio da sé invece di lasciarlo al proxy o alla VPN",
+                "Il tuo provider internet può vedere quali domini apri",
+                "Soluzione: un proxy HTTP, un SOCKS5 con DNS remoto (socks5h) o una VPN che trasporta anche il DNS"
+              ]
+            },
+            {
+              "title": "Perdita WebRTC",
+              "color": "bad",
+              "points": [
+                "Il browser chiede il proprio indirizzo pubblico a un server STUN via UDP, aggirando il proxy",
+                "Qualsiasi sito può leggere la risposta con poche righe di JavaScript",
+                "Soluzione: in Brave l'impostazione WebRTC «Disable non-proxied UDP» (in Chrome tramite un'estensione o un criterio), in Firefox l'impostazione equivalente"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "h2",
+          "text": "Che cosa controlla questo test"
+        },
+        {
+          "type": "p",
+          "html": "Il test legge gli indirizzi pubblici che WebRTC rivela e li confronta con l'indirizzo arrivato al nostro server. Un indirizzo diverso indica una perdita. Le righe DNS-over-HTTPS sono ricerche fatte dal <strong>nostro server</strong>, quindi non mostrano il tuo resolver DNS. Per scoprire quale resolver usa il tuo browser, segui i passaggi della nostra <a href=\"/blog/dns-leak-test-what-it-is-and-how-to-fix-it\">guida alla perdita DNS</a>."
+        }
+      ],
+      "faq": [
+        {
+          "q": "Che cos'è una perdita DNS?",
+          "a": "Una ricerca DNS trasforma un nome di dominio in un indirizzo IP. Se il tuo dispositivo manda queste richieste al resolver del provider internet invece che attraverso il proxy o la VPN, il provider vede quali siti apri anche se i siti vedono un altro IP."
+        },
+        {
+          "q": "Che cos'è una perdita IP WebRTC?",
+          "a": "WebRTC permette ai browser di collegarsi direttamente tra loro, per esempio nelle videochiamate. Per farlo il browser scopre il proprio indirizzo pubblico via UDP, che la maggior parte dei proxy non trasporta. Un sito può leggere quell'indirizzo e vede così il tuo vero IP accanto a quello del proxy."
+        },
+        {
+          "q": "Come correggo una perdita WebRTC?",
+          "a": "In Firefox imposta media.peerconnection.ice.proxy_only_if_behind_proxy su true in about:config, oppure disattiva WebRTC con media.peerconnection.enabled su false. In Brave apri le impostazioni della privacy e scegli «Disable non-proxied UDP» per WebRTC. In Chrome serve un'estensione o un criterio che imposti la stessa opzione."
+        },
+        {
+          "q": "I proxy proteggono dalle perdite DNS?",
+          "a": "Per i siti che apri, un proxy HTTP sì: il browser gli passa il nome di dominio e il proxy fa la ricerca. Con SOCKS5 dipende dal programma. Chrome, e Firefox dalla versione 128, lasciano che sia il proxy a farlo; in curl e in molti script devi scrivere socks5h:// invece di socks5://."
+        },
+        {
+          "q": "Che cosa mostra il DNS inverso?",
+          "a": "Il DNS inverso riporta un indirizzo IP a un nome host. Lo impostano i provider internet e di hosting, perciò spesso rivela chi gestisce l'indirizzo."
+        }
+      ]
+    },
+    "ip-lookup": {
+      "title": "IP Lookup: geolocalizzazione e dati di un IP",
+      "description": "Cerca qualsiasi indirizzo IP o dominio: posizione, ISP, ASN, organizzazione, fuso orario e indicatori di proxy, VPN o hosting. Gratis, senza registrazione.",
+      "keywords": [
+        "ip lookup",
+        "geolocalizzazione ip",
+        "ip location",
+        "posizione di un indirizzo ip",
+        "informazioni su un ip",
+        "controllo ip",
+        "asn lookup",
+        "cercare indirizzo ip",
+        "ip address lookup"
+      ],
+      "ogTitle": "IP Lookup: ricerca di un indirizzo IP — BuyProxy Tools",
+      "ogDescription": "Cerca qualsiasi IP: paese, città, ISP, ASN e indicatori di proxy o VPN.",
+      "crumb": "IP Lookup",
+      "h1": "IP Lookup: geolocalizzazione di un indirizzo IP",
+      "intro": "Inserisci un indirizzo IP o un dominio per vedere posizione, ISP, ASN, organizzazione e fuso orario, e se è un indirizzo proxy, VPN o hosting.",
+      "cta": {
+        "title": "Ti servono IP di paesi o città precisi?",
+        "detail": "Oltre 195 paesi · selezione per stato, città e ASN con i residenziali premium · IP mobili in oltre 100 paesi",
+        "label": "Premium"
+      },
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "Che cos'è un IP lookup"
+        },
+        {
+          "type": "p",
+          "html": "Un <strong>IP lookup</strong> trova ciò che è noto pubblicamente su un indirizzo: il paese, la regione e la città in cui viene usato, l'ISP o l'organizzazione proprietaria del blocco, il suo numero di rete (ASN) e se appartiene a un proxy, a una VPN, a un data center o a una rete mobile. Non mostra il nome di una persona né il suo indirizzo di casa."
+        },
+        {
+          "type": "h2",
+          "text": "Che cos'è un ASN"
+        },
+        {
+          "type": "p",
+          "html": "Un <strong>Autonomous System Number (ASN)</strong> è l'identificativo di una rete su internet. Provider internet, aziende cloud, università e grandi imprese ne hanno uno ciascuno. I router usano questi numeri per passare il traffico da una rete all'altra, perciò l'ASN ti dice a quale rete appartiene davvero un indirizzo."
+        }
+      ],
+      "faq": [
+        {
+          "q": "Quali informazioni posso ricavare da un indirizzo IP?",
+          "a": "Il paese, la regione e la città approssimativi; l'ISP o l'organizzazione proprietaria del blocco di indirizzi; l'ASN; il fuso orario; e gli indicatori di proxy, VPN, hosting o rete mobile."
+        },
+        {
+          "q": "Quanto è precisa la geolocalizzazione IP?",
+          "a": "Il paese è corretto in più del 99% dei casi. La città è molto meno certa: MaxMind, uno dei più grandi fornitori, indica per gli Stati Uniti una precisione sulla città del 66% entro 50 km. Gli indirizzi mobili sbagliano spesso di più di 100 km."
+        },
+        {
+          "q": "Posso cercare un nome di dominio invece di un IP?",
+          "a": "Sì. Inserisci un dominio come example.com. Lo strumento trova prima il suo indirizzo IP, poi mostra i dati di quell'indirizzo."
+        },
+        {
+          "q": "Che cosa significa l'indicatore proxy?",
+          "a": "L'indirizzo è noto come appartenente a un servizio proxy, a un provider VPN o a un nodo di uscita Tor. I siti usano questi elenchi per decidere se bloccare un visitatore o mostrargli un captcha."
+        },
+        {
+          "q": "Perché un IP mostra una posizione diversa da quella prevista?",
+          "a": "I database stimano la posizione da dati di registrazione, misure di rete e segnalazioni degli utenti. Se un provider sposta un blocco di indirizzi in un'altra città, o un'azienda fa passare tutto il traffico da una sola sede, la posizione mostrata è sbagliata finché il database non viene aggiornato."
+        }
+      ]
+    },
+    "headers": {
+      "title": "Header HTTP: controlla cosa invia il tuo proxy",
+      "description": "Vedi tutti gli header HTTP che il browser o il proxy inviano a un sito, con quelli che rivelano un proxy evidenziati: X-Forwarded-For, Via, X-Real-IP e altri.",
+      "keywords": [
+        "header http",
+        "controllo header http",
+        "ispezione request header",
+        "header proxy",
+        "x-forwarded-for",
+        "analisi header http",
+        "header di anonimato proxy",
+        "quali header invia il mio proxy"
+      ],
+      "ogTitle": "Ispezione header HTTP — BuyProxy Tools",
+      "ogDescription": "Vedi ogni header HTTP che invia il tuo proxy o il tuo browser e quali rivelano un proxy.",
+      "crumb": "Ispezione header HTTP",
+      "h1": "Ispezione header HTTP",
+      "intro": "Vedi gli header HTTP che arrivano a un sito insieme alla tua richiesta. Gli header che rivelano un proxy, come <code>X-Forwarded-For</code> e <code>Via</code>, sono evidenziati.",
+      "cta": {
+        "title": "Controlla con questo strumento i proxy che usi",
+        "detail": "IP residenziali da vere connessioni domestiche · HTTP, HTTPS e SOCKS5 · oltre 195 paesi",
+        "label": "Proxy residenziali"
+      },
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "Che cosa sono gli header di richiesta HTTP"
+        },
+        {
+          "type": "p",
+          "html": "A ogni richiesta il browser invia un insieme di <strong>header</strong>: brevi coppie di nome e valore che dicono quali formati accetta, quali lingue preferisci, quale browser usi e altro. Un proxy può aggiungere header propri, e questi possono rivelare che c'è un proxy o perfino passare il tuo indirizzo IP."
+        },
+        {
+          "type": "p",
+          "html": "Questo sito si trova a sua volta dietro un load balancer e una CDN. Aggiungono header come <code>X-Forwarded-For</code> alla richiesta di ogni visitatore, quindi qui vedrai alcuni header evidenziati anche senza un proxy. Conta che il tuo indirizzo IP compaia in questi header mentre usi un proxy."
+        },
+        {
+          "type": "h2",
+          "text": "Gli header che rivelano un proxy"
+        },
+        {
+          "type": "risks",
+          "items": [
+            {
+              "header": "X-Forwarded-For",
+              "risk": "Critico",
+              "level": "critical",
+              "desc": "Contiene l'indirizzo da cui è partita la richiesta. Se il tuo proxy ci scrive il tuo vero IP, il sito lo vede."
+            },
+            {
+              "header": "Forwarded",
+              "risk": "Alto",
+              "level": "high",
+              "desc": "La versione standard della stessa cosa (RFC 7239): indirizzo originale, host e protocollo."
+            },
+            {
+              "header": "X-Real-IP",
+              "risk": "Alto",
+              "level": "high",
+              "desc": "Spesso aggiunto da nginx per comunicare al server retrostante l'indirizzo del visitatore."
+            },
+            {
+              "header": "Via",
+              "risk": "Alto",
+              "level": "high",
+              "desc": "Indica i proxy che hanno inoltrato la richiesta."
+            },
+            {
+              "header": "Proxy-Connection",
+              "risk": "Medio",
+              "level": "medium",
+              "desc": "Un header non standard che alcuni programmi inviano quando sono impostati per usare un proxy."
+            }
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "Che cos'è l'header X-Forwarded-For?",
+          "a": "Un header che proxy e load balancer aggiungono per inoltrare l'indirizzo da cui è partita una richiesta. Se un proxy ci mette il tuo vero IP, il sito può vederti nonostante il proxy."
+        },
+        {
+          "q": "Che cos'è l'header Via?",
+          "a": "Indica i proxy attraverso cui è passata una richiesta. Non contiene il tuo IP, ma dice al sito che si sta usando un proxy."
+        },
+        {
+          "q": "Quali header rivelano un proxy?",
+          "a": "Più spesso X-Forwarded-For, X-Real-IP, Forwarded, Via e Proxy-Connection. Un proxy elite non ne aggiunge nessuno."
+        },
+        {
+          "q": "Un proxy può aggiungere header ai siti HTTPS?",
+          "a": "Di norma no. Con HTTPS il proxy fa passare soltanto un tunnel cifrato e non può leggere né modificare la richiesta. Può aggiungere header solo alle richieste HTTP in chiaro, oppure se decifra il tuo traffico con un proprio certificato."
+        },
+        {
+          "q": "Una VPN invia header di proxy?",
+          "a": "No. Una VPN inoltra pacchetti di rete e non tocca l'HTTP. Aggiungono header solo le reti che ispezionano il traffico web, come alcune reti aziendali."
+        }
+      ]
+    },
+    "user-agent": {
+      "title": "User Agent: scopri il tuo user agent",
+      "description": "Vedi lo user agent che invia il tuo browser e cosa ne ricavano i siti: browser, versione, sistema operativo e dispositivo. Puoi analizzarne anche altri.",
+      "keywords": [
+        "user agent",
+        "stringa user agent",
+        "user agent del browser",
+        "qual è il mio user agent",
+        "user agent parser",
+        "browser fingerprint",
+        "controllo user agent",
+        "user agent cos'è"
+      ],
+      "ogTitle": "Controllo User Agent — BuyProxy Tools",
+      "ogDescription": "Vedi lo user agent del tuo browser e come i siti leggono browser, sistema operativo e dispositivo.",
+      "crumb": "Controllo User Agent",
+      "h1": "Controllo User Agent",
+      "intro": "Vedi la stringa user agent che invia il tuo browser, e il browser, il sistema operativo e il dispositivo che i siti ne ricavano. Puoi incollare un'altra stringa per analizzarla.",
+      "cta": {
+        "title": "Ruota IP e user agent su larga scala",
+        "detail": "Proxy residenziali con un nuovo IP a ogni richiesta · sessioni sticky quando servono · oltre 195 paesi",
+        "label": "Proxy residenziali"
+      },
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "Perché lo user agent conta"
+        },
+        {
+          "type": "p",
+          "html": "Il browser invia l'<strong>header User-Agent</strong> a ogni richiesta. I siti lo usano per scegliere tra layout mobile e desktop, per le statistiche e per riconoscere i bot. I sistemi anti-bot lo confrontano con altri segnali, come l'handshake TLS e le funzioni JavaScript del browser. Una stringa che dice di essere Chrome mentre tutto il resto dice Python si nota subito."
+        },
+        {
+          "type": "h2",
+          "text": "Formati comuni di user agent"
+        },
+        {
+          "type": "samples",
+          "items": [
+            {
+              "label": "Chrome su Windows",
+              "code": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+            },
+            {
+              "label": "Firefox su Linux",
+              "code": "Mozilla/5.0 (X11; Linux x86_64; rv:124.0) Gecko/20100101 Firefox/124.0"
+            },
+            {
+              "label": "Safari su iPhone",
+              "code": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1"
+            },
+            {
+              "label": "Googlebot",
+              "code": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
+            },
+            {
+              "label": "Python Requests",
+              "code": "python-requests/2.31.0"
+            }
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "Che cos'è una stringa user agent?",
+          "a": "Una riga di testo che il browser invia con ogni richiesta HTTP. Indica il browser, la sua versione, il motore di rendering, il sistema operativo e spesso il tipo di dispositivo."
+        },
+        {
+          "q": "Posso cambiare il mio user agent?",
+          "a": "Sì. Gli strumenti per sviluppatori di Chrome, Edge e Firefox possono inviare un'altra stringa, le estensioni la cambiano con un clic, e negli script l'header User-Agent lo imposti tu."
+        },
+        {
+          "q": "Che cos'è lo user agent di un bot?",
+          "a": "Quello di crawler e script che si dichiarano, come Googlebot, curl o python-requests. Chiunque può copiare una stringa simile, perciò i siti più attenti controllano anche l'indirizzo IP."
+        },
+        {
+          "q": "Usare un proxy cambia il mio user agent?",
+          "a": "No. Un proxy cambia l'indirizzo IP che vede il sito. L'header User-Agent arriva dal browser e passa invariato."
+        },
+        {
+          "q": "Che cosa sono gli header sec-ch-ua?",
+          "a": "Sono i Client Hints: un modo più recente con cui i browser Chromium inviano marca e versione principale del browser e se il dispositivo è mobile, in header separati. Firefox e Safari non li inviano."
+        }
+      ]
+    },
+    "port-scanner": {
+      "title": "Scansione porte online: controllo porte TCP",
+      "description": "Controlla quali porte TCP sono aperte su un server o su un proxy, dall'esterno della tua rete. Fino a 50 porte per scansione, con i tempi di risposta. Gratis.",
+      "keywords": [
+        "scansione porte online",
+        "port scanner",
+        "porte aperte online",
+        "test porte aperte",
+        "verifica porte aperte",
+        "port checker",
+        "scanner porte tcp",
+        "porta 8080 aperta",
+        "controllo porta proxy"
+      ],
+      "ogTitle": "Scansione porte online gratuita — BuyProxy Tools",
+      "ogDescription": "Controlla le porte TCP aperte su qualsiasi host pubblico, dal nostro server.",
+      "crumb": "Scansione porte",
+      "h1": "Scansione porte online",
+      "intro": "Controlla se le porte TCP di un server o di un proxy sono aperte e con che rapidità rispondono. La scansione parte dal nostro server, quindi vedi com'è la porta da internet.",
+      "cta": {
+        "title": "Ti servono proxy su porte specifiche?",
+        "detail": "BuyProxy supporta HTTP, HTTPS e SOCKS5 · reti residenziali, ISP, datacenter, mobili e IPv6",
+        "label": "Vedi i piani"
+      },
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "Le porte più comuni dei server proxy"
+        },
+        {
+          "type": "ports",
+          "items": [
+            {
+              "port": "3128",
+              "name": "Squid",
+              "desc": "Porta predefinita del server proxy Squid."
+            },
+            {
+              "port": "8080",
+              "name": "Proxy HTTP",
+              "desc": "L'alternativa più comune per i proxy HTTP. La usano anche server web e API."
+            },
+            {
+              "port": "1080",
+              "name": "SOCKS",
+              "desc": "La porta registrata per i proxy SOCKS4 e SOCKS5."
+            },
+            {
+              "port": "8888",
+              "name": "Proxy HTTP",
+              "desc": "Usata da molti programmi proxy e da alcuni provider."
+            },
+            {
+              "port": "443",
+              "name": "HTTPS",
+              "desc": "Traffico web cifrato. Alcuni proxy restano in ascolto qui perché i firewall la bloccano di rado."
+            },
+            {
+              "port": "9090",
+              "name": "Proxy HTTP",
+              "desc": "Usata da alcuni software proxy e dai pannelli di amministrazione."
+            }
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "Che cos'è un port scanner?",
+          "a": "Uno strumento che prova ad aprire una connessione TCP verso ogni porta che indichi e riporta se il server l'ha accettata."
+        },
+        {
+          "q": "Perché la porta di un proxy risulta chiusa?",
+          "a": "Il proxy potrebbe essere offline, la porta potrebbe essere sbagliata, oppure un firewall blocca il nostro server. Alcuni provider accettano connessioni solo dagli indirizzi che hai autorizzato. Prima di decidere, aumenta il timeout una volta."
+        },
+        {
+          "q": "Che differenza c'è tra aperta, chiusa e filtrata?",
+          "a": "Aperta: un programma ha accettato la connessione. Chiusa: il server l'ha rifiutata. Filtrata: non è arrivata alcuna risposta, di solito per colpa di un firewall. Questo strumento mostra sia le porte chiuse sia quelle filtrate come «Chiusa»."
+        },
+        {
+          "q": "Posso scansionare intervalli di porte?",
+          "a": "Sì. Scrivi un intervallo come 8080-8090, da solo o accanto a singole porte. Una scansione copre fino a 50 porte."
+        },
+        {
+          "q": "La scansione parte dal mio IP?",
+          "a": "No. Le connessioni le fa il nostro server, quindi la destinazione vede il nostro indirizzo e non il tuo. Il risultato mostra com'è la porta da internet, non dalla tua rete."
+        },
+        {
+          "q": "Posso scansionare indirizzi IP privati?",
+          "a": "No. localhost e gli intervalli privati come 10.x.x.x, 192.168.x.x e 172.16–31.x.x sono bloccati. Da internet, comunque, non sono raggiungibili."
+        }
+      ]
+    },
+    "speed-test": {
+      "title": "Speed Test proxy: download, upload e ping",
+      "description": "Misura velocità di download, velocità di upload e ping della tua connessione, con o senza proxy. Gira nel browser, gratis e senza registrazione.",
+      "keywords": [
+        "speed test proxy",
+        "test velocità internet",
+        "speed test",
+        "test velocità connessione",
+        "test banda proxy",
+        "test download",
+        "test upload",
+        "ping test"
+      ],
+      "ogTitle": "Speed Test proxy — BuyProxy Tools",
+      "ogDescription": "Prova velocità di download, velocità di upload e ping. Gratis, senza registrazione.",
+      "crumb": "Speed Test",
+      "h1": "Speed Test proxy",
+      "intro": "Misura velocità di download, velocità di upload e ping. Imposta prima il proxy nel browser, poi avvia il test per vedere quanta velocità ti lascia.",
+      "cta": {
+        "title": "Proxy lento? Prova i proxy ISP di BuyProxy",
+        "detail": "ISP da $1.49/GB · Datacenter da $0.99/GB · Residenziali da $0.99/GB · IPv6 da $0.29/GB",
+        "label": "Proxy ISP"
+      },
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "Che velocità aspettarsi da ogni tipo di proxy"
+        },
+        {
+          "type": "p",
+          "html": "Questi intervalli sono valori indicativi, non garanzie. Il risultato dipende dalla distanza dal proxy, dalla tua connessione e da quante richieste girano insieme."
+        },
+        {
+          "type": "speeds",
+          "download": "Download:",
+          "ping": "Ping:",
+          "items": [
+            {
+              "type": "Datacenter",
+              "dl": "100–1000 Mbps",
+              "ping": "< 20 ms",
+              "use": "Download di grandi dimensioni, raccolta dati, automazione",
+              "color": "ok"
+            },
+            {
+              "type": "Residenziale",
+              "dl": "5–50 Mbps",
+              "ping": "50–200 ms",
+              "use": "Negozi, social media, siti che bloccano i data center",
+              "color": "brand-ink"
+            },
+            {
+              "type": "Mobile (4G/5G)",
+              "dl": "10–100 Mbps",
+              "ping": "30–150 ms",
+              "use": "Test di app, siti che si aspettano visitatori da mobile",
+              "color": "purple"
+            }
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "Che cosa misura questo speed test?",
+          "a": "Il ping è il tempo che impiega una piccola richiesta ad arrivare al nostro server e tornare. Il download è la velocità con cui il browser riceve dati dal nostro server, l'upload quella con cui ne invia."
+        },
+        {
+          "q": "Come testo la velocità del mio proxy?",
+          "a": "Esegui il test una volta senza proxy. Poi imposta il proxy nel browser o nel sistema e rifallo. La differenza è quello che il proxy ti costa."
+        },
+        {
+          "q": "Perché il mio proxy è più lento della connessione diretta?",
+          "a": "Ogni richiesta fa una deviazione passando da un altro server, e con i proxy residenziali e mobili anche da una connessione domestica o da un telefono. Più il proxy è lontano da te e dal sito, più ogni richiesta richiede tempo."
+        },
+        {
+          "q": "Di che velocità ho bisogno?",
+          "a": "Per le pagine web e la raccolta dati conta più la latenza della banda, perché ogni pagina richiede molte piccole richieste. La banda conta per i video e per i file grandi. Per un video in HD calcola da 5 a 10 Mbps."
+        },
+        {
+          "q": "Qual è un buon ping per un proxy?",
+          "a": "Nello stesso paese, sotto i 50 ms è buono. Tra continenti, da 100 a 300 ms è normale per la sola distanza. Sopra i 500 ms le pagine sembrano lente."
+        }
+      ]
+    }
+  },
+  "tools": {
+    "proxyTester": {
+      "single": "Singolo",
+      "bulk": "Bulk",
+      "host": "HOST / IP",
+      "port": "PORTA",
+      "protocol": "PROTOCOLLO",
+      "username": "NOME UTENTE",
+      "password": "PASSWORD",
+      "optional": "facoltativo",
+      "timeout": "TIMEOUT (s)",
+      "threads": "THREAD",
+      "delay": "RITARDO",
+      "noDelay": "Nessuno",
+      "test": "Testa proxy",
+      "testAll": "Testa tutti",
+      "testingNow": "Test in corso…",
+      "stop": "Ferma",
+      "share": "Condividi",
+      "copied": "Copiato",
+      "copyLink": "Copia il link da condividere",
+      "listLabel": "ELENCO PROXY — uno per riga: host:port o host:port:user:pass o user:pass@host:port",
+      "limited": "{n}/100 — limite di 100",
+      "progress": "{done}/{total} testati",
+      "aliveCount": "Attivi: {n}",
+      "deadCount": "Non attivi: {n}",
+      "exportTxt": "Esporta TXT",
+      "exportCsv": "Esporta CSV",
+      "filterAll": "Tutti",
+      "filterAlive": "Attivi",
+      "filterDead": "Non attivi",
+      "proxy": "Proxy",
+      "status": "Stato",
+      "exitIp": "IP di uscita",
+      "latency": "Latenza",
+      "location": "Posizione",
+      "isp": "ISP",
+      "anonymity": "Anonimato",
+      "testing": "In test",
+      "alive": "Attivo",
+      "dead": "Non attivo",
+      "elite": "Elite",
+      "anonymous": "Anonymous",
+      "transparent": "Transparent",
+      "unknown": "Sconosciuto",
+      "noResults": "Ancora nessun risultato"
+    },
+    "myIp": {
+      "detecting": "Rilevamento del tuo IP…",
+      "heading": "Il tuo indirizzo IP pubblico",
+      "copy": "Copia IP",
+      "badges": {
+        "proxy": "Proxy/VPN",
+        "notProxy": "Non proxy/VPN",
+        "hosting": "Hosting",
+        "notHosting": "Non hosting",
+        "mobile": "Mobile",
+        "notMobile": "Non mobile"
+      },
+      "fields": {
+        "country": "Paese",
+        "region": "Regione",
+        "city": "Città",
+        "postalCode": "CAP",
+        "coordinates": "Coordinate",
+        "timezone": "Fuso orario",
+        "isp": "ISP",
+        "organization": "Organizzazione",
+        "asNumber": "Numero AS",
+        "asName": "Nome AS"
+      },
+      "failed": "Impossibile caricare i dati dell'IP",
+      "checking": "Controllo…",
+      "refresh": "Aggiorna"
+    },
+    "dnsLeak": {
+      "status": {
+        "secure": {
+          "label": "Nessuna perdita di IP",
+          "desc": "WebRTC non mostra nessun indirizzo pubblico diverso da quello che vedono i siti. Il test non verifica quale resolver DNS usa il tuo browser."
+        },
+        "warning": {
+          "label": "VPN/proxy rilevato",
+          "desc": "Il tuo IP visibile risulta segnalato come indirizzo proxy, VPN o hosting, e WebRTC non mostra altri indirizzi pubblici."
+        },
+        "leak": {
+          "label": "Possibile perdita",
+          "desc": "WebRTC mostra un IP pubblico diverso da quello che vedono i siti. Potrebbe essere il tuo vero indirizzo."
+        },
+        "loading": {
+          "label": "Controllo…",
+          "desc": "Confronto tra il tuo IP visibile e gli indirizzi che mostra WebRTC…"
+        }
+      },
+      "rerun": "Ripeti",
+      "httpIp": "IP visibile via HTTP",
+      "webrtcIps": "IP WebRTC",
+      "noneDetected": "Nessuno rilevato (WebRTC potrebbe essere disattivato)",
+      "different": "IP diverso",
+      "matches": "Coincide",
+      "local": "locale",
+      "doh": "Risoluzione DNS-over-HTTPS (example.com)",
+      "failed": "Non riuscito",
+      "dohNote": "Sono ricerche DNS fatte dal server, non dal resolver DNS del tuo browser."
+    },
+    "ipLookup": {
+      "placeholder": "Inserisci un indirizzo IP o un dominio, per esempio 1.1.1.1",
+      "button": "Cerca",
+      "examples": "Prova:",
+      "failed": "Ricerca non riuscita",
+      "query": "Richiesta: {query}",
+      "badges": {
+        "proxy": "Proxy/VPN",
+        "hosting": "Hosting",
+        "mobile": "Mobile"
+      },
+      "fields": {
+        "host": "IP / Host",
+        "country": "Paese",
+        "region": "Regione",
+        "city": "Città",
+        "postalCode": "CAP",
+        "coordinates": "Coordinate",
+        "timezone": "Fuso orario",
+        "isp": "ISP",
+        "organization": "Organizzazione",
+        "asNumber": "Numero AS",
+        "asName": "Nome AS"
+      }
+    },
+    "headers": {
+      "total": "Header totali",
+      "proxyHeaders": "Header proxy",
+      "visibleIp": "IP visibile",
+      "foundOne": "Rilevato {n} header legato a un proxy. Può rivelare ai server di destinazione il tuo vero IP o l'uso di un proxy.",
+      "foundMany": "Rilevati {n} header legati a un proxy. Possono rivelare ai server di destinazione il tuo vero IP o l'uso di un proxy.",
+      "clean": "In questa richiesta non ci sono header di proxy.",
+      "filter": "Filtra gli header…",
+      "header": "Header",
+      "value": "Valore",
+      "proxyHeader": "Header proxy",
+      "copy": "Copia il valore",
+      "noMatch": "Nessun header corrisponde"
+    },
+    "userAgent": {
+      "yours": "La tua stringa user agent",
+      "copy": "Copia",
+      "copied": "Copiato",
+      "empty": "(vuoto)",
+      "parsedTab": "Dati analizzati",
+      "rawTab": "Header grezzi",
+      "browser": "Browser",
+      "version": "Versione",
+      "engine": "Motore",
+      "os": "Sistema operativo",
+      "device": "Dispositivo",
+      "botCrawler": "Bot / Crawler",
+      "bot": "Bot",
+      "yes": "Sì",
+      "no": "No",
+      "customHeading": "Analizza uno user agent a scelta",
+      "customPlaceholder": "Incolla qui una stringa user agent…",
+      "parse": "Analizza",
+      "values": {
+        "Unknown": "Sconosciuto",
+        "Desktop": "Desktop",
+        "Mobile": "Mobile",
+        "Tablet": "Tablet",
+        "Bot / Crawler": "Bot / Crawler",
+        "n/a": "n.d."
+      }
+    },
+    "portScanner": {
+      "host": "HOST / IP",
+      "hostPlaceholder": "example.com o 1.2.3.4",
+      "timeout": "TIMEOUT (s)",
+      "ports": "PORTE — separate da virgole o intervalli (max 50)",
+      "count": "{n}/50 porte",
+      "presets": "Preimpostazioni:",
+      "presetNames": {
+        "HTTP/S": "HTTP/S",
+        "Proxy": "Proxy",
+        "Database": "Database",
+        "Remote": "Remoto",
+        "Mail": "Posta",
+        "DNS": "DNS"
+      },
+      "scanning": "Scansione in corso…",
+      "scan": "Scansiona porte",
+      "failed": "Scansione non riuscita",
+      "scanned": "Scansionato {host} · {n} porte",
+      "openCount": "Aperte: {n}",
+      "closedCount": "Chiuse: {n}",
+      "port": "Porta",
+      "status": "Stato",
+      "latency": "Latenza",
+      "service": "Servizio",
+      "open": "Aperta",
+      "closed": "Chiusa"
+    },
+    "speedTest": {
+      "ping": "Ping",
+      "download": "Download",
+      "upload": "Upload",
+      "start": "Avvia il test",
+      "testingPing": "Test del ping…",
+      "testingDownload": "Test del download…",
+      "testingUpload": "Test dell'upload…",
+      "again": "Ripeti il test",
+      "stop": "Ferma",
+      "note": "I test usano il nostro server · 5 MB di download · 2 MB di upload · I risultati riflettono la tua connessione verso questo server",
+      "rating": "Valutazione della velocità",
+      "excellent": "Ottima",
+      "good": "Buona",
+      "average": "Media",
+      "slow": "Lenta",
+      "fastNote": "Abbastanza veloce per la maggior parte degli usi dei proxy, compresi streaming e trasferimenti di grandi dimensioni.",
+      "averageNote": "Adatta all'uso normale dei proxy. Può faticare con molte connessioni in parallelo o upload grandi.",
+      "slowNote": "Velocità bassa: valuta un proxy migliore o controlla se la rete è congestionata."
+    }
+  },
+  "errors": {
+    "short": {
+      "Auth Required": "Serve il login",
+      "Unauthorized": "Login errato",
+      "Forbidden": "Vietato",
+      "Rate Limited": "Limite di richieste",
+      "Error {n}": "Errore {n}",
+      "Server Error": "Errore del server",
+      "HTTP {n}": "HTTP {n}",
+      "Refused": "Rifiutata",
+      "DNS Failed": "DNS non riuscito",
+      "Reset": "Interrotta",
+      "Unreachable": "Irraggiungibile",
+      "Aborted": "Annullata",
+      "Timeout": "Timeout",
+      "SOCKS Error": "Errore SOCKS",
+      "Failed": "Non riuscito",
+      "IP lookup failed": "Ricerca dell'IP non riuscita",
+      "Request failed": "Richiesta non riuscita",
+      "Scan failed": "Scansione non riuscita",
+      "Invalid JSON": "Richiesta non valida",
+      "Missing required fields": "Mancano host o porta",
+      "Decryption failed": "Impossibile leggere le credenziali cifrate: ricarica la pagina e riprova",
+      "Encryption key not configured": "La cifratura al momento non è disponibile",
+      "Invalid host": "Host non valido",
+      "Private/loopback hosts are not allowed": "Gli indirizzi privati e locali non sono consentiti",
+      "Host could not be resolved": "Non è stato possibile risolvere il nome dell'host",
+      "Missing host or ports": "Inserisci un host e almeno una porta",
+      "No valid ports provided": "Nessuna porta valida",
+      "Missing ip parameter": "Inserisci un indirizzo IP o un dominio",
+      "private range": "È un indirizzo privato: non ha una posizione pubblica",
+      "reserved range": "È un indirizzo riservato: non ha una posizione pubblica",
+      "invalid query": "Non è un indirizzo IP né un dominio valido",
+      "Lookup failed": "Ricerca non riuscita"
+    },
+    "detail": {
+      "Auth Required": "Il proxy chiede nome utente e password (HTTP 407). Controlla che siano giusti.",
+      "Unauthorized": "Il proxy ha rifiutato queste credenziali (HTTP 401).",
+      "Forbidden": "Il proxy ha rifiutato la richiesta (HTTP 403).",
+      "Rate Limited": "Troppe richieste a questo proxy (HTTP 429).",
+      "Error {n}": "Il proxy ha risposto con HTTP {n}.",
+      "Server Error": "Il server proxy ha risposto con HTTP {n}.",
+      "HTTP {n}": "Risposta inattesa: HTTP {n}.",
+      "Refused": "Connessione rifiutata: la porta del proxy è chiusa o il server è offline.",
+      "DNS Failed": "Non è stato possibile risolvere il nome host del proxy.",
+      "Reset": "Il server proxy ha chiuso la connessione.",
+      "Unreachable": "La rete o l'host non è raggiungibile.",
+      "Aborted": "La connessione è stata annullata.",
+      "Timeout": "Il proxy non ha risposto entro il timeout.",
+      "IP lookup failed": "Il proxy si è connesso, ma la ricerca dell'IP attraverso di esso ha dato una risposta inattesa."
+    }
+  },
+  "blog": {
+    "title": "Blog su proxy e reti",
+    "description": "Guide su test dei proxy, livelli di anonimato, proxy residenziali e datacenter, SOCKS5 e HTTP, DNS leak e indirizzi IP, con prove che puoi ripetere.",
+    "keywords": [
+      "guida ai proxy",
+      "blog sui proxy",
+      "come usare un proxy",
+      "tutorial proxy",
+      "guide di rete"
+    ],
+    "eyebrow": "Blog",
+    "h1": "Guide su proxy e reti",
+    "intro": "Guide su tipi di proxy, anonimato, indirizzi IP e privacy di rete, con comandi che puoi provare da solo.",
+    "crumb": "Blog",
+    "readTime": "{n} min di lettura",
+    "testCta": {
+      "title": "Pronto a testare i tuoi proxy?",
+      "detail": "Gratis, senza registrazione. Testa in blocco proxy HTTP, SOCKS4 e SOCKS5.",
+      "button": "Apri il Proxy Tester"
+    },
+    "postCta": {
+      "title": "Pronto a testare i tuoi proxy?",
+      "detail": "Proxy tester gratuito · senza registrazione · HTTP, SOCKS4, SOCKS5",
+      "button": "Prova il Proxy Tester"
+    },
+    "productCta": {
+      "title": "Ti servono proxy per questo?",
+      "detail": "BuyProxy · oltre 195 paesi · HTTP, HTTPS e SOCKS5 · ricarica minima di $5 · crediti che non scadono",
+      "label": "Proxy residenziali"
+    },
+    "related": "Articoli correlati"
+  }
+}

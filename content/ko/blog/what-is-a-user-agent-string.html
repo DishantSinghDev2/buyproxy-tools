@@ -1,0 +1,167 @@
+<!--
+title: 유저 에이전트 확인: 문자열 읽는 법과 변경 방법
+description: 유저 에이전트 문자열은 사이트에 브라우저와 OS를 알립니다. Chrome 158, curl, Python이 실제로 보내는 값, Client Hints가 바꾼 점, 변경 방법을 살펴봅니다.
+tags: 유저 에이전트, client hints, 브라우저 핑거프린트
+date: 2026-12-19
+-->
+<p>유저 에이전트 문자열은 <code>User-Agent</code> 요청 헤더의 값입니다. 브라우저, 앱, 스크립트가 HTTP 요청마다 자신이 어떤 소프트웨어인지 알리려고 보내는 한 줄짜리 텍스트입니다. 서버는 이를 보고 화면 구성을 고르고, 브라우저 통계를 내고, 봇을 걸러 냅니다. 요즘 Chrome에서는 이 문자열이 일부러 모호하게 되어 있습니다. 정확한 OS 버전, CPU 종류, 전체 빌드 번호 같은 세부 정보가 User-Agent Client Hints라는 별도의 헤더로 옮겨 갔기 때문입니다.</p>
+<p>아래 내용은 모두 2026년 12월에 Mac 한 대에서 캡처한 것입니다. macOS 27.0.1이 설치된 Apple M1 Pro에서 Chrome 158, curl 8.7.1, Python requests 2.32.5를 썼습니다. 출력은 줄였고, 이 컴퓨터의 네트워크를 식별할 만한 것은 포함되어 있지 않습니다.</p>
+
+<h2>같은 Mac에서 curl, Python, Chrome이 보낸 값</h2>
+<p>curl은 <code>-v</code>를 붙이면 보내는 모든 요청 헤더를 출력합니다. <code>&gt;</code>로 시작하는 줄이 보내는 쪽입니다.</p>
+<pre><code>$ curl -v https://httpbin.org/headers
+&gt; GET /headers HTTP/2
+&gt; Host: httpbin.org
+&gt; User-Agent: curl/8.7.1
+&gt; Accept: */*</code></pre>
+<p>Python의 requests 라이브러리는 보낸 헤더를 응답 객체에 보관합니다.</p>
+<pre><code>import requests
+r = requests.get("https://httpbin.org/headers", timeout=10)
+print(r.request.headers)
+
+{'User-Agent': 'python-requests/2.32.5', 'Accept-Encoding': 'gzip, deflate', 'Accept': '*/*', 'Connection': 'keep-alive'}</code></pre>
+<p>Chrome은 설치된 Chrome 158을 헤드리스 모드로 실행해, 받은 모든 헤더를 출력하는 작은 로컬 Python 서버에 요청했습니다. <code>Accept-Language</code>를 뺀 전체 페이지 요청입니다.</p>
+<pre><code>GET / HTTP/1.1
+Host: 127.0.0.1:18766
+Connection: keep-alive
+sec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"
+sec-ch-ua-mobile: ?0
+sec-ch-ua-platform: "macOS"
+Upgrade-Insecure-Requests: 1
+User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36
+Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7
+Sec-Fetch-Site: none
+Sec-Fetch-Mode: navigate
+Sec-Fetch-User: ?1
+Sec-Fetch-Dest: document
+Accept-Encoding: gzip, deflate, br, zstd</code></pre>
+<p>눈에 띄는 점이 세 가지 있습니다. 스크립트는 자기 이름을 그대로 밝히며, 그래서 봇 필터가 가장 먼저 찾는 문자열이 <code>curl/</code>과 <code>python-requests/</code>입니다. Chrome은 Apple Silicon의 macOS 27에서 실행 중인데 macOS 10.15.7의 Intel Mac이라고 말합니다. 그리고 헤드리스 Chrome은 유저 에이전트에 <code>HeadlessChrome</code>이라고 쓰면서 <code>sec-ch-ua</code> 헤더에는 여전히 “Google Chrome”이라고 쓰는데, 기본 설정에서부터 이런 모순을 안고 나옵니다. 일반 창 모드의 Chrome은 같은 줄에서 그 자리에 <code>Chrome/158.0.0.0</code>을 보냅니다.</p>
+
+<h2>문자열을 토큰별로 읽기</h2>
+<p>문법은 HTTP 명세인 RFC 9110에서 나옵니다. <code>name/version</code> 형태의 제품 토큰 뒤에 선택적으로 괄호 안의 주석이 붙고, 가장 중요한 것이 앞에 옵니다. 같은 RFC는 호환성을 주장하려고 다른 제품의 토큰을 빌려 쓰지 말라고 구현체에 요청합니다. 브라우저들은 20년 동안 정확히 그렇게 해 왔고, Chrome 문자열은 대부분이 빌려 온 토큰입니다.</p>
+<table>
+  <thead>
+    <tr><th>토큰</th><th>실제 의미</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>Mozilla/5.0</code></td><td>유산입니다. 1990년대에 서버는 프레임 같은 풍부한 기능을 Mozilla(Netscape)라고 밝힌 브라우저에만 보냈고, 그래서 다른 모든 브라우저가 Mozilla라고 주장하기 시작해 지금까지 멈추지 않았습니다.</td></tr>
+    <tr><td><code>(Macintosh; Intel Mac OS X 10_15_7)</code></td><td>플랫폼 주석. 아래에서 설명할 UA 축소로 고정되었습니다.</td></tr>
+    <tr><td><code>AppleWebKit/537.36</code></td><td>엔진 토큰. Chrome의 Blink 엔진이 2013년에 WebKit에서 갈라져 나온 이후 이 값으로 고정되어 있습니다.</td></tr>
+    <tr><td><code>(KHTML, like Gecko)</code></td><td>WebKit은 KDE의 KHTML 엔진에서 자라났고, “like Gecko”는 Firefox용으로 작성된 페이지를 받으려고 붙인 것입니다.</td></tr>
+    <tr><td><code>Chrome/158.0.0.0</code></td><td>실제 브라우저와 주 버전. 부 버전, 빌드, 패치 번호는 이제 항상 0입니다.</td></tr>
+    <tr><td><code>Safari/537.36</code></td><td>“Safari”를 찾는 사이트가 Chrome을 WebKit 브라우저로 취급하게 합니다.</td></tr>
+  </tbody>
+</table>
+<p>다른 Chromium 브라우저는 이 바탕을 유지하고 자기 토큰을 덧붙입니다. Edge는 <code>Edg/</code>, Opera는 <code>OPR/</code>, iPhone의 Chrome은 <code>CriOS/</code>를 씁니다. Firefox는 구성이 다릅니다. Windows에서 현재 릴리스(Firefox 161)는 다음을 보냅니다.</p>
+<pre><code>Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:161.0) Gecko/20100101 Firefox/161.0</code></pre>
+<p>알아봐 주기를 원하는 크롤러는 주석에 이름과 연락용 URL을 넣습니다. Googlebot이 <code>Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)</code>으로 하는 것처럼요. 신경 쓰는 사이트는 문자열을 믿지 않고 역방향 DNS로 이런 주장을 검증합니다.</p>
+<p>모든 Chromium 브라우저에는 <code>Chrome/</code>이, 모든 WebKit 브라우저에는 <code>Safari/</code>가 들어 있으므로, 파서는 가장 구체적인 토큰부터 검사해야 합니다. 저희 <a href="/tools/user-agent">유저 에이전트 확인</a>은 먼저 봇과 스크립트 이름(curl, python-requests, wget, Scrapy, “bot”, “crawl”, “spider”가 들어간 모든 것)을 검사하고, 이어서 <code>Edg/</code>, <code>OPR/</code>, <code>Chrome/</code>, <code>Chromium/</code>, <code>Firefox/</code>를 검사하며, <code>Version/</code> 토큰도 함께 있을 때만 Safari로 판정합니다. 더 필요하다면 MDN의 <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/User-Agent" target="_blank" rel="noopener noreferrer">User-Agent 문서</a>에 브라우저별 최신 예시 문자열이 있습니다.</p>
+
+<h2>Apple Silicon Mac에서 Chrome이 Intel Mac OS X 10_15_7을 보고하는 이유</h2>
+<p>이것은 User-Agent 축소이며, Chromium이 2022년과 2023년에 Chrome 101부터 Chrome 113까지 단계적으로 적용했습니다. <a href="https://www.chromium.org/updates/ua-reduction/" target="_blank" rel="noopener noreferrer">Chromium의 UA 축소 페이지</a>에 고정된 항목이 정리되어 있습니다.</p>
+<ul>
+  <li>부 버전, 빌드, 패치 버전은 항상 <code>0.0.0</code>입니다(Chrome 101부터).</li>
+  <li>데스크톱 OS는 각각 고정된 플랫폼 하나를 보고합니다(Chrome 107부터). <code>Windows NT 10.0; Win64; x64</code>, <code>Macintosh; Intel Mac OS X 10_15_7</code>, <code>X11; Linux x86_64</code>, <code>X11; CrOS x86_64 14541.0.0</code> 중 하나입니다.</li>
+  <li>Android는 실제 버전과 휴대폰 모델에 상관없이 <code>Linux; Android 10; K</code>를 보고합니다(Chrome 110부터).</li>
+  <li>Chrome 113부터는 모든 페이지 로드가 축소된 문자열을 받습니다. 사이트용 옵트아웃 시험은 끝났습니다.</li>
+</ul>
+<p>실용적인 결과가 둘 있습니다. 문자열만으로는 Windows 11과 Windows 10을 구별할 수 없습니다. Microsoft는 이를 구별하도록 갱신하지 않겠다고 분명히 밝혔습니다. 그리고 플랫폼 토큰을 읽는 파서는 모두 고정된 값을 보고합니다. 저희 파서는 현재의 모든 Mac을 macOS 10.15.7로, Windows의 모든 Chromium을 “Windows 10 / 11”로 보여 줍니다. 파서는 정확하게 읽고 있고, 모호하게 말하는 쪽은 브라우저입니다.</p>
+
+<h2>세부 정보가 간 곳: User-Agent Client Hints</h2>
+<p>문자열에서 제거된 정보는 이제 <code>Sec-CH-UA-*</code> 요청 헤더로 전달됩니다. Chromium 브라우저는 보안 연결에서 이 중 세 가지를 기본으로 보냅니다. <code>Sec-CH-UA</code>(브랜드와 주 버전), <code>Sec-CH-UA-Mobile</code>, <code>Sec-CH-UA-Platform</code>이며, 위 캡처에서 볼 수 있는 세 가지입니다. 이보다 정밀한 정보는 <a href="https://developer.chrome.com/docs/privacy-security/user-agent-client-hints" target="_blank" rel="noopener noreferrer">Chrome의 Client Hints 문서</a>가 설명하듯 서버가 <code>Accept-CH</code> 응답 헤더로 요청해야 합니다.</p>
+<p>이 주고받음을 보려고 로컬 서버가 다음과 같이 응답하게 바꿨습니다.</p>
+<pre><code>Accept-CH: Sec-CH-UA-Platform-Version, Sec-CH-UA-Full-Version-List, Sec-CH-UA-Arch, Sec-CH-UA-Bitness, Sec-CH-UA-Model
+Critical-CH: Sec-CH-UA-Platform-Version</code></pre>
+<p><code>Critical-CH</code>는 페이지가 그 힌트에 의존한다고 Chrome에 알리므로, Chrome은 다음 페이지 로드를 기다리지 않고 즉시 다시 요청했습니다. 서버에는 요청 두 건이 연달아 기록되었습니다(유저 에이전트와 힌트 줄만 남김).</p>
+<pre><code>---- GET / HTTP/1.1
+sec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"
+sec-ch-ua-mobile: ?0
+sec-ch-ua-platform: "macOS"
+User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36
+---- GET / HTTP/1.1
+User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36
+sec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"
+sec-ch-ua-mobile: ?0
+sec-ch-ua-arch: "arm"
+sec-ch-ua-platform: "macOS"
+sec-ch-ua-platform-version: "27.0.1"
+sec-ch-ua-model: ""
+sec-ch-ua-bitness: "64"
+sec-ch-ua-full-version-list: "Chromium";v="158.0.8127.91", "Not.A/Brand";v="24.0.0.0", "Google Chrome";v="158.0.8127.91"</code></pre>
+<p>10.15.7의 Intel Mac이라고 말하던 같은 브라우저가 요청을 받으면 64비트 ARM CPU, macOS 27.0.1, 전체 빌드 번호를 보고합니다. 그 페이지의 JavaScript도 <code>navigator.userAgentData.getHighEntropyValues()</code>에서 같은 답을 받았습니다.</p>
+<pre><code>{"architecture":"arm","bitness":"64","mobile":false,"model":"","platform":"macOS","platformVersion":"27.0.1", ...}</code></pre>
+<p>서버는 일반 <code>http://127.0.0.1</code>이었고, Chrome이 localhost를 보안 컨텍스트로 취급하기 때문에 힌트를 보냈습니다. 공개 사이트가 힌트를 받으려면 HTTPS여야 합니다.</p>
+<p>이 헤더를 읽을 때 도움이 되는 세부 사항이 세 가지 있습니다.</p>
+<ul>
+  <li><strong>가짜 브랜드는 의도된 것입니다.</strong> “Not.A/Brand”는 GREASE입니다. Chrome은 이름과 버전이 달라지는 지어낸 브랜드를 섞어 넣어, 서버가 정확한 브랜드 목록을 하드코딩했다가 목록이 바뀔 때 깨지는 일을 막습니다.</li>
+  <li><strong>Windows 11은 힌트 안에 있습니다.</strong> <a href="https://learn.microsoft.com/en-us/microsoft-edge/web-platform/how-to-detect-win11" target="_blank" rel="noopener noreferrer">Microsoft의 Edge 문서</a>에 따르면 <code>Sec-CH-UA-Platform-Version</code>이 13.0.0 이상이면 Windows 11, 1.0.0에서 10.0.0 사이면 Windows 10입니다.</li>
+  <li><strong>Chromium만 보냅니다.</strong> Firefox와 Safari는 User-Agent Client Hints를 구현하지 않았습니다. <a href="https://caniuse.com/wf-ua-client-hints" target="_blank" rel="noopener noreferrer">caniuse</a>는 2026년 12월 기준으로 Firefox 164와 Safari 27.3까지 지원이 없다고 보여 줍니다. Firefox나 Safari에서 <code>Sec-CH-UA</code>가 없는 것은 정상입니다. 하지만 Chrome이라고 주장하면서 HTTPS에서 <code>Sec-CH-UA</code>가 없다면 그 자체가 신호입니다.</li>
+</ul>
+
+<h2>문자열을 바꿔도 힌트는 남습니다</h2>
+<p>대부분의 유저 에이전트 위장이 무너지는 지점이 여기입니다. 같은 Chrome을 <code>--user-agent</code> 플래그에 Windows Chrome 문자열을 지정해 실행하고 요청을 다시 캡처했습니다.</p>
+<pre><code>sec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"
+sec-ch-ua-mobile: ?0
+sec-ch-ua-platform: "macOS"
+User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36</code></pre>
+<p>문자열은 Windows라고 하는데 두 줄 위의 힌트는 macOS라고 합니다. 실제 Chrome은 이런 조합을 절대 보내지 않으므로, 봇 필터가 실행할 수 있는 가장 값싼 검사 중 하나입니다. 하지만 검사는 이것만이 아닙니다.</p>
+<ul>
+  <li><strong>나머지 헤더 구성.</strong> Chrome의 요청과 curl의 요청을 비교해 보세요. <code>Sec-Fetch-*</code>도 <code>Upgrade-Insecure-Requests</code>도 없고, Chrome의 긴 목록 대신 <code>Accept: */*</code>가 있습니다. Chrome의 유저 에이전트를 스크립트에 복사해도 열 줄 남짓한 헤더 중 한 줄만 바뀝니다.</li>
+  <li><strong>프로토콜.</strong> requests는 HTTP/1.1을 쓰고(저희 실행에서 <code>r.raw.version</code>이 11을 반환했습니다), curl은 같은 서버와 브라우저처럼 HTTP/2를 협상했습니다.</li>
+  <li><strong>TLS 핸드셰이크.</strong> ClientHello는 어떤 헤더보다 먼저 전송되며 클라이언트 뒤의 TLS 라이브러리를 드러냅니다. 봇 관리 제품은 이를 JA3나 JA4 핑거프린트로 요약합니다. Python이나 curl의 핸드셰이크로 도착한 Chrome 유저 에이전트는 서버가 헤더를 한 줄도 읽기 전에 스스로 모순됩니다.</li>
+  <li><strong>위치와 언어.</strong> JavaScript는 브라우저의 시간대와 언어를 읽어 IP의 지리적 위치와 비교할 수 있습니다. 불일치를 프록시 탓으로 돌리기 전에 <a href="/blog/why-does-my-ip-show-the-wrong-location">IP 위치가 틀리게 나오는 이유</a>를 보세요.</li>
+  <li><strong>IP의 종류.</strong> 데이터센터 대역에서 온 iPhone 유저 에이전트는 어색한 조합입니다. 모바일과 주거용 주소는 일반 사용자 브라우저 프로필에 어울립니다. 차이는 <a href="/blog/residential-vs-datacenter-proxies">주거용과 데이터센터 프록시 비교</a>에서 다룹니다.</li>
+</ul>
+<p>저희가 따르는 원칙은 실제 브라우저를 실행하고, 그 브라우저의 유저 에이전트를 그대로 두고, 그 주변(IP, 시간대, 로캘)을 바꾸는 것입니다. 다른 브라우저로 보여야 한다면, 예를 들어 내 사이트가 Android 사용자에게 어떻게 제공되는지 테스트하는 경우에는 문자열과 함께 힌트도 바꾸세요. DevTools와 Puppeteer 모두 그렇게 할 수 있으며 아래에 방법이 있습니다.</p>
+
+<h2>유저 에이전트 확인하는 방법</h2>
+<ul>
+  <li><strong>브라우저에서:</strong> 유저 에이전트 확인 페이지를 여세요. 복사 버튼이 있는 원본 문자열, 분석 결과 탭(브라우저, 버전, 엔진, OS, 기기 종류, 봇 / 크롤러 표시), 원본 헤더 탭이 보입니다. 그 탭에는 페이지가 저희 서버로 보낸 백그라운드 요청의 헤더 열한 개가 나열됩니다. <code>user-agent</code>, <code>accept</code>, <code>accept-language</code>, <code>accept-encoding</code>, 기본 <code>sec-ch-ua</code> 힌트 세 개, <code>dnt</code>, <code>upgrade-insecure-requests</code>, <code>sec-fetch-site</code>, <code>sec-fetch-mode</code>입니다. 이 요청은 페이지 로드가 아니라 스크립트 fetch이므로, 앞에서 본 페이지 로드 값이 아니라 <code>accept: */*</code>와 <code>sec-fetch-mode: cors</code>가 나옵니다. 이 도구는 고엔트로피 힌트를 요청하지 않습니다.</li>
+  <li><strong>DevTools 콘솔에서:</strong> <code>navigator.userAgent</code>가 문자열을 반환합니다. Chromium 브라우저에서는 <code>await navigator.userAgentData.getHighEntropyValues(['platformVersion', 'architecture'])</code>가 상세한 힌트를 반환합니다. Firefox와 Safari에는 <code>navigator.userAgentData</code>가 없습니다.</li>
+  <li><strong>스크립트에서:</strong> 첫 부분처럼 <code>curl -v</code>나 Python의 <code>r.request.headers</code>가 코드가 보내는 내용을 정확히 보여 줍니다. httpbin.org/headers 같은 중립적인 에코에 요청해서 무엇이 도착했는지 확인하세요.</li>
+</ul>
+
+<h2>클라이언트별 변경 방법</h2>
+<h3>Chrome</h3>
+<p>DevTools를 열고 Mac에서는 <code>Cmd+Shift+P</code>, 다른 곳에서는 <code>Ctrl+Shift+P</code>를 눌러 “Show Network conditions”를 실행하세요. User agent 아래의 “Use browser default” 체크를 해제하고 문자열을 고르거나 입력한 다음 새로고침합니다. 그 아래의 “User agent client hints” 섹션이 일치하는 브랜드와 플랫폼을 설정하므로 채워 넣으세요. Google의 <a href="https://developer.chrome.com/docs/devtools/device-mode/override-user-agent" target="_blank" rel="noopener noreferrer">DevTools에서 유저 에이전트 재정의</a> 가이드에 단계가 나와 있습니다. 브라우저 설정이 아니라 테스트 도구로 여기세요.</p>
+<h3>Safari</h3>
+<p>Safari &gt; Settings &gt; Advanced &gt; “Show features for web developers”를 켜세요. 그러면 메뉴 막대에 Develop 메뉴가 나타나고, Develop &gt; User Agent에서 문자열을 바꿀 수 있습니다. Safari는 Client Hints를 보내지 않으므로 맞춰야 할 것이 없습니다.</p>
+<h3>Firefox</h3>
+<p>반응형 디자인 모드에서 기기를 고르면 그 기기의 유저 에이전트가 설정되고, Add Custom Device로 직접 입력할 수도 있습니다. 전역으로 재정의하려면 <code>about:config</code>에서 <code>general.useragent.override</code>라는 이름의 문자열 설정을 만드세요. 기본값으로 되돌리려면 삭제하면 됩니다.</p>
+<h3>curl</h3>
+<pre><code>curl -v -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36" https://httpbin.org/headers</code></pre>
+<p><code>-A ""</code>는 헤더를 아예 제거하고(확인해 보니 httpbin은 그때 Host와 Accept만 받았습니다), <code>-A " "</code>는 빈 값으로 보냅니다. 핸드셰이크는 여전히 curl의 것입니다.</p>
+<h3>Python requests</h3>
+<pre><code>import requests
+
+s = requests.Session()
+s.headers.update({
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "Accept-Language": "en-US,en;q=0.9",
+})
+r = s.get("https://httpbin.org/headers", timeout=10)
+print(r.request.headers["User-Agent"])</code></pre>
+<p>이것은 헤더를 고칠 뿐 HTTP 버전이나 TLS 핑거프린트는 고치지 않습니다. 그것들을 검사하는 대상에는 실제 브라우저를 구동하세요.</p>
+<h3>Puppeteer와 Chrome 플래그</h3>
+<p>Puppeteer의 현재 <code>page.setUserAgent()</code>는 옵션 객체를 받으며, <code>userAgentMetadata</code> 필드로 문자열과 함께 Client Hints를 설정합니다.</p>
+<pre><code>await page.setUserAgent({
+  userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36',
+  userAgentMetadata: {
+    brands: [
+      { brand: 'Chromium', version: '158' },
+      { brand: 'Google Chrome', version: '158' },
+    ],
+    platform: 'Windows',
+    platformVersion: '13.0.0',
+    architecture: 'x86',
+    model: '',
+    mobile: false,
+  },
+});</code></pre>
+<p>Chrome 자체의 <code>--user-agent</code> 실행 플래그는 위 캡처에서 보듯 문자열만 바꿉니다. Playwright의 <code>userAgent</code> 컨텍스트 옵션은 문자열 재정의로 문서화되어 있고 힌트에 대한 언급은 없으므로, 무엇을 쓰든 그 브라우저에서 헤더 에코를 로드해 실제로 나가는 값을 읽으세요.</p>
+
+<h2>프록시는 IP를 바꾸지 유저 에이전트를 바꾸지 않습니다</h2>
+<p><code>http://</code> URL에서 HTTP 프록시는 재작성하도록 설정되어 있지 않은 한 User-Agent를 그대로 전달합니다. <code>https://</code> URL에서는 암호화된 터널을 중계하므로 안쪽 헤더를 보지 못합니다. 한 가지 특이한 점이 있습니다. curl은 프록시에 보내는 <code>CONNECT</code> 요청에도 User-Agent를 넣으므로, 사이트로 가는 헤더가 암호화되어 있어도 프록시 운영자는 <code>curl/8.7.1</code>을 봅니다. 프록시가 요청에 추가할 수 있는 것과 없는 것은 <a href="/blog/proxy-headers-x-forwarded-for-via-forwarded">프록시 헤더: X-Forwarded-For, Via, Forwarded</a>에서 다룹니다.</p>
+
+<h2>IP를 브라우저 프로필에 맞추기</h2>
+<p>브라우저 쪽이 일관되면 IP도 거기에 맞아야 합니다. 일반 사용자 브라우저 프로필에는 주거용이나 모바일 주소를, 시간대와 언어가 맞는 국가에서, 세션 내내 유지해서 쓰세요. BuyProxy(buyproxy.org)는 195개국 이상에서 국가를 지정할 수 있는 <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-what-is-a-user-agent-string" target="_blank" rel="noopener">주거용 프록시</a>를 $0.99/GB부터 판매하며, 로테이팅 방식이나 IP 하나를 약 10분 유지하는 스티키 세션을 쓸 수 있습니다. <a href="https://www.buyproxy.org/premium-residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-what-is-a-user-agent-string" target="_blank" rel="noopener">프리미엄 주거용</a>($1.99/GB)은 주, 도시, ASN 지정을 추가하고 스티키 세션 길이를 3분에서 24시간까지 정할 수 있습니다. 실제 가정 회선이므로 기기가 오프라인이 되면 IP가 일찍 바뀔 수 있습니다. 모바일 유저 에이전트에는 $3.99/GB부터 시작하는 <a href="https://www.buyproxy.org/mobile-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-what-is-a-user-agent-string" target="_blank" rel="noopener">모바일 프록시</a>가 있습니다. 모두 사용자 이름과 비밀번호 인증으로 HTTP, HTTPS, SOCKS5에서 작동하고, 충전은 카드나 암호화폐로 $5부터 가능하며, 크레딧은 만료되지 않습니다. 어느 제공업체를 쓰든 규모를 늘리기 전에 <a href="/tools/my-ip">내 아이피 확인</a>으로 출구 IP를, 헤더 에코로 나가는 헤더를 확인하세요.</p>

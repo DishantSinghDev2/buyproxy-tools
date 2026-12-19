@@ -1,0 +1,1289 @@
+{
+  "siteDescription": "BuyProxy 免费代理工具：代理检测、IP 查询、DNS 泄漏测试等。住宅代理 $0.99/GB 起。",
+  "chrome": {
+    "homeLabel": "BuyProxy Tools 首页",
+    "nav": {
+      "proxyTester": "代理检测",
+      "myIp": "我的 IP",
+      "blog": "博客",
+      "pricing": "价格",
+      "getProxies": "购买代理"
+    },
+    "theme": {
+      "label": "在浅色和深色主题之间切换",
+      "title": "切换浅色 / 深色主题"
+    },
+    "language": "语言",
+    "footer": {
+      "tagline": "{brand} 提供的免费服务器端代理与网络工具，无需注册。",
+      "tools": "工具",
+      "proxies": "代理",
+      "resources": "资源",
+      "allPricing": "全部价格",
+      "blog": "博客",
+      "extension": "浏览器扩展",
+      "openSource": "开源",
+      "privacy": "隐私",
+      "terms": "条款",
+      "copyright": "免费代理工具，无需注册。"
+    },
+    "toolLinks": {
+      "proxy-tester": "代理检测",
+      "my-ip": "我的 IP 地址",
+      "dns-leak": "DNS 泄漏测试",
+      "ip-lookup": "IP 查询",
+      "headers": "请求头查看",
+      "user-agent": "User Agent 查询",
+      "port-scanner": "端口扫描",
+      "speed-test": "代理测速"
+    }
+  },
+  "products": {
+    "ctaFrom": "{name} 起价",
+    "cardFrom": "{price} 起",
+    "perGb": "按 GB 付费 · 额度永不过期",
+    "dedicated": "独享 IP、不限量套餐和 API",
+    "units": {
+      "/GB": "/GB",
+      "/IP": "/IP",
+      "/10 IPs": "/10 个 IP",
+      "/month": "/月",
+      "/1K calls": "/千次调用"
+    },
+    "items": {
+      "residential": {
+        "name": "住宅代理",
+        "blurb": "覆盖 195+ 个国家和地区的轮换与粘性家庭 IP，可按国家定位。"
+      },
+      "datacenter": {
+        "name": "数据中心代理",
+        "blurb": "高速 IPv4 数据中心 IP 池，按 GB 计费，不收单个 IP 的费用。"
+      },
+      "ipv6": {
+        "name": "IPv6 代理",
+        "blurb": "每 GB 单价最低，适合目标站点支持 IPv6 的大批量任务。"
+      },
+      "isp": {
+        "name": "ISP 代理",
+        "blurb": "轮换的 ISP 注册 IP，速度接近数据中心代理。"
+      },
+      "premium": {
+        "name": "高级住宅代理",
+        "blurb": "可按州、城市和 ASN 定位，粘性会话时长由你设定。"
+      },
+      "mobile": {
+        "name": "移动代理",
+        "blurb": "100+ 个国家的真实 4G/5G 运营商 IP，无需租用设备。"
+      },
+      "static-isp": {
+        "name": "静态 ISP 代理",
+        "blurb": "按国家分配的独享静态 ISP IP，租期 1 周到 12 个月。"
+      },
+      "dedicated-ipv4": {
+        "name": "独享 IPv4",
+        "blurb": "按国家提供的私有数据中心 IPv4 代理。一次付费，不自动续费。"
+      },
+      "dedicated-ipv6": {
+        "name": "独享 IPv6",
+        "blurb": "10 个 IP 起租的独享 IPv6 代理，按国家选择。"
+      },
+      "isp-unlimited": {
+        "name": "不限量 ISP 代理",
+        "blurb": "ISP IP 不限流量，按月固定价格。"
+      },
+      "dedicated-mobile": {
+        "name": "独享移动代理",
+        "blurb": "按国家和运营商提供共享或独享的移动 IP。"
+      },
+      "scraper-api": {
+        "name": "Scraper API",
+        "blurb": "按调用次数付费的 API，可获取社交媒体、电商平台和广告库的数据。"
+      }
+    }
+  },
+  "home": {
+    "title": "免费代理工具：代理检测、IP 查询等",
+    "description": "免费在线代理工具：代理检测、IP 地址查询、DNS 泄漏测试、User Agent 查询、端口扫描和代理测速等，在线使用，无需注册账号，打开网页就能用。",
+    "eyebrow": "免费工具",
+    "h1": "代理与网络工具",
+    "intro": "用来测试代理、查询 IP 地址、排查隐私泄漏的免费工具。检测在我们的服务器上运行，不需要账号。",
+    "live": "可用",
+    "tools": {
+      "proxy-tester": {
+        "name": "代理检测",
+        "description": "单个或批量检测 HTTP、SOCKS4 和 SOCKS5 代理，查看速度、出口 IP、位置、ISP 和匿名等级。",
+        "keywords": [
+          "批量检测",
+          "匿名等级",
+          "延迟",
+          "地理位置"
+        ]
+      },
+      "my-ip": {
+        "name": "我的 IP 地址",
+        "description": "查看你的公网 IP 地址、ISP、ASN 和位置，以及它是否被标记为代理或 VPN。",
+        "keywords": [
+          "IPv4",
+          "IPv6",
+          "位置"
+        ]
+      },
+      "dns-leak": {
+        "name": "DNS 泄漏测试",
+        "description": "对比网站看到的 IP 与 WebRTC 在代理或 VPN 后面暴露的地址。",
+        "keywords": [
+          "隐私",
+          "VPN",
+          "DNS"
+        ]
+      },
+      "ip-lookup": {
+        "name": "IP 查询",
+        "description": "查询任意 IP 地址或域名：位置、ISP、ASN，以及代理和数据中心标记。",
+        "keywords": [
+          "ASN",
+          "ISP",
+          "归属地"
+        ]
+      },
+      "user-agent": {
+        "name": "User Agent 查询",
+        "description": "查看浏览器发送的 User Agent，以及网站能从中读出什么。也可以解析其他 User Agent。",
+        "keywords": [
+          "浏览器",
+          "指纹"
+        ]
+      },
+      "port-scanner": {
+        "name": "端口扫描",
+        "description": "检查主机或代理服务器上哪些 TCP 端口是开放的，以及响应有多快。",
+        "keywords": [
+          "TCP",
+          "防火墙",
+          "连通性"
+        ]
+      },
+      "headers": {
+        "name": "请求头查看",
+        "description": "查看浏览器或代理发出的完整 HTTP 请求头，并标出会暴露代理的那几项。",
+        "keywords": [
+          "匿名",
+          "请求头",
+          "Via"
+        ]
+      },
+      "speed-test": {
+        "name": "代理测速",
+        "description": "测量通过代理的下载速度、上传速度和 Ping。",
+        "keywords": [
+          "带宽",
+          "速度",
+          "Mbps"
+        ]
+      }
+    },
+    "cta": {
+      "title": "需要真正好用的代理？",
+      "detail": "BuyProxy：195+ 个国家 · HTTP、HTTPS 和 SOCKS5 · 额度永不过期 · 住宅代理 $0.99/GB 起",
+      "residential": "购买住宅代理",
+      "pricing": "价格"
+    }
+  },
+  "toolsCrumb": "工具",
+  "faqHeading": "常见问题",
+  "toolPages": {
+    "proxy-tester": {
+      "title": "代理检测：免费在线代理测试工具",
+      "description": "在线检测 HTTP、SOCKS4 和 SOCKS5 代理，可单个检测，也可一次批量检测 100 个。查看速度、匿名等级、出口 IP、位置和 ISP。免费，无需注册。",
+      "keywords": [
+        "代理检测",
+        "代理测试",
+        "代理ip测试",
+        "代理检测工具",
+        "批量代理检测",
+        "socks 代理检测",
+        "代理匿名检测",
+        "代理测速",
+        "proxy checker"
+      ],
+      "ogTitle": "免费代理检测工具：BuyProxy Tools",
+      "ogDescription": "批量检测 HTTP、SOCKS4 和 SOCKS5 代理，查看速度、匿名等级和位置。",
+      "crumb": "代理检测",
+      "h1": "免费代理检测",
+      "intro": "单个或批量检测 HTTP、SOCKS4 和 SOCKS5 代理，查看出口 IP、延迟、位置、ISP 和匿名等级。检测在我们的服务器上进行，所以代理看不到你自己的 IP。",
+      "cta": {
+        "title": "需要稳定、能通过检测的代理？",
+        "detail": "195+ 个国家 · 轮换与粘性会话 · HTTP、HTTPS 和 SOCKS5 · 住宅与移动 IP",
+        "label": "购买住宅代理"
+      },
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "什么是代理检测工具？"
+        },
+        {
+          "type": "p",
+          "html": "<strong>代理检测工具</strong>（也叫代理测试器）会通过代理服务器发出一次测试请求，并报告结果：代理有没有响应、花了多长时间，以及对方看到的 IP 地址、国家和 ISP。"
+        },
+        {
+          "type": "p",
+          "html": "流量经过代理时，网站看到的应该是代理的 IP 地址，而不是你的。检测工具会确认这一点，并读取代理加进请求里的请求头。这些请求头决定了代理的<strong>匿名等级</strong>。"
+        },
+        {
+          "type": "h2",
+          "text": "如何使用代理检测"
+        },
+        {
+          "type": "steps",
+          "items": [
+            {
+              "title": "选择“单个”或“批量”",
+              "desc": "“单个”检测一个代理，并显示全部细节。“批量”接受最多 100 个代理的列表，并行检测。"
+            },
+            {
+              "title": "输入代理",
+              "desc": "支持的格式：host:port、host:port:user:pass、user:pass@host:port，前面可以带 http://、socks4:// 或 socks5://，也可以不带。"
+            },
+            {
+              "title": "设置线程数、超时和延迟",
+              "desc": "线程数是同时进行的检测数量，超时是等待每个代理的秒数，延迟则在两次检测之间加入停顿，适用于轮换代理池。"
+            },
+            {
+              "title": "运行并筛选",
+              "desc": "点击“全部测试”，看着结果逐条出现。可以按“存活”或“失效”筛选，再把可用的代理导出为 TXT 或 CSV。"
+            }
+          ]
+        },
+        {
+          "type": "h2",
+          "text": "代理的匿名等级"
+        },
+        {
+          "type": "levels",
+          "items": [
+            {
+              "title": "高匿代理",
+              "color": "ok",
+              "desc": "也叫高匿名代理。代理不添加任何提到代理的请求头，请求看起来和直连没有区别。"
+            },
+            {
+              "title": "匿名代理",
+              "color": "brand-ink",
+              "desc": "代理会表明自己的存在，通常是通过 Via 请求头，但不会传递你的 IP 地址。"
+            },
+            {
+              "title": "透明代理",
+              "color": "warn",
+              "desc": "代理会在 X-Forwarded-For 里把你的真实 IP 地址一并传出，不提供任何隐私保护。"
+            }
+          ]
+        },
+        {
+          "type": "h2",
+          "text": "支持的代理格式"
+        },
+        {
+          "type": "formats",
+          "lines": [
+            "192.0.2.10:8080",
+            "192.0.2.10:8080:username:password",
+            "username:password@192.0.2.10:8080",
+            "http://192.0.2.10:8080",
+            "http://username:password@192.0.2.10:8080",
+            "socks4://192.0.2.10:1080",
+            "socks5://username:password@192.0.2.10:1080"
+          ]
+        },
+        {
+          "type": "h2",
+          "text": "为什么要从服务器检测代理？"
+        },
+        {
+          "type": "p",
+          "html": "网页自己无法选择代理：浏览器里的 JavaScript 始终使用浏览器当前设置的那条连接。所以，声称“在你的浏览器里”检测代理的页面其实做不到。请求必须由一台可以指定代理的服务器发出，本工具就是这样工作的。"
+        },
+        {
+          "type": "p",
+          "html": "你自己的 IP 地址不会参与检测。代理看到的是我们的服务器，代理背后的网站看到的是代理。"
+        },
+        {
+          "type": "h2",
+          "text": "代理账号和密码在浏览器中加密"
+        },
+        {
+          "type": "p",
+          "html": "代理地址、用户名和密码在发送前会先在<strong>浏览器中加密</strong>，使用 <strong>ECDH P-256 和 AES-256-GCM</strong>。我们的服务器在内存中解密，完成检测后立即丢弃。"
+        },
+        {
+          "type": "cards",
+          "items": [
+            {
+              "icon": "🔑",
+              "title": "发送前加密",
+              "desc": "浏览器为每个请求生成一对新的密钥，只发送加密后的数据包。"
+            },
+            {
+              "icon": "🚫",
+              "title": "传输途中不可读",
+              "desc": "你和我们服务器之间的网络与 CDN 只能看到加密的数据包，看不到登录信息。"
+            },
+            {
+              "icon": "🧹",
+              "title": "不保存",
+              "desc": "登录信息只在检测期间留在内存里，不会写入数据库或日志。"
+            }
+          ]
+        },
+        {
+          "type": "h2",
+          "text": "获得准确结果的建议"
+        },
+        {
+          "type": "tips",
+          "items": [
+            "检测轮换代理池时，加上 1 到 2 秒的延迟，让代理池有时间分配不同的出口 IP。",
+            "代理总是超时的话，调高超时时间。住宅代理和移动代理的响应比数据中心代理慢。",
+            "把线程数设为 1，可以让轮换代理池严格地一个请求接一个请求地检测。",
+            "丢弃一个代理之前，先把它测两三次。一次失败可能只是出口节点有问题，不一定是代理本身有问题。",
+            "把可用的代理导出为 TXT，就能得到一份干净的列表，直接用在你自己的工具里。"
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "什么是代理检测工具？",
+          "a": "它会通过代理服务器发出一次请求，然后告诉你：请求是否成功、用了多长时间、从另一端出来的是哪个 IP 地址、这个地址在哪里，以及代理有没有暴露自己。"
+        },
+        {
+          "q": "如何检测我的代理能不能用？",
+          "a": "输入主机和端口，代理有账号的话再填上用户名和密码，然后点击“测试代理”。几秒钟内你就能看到出口 IP、延迟和匿名等级，失败的话会显示失败原因。"
+        },
+        {
+          "q": "支持哪些代理格式？",
+          "a": "支持 HTTP、HTTPS、SOCKS4 和 SOCKS5 代理。批量模式下可以粘贴 host:port、host:port:user:pass 或 user:pass@host:port，前面带不带 http://、socks5:// 之类的前缀都行。"
+        },
+        {
+          "q": "匿名等级是什么意思？",
+          "a": "高匿代理不会添加任何暴露代理的内容。匿名代理会表明正在使用代理，但隐藏你的 IP。透明代理会把你的真实 IP 传给网站。"
+        },
+        {
+          "q": "为什么代理显示的是我自己的 IP？",
+          "a": "说明流量没有经过代理。常见原因有：程序无视代理设置、协议选错，或者代理只对部分地址生效。用本工具测同一个代理：如果这里的出口 IP 不一样，问题就出在你自己的设置上。"
+        },
+        {
+          "q": "一次可以检测多少个代理？",
+          "a": "批量模式每次最多 100 个，同时进行 1 到 50 个检测。检测的次数没有限制。"
+        },
+        {
+          "q": "为什么两次检测之间要设延迟？",
+          "a": "轮换代理每个请求或每隔几秒就会换一个出口 IP。如果很多检测在同一时刻开始，其中几个可能从同一个地址出去。短暂的延迟可以把它们错开。"
+        },
+        {
+          "q": "我的代理用户名和密码安全吗？",
+          "a": "它们在发送前会在你的浏览器里用 ECDH P-256 和 AES-256-GCM 加密。服务器只在内存中解密，用于这次检测，不会保存，也不会写入日志。"
+        },
+        {
+          "q": "这个工具免费吗？",
+          "a": "免费，也不需要账号。"
+        }
+      ]
+    },
+    "my-ip": {
+      "title": "我的 IP 地址查询：查看本机公网 IP",
+      "description": "立即查看你的公网 IP 地址，以及 ISP、位置、ASN、时区，和它是否被标记为代理、VPN 或数据中心地址，同时支持 IPv4 和 IPv6。免费，无需注册。",
+      "keywords": [
+        "我的ip",
+        "我的ip地址",
+        "查询我的ip",
+        "ip地址查询",
+        "本机ip",
+        "公网ip",
+        "我的ip所在地",
+        "ip地址是多少"
+      ],
+      "ogTitle": "我的 IP 地址：BuyProxy Tools",
+      "ogDescription": "查看你的公网 IP、ISP、位置、ASN，以及代理或 VPN 标记。",
+      "crumb": "我的 IP 地址",
+      "h1": "我的 IP 地址是多少？",
+      "intro": "查看你的公网 IP 地址、它的位置、ISP 和 ASN，以及网站是否把你当成代理或 VPN 用户。",
+      "cta": {
+        "title": "想要不会被标记的干净住宅 IP？",
+        "detail": "来自真实家庭宽带的 IP · 195+ 个国家 · 轮换或粘性会话 · 额度永不过期",
+        "label": "购买住宅代理"
+      },
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "你的 IP 地址是怎么检测出来的"
+        },
+        {
+          "type": "p",
+          "html": "每一次访问网站的连接都带着应答要送回的地址。这就是你的公网 IP 地址，服务器不用问你就能看到。本页显示的是我们的服务器收到的地址，然后在 <strong>ip-api 数据库</strong>里查出它的位置、ISP、ASN，以及代理、数据中心和移动网络的标记。"
+        },
+        {
+          "type": "h2",
+          "text": "各字段的含义"
+        },
+        {
+          "type": "cards",
+          "items": [
+            {
+              "title": "ISP",
+              "desc": "提供网络连接的公司。使用代理或 VPN 时，这里显示的是它的服务商，而不是你自己的。"
+            },
+            {
+              "title": "ASN",
+              "desc": "自治系统编号（Autonomous System Number）：你的地址所属网络的 ID，用于在互联网上路由流量。"
+            },
+            {
+              "title": "所属机构",
+              "desc": "这段地址的注册持有者。在数据中心和云服务商那里，它常常和 ISP 不同。"
+            },
+            {
+              "title": "代理标记",
+              "desc": "ip-api 把这个地址识别为代理、VPN 或 Tor 出口时会置位。"
+            },
+            {
+              "title": "数据中心标记",
+              "desc": "地址属于数据中心或云服务商（如 AWS、Google Cloud、Hetzner），而不是家庭宽带时会置位。"
+            },
+            {
+              "title": "移动网络标记",
+              "desc": "地址属于移动运营商时会置位。许多手机共用这样的一个地址。"
+            }
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "什么是公网 IP 地址？",
+          "a": "是网络服务商分配给你这条连接的地址。你打开的每个网站都能看到它，并据此得知你的大致位置和服务商。路由器分配给手机或电脑的地址（例如 192.168.x.x）是内网地址，从外面看不到。"
+        },
+        {
+          "q": "“检测到代理”是什么意思？",
+          "a": "ip-api 数据库把这个地址列为代理、VPN 或匿名网络的地址。有些网站因此会弹出验证码，或限制访问。"
+        },
+        {
+          "q": "“数据中心”是什么意思？",
+          "a": "这个地址登记在数据中心或云服务商名下，而不是家庭宽带服务商。VPN 服务器、数据中心代理和机器人经常使用这类地址。"
+        },
+        {
+          "q": "为什么我的 IP 显示的位置不对？",
+          "a": "位置来自一个估算地址使用地点的数据库，不是 GPS 定位。国家几乎总是对的，城市常常出错，在移动网络上甚至可能偏差 100 km 以上。"
+        },
+        {
+          "q": "如何隐藏我的 IP 地址？",
+          "a": "让流量走代理或 VPN，网站看到的就是它的地址。住宅代理使用家庭宽带服务商的地址，所以最难和普通访客区分开。"
+        }
+      ]
+    },
+    "dns-leak": {
+      "title": "DNS 泄漏测试：检测 WebRTC 与 IP 泄漏",
+      "description": "检测你的浏览器在代理或 VPN 后面是否暴露了真实 IP。把可见 IP 与 WebRTC 对比，并讲解如何发现和修复 DNS 泄漏与 WebRTC 泄漏。",
+      "keywords": [
+        "dns泄漏测试",
+        "dns泄漏检测",
+        "webrtc泄漏测试",
+        "webrtc ip泄漏",
+        "代理 dns泄漏",
+        "vpn dns泄漏",
+        "ip泄漏检测",
+        "dns泄漏修复"
+      ],
+      "ogTitle": "DNS 与 WebRTC 泄漏测试：BuyProxy Tools",
+      "ogDescription": "检测浏览器在代理或 VPN 后面是否泄漏了你的真实 IP。",
+      "crumb": "DNS 泄漏测试",
+      "h1": "DNS 与 WebRTC 泄漏测试",
+      "intro": "在使用代理或 VPN？本测试会把网站看到的 IP 地址与浏览器通过 WebRTC 给出的地址做对比。下面还讲了 DNS 泄漏是怎么发生的，以及怎么修复。",
+      "cta": {
+        "title": "替你解析 DNS 的代理",
+        "detail": "住宅 IP · 支持远程 DNS 的 SOCKS5（socks5h）· 195+ 个国家 · 额度永不过期",
+        "label": "购买住宅代理"
+      },
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "连接可能通过两种方式泄漏"
+        },
+        {
+          "type": "leaks",
+          "items": [
+            {
+              "title": "DNS 泄漏",
+              "color": "warn",
+              "points": [
+                "你的设备自己去解析域名，而不是交给代理或 VPN",
+                "你的网络服务商能看到你访问了哪些域名",
+                "修复：使用 HTTP 代理、支持远程 DNS 的 SOCKS5（socks5h），或同时转发 DNS 的 VPN"
+              ]
+            },
+            {
+              "title": "WebRTC 泄漏",
+              "color": "bad",
+              "points": [
+                "浏览器通过 UDP 绕过代理，向 STUN 服务器询问自己的公网地址",
+                "任何网站只要几行 JavaScript 就能读到这个答案",
+                "修复：在 Brave 中把 WebRTC 设为“Disable non-proxied UDP”（Chrome 需通过扩展或策略），Firefox 中有对应的设置"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "h2",
+          "text": "本测试检查什么"
+        },
+        {
+          "type": "p",
+          "html": "测试会读取 WebRTC 暴露的公网地址，并与到达我们服务器的地址做对比。两者不同，就是泄漏。DNS-over-HTTPS 那几行是<strong>我们的服务器</strong>做的查询，所以不会显示你自己的 DNS 解析器。想知道浏览器用的是哪个解析器，请按我们的 <a href=\"/blog/dns-leak-test-what-it-is-and-how-to-fix-it\">DNS 泄漏指南</a>里的步骤操作。"
+        }
+      ],
+      "faq": [
+        {
+          "q": "什么是 DNS 泄漏？",
+          "a": "DNS 查询把域名转换成 IP 地址。如果你的设备把这些查询发给网络服务商的解析器，而没有走代理或 VPN，服务商就能看到你访问了哪些网站，尽管网站看到的是另一个 IP。"
+        },
+        {
+          "q": "什么是 WebRTC IP 泄漏？",
+          "a": "WebRTC 让浏览器之间可以直接连接，比如视频通话。为此，浏览器会通过 UDP 查出自己的公网地址，而大多数代理不转发 UDP。网站可以读到这个地址，于是在代理的 IP 旁边还看到了你的真实 IP。"
+        },
+        {
+          "q": "如何修复 WebRTC 泄漏？",
+          "a": "在 Firefox 中，到 about:config 把 media.peerconnection.ice.proxy_only_if_behind_proxy 设为 true，或者把 media.peerconnection.enabled 设为 false 来关闭 WebRTC。在 Brave 中，打开隐私设置，为 WebRTC 选择“Disable non-proxied UDP”。Chrome 需要用扩展或策略来设置同一个选项。"
+        },
+        {
+          "q": "代理能防止 DNS 泄漏吗？",
+          "a": "对你打开的网站来说，HTTP 代理可以：浏览器把域名交给代理，由代理来解析。SOCKS5 则要看程序：Chrome 和 Firefox（128 版起）会让代理解析；在 curl 和许多脚本里，要写 socks5h:// 而不是 socks5://。"
+        },
+        {
+          "q": "反向 DNS 显示什么？",
+          "a": "反向 DNS 把 IP 地址转换回主机名。它由网络服务商和托管服务商设置，所以往往能看出是谁在运营这个地址。"
+        }
+      ]
+    },
+    "ip-lookup": {
+      "title": "IP 查询：IP 地址归属地与 ASN",
+      "description": "查询任意 IP 地址或域名的归属地：国家、城市、ISP、ASN、所属机构和时区，以及代理、VPN 和数据中心标记。免费，无需注册。",
+      "keywords": [
+        "ip查询",
+        "ip地址查询",
+        "ip归属地查询",
+        "ip定位",
+        "asn查询",
+        "域名ip查询",
+        "ip地址归属地",
+        "ip纯净度查询"
+      ],
+      "ogTitle": "IP 地址查询工具：BuyProxy Tools",
+      "ogDescription": "查询任意 IP：国家、城市、ISP、ASN，以及代理和 VPN 标记。",
+      "crumb": "IP 查询",
+      "h1": "IP 地址查询",
+      "intro": "输入任意 IP 地址或域名，查看它的位置、ISP、ASN、所属机构和时区，以及它是否是代理、VPN 或数据中心地址。",
+      "cta": {
+        "title": "需要指定国家或城市的 IP？",
+        "detail": "195+ 个国家 · 高级住宅代理支持按州、城市和 ASN 定位 · 100+ 个国家的移动 IP",
+        "label": "购买高级住宅代理"
+      },
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "什么是 IP 查询？"
+        },
+        {
+          "type": "p",
+          "html": "<strong>IP 地址查询</strong>会找出一个地址的公开信息：它所在的国家、地区和城市，拥有这段地址的 ISP 或机构，它的网络编号（ASN），以及它是否属于代理、VPN、数据中心或移动网络。它不会显示某个人的姓名或家庭住址。"
+        },
+        {
+          "type": "h2",
+          "text": "什么是 ASN？"
+        },
+        {
+          "type": "p",
+          "html": "<strong>自治系统编号（ASN）</strong>是互联网上一个网络的 ID。网络服务商、云公司、大学和大型企业各有自己的编号。路由器依靠这些编号在网络之间转发流量，所以从 ASN 就能看出一个地址实际属于哪个网络。"
+        }
+      ],
+      "faq": [
+        {
+          "q": "从 IP 地址能查到哪些信息？",
+          "a": "大致的国家、地区和城市；拥有这段地址的 ISP 或机构；ASN；时区；以及代理、VPN、数据中心或移动网络的标记。"
+        },
+        {
+          "q": "IP 定位有多准？",
+          "a": "国家的准确率超过 99%。城市就没那么确定了：最大的数据提供商之一 MaxMind 给出的美国城市准确率是 66%（误差 50 km 以内）。移动网络的地址常常偏差 100 km 以上。"
+        },
+        {
+          "q": "可以查域名而不是 IP 吗？",
+          "a": "可以。输入 example.com 这样的域名，工具会先找出它的 IP 地址，再显示这个地址的数据。"
+        },
+        {
+          "q": "代理标记是什么意思？",
+          "a": "这个地址已知属于某个代理服务、VPN 服务商或 Tor 出口。网站会用这类名单来决定是否拦截访客，或弹出验证码。"
+        },
+        {
+          "q": "为什么 IP 显示的位置和预期不一样？",
+          "a": "数据库是根据注册信息、网络测量和用户反馈来估算位置的。如果服务商把一段地址迁到另一个城市，或者公司把所有流量都从一个办公室出去，在数据库更新之前，显示的位置就是错的。"
+        }
+      ]
+    },
+    "headers": {
+      "title": "HTTP 请求头查看：代理会暴露什么",
+      "description": "查看浏览器或代理发给网站的每一个 HTTP 请求头，并标出会暴露代理的那几项：X-Forwarded-For、Via、X-Real-IP 等，帮你判断代理是否真的匿名。",
+      "keywords": [
+        "http请求头查看",
+        "请求头检测",
+        "代理请求头",
+        "x-forwarded-for是什么",
+        "http header 在线查看",
+        "代理匿名请求头",
+        "浏览器请求头"
+      ],
+      "ogTitle": "HTTP 请求头查看：BuyProxy Tools",
+      "ogDescription": "查看代理或浏览器发出的每一个 HTTP 请求头，以及其中哪些会暴露代理。",
+      "crumb": "请求头查看",
+      "h1": "HTTP 请求头查看",
+      "intro": "查看随你的请求一起到达网站的 HTTP 请求头。会暴露代理的请求头，例如 <code>X-Forwarded-For</code> 和 <code>Via</code>，会被标出来。",
+      "cta": {
+        "title": "用这个工具检查你的代理线路",
+        "detail": "来自真实家庭宽带的住宅 IP · HTTP、HTTPS 和 SOCKS5 · 195+ 个国家",
+        "label": "购买住宅代理"
+      },
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "什么是 HTTP 请求头？"
+        },
+        {
+          "type": "p",
+          "html": "浏览器每发一次请求，都会带上一组<strong>请求头</strong>：由名称和值组成的短条目，说明它接受哪些格式、你偏好哪些语言、你用的是什么浏览器等等。代理可以加上自己的请求头，这些请求头可能暴露你在使用代理，甚至把你的 IP 地址传出去。"
+        },
+        {
+          "type": "p",
+          "html": "本站自己也在负载均衡器和 CDN 后面，它们会给每位访客的请求加上 <code>X-Forwarded-For</code> 之类的请求头，所以即使没用代理，你在这里也会看到一些被标出的请求头。关键是：使用代理时，你自己的 IP 地址有没有出现在其中。"
+        },
+        {
+          "type": "h2",
+          "text": "会暴露代理的请求头"
+        },
+        {
+          "type": "risks",
+          "items": [
+            {
+              "header": "X-Forwarded-For",
+              "risk": "严重",
+              "level": "critical",
+              "desc": "记录请求来自哪个地址。如果代理把你的真实 IP 写在这里，网站就能看到。"
+            },
+            {
+              "header": "Forwarded",
+              "risk": "高",
+              "level": "high",
+              "desc": "同一用途的标准写法（RFC 7239）：原始地址、主机和协议。"
+            },
+            {
+              "header": "X-Real-IP",
+              "risk": "高",
+              "level": "high",
+              "desc": "常由 nginx 添加，用来告诉后面的服务器访客的地址。"
+            },
+            {
+              "header": "Via",
+              "risk": "高",
+              "level": "high",
+              "desc": "列出转发过这个请求的各个代理。"
+            },
+            {
+              "header": "Proxy-Connection",
+              "risk": "中",
+              "level": "medium",
+              "desc": "一个非标准请求头，有些程序在设为使用代理时会发送。"
+            }
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "X-Forwarded-For 请求头是什么？",
+          "a": "代理和负载均衡器添加的请求头，用来传递请求的来源地址。如果代理把你的真实 IP 放进去，网站就能越过代理看到你。"
+        },
+        {
+          "q": "Via 请求头是什么？",
+          "a": "它列出请求经过的代理。里面没有你的 IP，但会告诉网站正在使用代理。"
+        },
+        {
+          "q": "哪些请求头会暴露代理？",
+          "a": "最常见的是 X-Forwarded-For、X-Real-IP、Forwarded、Via 和 Proxy-Connection。高匿代理一个也不会添加。"
+        },
+        {
+          "q": "代理能给 HTTPS 网站添加请求头吗？",
+          "a": "通常不能。对 HTTPS，代理只是转发一条加密隧道，既读不到也改不了请求。只有对普通 HTTP 请求，或者代理用自己的证书解密了你的流量时，它才能添加请求头。"
+        },
+        {
+          "q": "VPN 会发送代理请求头吗？",
+          "a": "不会。VPN 转发的是网络数据包，不碰 HTTP。只有检查网页流量的网络，例如某些公司网络，才会添加请求头。"
+        }
+      ]
+    },
+    "user-agent": {
+      "title": "User Agent 查询：我的浏览器 UA 是什么",
+      "description": "查看浏览器发送的 User Agent，以及网站能从中读出什么：浏览器、版本、操作系统和设备。也可以粘贴其他 User Agent 来解析，免费使用。",
+      "keywords": [
+        "user agent 查询",
+        "浏览器ua",
+        "浏览器ua检测",
+        "user agent是什么",
+        "ua解析",
+        "浏览器指纹",
+        "ua检测"
+      ],
+      "ogTitle": "User Agent 查询：BuyProxy Tools",
+      "ogDescription": "查看浏览器的 User Agent，以及网站如何识别你的浏览器、系统和设备。",
+      "crumb": "User Agent 查询",
+      "h1": "User Agent 查询",
+      "intro": "查看浏览器发送的 User Agent 字符串，以及网站从中读出的浏览器、操作系统和设备。你也可以粘贴任何其他字符串来解析。",
+      "cta": {
+        "title": "大规模轮换 IP 和 User Agent",
+        "detail": "每个请求换一个新 IP 的住宅代理 · 需要时可用粘性会话 · 195+ 个国家",
+        "label": "购买住宅代理"
+      },
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "User Agent 为什么重要？"
+        },
+        {
+          "type": "p",
+          "html": "浏览器每次请求都会发送 <strong>User-Agent 请求头</strong>。网站用它来选择手机版还是桌面版页面、做统计，以及识别机器人。反机器人系统还会把它和其他信号对比，比如 TLS 握手和浏览器的 JavaScript 特征。一个自称 Chrome、其他一切都显示是 Python 的字符串，一眼就会被识破。"
+        },
+        {
+          "type": "h2",
+          "text": "常见的 User Agent 格式"
+        },
+        {
+          "type": "samples",
+          "items": [
+            {
+              "label": "Windows 上的 Chrome",
+              "code": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+            },
+            {
+              "label": "Linux 上的 Firefox",
+              "code": "Mozilla/5.0 (X11; Linux x86_64; rv:124.0) Gecko/20100101 Firefox/124.0"
+            },
+            {
+              "label": "iPhone 上的 Safari",
+              "code": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1"
+            },
+            {
+              "label": "Googlebot",
+              "code": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
+            },
+            {
+              "label": "Python Requests",
+              "code": "python-requests/2.31.0"
+            }
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "什么是 User Agent 字符串？",
+          "a": "浏览器随每个 HTTP 请求发送的一行文本，写明浏览器、版本、渲染引擎、操作系统，通常还有设备类型。"
+        },
+        {
+          "q": "可以修改我的 User Agent 吗？",
+          "a": "可以。Chrome、Edge 和 Firefox 的开发者工具能发送另一个字符串，扩展一键就能切换，在脚本里则自己设置 User-Agent 请求头。"
+        },
+        {
+          "q": "什么是机器人 User Agent？",
+          "a": "爬虫和脚本表明自己身份用的字符串，例如 Googlebot、curl 或 python-requests。谁都可以照抄这样的字符串，所以较真的网站还会检查 IP 地址。"
+        },
+        {
+          "q": "使用代理会改变我的 User Agent 吗？",
+          "a": "不会。代理改变的是网站看到的 IP 地址。User-Agent 请求头来自你的浏览器，原样穿过代理。"
+        },
+        {
+          "q": "sec-ch-ua 请求头是什么？",
+          "a": "Client Hints：Chromium 内核浏览器发送浏览器品牌、主版本号和是否为移动设备的较新方式，每项单独一个请求头。Firefox 和 Safari 不发送它们。"
+        }
+      ]
+    },
+    "port-scanner": {
+      "title": "在线端口扫描：检测 TCP 端口是否开放",
+      "description": "从你的网络之外检查服务器或代理上哪些 TCP 端口是开放的。每次最多扫描 50 个端口，并显示响应时间，可用来检查 3128、8080、1080 等代理端口。免费，无需注册。",
+      "keywords": [
+        "端口扫描",
+        "在线端口扫描",
+        "端口检测",
+        "在线端口检测",
+        "端口扫描工具",
+        "开放端口检测",
+        "tcp端口扫描",
+        "代理端口检测"
+      ],
+      "ogTitle": "免费在线端口扫描：BuyProxy Tools",
+      "ogDescription": "从我们的服务器检查任意公网主机上开放的 TCP 端口。",
+      "crumb": "端口扫描",
+      "h1": "在线端口扫描",
+      "intro": "检查服务器或代理上的 TCP 端口是否开放，以及响应有多快。扫描从我们的服务器发出，所以你看到的是这个端口在互联网上的样子。",
+      "cta": {
+        "title": "需要指定端口的代理？",
+        "detail": "BuyProxy 支持 HTTP、HTTPS 和 SOCKS5 · 住宅、ISP、数据中心、移动和 IPv6 网络",
+        "label": "查看套餐"
+      },
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "常见的代理服务器端口"
+        },
+        {
+          "type": "ports",
+          "items": [
+            {
+              "port": "3128",
+              "name": "Squid",
+              "desc": "Squid 代理服务器的默认端口。"
+            },
+            {
+              "port": "8080",
+              "name": "HTTP 代理",
+              "desc": "HTTP 代理最常见的备用端口。Web 服务器和 API 也会用它。"
+            },
+            {
+              "port": "1080",
+              "name": "SOCKS",
+              "desc": "SOCKS4 和 SOCKS5 代理的注册端口。"
+            },
+            {
+              "port": "8888",
+              "name": "HTTP 代理",
+              "desc": "许多代理程序和部分服务商使用。"
+            },
+            {
+              "port": "443",
+              "name": "HTTPS",
+              "desc": "加密的网页流量。有些代理监听这个端口，因为防火墙很少拦截它。"
+            },
+            {
+              "port": "9090",
+              "name": "HTTP 代理",
+              "desc": "部分代理软件和管理面板使用。"
+            }
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "什么是端口扫描？",
+          "a": "对你指定的每个端口尝试建立 TCP 连接，并报告服务器是否接受了连接的工具。"
+        },
+        {
+          "q": "为什么代理端口显示为关闭？",
+          "a": "可能是代理离线了、端口填错了，或者防火墙拦截了我们的服务器。有些服务商只接受你预先允许的地址发来的连接。下结论之前，先把超时调高再试一次。"
+        },
+        {
+          "q": "开放、关闭和被过滤有什么区别？",
+          "a": "开放：有程序接受了连接。关闭：服务器拒绝了连接。被过滤：完全没有回应，通常是防火墙造成的。本工具把关闭和被过滤的端口都显示为“关闭”。"
+        },
+        {
+          "q": "可以扫描端口范围吗？",
+          "a": "可以。写成 8080-8090 这样的范围，单独写或与单个端口并列都行。一次扫描最多 50 个端口。"
+        },
+        {
+          "q": "扫描是从我的 IP 发出的吗？",
+          "a": "不是。连接由我们的服务器发出，所以目标看到的是我们的地址，不是你的。结果显示的是端口在互联网上的样子，而不是在你自己网络里的样子。"
+        },
+        {
+          "q": "可以扫描内网 IP 地址吗？",
+          "a": "不可以。localhost 和 10.x.x.x、192.168.x.x、172.16–31.x.x 这样的内网地址段都被屏蔽了。反正从互联网也访问不到它们。"
+        }
+      ]
+    },
+    "speed-test": {
+      "title": "代理测速：下载、上传和 Ping 测试",
+      "description": "测量你的网络在使用或不使用代理时的下载速度、上传速度和 Ping 延迟，看出代理让速度损失了多少。在浏览器中运行，免费，无需注册。",
+      "keywords": [
+        "代理测速",
+        "代理测速网址",
+        "网速测试",
+        "代理带宽测试",
+        "下载速度测试",
+        "上传速度测试",
+        "ping测试"
+      ],
+      "ogTitle": "代理测速：BuyProxy Tools",
+      "ogDescription": "测试下载速度、上传速度和 Ping。免费，无需注册。",
+      "crumb": "测速",
+      "h1": "代理测速",
+      "intro": "测量下载速度、上传速度和 Ping。先让浏览器使用代理，再运行测试，就能看到代理还给你留下多少速度。",
+      "cta": {
+        "title": "代理太慢？试试 BuyProxy 的 ISP 代理",
+        "detail": "ISP $1.49/GB 起 · 数据中心 $0.99/GB 起 · 住宅 $0.99/GB 起 · IPv6 $0.29/GB 起",
+        "label": "购买 ISP 代理"
+      },
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "各类代理的预期速度"
+        },
+        {
+          "type": "p",
+          "html": "这些范围只是粗略的参考值，不是保证。实际结果取决于到代理的距离、你自己的网络，以及同时进行的请求数量。"
+        },
+        {
+          "type": "speeds",
+          "download": "下载：",
+          "ping": "Ping：",
+          "items": [
+            {
+              "type": "数据中心",
+              "dl": "100–1000 Mbps",
+              "ping": "< 20 ms",
+              "use": "大文件下载、数据采集、自动化",
+              "color": "ok"
+            },
+            {
+              "type": "住宅",
+              "dl": "5–50 Mbps",
+              "ping": "50–200 ms",
+              "use": "电商、社交媒体、会屏蔽数据中心的网站",
+              "color": "brand-ink"
+            },
+            {
+              "type": "移动（4G/5G）",
+              "dl": "10–100 Mbps",
+              "ping": "30–150 ms",
+              "use": "App 测试、期待移动端访客的网站",
+              "color": "purple"
+            }
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "这个测速工具测的是什么？",
+          "a": "Ping 是一个小请求发到我们服务器再返回所需的时间。下载是你的浏览器从我们服务器接收数据的速度，上传是浏览器向服务器发送数据的速度。"
+        },
+        {
+          "q": "如何测试代理的速度？",
+          "a": "先不用代理测一次，然后在浏览器或系统里设置代理，再测一次。两次的差别，就是代理让你付出的代价。"
+        },
+        {
+          "q": "为什么代理比直连慢？",
+          "a": "每个请求都要绕道经过另一台服务器，住宅代理和移动代理还要经过某人的家庭宽带或手机网络。代理离你和目标网站越远，每个请求花的时间越长。"
+        },
+        {
+          "q": "我需要多快的速度？",
+          "a": "浏览网页和采集数据时，延迟比带宽更重要，因为每个页面都要发很多小请求。带宽对视频和大文件才重要。看高清视频的话，预留 5 到 10 Mbps。"
+        },
+        {
+          "q": "代理的 Ping 多少算好？",
+          "a": "同一个国家内，低于 50 ms 就算好。跨洲时，光是距离就会带来 100 到 300 ms 的延迟，属于正常。超过 500 ms，页面就会明显发慢。"
+        }
+      ]
+    }
+  },
+  "tools": {
+    "proxyTester": {
+      "single": "单个",
+      "bulk": "批量",
+      "host": "主机 / IP",
+      "port": "端口",
+      "protocol": "协议",
+      "username": "用户名",
+      "password": "密码",
+      "optional": "可选",
+      "timeout": "超时（秒）",
+      "threads": "线程数",
+      "delay": "延迟",
+      "noDelay": "无",
+      "test": "测试代理",
+      "testAll": "全部测试",
+      "testingNow": "检测中…",
+      "stop": "停止",
+      "share": "分享",
+      "copied": "已复制",
+      "copyLink": "复制分享链接",
+      "listLabel": "代理列表，每行一个：host:port、host:port:user:pass 或 user:pass@host:port",
+      "limited": "{n}/100，最多 100 个",
+      "progress": "已测 {done}/{total}",
+      "aliveCount": "存活：{n}",
+      "deadCount": "失效：{n}",
+      "exportTxt": "导出 TXT",
+      "exportCsv": "导出 CSV",
+      "filterAll": "全部",
+      "filterAlive": "存活",
+      "filterDead": "失效",
+      "proxy": "代理",
+      "status": "状态",
+      "exitIp": "出口 IP",
+      "latency": "延迟",
+      "location": "位置",
+      "isp": "ISP",
+      "anonymity": "匿名等级",
+      "testing": "检测中",
+      "alive": "存活",
+      "dead": "失效",
+      "elite": "高匿",
+      "anonymous": "匿名",
+      "transparent": "透明",
+      "unknown": "未知",
+      "noResults": "暂无结果"
+    },
+    "myIp": {
+      "detecting": "正在检测你的 IP…",
+      "heading": "你的公网 IP 地址",
+      "copy": "复制 IP",
+      "badges": {
+        "proxy": "代理/VPN",
+        "notProxy": "非代理/VPN",
+        "hosting": "数据中心",
+        "notHosting": "非数据中心",
+        "mobile": "移动网络",
+        "notMobile": "非移动网络"
+      },
+      "fields": {
+        "country": "国家",
+        "region": "省/州",
+        "city": "城市",
+        "postalCode": "邮编",
+        "coordinates": "坐标",
+        "timezone": "时区",
+        "isp": "ISP",
+        "organization": "所属机构",
+        "asNumber": "AS 号",
+        "asName": "AS 名称"
+      },
+      "failed": "无法加载 IP 数据",
+      "checking": "检测中…",
+      "refresh": "刷新"
+    },
+    "dnsLeak": {
+      "status": {
+        "secure": {
+          "label": "未发现 IP 泄漏",
+          "desc": "WebRTC 没有显示出网站所见地址以外的公网地址。本测试不检查浏览器使用的是哪个 DNS 解析器。"
+        },
+        "warning": {
+          "label": "检测到 VPN/代理",
+          "desc": "你当前可见的 IP 被标记为代理、VPN 或数据中心地址，且 WebRTC 没有显示其他公网地址。"
+        },
+        "leak": {
+          "label": "可能存在泄漏",
+          "desc": "WebRTC 显示的公网 IP 与网站看到的不同，它可能就是你的真实地址。"
+        },
+        "loading": {
+          "label": "检测中…",
+          "desc": "正在对比你的可见 IP 与 WebRTC 显示的地址…"
+        }
+      },
+      "rerun": "重新检测",
+      "httpIp": "HTTP 可见 IP",
+      "webrtcIps": "WebRTC IP",
+      "noneDetected": "未检测到（WebRTC 可能已关闭）",
+      "different": "IP 不一致",
+      "matches": "一致",
+      "local": "本地",
+      "doh": "DNS-over-HTTPS 解析（example.com）",
+      "failed": "失败",
+      "dohNote": "这是服务器端的 DNS 查询，不是你浏览器的 DNS 解析器。"
+    },
+    "ipLookup": {
+      "placeholder": "输入 IP 地址或域名，例如 1.1.1.1",
+      "button": "查询",
+      "examples": "试试：",
+      "failed": "查询失败",
+      "query": "查询：{query}",
+      "badges": {
+        "proxy": "代理/VPN",
+        "hosting": "数据中心",
+        "mobile": "移动网络"
+      },
+      "fields": {
+        "host": "IP / 主机",
+        "country": "国家",
+        "region": "省/州",
+        "city": "城市",
+        "postalCode": "邮编",
+        "coordinates": "坐标",
+        "timezone": "时区",
+        "isp": "ISP",
+        "organization": "所属机构",
+        "asNumber": "AS 号",
+        "asName": "AS 名称"
+      }
+    },
+    "headers": {
+      "total": "请求头总数",
+      "proxyHeaders": "代理请求头",
+      "visibleIp": "可见 IP",
+      "foundOne": "检测到 {n} 个与代理有关的请求头，它们可能向目标服务器暴露你的真实 IP 或你在使用代理。",
+      "foundMany": "检测到 {n} 个与代理有关的请求头，它们可能向目标服务器暴露你的真实 IP 或你在使用代理。",
+      "clean": "这次请求中没有发现代理请求头。",
+      "filter": "筛选请求头…",
+      "header": "请求头",
+      "value": "值",
+      "proxyHeader": "代理请求头",
+      "copy": "复制值",
+      "noMatch": "没有匹配的请求头"
+    },
+    "userAgent": {
+      "yours": "你的 User Agent 字符串",
+      "copy": "复制",
+      "copied": "已复制",
+      "empty": "（空）",
+      "parsedTab": "解析结果",
+      "rawTab": "原始请求头",
+      "browser": "浏览器",
+      "version": "版本",
+      "engine": "内核",
+      "os": "操作系统",
+      "device": "设备",
+      "botCrawler": "机器人 / 爬虫",
+      "bot": "机器人",
+      "yes": "是",
+      "no": "否",
+      "customHeading": "解析自定义 User Agent",
+      "customPlaceholder": "在此粘贴任意 User Agent 字符串…",
+      "parse": "解析",
+      "values": {
+        "Unknown": "未知",
+        "Desktop": "桌面设备",
+        "Mobile": "手机",
+        "Tablet": "平板",
+        "Bot / Crawler": "机器人 / 爬虫",
+        "n/a": "无"
+      }
+    },
+    "portScanner": {
+      "host": "主机 / IP",
+      "hostPlaceholder": "example.com 或 1.2.3.4",
+      "timeout": "超时（秒）",
+      "ports": "端口，用逗号分隔，可写范围（最多 50 个）",
+      "count": "{n}/50 个端口",
+      "presets": "预设：",
+      "presetNames": {
+        "HTTP/S": "HTTP/S",
+        "Proxy": "代理",
+        "Database": "数据库",
+        "Remote": "远程",
+        "Mail": "邮件",
+        "DNS": "DNS"
+      },
+      "scanning": "扫描中…",
+      "scan": "扫描端口",
+      "failed": "扫描失败",
+      "scanned": "已扫描 {host}，共 {n} 个端口",
+      "openCount": "开放：{n}",
+      "closedCount": "关闭：{n}",
+      "port": "端口",
+      "status": "状态",
+      "latency": "延迟",
+      "service": "服务",
+      "open": "开放",
+      "closed": "关闭"
+    },
+    "speedTest": {
+      "ping": "Ping",
+      "download": "下载",
+      "upload": "上传",
+      "start": "开始测试",
+      "testingPing": "正在测 Ping…",
+      "testingDownload": "正在测下载速度…",
+      "testingUpload": "正在测上传速度…",
+      "again": "重新测试",
+      "stop": "停止",
+      "note": "测试在我们的服务器上进行 · 下载 5 MB · 上传 2 MB · 结果反映的是你到这台服务器的连接",
+      "rating": "速度评级",
+      "excellent": "极佳",
+      "good": "良好",
+      "average": "一般",
+      "slow": "较慢",
+      "fastNote": "足以应付大多数代理用途，包括视频流和大文件传输。",
+      "averageNote": "适合一般的代理用途。并发连接多或上传大文件时可能吃力。",
+      "slowNote": "吞吐量偏低，可以考虑更换代理，或检查网络是否拥堵。"
+    }
+  },
+  "errors": {
+    "short": {
+      "Auth Required": "需要登录",
+      "Unauthorized": "登录信息错误",
+      "Forbidden": "禁止访问",
+      "Rate Limited": "请求受限",
+      "Error {n}": "错误 {n}",
+      "Server Error": "服务器错误",
+      "HTTP {n}": "HTTP {n}",
+      "Refused": "连接被拒",
+      "DNS Failed": "DNS 失败",
+      "Reset": "连接重置",
+      "Unreachable": "无法到达",
+      "Aborted": "已中止",
+      "Timeout": "超时",
+      "SOCKS Error": "SOCKS 错误",
+      "Failed": "失败",
+      "IP lookup failed": "IP 查询失败",
+      "Request failed": "请求失败",
+      "Scan failed": "扫描失败",
+      "Invalid JSON": "无效请求",
+      "Missing required fields": "缺少主机或端口",
+      "Decryption failed": "无法读取加密的登录信息，请刷新页面后重试",
+      "Encryption key not configured": "加密功能暂时不可用",
+      "Invalid host": "主机无效",
+      "Private/loopback hosts are not allowed": "不允许使用内网和本地地址",
+      "Host could not be resolved": "无法解析主机名",
+      "Missing host or ports": "请输入主机和至少一个端口",
+      "No valid ports provided": "没有有效的端口",
+      "Missing ip parameter": "请输入 IP 地址或域名",
+      "private range": "这是内网地址，没有公网位置",
+      "reserved range": "这是保留地址，没有公网位置",
+      "invalid query": "不是有效的 IP 地址或域名",
+      "Lookup failed": "查询失败"
+    },
+    "detail": {
+      "Auth Required": "代理要求提供用户名和密码（HTTP 407）。请确认两者都正确。",
+      "Unauthorized": "代理拒绝了这组登录信息（HTTP 401）。",
+      "Forbidden": "代理拒绝了这个请求（HTTP 403）。",
+      "Rate Limited": "对这个代理的请求太多（HTTP 429）。",
+      "Error {n}": "代理返回了 HTTP {n}。",
+      "Server Error": "代理服务器返回了 HTTP {n}。",
+      "HTTP {n}": "意外的响应：HTTP {n}。",
+      "Refused": "连接被拒绝：代理端口已关闭，或服务器已离线。",
+      "DNS Failed": "无法解析代理的主机名。",
+      "Reset": "代理服务器关闭了连接。",
+      "Unreachable": "无法到达该网络或主机。",
+      "Aborted": "连接已中止。",
+      "Timeout": "代理在超时时间内没有响应。",
+      "IP lookup failed": "代理已连接，但通过它做 IP 查询时返回了意外的响应。"
+    }
+  },
+  "blog": {
+    "title": "代理与网络技术博客",
+    "description": "代理检测、匿名等级、住宅与数据中心代理、SOCKS5 与 HTTP、DNS 泄漏和 IP 地址指南，附可以自己重复的测试和可以直接运行的命令。",
+    "keywords": [
+      "代理教程",
+      "代理博客",
+      "代理怎么用",
+      "代理检测教程",
+      "网络指南"
+    ],
+    "eyebrow": "博客",
+    "h1": "代理与网络指南",
+    "intro": "介绍代理类型、匿名性、IP 地址和网络隐私的指南，附带可以自己动手试的命令。",
+    "crumb": "博客",
+    "readTime": "阅读约 {n} 分钟",
+    "testCta": {
+      "title": "准备好检测你的代理了吗？",
+      "detail": "免费，无需注册。批量检测 HTTP、SOCKS4 和 SOCKS5 代理。",
+      "button": "打开代理检测"
+    },
+    "postCta": {
+      "title": "准备好检测你的代理了吗？",
+      "detail": "免费代理检测 · 无需注册 · HTTP、SOCKS4、SOCKS5",
+      "button": "试用代理检测"
+    },
+    "productCta": {
+      "title": "需要代理来做这件事？",
+      "detail": "BuyProxy · 195+ 个国家 · HTTP、HTTPS 和 SOCKS5 · 最低充值 $5 · 额度永不过期",
+      "label": "购买住宅代理"
+    },
+    "related": "相关文章"
+  }
+}

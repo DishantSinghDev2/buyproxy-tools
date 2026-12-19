@@ -1,0 +1,160 @@
+<!--
+title: Puertos de proxy comunes y cómo comprobarlos
+description: Puertos de proxy habituales contrastados con el registro IANA, con salidas reales de nc y curl de puertos abiertos, rechazados y filtrados.
+tags: puertos proxy, escáner de puertos, solución de problemas
+date: 2026-12-19
+-->
+<p>Los puertos de proxy que más te encontrarás son 8080, 3128, 1080 y 8888, además de los puertos web normales 80 y 443. Solo uno de ellos, el 1080 para SOCKS, está registrado para un protocolo de proxy; el resto son costumbres heredadas de los valores por defecto de cada software, así que el número por sí solo dice poco sobre lo que escucha detrás. Usa el host y el puerto exactos que te da tu proveedor, comprueba con <code>nc</code> que el puerto responde y demuestra después con <code>curl -x</code> que el proxy funciona.</p>
+
+<h2>Los puertos de proxy habituales, contrastados con el registro IANA</h2>
+<p>La mayoría de las listas de «puertos de proxy comunes» se copian unas a otras. En diciembre de 2026 buscamos cada puerto en el <a href="https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml" target="_blank" rel="noopener noreferrer">registro de nombres de servicio y números de puerto de IANA</a> y comparamos la entrada oficial con el origen real de la costumbre de proxy.</p>
+<table>
+  <thead>
+    <tr><th>Puerto</th><th>Por qué lo usan los proxies</th><th>Qué tiene registrado IANA</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>1080</td><td>SOCKS4 y SOCKS5. La especificación de SOCKS5, <a href="https://www.rfc-editor.org/rfc/rfc1928" target="_blank" rel="noopener noreferrer">RFC 1928</a>, dice que el servicio está «convencionalmente situado en el puerto TCP 1080».</td><td>socks</td></tr>
+    <tr><td>3128</td><td>La documentación de Squid dice que Squid «normalmente escucha en el puerto 3128», y muchos otros proxies HTTP lo copiaron.</td><td>ndl-aas, «Active API Server Port». Sin relación con Squid.</td></tr>
+    <tr><td>8080</td><td>El puerto HTTP alternativo por defecto. El modo de proxy HTTP normal de mitmproxy arranca en él por defecto.</td><td>http-alt, «HTTP Alternate (see port 80)»</td></tr>
+    <tr><td>8888</td><td>Una segunda opción popular. La documentación de Fiddler Classic dice que su proxy suele estar en el 8888.</td><td>ddi-tcp-1, «NewsEDGE server TCP». Sin relación.</td></tr>
+    <tr><td>8118</td><td>Privoxy, un proxy HTTP con filtrado.</td><td>privoxy. Uno de los pocos productos de proxy con entrada propia.</td></tr>
+    <tr><td>9050</td><td>El SocksPort por defecto de Tor. Se enlaza a localhost, así que otras máquinas no pueden usarlo.</td><td>versiera, «Versiera Agent Listener». Sin relación.</td></tr>
+    <tr><td>80 y 443</td><td>Puertos web normales. Algunas pasarelas escuchan aquí porque las redes restrictivas rara vez los bloquean en las conexiones de salida.</td><td>http y https</td></tr>
+  </tbody>
+</table>
+<p>De aquí se derivan dos consecuencias prácticas.</p>
+<p>La primera: todo lo que nombra un puerto por su número está adivinando. El <code>nc</code> de macOS imprime <code>[tcp/http-alt]</code> junto al 8080 porque lee <code>/etc/services</code>, una copia local de la lista de IANA. Nuestro propio escáner de puertos etiqueta el 3128 como «Squid/HTTP Proxy» a partir de una tabla fija. Ninguno de los dos ha hablado con el servicio.</p>
+<p>La segunda: el protocolo es el que haya configurado el operador. Una pasarela puede ejecutar SOCKS5 en el 8080 o HTTP en el 1080, y las pasarelas comerciales suelen usar números que no aparecen en ninguna lista, a veces con un puerto distinto por protocolo o por tipo de sesión. Indica el esquema de forma explícita en tu cliente (<code>http://</code> o <code>socks5h://</code> en curl) en vez de deducirlo del número. Si no estás seguro de qué protocolo necesitas, <a href="/blog/socks5-vs-http-proxy">proxies SOCKS5 vs HTTP</a> explica las ventajas e inconvenientes de cada uno.</p>
+<p>Una discrepancia de protocolo falla de una forma reconocible. Aquí apuntamos el cliente SOCKS5 de curl a un puerto local que responde en HTTP (curl 8.7.1, macOS, diciembre de 2026):</p>
+<pre><code>$ curl -sS -x socks5h://127.0.0.1:8898 https://example.com/ -o /dev/null
+curl: (97) Received invalid version in initial SOCKS5 response.</code></pre>
+<p>El puerto estaba abierto y algo respondió. Simplemente hablaba un protocolo equivocado. El código de salida 97 es el «error de handshake con el proxy» de curl, y significa que debes cambiar el esquema, no el puerto.</p>
+
+<h2>El segundo puerto: adónde te deja conectar el proxy</h2>
+<p>Toda conexión a través de un proxy implica dos puertos: aquel en el que escucha el proxy y el del destino. La gente comprueba el primero y se olvida del segundo.</p>
+<p>Para HTTPS, tu cliente le pide al proxy que abra un túnel con <code>CONNECT host:port</code>. La sección 9.3.6 de <a href="https://www.rfc-editor.org/rfc/rfc9110#section-9.3.6" target="_blank" rel="noopener noreferrer">RFC 9110</a> advierte de que un túnel abierto hacia cualquier puerto podría convertir un proxy en un relé de spam, y dice que los proxies DEBERÍAN limitar CONNECT a un conjunto reducido de puertos conocidos. Las <a href="https://www.squid-cache.org/Doc/config/http_access/" target="_blank" rel="noopener noreferrer">reglas http_access sugeridas por Squid</a> hacen exactamente eso: <code>acl SSL_ports port 443</code> más <code>http_access deny CONNECT !SSL_ports</code>. Una lista Safe_ports aparte rechaza además las peticiones normales a la mayoría de los puertos por debajo del 1025.</p>
+<p>El resultado es un proxy que funciona con todos los sitios HTTPS normales y falla con <code>https://host:8443</code>, con IMAP sobre TLS en el 993 o con SSH encapsulado mediante CONNECT. Para mostrar qué aspecto tiene, ejecutamos un proxy de 40 líneas en Python sobre 127.0.0.1 con la misma regla que la configuración sugerida de Squid:</p>
+<pre><code>$ curl -v -x http://127.0.0.1:8899 https://example.com:8443/
+* Establish HTTP proxy tunnel to example.com:8443
+&gt; CONNECT example.com:8443 HTTP/1.1
+&lt; HTTP/1.1 403 Forbidden
+* CONNECT tunnel failed, response 403
+$ echo $?
+56</code></pre>
+<p>El puerto del proxy está bien; el puerto de destino es el rechazado. curl encapsula las URL HTTPS con CONNECT, pero, salvo que añadas <code>--proxytunnel</code>, envía una URL <code>http://</code> normal a un proxy HTTP como una petición ordinaria que lleva la URL completa, así que el mismo proxy puede superar una prueba de HTTP sin cifrar y aun así rechazar tu tráfico hacia el 8443.</p>
+<p>Ten esto presente al leer los resultados de nuestro <a href="/tools/proxy-tester">comprobador de proxies</a>. Para un proxy HTTP envía <code>http://ip-api.com/json</code> como una petición ordinaria con la URL completa, igual que hace un navegador, así que pasa en un proxy que solo permite túneles al 443. Superar esa prueba te dice que el puerto del proxy responde y reenvía HTTP sin cifrar. No demuestra que el proxy abra un túnel hacia el puerto que necesita tu propio tráfico, así que prueba ese destino con curl como se ha mostrado arriba.</p>
+
+<h2>Qué aspecto tienen abierto, rechazado y filtrado en un terminal</h2>
+<p>Una conexión TCP empieza con un SYN. Si algo escucha en el puerto, el host responde con un SYN-ACK. Si no escucha nada, <a href="https://www.rfc-editor.org/rfc/rfc9293" target="_blank" rel="noopener noreferrer">RFC 9293</a> hace que el host envíe un reset, que los clientes notifican como «connection refused». Si un cortafuegos descarta el SYN en silencio, no vuelve nada y el cliente espera hasta agotar su tiempo.</p>
+<p>Estas pruebas se hicieron con el <code>nc</code> que viene con macOS, envuelto en un cronómetro. Los destinos son scanme.nmap.org, que mantiene el proyecto Nmap para que la gente practique el escaneo (piden unos pocos escaneos al día, no un bucle), y example.com.</p>
+<pre><code>$ nc -vz -G 5 scanme.nmap.org 22
+Connection to scanme.nmap.org port 22 [tcp/ssh] succeeded!
+  elapsed 0.35s
+
+$ nc -vz -G 5 scanme.nmap.org 3128
+nc: connectx to scanme.nmap.org port 3128 (tcp) failed: Connection refused
+  elapsed 0.34s
+
+$ nc -vz -G 5 example.com 8081
+nc: connectx to example.com port 8081 (tcp) failed: Operation timed out
+nc: connectx to example.com port 8081 (tcp) failed: Operation timed out
+  elapsed 10.06s</code></pre>
+<p>Fíjate en los tiempos. El rechazo llegó tan rápido como el éxito, porque un reset vuelve en una sola ida y vuelta, igual que un SYN-ACK. El puerto filtrado tardó diez segundos porque example.com tiene dos direcciones IPv4 y nc dio a cada una los cinco segundos completos. Así que una respuesta rápida, sea sí o no, significa que llegaste al host. Una espera que coincide con tu tiempo límite significa que algo descartó los paquetes.</p>
+<p>La excepción es un cortafuegos configurado para rechazar en lugar de descartar. Envía de vuelta un reset o un error ICMP, de modo que un puerto bloqueado puede parecer cerrado o producir «No route to host».</p>
+<p>curl puede hacer la misma comprobación con su esquema telnet, y da más detalle:</p>
+<pre><code>$ curl -v --connect-timeout 5 telnet://scanme.nmap.org:3128
+*   Trying 45.33.32.156:3128...
+* connect to 45.33.32.156 port 3128 from 192.0.2.10 port 51685 failed: Connection refused
+* Failed to connect to scanme.nmap.org port 3128 after 292 ms: Couldn't connect to server
+(exit code 7)
+
+$ curl -v --connect-timeout 5 telnet://example.com:8081
+*   Trying 104.20.23.154:8081...
+* ipv4 connect timeout after 2498ms, move on!
+*   Trying 172.66.147.243:8081...
+* ipv4 connect timeout after 2495ms, move on!
+* Failed to connect to example.com port 8081 after 5005 ms: Timeout was reached
+(exit code 28)</code></pre>
+<p>Mismo puerto, misma configuración de cinco segundos, la mitad de espera: curl repartió su presupuesto entre las dos direcciones, mientras que nc gastó el presupuesto entero en cada una. (La salida está recortada; la dirección de origen se ha sustituido por una dirección de documentación.)</p>
+
+<h2>Un puerto abierto no siempre es el servidor que querías</h2>
+<p>En la misma ejecución, el puerto 8080 de example.com parecía sano:</p>
+<pre><code>$ nc -vz -G 5 example.com 8080
+Connection to example.com port 8080 [tcp/http-alt] succeeded!
+  elapsed 0.05s
+
+$ curl -v --max-time 8 http://example.com:8080/
+* Connected to example.com (104.20.23.154) port 8080
+&gt; GET / HTTP/1.1
+&gt; Host: example.com:8080
+* Operation timed out after 8004 milliseconds with 0 bytes received</code></pre>
+<p>El handshake se completó en 50 ms y después la petición no obtuvo nada de vuelta durante ocho segundos. example.com se sirve a través de Cloudflare, y la <a href="https://developers.cloudflare.com/fundamentals/reference/network-ports/" target="_blank" rel="noopener noreferrer">documentación de puertos de red</a> de Cloudflare incluye el 8080 entre los puertos que pasan por su proxy y advierte de que los escáneres de seguridad pueden notificar como abiertos en su red puertos distintos del 80 y el 443. El handshake fue con un nodo de borde de una CDN, no con algo que el dueño del sitio ejecute en el 8080.</p>
+<p>Los balanceadores de carga y la protección contra DDoS que completan handshakes en nombre de un servidor hacen lo mismo. Interpreta «abierto» como «algo aceptó una conexión TCP en esa dirección» y haz después una petición de proxy de verdad.</p>
+
+<h2>Cómo comprobar un puerto de proxy, paso a paso</h2>
+<h3>1. ¿Se puede llegar al puerto desde donde estás?</h3>
+<ul>
+  <li><strong>macOS:</strong> <code>nc -vz -G 5 HOST PORT</code>. En la compilación de macOS, <code>-G</code> es el tiempo límite de conexión; su página de manual documenta <code>-w</code> como tiempo límite de inactividad, así que usa <code>-G</code> para limitar el intento de conexión.</li>
+  <li><strong>Linux (OpenBSD netcat):</strong> <code>nc -vz -w 5 HOST PORT</code>. Los mensajes están redactados de forma ligeramente distinta a los de macOS.</li>
+  <li><strong>Windows PowerShell:</strong> <code>Test-NetConnection -ComputerName HOST -Port PORT</code>, y lee después la línea <code>TcpTestSucceeded</code>. No distingue entre rechazado y tiempo agotado, pero un fallo lento da la misma pista que antes.</li>
+  <li><strong>En cualquier sitio con curl:</strong> <code>curl -v --connect-timeout 5 telnet://HOST:PORT</code>.</li>
+</ul>
+<p>Escanea solo hosts que sean tuyos o que tengas permiso para probar, como tu propio servidor o una pasarela que pagas.</p>
+
+<h3>2. ¿Funciona el proxy de ese puerto?</h3>
+<pre><code>curl -v --connect-timeout 10 -x http://USER:PASS@HOST:PORT https://api.ipify.org
+curl -v --connect-timeout 10 -x socks5h://USER:PASS@HOST:PORT https://api.ipify.org</code></pre>
+<p>Un proxy que funciona devuelve su IP de salida como cuerpo de la respuesta. Si no lo hace, el código de salida de curl y sus últimas líneas acotan la causa:</p>
+<table>
+  <thead>
+    <tr><th>Lo que informa curl</th><th>Qué significa</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Exit 7, «Couldn't connect to server» tras unos cientos de ms</td><td>Rechazado o inaccesible: puerto equivocado, servicio caído o escuchando solo en localhost</td></tr>
+    <tr><td>Exit 28, «Timeout was reached»</td><td>Filtrado: un cortafuegos en cualquiera de los dos lados, o el host está caído</td></tr>
+    <tr><td>«CONNECT tunnel failed, response 407» (exit 56)</td><td>El puerto y el protocolo son correctos; las credenciales son erróneas o faltan</td></tr>
+    <tr><td>«CONNECT tunnel failed, response 403» (exit 56)</td><td>El proxy rechazó ese destino, a menudo un puerto distinto del 443</td></tr>
+    <tr><td>Exit 97, error de handshake SOCKS</td><td>Protocolo equivocado para ese puerto, como en el ejemplo de arriba</td></tr>
+    <tr><td>Exit 0 y una IP en el cuerpo</td><td>Funciona. Comprueba que la IP no sea la tuya.</td></tr>
+  </tbody>
+</table>
+<p>El significado de los códigos de salida procede del manual de <code>curl</code>. Para una lista de comprobación completa que sigue con la ubicación y las fugas, consulta <a href="/blog/how-to-test-if-your-proxy-is-working">cómo saber si tu proxy funciona</a>.</p>
+
+<h2>Por qué nuestro escáner de puertos solo dice Abierto o Cerrado</h2>
+<p>El <a href="/tools/port-scanner">escáner de puertos</a> abre una conexión TCP con cada puerto desde nuestro servidor, así que responde a una pregunta distinta de la de <code>nc</code> en tu laptop: ¿se puede llegar a este puerto desde internet? Esto es exactamente lo que hace:</p>
+<ul>
+  <li>Acepta hasta 50 puertos por escaneo, sueltos o en rangos como 8080-8090, con un tiempo de espera de 1 a 10 segundos. El preajuste Proxy rellena 3128, 8080, 8888, 1080, 3129 y 9090.</li>
+  <li>Resuelve el nombre de host una vez y escanea la primera dirección que recibe. Una pasarela con varias direcciones se prueba en una de ellas.</li>
+  <li>Un handshake completado aparece como <strong>Abierto</strong>, con el tiempo de conexión en milisegundos. Todo lo demás (rechazado, descartado, tiempo agotado o inaccesible) aparece como <strong>Cerrado</strong>, sin tiempo. No puede decirte de qué tipo de fallo se trató.</li>
+  <li>Comprueba solo TCP, no habla HTTP ni SOCKS y no prueba credenciales.</li>
+  <li>Rechaza localhost, los rangos privados como 10.x, 172.16-31.x y 192.168.x, y otros rangos reservados, incluidas las direcciones de documentación que se usan en ejemplos como 203.0.113.10.</li>
+</ul>
+<p>Combínalo con una comprobación desde tu propio equipo y los dos resultados juntos localizan el problema:</p>
+<table>
+  <thead>
+    <tr><th>Escáner de puertos</th><th>nc desde tu equipo</th><th>Causa probable</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Abierto</td><td>Succeeded</td><td>El puerto está bien. Comprueba a continuación el protocolo y las credenciales.</td></tr>
+    <tr><td>Abierto</td><td>Timed out</td><td>Tu red bloquea el tráfico de salida hacia ese puerto.</td></tr>
+    <tr><td>Cerrado</td><td>Refused, rápido</td><td>Servicio caído, puerto equivocado o enlazado a localhost.</td></tr>
+    <tr><td>Cerrado</td><td>Timed out</td><td>Un cortafuegos delante del servidor, o el host está desconectado.</td></tr>
+    <tr><td>Cerrado</td><td>Succeeded</td><td>El servidor solo acepta ciertas IP de origen, como la tuya. Es lo esperado si configuraste una lista de IP permitidas.</td></tr>
+  </tbody>
+</table>
+
+<h2>Cómo arreglar puertos rechazados, con tiempo agotado y bloqueados</h2>
+<h3>Rechazado: revisa el puerto, el servicio y la dirección de enlace</h3>
+<p>Llegaste al host y no hay nada escuchando en ese puerto. Revisa primero el número de puerto; 8800 en lugar de 8080 es un error clásico. En tu propio servidor, confirma que el servicio se está ejecutando y comprueba después a qué dirección está enlazado. Este es el proxy de prueba de antes:</p>
+<pre><code>$ lsof -nP -iTCP:8899 -sTCP:LISTEN
+COMMAND  ...  NAME
+Python   ...  TCP 127.0.0.1:8899 (LISTEN)</code></pre>
+<p><code>127.0.0.1:8899</code> significa que solo acepta conexiones desde esta máquina, que es lo que yo quería para una prueba y justo lo contrario de lo que necesita un proxy que deban usar otras máquinas. Tiene que escuchar en <code>0.0.0.0</code> o en una dirección pública. En Linux, <code>sudo ss -tlnp</code> muestra la misma información.</p>
+<h3>Tiempo agotado: busca el cortafuegos que lo descarta</h3>
+<p>Se están descartando paquetes. Comprueba, por orden, que el host está activo, que el cortafuegos de la nube (grupos de seguridad de AWS, reglas de cortafuegos de Google Cloud, grupos de seguridad de red de Azure) permite el tráfico entrante en el puerto, idealmente solo desde tu IP, y que el cortafuegos del host también lo permite: <code>sudo ufw allow 3128/tcp</code> en Ubuntu, <code>firewall-cmd</code> en los sistemas de la familia RHEL.</p>
+<h3>Bloqueado por tu lado: filtrado de salida</h3>
+<p>Las redes de empresas, colegios, hoteles y wifi públicas suelen permitir el tráfico de salida solo hacia unos pocos puertos como el 80 y el 443. La señal es un puerto que el escáner de puertos ve abierto y que agota el tiempo desde tu laptop. Confírmalo desde la conexión compartida de un móvil y usa después un puerto que la red permita, o pregunta a su administrador.</p>
+
+<h2>Conectarse a una pasarela de BuyProxy</h2>
+<p>Los proxies de BuyProxy hablan HTTP, HTTPS y SOCKS5 con autenticación por usuario y contraseña. No hay SOCKS4, así que elige SOCKS5 en los clientes que ofrezcan ambos, o <code>socks5h://</code> en curl. Usa el host y el puerto que te da BuyProxy en lugar de un valor por defecto de la tabla de arriba y haz después las dos comprobaciones: <code>nc</code> para el puerto, <code>curl -x</code> para el proxy.</p>
+<p>Los proxies <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-common-proxy-ports-and-how-to-check-them" target="_blank" rel="noopener">residenciales</a> y de <a href="https://www.buyproxy.org/datacenter-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-common-proxy-ports-and-how-to-check-them" target="_blank" rel="noopener">datacenter</a> empiezan en $0.99/GB, los ISP rotativos en $1.49/GB y los IPv6 en $0.29/GB. La recarga mínima es de $5, los créditos no caducan y puedes pagar con tarjeta o con criptomonedas. Todos los planes están en la <a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-common-proxy-ports-and-how-to-check-them" target="_blank" rel="noopener">página de precios</a>.</p>

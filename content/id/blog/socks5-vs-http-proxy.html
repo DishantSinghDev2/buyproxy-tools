@@ -1,0 +1,60 @@
+<!--
+title: SOCKS5 vs Proxy HTTP: Perbedaan dan Kapan Memakainya
+description: SOCKS5 atau proxy HTTP? Perbedaan protokol, DNS, login, kecepatan, dan dukungan browser, dengan tabel pilihan untuk browser, skrip, dan aplikasi lain.
+tags: socks5, proxy http, protokol proxy
+date: 2026-12-19
+-->
+<p>Untuk browser dan web scraping, pilih proxy HTTP. Untuk semua yang bukan lalu lintas web, pilih SOCKS5. Kebanyakan penyedia menawarkan keduanya dalam paket yang sama, jadi pilihannya biasanya hanya soal port yang Anda masukkan.</p>
+
+<h2>Apa yang dilakukan masing-masing</h2>
+<p><strong>Proxy HTTP</strong> memahami permintaan web. Untuk halaman <code>http://</code>, ia menerima seluruh permintaan, mengambil halamannya, dan meneruskannya kembali, dan ia bisa membaca serta mengubah semuanya di tengah jalan. Untuk halaman <code>https://</code>, browser mengirim <code>CONNECT example.com:443</code>, proxy membuka terowongan, dan sejak itu ia hanya meneruskan data terenkripsi.</p>
+<p><strong>Proxy SOCKS5</strong> tidak tahu apa yang ia bawa. Ia menerima alamat dan port, membuka koneksi, dan meneruskan byte ke dua arah. Itu berlaku sama untuk halaman web, email, SSH, database, atau game.</p>
+
+<h2>Perbandingan</h2>
+<table>
+  <thead>
+    <tr><th></th><th>Proxy HTTP</th><th>Proxy SOCKS5</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Lalu lintas</td><td>HTTP dan HTTPS; TCP lain hanya jika proxy mengizinkan <code>CONNECT</code> ke port itu</td><td>Koneksi TCP apa pun; UDP jika proxy mendukungnya</td></tr>
+    <tr><td>Siapa yang mencari nama domain</td><td>Proxy</td><td>Proxy atau komputer Anda, tergantung programnya</td></tr>
+    <tr><td>Bisa menambahkan header</td><td>Hanya pada permintaan <code>http://</code> yang tidak terenkripsi</td><td>Tidak</td></tr>
+    <tr><td>Login dengan username dan password</td><td>Berfungsi di semua browser umum</td><td>Tidak di Chrome</td></tr>
+    <tr><td>Port yang lazim</td><td>8080, 3128, 8888</td><td>1080</td></tr>
+  </tbody>
+</table>
+
+<h2>DNS: mitos yang umum</h2>
+<p>Anda sering membaca bahwa proxy HTTP membocorkan permintaan DNS sedangkan proxy SOCKS5 tidak. Untuk halaman yang Anda buka, kenyataannya lebih mendekati kebalikannya. Pada proxy HTTP, browser menyerahkan nama domain dan proxy yang mencarinya. Pada SOCKS5, programlah yang memutuskan. Program bisa mengirim namanya, atau mencari nama itu sendiri lalu hanya mengirim alamat IP, dan saat itu server DNS Anda tahu apa yang Anda buka.</p>
+<p>Di curl, satu huruf yang membedakannya:</p>
+<pre><code># komputer Anda yang mencari nama domainnya
+curl -x socks5://user:pass@proxy-host:1080 https://example.com
+
+# proxy yang mencari nama domainnya
+curl -x socks5h://user:pass@proxy-host:1080 https://example.com</code></pre>
+<p>Chrome selalu menyerahkan pencarian ke proxy SOCKS5, dan Firefox melakukannya secara bawaan sejak versi 128. <a href="/blog/dns-leak-test-what-it-is-and-how-to-fix-it">Panduan DNS leak</a> kami menunjukkan cara mengeceknya.</p>
+
+<h2>Login: jebakan di Chrome</h2>
+<p>Chrome dan browser Chromium lainnya tidak bisa login ke proxy SOCKS5 dengan username dan password. Jika penyedia Anda memberi SOCKS5 dengan login, koneksinya akan gagal di situ. Pakai port HTTP dari penyedia yang sama, atau daftarkan alamat IP Anda di dashboard penyedia supaya tidak perlu login.</p>
+
+<h2>Apakah SOCKS5 lebih cepat?</h2>
+<p>Tidak dalam arti yang akan Anda rasakan. Keduanya membutuhkan pertukaran singkat sebelum byte pertama tiba, dan setelah itu keduanya hanya meneruskan data. Jarak ke proxy, kualitas exit, dan jumlah koneksi baru yang Anda buka yang menentukan kecepatan. <a href="/blog/why-is-my-proxy-slow">Kenapa proxy saya lambat?</a> memuat hasil pengukurannya.</p>
+
+<h2>Apakah SOCKS5 lebih aman?</h2>
+<p>Tidak ada protokol yang mengenkripsi apa pun dengan sendirinya. Pada halaman HTTPS, data Anda dienkripsi oleh halaman itu, proxy apa pun yang Anda pakai. Pada koneksi yang tidak terenkripsi, operator kedua jenis proxy bisa ikut membaca. Pada SOCKS5 maupun proxy HTTP biasa, bahkan username dan password pun dikirim ke proxy tanpa enkripsi. Jika Anda butuh jalur terenkripsi, pakai VPN, terowongan SSH, atau proxy yang Anda akses lewat <code>https://</code>.</p>
+
+<h2>Mana untuk apa?</h2>
+<table>
+  <thead>
+    <tr><th>Tugas</th><th>Rekomendasi</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Browser (Chrome, Edge, Firefox)</td><td>HTTP</td></tr>
+    <tr><td>Scraping dengan Python requests, Scrapy</td><td>HTTP; SOCKS5 butuh paket tambahan</td></tr>
+    <tr><td>Playwright, Puppeteer</td><td>HTTP, karena soal login</td></tr>
+    <tr><td>SSH, email, database, FTP</td><td>SOCKS5</td></tr>
+    <tr><td>Program tanpa pengaturan proxy</td><td>SOCKS5 dengan alat bantu seperti Proxifier atau proxychains</td></tr>
+    <tr><td>Aplikasi yang butuh UDP</td><td>SOCKS5, jika penyedia Anda mendukung UDP</td></tr>
+  </tbody>
+</table>
+<p>Coba keduanya dengan <a href="/tools/proxy-tester">alat cek proxy</a>: pilih HTTP/S atau SOCKS5 sebagai protokol lalu bandingkan IP keluar dan latensinya. <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-socks5-vs-http" target="_blank" rel="noopener">BuyProxy</a> mendukung HTTP, HTTPS dan SOCKS5 dalam paket yang sama.</p>

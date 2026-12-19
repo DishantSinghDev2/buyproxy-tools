@@ -1,0 +1,67 @@
+<!--
+title: Cách check proxy live hay die: 3 cách kiểm tra
+description: Cách kiểm tra proxy còn hoạt động không: check online, bằng curl hoặc trong trình duyệt. Proxy có live không, traffic có đi qua nó không, IP có được giấu không.
+tags: check proxy, kiểm tra proxy, proxy live die
+date: 2026-12-19
+-->
+<p>Một proxy có thể hỏng theo ba kiểu khác nhau. Nó có thể đã die, có thể vẫn live nhưng chương trình của bạn lặng lẽ bỏ qua nó, hoặc nó chạy được mà vẫn chuyển tiếp IP thật của bạn. Một bài test tốt trả lời cả ba câu hỏi, và chỉ mất khoảng một phút.</p>
+
+<h2>Cách 1: dùng công cụ check proxy online</h2>
+<p>Đây là cách nhanh nhất, và nó không phụ thuộc vào cài đặt trên máy của bạn. <a href="/tools/proxy-tester">Công cụ check proxy</a> của chúng tôi kết nối từ một máy chủ, gửi request qua proxy và hiển thị những gì đi ra ở phía bên kia.</p>
+<ol>
+  <li>Mở <a href="/tools/proxy-tester">công cụ check proxy</a> rồi nhập host và port.</li>
+  <li>Thêm username và password nếu proxy có, rồi chọn giao thức.</li>
+  <li>Bấm <strong>Test proxy</strong>.</li>
+  <li>Đọc IP đầu ra, độ trễ và mức ẩn danh.</li>
+</ol>
+<p>Nếu IP đầu ra thuộc đúng quốc gia và mạng bạn đã mua, proxy đang làm đúng việc của nó. Có một giới hạn cần biết: nếu nhà cung cấp chỉ nhận kết nối từ các địa chỉ IP bạn đã cho phép trong dashboard, công cụ check online sẽ bị từ chối dù proxy vẫn tốt. Khi đó hãy dùng cách 2.</p>
+
+<h2>Cách 2: dùng curl</h2>
+<p>curl cho bạn thấy chuyện gì xảy ra trên chính máy của bạn. Trước tiên xem địa chỉ bình thường, rồi xem địa chỉ khi đi qua proxy:</p>
+<pre><code>curl https://api.ipify.org
+curl -x http://username:password@proxy-host:8080 https://api.ipify.org</code></pre>
+<p>Hai kết quả phải khác nhau. Với SOCKS5, hãy viết <code>socks5h</code> có chữ h, để proxy tra tên miền chứ không phải máy tính của bạn:</p>
+<pre><code>curl -x socks5h://username:password@proxy-host:1080 https://api.ipify.org</code></pre>
+<p>Khi có gì đó không ổn, thêm <code>-v</code>. Kết quả khi đó cho thấy lỗi nằm ở kết nối đến proxy hay ở request phía sau nó. Password có ký tự đặc biệt như <code>@</code> hoặc <code>:</code> phải được mã hóa URL, nếu không curl sẽ tách địa chỉ sai chỗ.</p>
+
+<h2>Cách 3: trong trình duyệt</h2>
+<p>Đặt proxy trong cài đặt trình duyệt hoặc hệ thống rồi mở trang <a href="/tools/my-ip">IP của tôi</a>. Trang phải hiện địa chỉ và nhà cung cấp của proxy. Sau đó mở <a href="/tools/dns-leak">bài test rò rỉ</a>: trình duyệt có thể để lộ địa chỉ thật của bạn qua WebRTC dù mọi trang vẫn tải qua proxy.</p>
+
+<h2>Proxy có ẩn danh không?</h2>
+<p>Proxy có thể thêm header vào request của bạn. Nó thêm header nào sẽ quyết định mức ẩn danh của nó:</p>
+<ul>
+  <li><strong>Elite</strong>: không header nào nhắc đến proxy.</li>
+  <li><strong>Ẩn danh</strong>: một header như <code>Via</code> cho thấy proxy đang được dùng, nhưng IP của bạn không bị chuyển tiếp.</li>
+  <li><strong>Trong suốt</strong>: IP thật của bạn được chuyển tiếp trong <code>X-Forwarded-For</code>.</li>
+</ul>
+<p>Điều này chỉ áp dụng cho request HTTP thường. Với trang HTTPS, proxy chỉ chuyển một đường hầm đã mã hóa và không thêm được gì. Chi tiết nằm trong bài về <a href="/blog/proxy-anonymity-levels-explained">các mức ẩn danh của proxy</a>.</p>
+
+<h2>Ý nghĩa của các thông báo lỗi</h2>
+<h3>Connection refused</h3>
+<p>Có thứ gì đó đã trả lời và nói không: port đóng hoặc chương trình proxy không chạy. Hãy so port với port trong dashboard của nhà cung cấp, rồi kiểm tra bằng <a href="/tools/port-scanner">công cụ kiểm tra port</a>.</p>
+<h3>Timeout</h3>
+<p>Hoàn toàn không có phản hồi. Hoặc host sai, hoặc tường lửa loại bỏ gói tin, hoặc proxy quá chậm so với giới hạn thời gian của bạn. Với proxy dân cư và proxy di động, hãy thử 30 giây trước khi bỏ một proxy.</p>
+<h3>407 Proxy Authentication Required</h3>
+<p>Proxy đang chạy nhưng không chấp nhận thông tin đăng nhập của bạn. Hãy chép lại username và password, và xem nhà cung cấp có đang dùng danh sách IP được phép thay cho đăng nhập hay không.</p>
+<h3>IP đầu ra chính là IP của bạn</h3>
+<p>Chương trình của bạn không dùng proxy. Chuyện này hay gặp với các ứng dụng bỏ qua cài đặt hệ thống, và với biến môi trường chỉ được đặt cho <code>http</code> mà không đặt cho <code>https</code>. Hãy test cùng proxy đó bằng curl: nếu curl hiện một IP khác thì lỗi nằm ở cài đặt của chương trình.</p>
+<h3>IP đầu ra cứ thay đổi</h3>
+<p>Proxy xoay hoạt động đúng như vậy. Nếu bạn cần cùng một địa chỉ trong nhiều phút, hãy dùng sticky session; xem <a href="/blog/rotating-vs-sticky-proxy-sessions">proxy xoay và sticky session</a>.</p>
+
+<h2>Test cả một danh sách</h2>
+<p>Chuyển <a href="/tools/proxy-tester">công cụ check proxy</a> sang <strong>Hàng loạt</strong> và dán tối đa 100 proxy, mỗi dòng một proxy. 10 đến 20 luồng là điểm khởi đầu tốt. Với proxy dân cư, đặt timeout từ 15 đến 30 giây. Với pool xoay, thêm delay 1 đến 2 giây để pool có thời gian cấp các địa chỉ khác nhau. Sau đó lọc ra các proxy đang chạy và xuất chúng ra TXT hoặc CSV.</p>
+<p>Đừng xóa proxy chỉ sau một lần lỗi. Trong pool dân cư, một request lỗi thường nghĩa là exit đó vừa offline, và lần thử tiếp theo sẽ nhận một exit khác.</p>
+
+<h2>Cách đọc kết quả</h2>
+<table>
+  <thead>
+    <tr><th>Trường</th><th>Điều bạn muốn thấy</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>IP đầu ra</td><td>Không phải địa chỉ của bạn, và nằm đúng quốc gia bạn đã đặt</td></tr>
+    <tr><td>Độ trễ</td><td>Công cụ test luôn mở một kết nối mới, nên vài trăm mili giây là bình thường và 1 đến 2 giây là chuyện thường với proxy dân cư</td></tr>
+    <tr><td>ISP</td><td>Với proxy dân cư, đó phải là nhà cung cấp internet gia đình chứ không phải data center</td></tr>
+    <tr><td>Ẩn danh</td><td>Elite</td></tr>
+  </tbody>
+</table>
+<p>Nếu một danh sách cứ lỗi mãi ở lần chạy thứ hai và thứ ba, thì vấn đề nằm ở danh sách. Riêng danh sách proxy miễn phí thì phần lớn là các mục đã die. <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-how-to-test" target="_blank" rel="noopener">BuyProxy</a> bán proxy dân cư từ $0.99/GB qua HTTP, HTTPS và SOCKS5, và credit không hết hạn, nên bạn có thể kiểm tra một lượng nhỏ theo hướng dẫn này trước khi mua thêm.</p>

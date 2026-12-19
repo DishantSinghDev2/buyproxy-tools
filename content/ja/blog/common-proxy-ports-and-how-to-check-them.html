@@ -1,0 +1,160 @@
+<!--
+title: プロキシのポート番号: 3128・8080・1080の確認方法
+description: よく使われるプロキシのポート番号をIANAの登録簿と照らして整理し、ncとcurlの実際の出力でopen、refused、filteredの見分け方と、openでも信用できない理由を示します。
+tags: プロキシ ポート番号, ポートチェック, トラブルシューティング
+date: 2026-12-19
+-->
+<p>プロキシのポートとして最もよく見るのは、8080、3128、1080、8888と、ふつうのWebポートである80と443です。このうちプロキシ用のプロトコルとして登録されているのは、SOCKSの1080だけです。残りはソフトウェアの初期値から広まった慣習なので、番号だけでは何が待ち受けているのかほとんど分かりません。プロバイダーが示すホストとポートをそのまま使い、<code>nc</code>でポートが応答するかを確かめ、<code>curl -x</code>でプロキシが動くことを確認してください。</p>
+
+<h2>よく使われるプロキシのポートをIANAの登録簿で確認する</h2>
+<p>「プロキシのよくあるポート」の一覧は、どれも内容が似通っています。そこで2026年12月に、各ポートを<a href="https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml" target="_blank" rel="noopener noreferrer">IANAのサービス名・ポート番号登録簿</a>で調べ、公式の登録内容と、プロキシで使われる習慣の出どころを突き合わせました。</p>
+<table>
+  <thead>
+    <tr><th>ポート</th><th>プロキシで使われる理由</th><th>IANAの登録内容</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>1080</td><td>SOCKS4とSOCKS5。SOCKS5の仕様である<a href="https://www.rfc-editor.org/rfc/rfc1928" target="_blank" rel="noopener noreferrer">RFC 1928</a>は、このサービスを「conventionally located on TCP port 1080」としています。</td><td>socks</td></tr>
+    <tr><td>3128</td><td>Squidのドキュメントに、Squidは「normally listens to port 3128」とあり、ほかの多くのHTTPプロキシがこれに倣いました。</td><td>ndl-aas、「Active API Server Port」。Squidとは無関係です。</td></tr>
+    <tr><td>8080</td><td>HTTPの代替ポートとして最も標準的です。mitmproxyの通常のHTTPプロキシモードは、初期値でここから起動します。</td><td>http-alt、「HTTP Alternate (see port 80)」</td></tr>
+    <tr><td>8888</td><td>よく選ばれる2番手です。Fiddler Classicのドキュメントには、プロキシは通常8888にあるとあります。</td><td>ddi-tcp-1、「NewsEDGE server TCP」。無関係です。</td></tr>
+    <tr><td>8118</td><td>フィルタリング機能を持つHTTPプロキシ、Privoxy。</td><td>privoxy。専用のエントリを持つ数少ないプロキシ製品の1つです。</td></tr>
+    <tr><td>9050</td><td>TorのSocksPortの初期値です。localhostにしかバインドされないので、ほかのマシンからは使えません。</td><td>versiera、「Versiera Agent Listener」。無関係です。</td></tr>
+    <tr><td>80と443</td><td>ふつうのWebポートです。制限の厳しいネットワークでも外向きの通信をあまり止められないため、ここで待ち受けるゲートウェイもあります。</td><td>httpとhttps</td></tr>
+  </tbody>
+</table>
+<p>ここから、実用上の結論が2つ出ます。</p>
+<p>1つ目は、番号でポートの名前を示すものは、どれも推測だということです。macOSの<code>nc</code>が8080の横に<code>[tcp/http-alt]</code>と出すのは、IANAの一覧のローカルコピーである<code>/etc/services</code>を読んでいるからです。当社のポートチェックが3128に「Squid/HTTP Proxy」と付けるのも、固定の対応表によるものです。どちらも、実際にそのサービスと話したわけではありません。</p>
+<p>2つ目は、プロトコルは運用者の設定次第だということです。ゲートウェイは、8080でSOCKS5を、1080でHTTPを動かすこともできます。商用のゲートウェイは、どの一覧にもない番号を使うことが多く、プロトコルやセッションの種類ごとに別のポートを割り当てる場合もあります。番号から推測せず、クライアントでスキームを明示してください（curlなら<code>http://</code>か<code>socks5h://</code>）。どのプロトコルが必要か分からないときは、<a href="/blog/socks5-vs-http-proxy">SOCKS5とHTTPプロキシの違い</a>で比較しています。</p>
+<p>プロトコルが合っていないときは、それなりに見分けがつく形で失敗します。ここでは、curlのSOCKS5クライアントを、HTTPで応答するローカルのポートに向けました（curl 8.7.1、macOS、2026年12月）。</p>
+<pre><code>$ curl -sS -x socks5h://127.0.0.1:8898 https://example.com/ -o /dev/null
+curl: (97) Received invalid version in initial SOCKS5 response.</code></pre>
+<p>ポートは開いていて、何かが応答しました。ただ、話したプロトコルが違っていたのです。終了コード97は、curlの「プロキシのハンドシェイクエラー」で、変えるべきなのはポートではなくスキームだという意味です。</p>
+
+<h2>もう1つのポート: プロキシが接続を許す先</h2>
+<p>プロキシ経由の接続には、ポートが2つ関わります。プロキシが待ち受けるポートと、接続先のポートです。多くの人は前者だけを確認し、後者を忘れます。</p>
+<p>HTTPSでは、クライアントが<code>CONNECT host:port</code>でプロキシにトンネルを開かせます。<a href="https://www.rfc-editor.org/rfc/rfc9110#section-9.3.6" target="_blank" rel="noopener noreferrer">RFC 9110</a>の9.3.6節は、どのポートにもトンネルを開けると、プロキシがスパムの中継点になりかねないと警告し、プロキシはCONNECTを既知のポートの限られた集合に制限すべき（SHOULD）としています。Squidの<a href="https://www.squid-cache.org/Doc/config/http_access/" target="_blank" rel="noopener noreferrer">推奨http_accessルール</a>はまさにそうしていて、<code>acl SSL_ports port 443</code>と<code>http_access deny CONNECT !SSL_ports</code>を組み合わせます。別のSafe_portsの一覧も、1025未満のほとんどのポートへの通常のリクエストを拒否します。</p>
+<p>その結果、ふつうのHTTPSサイトはどれも通るのに、<code>https://host:8443</code>、993番のIMAP over TLS、CONNECTで通したSSHは失敗するプロキシになります。その様子を見るため、Squidの推奨設定と同じルールを持つ、40行のPythonプロキシを127.0.0.1で動かしました。</p>
+<pre><code>$ curl -v -x http://127.0.0.1:8899 https://example.com:8443/
+* Establish HTTP proxy tunnel to example.com:8443
+&gt; CONNECT example.com:8443 HTTP/1.1
+&lt; HTTP/1.1 403 Forbidden
+* CONNECT tunnel failed, response 403
+$ echo $?
+56</code></pre>
+<p>プロキシのポートは問題なく、接続先のポートが拒否されています。curlはHTTPSのURLをCONNECTでトンネルしますが、<code>--proxytunnel</code>を付けない限り、<code>http://</code>のURLはURL全体を載せた通常のリクエストとしてHTTPプロキシに送ります。そのため、同じプロキシがHTTPの通常のテストには通っても、8443への通信は拒否することがあります。</p>
+<p>当社の<a href="/tools/proxy-tester">プロキシチェッカー</a>の結果を見るときも、これを頭に置いてください。HTTPプロキシに対しては、ブラウザと同じように、URL全体を載せた通常のリクエストとして<code>http://ip-api.com/json</code>を送ります。そのため、443へのトンネルしか許さないプロキシでも通ります。ここで通ったことが示すのは、プロキシのポートが応答し、通常のHTTPを転送するところまでです。自分の通信に必要なポートへプロキシがトンネルを開くことの証明にはなりません。その接続先は、上のようにcurlで試してください。</p>
+
+<h2>ターミナルで見るopen、refused、filteredの違い</h2>
+<p>TCP接続はSYNで始まります。ポートで待ち受けるものがあれば、ホストはSYN-ACKを返します。何も待ち受けていなければ、<a href="https://www.rfc-editor.org/rfc/rfc9293" target="_blank" rel="noopener noreferrer">RFC 9293</a>に従い、ホストはリセットを返し、クライアントはそれを「connection refused」と報告します。ファイアウォールがSYNを黙って捨てると、何も返らず、クライアントはタイムアウトまで待ちます。</p>
+<p>以下は、macOS標準の<code>nc</code>をタイマーで包んで実行した結果です。対象は、Nmapプロジェクトがスキャンの練習用に運営しているscanme.nmap.org（1日数回までの利用が求められており、ループで回すのは不可）と、example.comです。</p>
+<pre><code>$ nc -vz -G 5 scanme.nmap.org 22
+Connection to scanme.nmap.org port 22 [tcp/ssh] succeeded!
+  elapsed 0.35s
+
+$ nc -vz -G 5 scanme.nmap.org 3128
+nc: connectx to scanme.nmap.org port 3128 (tcp) failed: Connection refused
+  elapsed 0.34s
+
+$ nc -vz -G 5 example.com 8081
+nc: connectx to example.com port 8081 (tcp) failed: Operation timed out
+nc: connectx to example.com port 8081 (tcp) failed: Operation timed out
+  elapsed 10.06s</code></pre>
+<p>時間に注目してください。拒否は成功と同じ速さで返りました。リセットもSYN-ACKと同じく、1往復で戻ってくるからです。filteredのポートに10秒かかったのは、example.comにIPv4アドレスが2つあり、ncがそれぞれに5秒ずつ使ったためです。つまり、結果が成功でも失敗でも、すぐ返ったならホストには届いています。タイムアウトの設定どおりに待たされたなら、どこかでパケットが捨てられています。</p>
+<p>例外は、捨てるのではなく拒否するよう設定されたファイアウォールです。リセットやICMPエラーを返すので、ブロックされたポートが閉じているように見えたり、「No route to host」になったりします。</p>
+<p>curlでも、telnetスキームを使って同じ確認ができ、より詳しい情報が出ます。</p>
+<pre><code>$ curl -v --connect-timeout 5 telnet://scanme.nmap.org:3128
+*   Trying 45.33.32.156:3128...
+* connect to 45.33.32.156 port 3128 from 192.0.2.10 port 51685 failed: Connection refused
+* Failed to connect to scanme.nmap.org port 3128 after 292 ms: Couldn't connect to server
+(exit code 7)
+
+$ curl -v --connect-timeout 5 telnet://example.com:8081
+*   Trying 104.20.23.154:8081...
+* ipv4 connect timeout after 2498ms, move on!
+*   Trying 172.66.147.243:8081...
+* ipv4 connect timeout after 2495ms, move on!
+* Failed to connect to example.com port 8081 after 5005 ms: Timeout was reached
+(exit code 28)</code></pre>
+<p>同じポート、同じ5秒の設定で、待ち時間は半分です。curlは持ち時間を2つのアドレスで分け合い、ncはアドレスごとに全部を使ったからです。（出力は省略してあり、接続元のアドレスはドキュメント用のアドレスに置き換えています。）</p>
+
+<h2>openでも、目的のサーバーとは限らない</h2>
+<p>同じ実行で、example.comの8080番ポートは正常に見えました。</p>
+<pre><code>$ nc -vz -G 5 example.com 8080
+Connection to example.com port 8080 [tcp/http-alt] succeeded!
+  elapsed 0.05s
+
+$ curl -v --max-time 8 http://example.com:8080/
+* Connected to example.com (104.20.23.154) port 8080
+&gt; GET / HTTP/1.1
+&gt; Host: example.com:8080
+* Operation timed out after 8004 milliseconds with 0 bytes received</code></pre>
+<p>ハンドシェイクは50 msで成功したのに、リクエストには8秒間何も返りませんでした。example.comはCloudflareを経由しており、Cloudflareの<a href="https://developers.cloudflare.com/fundamentals/reference/network-ports/" target="_blank" rel="noopener noreferrer">ネットワークポートのドキュメント</a>は、8080をプロキシ対象のポートに挙げ、80と443以外のポートがCloudflareのネットワーク上で開いていると、セキュリティスキャナーが報告する場合があると注意しています。ハンドシェイクの相手はCDNのエッジで、サイトの持ち主が8080で動かしているものではありませんでした。</p>
+<p>サーバーに代わってハンドシェイクを完了させるロードバランサーやDDoS対策も、同じ動きをします。「open」は「そのアドレスで何かがTCP接続を受け付けた」という意味にとどめ、続けて実際のプロキシリクエストを送って確かめてください。</p>
+
+<h2>プロキシのポートを順に確認する</h2>
+<h3>1. 自分のいる場所からポートに届くか</h3>
+<ul>
+  <li><strong>macOS:</strong> <code>nc -vz -G 5 HOST PORT</code>。macOS版では<code>-G</code>が接続のタイムアウトです。manページは<code>-w</code>を無通信のタイムアウトとしているので、接続の試行を制限するには<code>-G</code>を使います。</li>
+  <li><strong>Linux（OpenBSD netcat）:</strong> <code>nc -vz -w 5 HOST PORT</code>。メッセージの文言が、macOSとは少し違います。</li>
+  <li><strong>Windows PowerShell:</strong> <code>Test-NetConnection -ComputerName HOST -Port PORT</code>を実行し、<code>TcpTestSucceeded</code>の行を読みます。拒否とタイムアウトは区別されませんが、失敗までに時間がかかったなら、上と同じヒントになります。</li>
+  <li><strong>curlがあればどこでも:</strong> <code>curl -v --connect-timeout 5 telnet://HOST:PORT</code>。</li>
+</ul>
+<p>スキャンしてよいのは、自分のサーバーや、料金を払っているゲートウェイなど、自分が所有するか、テストを許可されているホストだけです。</p>
+
+<h3>2. そのポートのプロキシは動くか</h3>
+<pre><code>curl -v --connect-timeout 10 -x http://USER:PASS@HOST:PORT https://api.ipify.org
+curl -v --connect-timeout 10 -x socks5h://USER:PASS@HOST:PORT https://api.ipify.org</code></pre>
+<p>動いているプロキシは、レスポンスの本文として出口IPを返します。返らないときは、curlの終了コードと最後の数行で原因を絞れます。</p>
+<table>
+  <thead>
+    <tr><th>curlの報告</th><th>意味</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>数百ms後に終了コード7、「Couldn't connect to server」</td><td>拒否または到達不可: ポートの間違い、サービス停止、localhostでしか待ち受けていない</td></tr>
+    <tr><td>終了コード28、「Timeout was reached」</td><td>filtered: どちら側かのファイアウォール、またはホストが停止</td></tr>
+    <tr><td>「CONNECT tunnel failed, response 407」（終了コード56）</td><td>ポートとプロトコルは合っている。ログイン情報が間違っているか、未入力</td></tr>
+    <tr><td>「CONNECT tunnel failed, response 403」（終了コード56）</td><td>プロキシがその接続先を拒否した。443以外のポートであることが多い</td></tr>
+    <tr><td>終了コード97、SOCKSのハンドシェイクエラー</td><td>そのポートに対してプロトコルが違う。上の例のとおり</td></tr>
+    <tr><td>終了コード0で、本文にIP</td><td>動いている。そのIPが自分のものでないことを確認する</td></tr>
+  </tbody>
+</table>
+<p>終了コードの意味は、<code>curl</code>のマニュアルによります。位置情報とリークまで進むチェックリストは、<a href="/blog/how-to-test-if-your-proxy-is-working">プロキシが動いているか確認する方法</a>をご覧ください。</p>
+
+<h2>当社のポートチェックが「開放」と「閉鎖」しか示さない理由</h2>
+<p><a href="/tools/port-scanner">ポートチェック</a>は、当社のサーバーから各ポートにTCP接続を開きます。そのため、手元のノートPCから実行する<code>nc</code>とは、答える問いが違います。このポートはパブリックなインターネットから届くか、という問いです。動作は次のとおりです。</p>
+<ul>
+  <li>1回のスキャンで、最大50ポートを、単独のポートまたは8080-8090のような範囲で指定でき、タイムアウトは1〜10秒です。プリセットの「プロキシ」は、3128、8080、8888、1080、3129、9090を入力します。</li>
+  <li>ホスト名は1回だけ名前解決し、最初に返ってきたアドレスをスキャンします。複数のアドレスを持つゲートウェイは、そのうち1つだけが調べられます。</li>
+  <li>ハンドシェイクが完了すると、接続にかかったミリ秒とともに<strong>開放</strong>と表示されます。それ以外（拒否、破棄、タイムアウト、到達不可）はすべて<strong>閉鎖</strong>で、時間は表示されません。どの種類の失敗かは区別できません。</li>
+  <li>確認するのはTCPだけで、HTTPやSOCKSは話さず、ログイン情報も確かめません。</li>
+  <li>localhost、10.x、172.16-31.x、192.168.xなどのプライベート範囲、およびその他の予約範囲は拒否されます。203.0.113.10のように例で使われるドキュメント用アドレスも含みます。</li>
+</ul>
+<p>自分のマシンからの確認と組み合わせると、2つの結果から問題の場所が分かります。</p>
+<table>
+  <thead>
+    <tr><th>ポートチェック</th><th>手元のncの結果</th><th>考えられる原因</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>開放</td><td>成功</td><td>ポートは問題ありません。次にプロトコルとログイン情報を確認します。</td></tr>
+    <tr><td>開放</td><td>タイムアウト</td><td>手元のネットワークが、そのポートへの外向きの通信をブロックしています。</td></tr>
+    <tr><td>閉鎖</td><td>拒否、すぐ返る</td><td>サービス停止、ポートの間違い、またはlocalhostへのバインド。</td></tr>
+    <tr><td>閉鎖</td><td>タイムアウト</td><td>サーバーの前にあるファイアウォール、またはホストがオフライン。</td></tr>
+    <tr><td>閉鎖</td><td>成功</td><td>サーバーが、自分のIPなど特定の送信元IPしか受け付けていません。許可リストを設定しているなら想定どおりです。</td></tr>
+  </tbody>
+</table>
+
+<h2>拒否、タイムアウト、ブロックされたポートの直し方</h2>
+<h3>拒否: ポート、サービス、バインドするアドレスを確認する</h3>
+<p>ホストには届いていますが、そのポートで待ち受けるものがありません。まずポート番号を見直してください。8080を8800と打ち間違えるのは定番です。自分のサーバーなら、サービスが動いていることを確かめ、次にどのアドレスにバインドされているかを確認します。次は、先ほどのテスト用プロキシです。</p>
+<pre><code>$ lsof -nP -iTCP:8899 -sTCP:LISTEN
+COMMAND  ...  NAME
+Python   ...  TCP 127.0.0.1:8899 (LISTEN)</code></pre>
+<p><code>127.0.0.1:8899</code>は、このマシンからの接続しか受け付けないという意味です。テストにはそれで良くても、ほかのマシンが使うプロキシとしては完全に間違いです。<code>0.0.0.0</code>か、公開アドレスで待ち受ける必要があります。Linuxでは、<code>sudo ss -tlnp</code>で同じ情報が見られます。</p>
+<h3>タイムアウト: 捨てているファイアウォールを探す</h3>
+<p>パケットが捨てられています。次の順に確認します。ホストが起動していること。クラウドのファイアウォール（AWSのセキュリティグループ、Google Cloudのファイアウォールルール、Azureのネットワークセキュリティグループ）が、そのポートへの受信を許可していること。できれば自分のIPからだけに絞ります。そしてホスト側のファイアウォールも許可していること。Ubuntuなら<code>sudo ufw allow 3128/tcp</code>、RHEL系なら<code>firewall-cmd</code>です。</p>
+<h3>自分の側でブロック: 外向きのフィルタリング</h3>
+<p>企業、学校、ホテル、公共のWi-Fiは、外向きの通信を80や443などごく一部のポートにしか許さないことがよくあります。見分け方は、ポートチェックでは開放なのに、手元のノートPCからはタイムアウトするポートがあることです。スマホのテザリングで確かめたうえで、そのネットワークが許すポートを使うか、管理者に相談してください。</p>
+
+<h2>BuyProxyのゲートウェイへの接続</h2>
+<p>BuyProxyのプロキシは、ユーザー名とパスワードによる認証付きで、HTTP、HTTPS、SOCKS5に対応しています。SOCKS4はありません。両方を選べるクライアントではSOCKS5を、curlでは<code>socks5h://</code>を選んでください。上の表の初期値ではなく、BuyProxyが示すホストとポートを使い、2つの確認を実行します。ポートには<code>nc</code>、プロキシには<code>curl -x</code>です。</p>
+<p><a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-common-proxy-ports-and-how-to-check-them" target="_blank" rel="noopener">レジデンシャル</a>と<a href="https://www.buyproxy.org/datacenter-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-common-proxy-ports-and-how-to-check-them" target="_blank" rel="noopener">データセンター</a>のプロキシは$0.99/GBから、ローテーションISPは$1.49/GBから、IPv6は$0.29/GBからです。最低チャージ額は$5で、クレジットは失効せず、支払いはカードか暗号資産です。全プランは<a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-common-proxy-ports-and-how-to-check-them" target="_blank" rel="noopener">料金ページ</a>にあります。</p>

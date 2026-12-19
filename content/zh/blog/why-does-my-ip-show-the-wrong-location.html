@@ -1,0 +1,130 @@
+<!--
+title: IP 地址显示的位置不对？原因与修正方法
+description: IP 定位为什么会把你放在错误的城市：用真实查询展示不同数据库相差 3,860 km 的例子，以及去哪里提交才能让更正真正生效，运营网络的人又该怎么做。
+tags: ip定位, ip地址, geofeed
+date: 2026-12-19
+-->
+<p>IP 地址本身并不包含位置信息。每个向你显示城市的网站，都是拿你的地址去查了一个 IP 定位数据库，而这个数据库给出的只是估算：国家有 99% 以上的把握是对的，城市却常常出错，在移动网络上通常会偏差远超 100 km。如果某一个网站把你放错了地方，就查清它用的是谁的数据库，到那里去更正。如果所有网站都认定同一个错误的城市，问题就出在你的 ISP 那里。</p>
+<p>你现在就可以用<a href="/tools/my-ip">我的 IP 地址</a>看数据库是怎么描述你这条连接的，也可以用 <a href="/tools/ip-lookup">IP 查询</a>检查任何其他地址或域名。</p>
+
+<h2>同一个地址，三个来源，答案相差 3,860 km</h2>
+<p>看清这个问题最快的办法，是查询那些运营者公开的地址。2026 年 12 月 2 日，我们用两个免费的 IP 定位服务 ip-api.com 和 ipinfo.io，以及 RDAP（各地区注册机构用来取代 whois 的结构化接口），查询了三个最知名的公共 DNS 解析器。下面是各个来源返回的位置：</p>
+<table>
+  <thead>
+    <tr><th>地址</th><th>ip-api.com</th><th>ipinfo.io</th><th>注册机构记录（RDAP）</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>1.1.1.1（Cloudflare）</td><td>澳大利亚，南布里斯班</td><td>澳大利亚，布里斯班</td><td>APNIC Research and Development，澳大利亚南布里斯班</td></tr>
+    <tr><td>8.8.8.8（Google Public DNS）</td><td>弗吉尼亚州阿什本</td><td>加利福尼亚州山景城</td><td>Google LLC，加利福尼亚州山景城</td></tr>
+    <tr><td>9.9.9.9（Quad9）</td><td>加利福尼亚州伯克利</td><td>弗吉尼亚州阿什本</td><td>Quad9，加利福尼亚州伯克利</td></tr>
+  </tbody>
+</table>
+<p>下面是 8.8.8.8 的原始应答，在 macOS 上用 curl 8.7.1 运行（输出已精简）：</p>
+<pre><code>$ curl -s "http://ip-api.com/json/8.8.8.8?fields=status,country,countryCode,regionName,city,lat,lon,isp,org,as,hosting,proxy,mobile,query"
+{"status":"success","country":"United States","countryCode":"US","regionName":"Virginia","city":"Ashburn",
+ ...,"as":"AS15169 Google LLC","mobile":false,"proxy":true,"hosting":true,"query":"8.8.8.8"}
+
+$ curl -s https://ipinfo.io/8.8.8.8/json
+{ "ip": "8.8.8.8", "hostname": "dns.google", "city": "Mountain View", "region": "California",
+  "country": "US", ..., "org": "AS15169 Google LLC", ..., "anycast": true }</code></pre>
+<p>对 8.8.8.8 和 9.9.9.9，这两个服务把美国的东西海岸正好对调了，两地相距约 3,860 km。还有三点值得注意：</p>
+<ul>
+  <li><strong>有几个答案其实就是注册人的通信地址。</strong>ip-api 给 1.1.1.1 的“南布里斯班”，就是 APNIC 办公室所在的地方。它给 9.9.9.9 的“伯克利”是 Quad9 的注册办公地，ipinfo 给 8.8.8.8 的“山景城”则是 Google 的总部。数据库手上没有更好的依据时，你拿到的就是注册记录。</li>
+  <li><strong>这三个地址都是 anycast（任播）。</strong>同一个地址同时从许多城市对外宣告，你连到的是离你最近的那一份。ipinfo 给每一个都标了 <code>"anycast": true</code>。ip-api 没有 anycast 字段，并把 8.8.8.8 标成了 <code>"proxy": true</code>。代理和 VPN 标记只是厂商的看法，不是地址本身的属性。</li>
+  <li><strong>这些答案不可能都对，而且很可能都不对。</strong>光在光纤里每毫秒的往返时间大约能走 100 km 的距离，所以一个很快的应答，就给服务器能有多远划出了一条硬性的上限。</li>
+</ul>
+<p>下面是在写这篇文章所用的那台 Mac 上做的检查（macOS，2026 年 12 月，输出精简为汇总行）：</p>
+<pre><code>$ ping -c 5 8.8.8.8 | tail -1
+round-trip min/avg/max/stddev = 4.620/5.831/6.692/0.793 ms
+$ ping -c 5 9.9.9.9 | tail -1
+round-trip min/avg/max/stddev = 6.560/7.841/11.316/1.751 ms</code></pre>
+<p>最好的一次是 4.6 ms，说明应答 8.8.8.8 的服务器离我们不到约 460 km。阿什本和山景城不可能同时都在离同一个地点 460 km 之内，所以至少有一个数据库说错了我们的数据包实际去了哪里，也很可能两个都错了。公共解析器是个极端的例子，但让家庭宽带出现在错误城市的，是同样的机制。</p>
+
+<h2>数据库的猜测是从哪里来的</h2>
+<p>世上没有一个统一的 IP 定位总数据库。北美的注册机构 ARIN 自己就这么说，并指出它无法控制第三方如何使用它的记录。每个厂商（MaxMind、IPinfo、IP2Location、DB-IP、ip-api.com 以及许多其他厂商）都靠四类依据建立自己的数据库，各自按自己的方式加权，按自己的节奏更新。</p>
+
+<h3>注册机构的记录</h3>
+<p>五大区域互联网注册机构（ARIN、RIPE NCC、APNIC、LACNIC 和 AFRINIC）公开每一段地址由谁持有，并附有国家和通信地址。这对判断国家是很好的依据，对判断城市则很弱，因为全国性的 ISP 通常在总部登记它的地址段，而它的用户却分布在各地。地址段也会流转：ISP 会在不同地区之间调动它们，IPv4 地址段在公司和国家之间买卖，数据库得知的时候往往已经晚了。</p>
+
+<h3>网络自己发布的 Geofeed</h3>
+<p>Geofeed 是一个 CSV 文件，网络在其中声明自己的各个前缀用在什么地方。格式由 <a href="https://www.rfc-editor.org/rfc/rfc8805.html" target="_blank" rel="noopener noreferrer">RFC 8805（自行发布的 geofeed 格式）</a>定义：前缀、国家、ISO 3166-2 地区、城市，以及一个已被该 RFC 弃用的邮编字段。下面是苹果为 iCloud 专用代理（Private Relay）发布的 feed 的最前几行，下载于 2026 年 12 月 2 日：</p>
+<pre><code>172.224.226.0/27,GB,GB-EN,London,
+172.224.226.32/31,GB,GB-SC,Aberdeen,
+172.224.226.34/31,GB,GB-EN,Oxford,
+172.224.226.36/31,GB,GB-EN,Luton,</code></pre>
+<p>这个文件有 285,204 行，涵盖 235 个国家代码，其中大部分是 IPv6 前缀，并且能给小到只有两个地址的地址段指定城市。Starlink 也发布了一份，约有 13,700 个前缀，每一个都对应单独一个城市。由于 geofeed 来自真正负责这些地址路由的网络，它是厂商能拿到的最有力的城市级依据。</p>
+<p>厂商通过注册机构找到这些 feed。<a href="https://www.rfc-editor.org/rfc/rfc9632.html" target="_blank" rel="noopener noreferrer">RFC 9632《查找和使用 Geofeed 数据》</a>（2024 年 8 月，取代 RFC 9092）允许持有者在地址段的注册记录里添加 <code>geofeed:</code> 属性，或者添加以“Geofeed”开头的备注行，并要求文件通过 HTTPS 提供。ARIN 里 Quad9 地址段的记录用的是备注的形式（RDAP 输出已精简并重新排版）：</p>
+<pre><code>$ curl -sL https://rdap.org/ip/9.9.9.9
+{ "handle": "NET-9-9-9-0-1", "startAddress": "9.9.9.0", "endAddress": "9.9.9.255", "name": "CLEAN-97",
+  "remarks": [ { "title": "Registration Comments",
+                 "description": [ "Geofeed https://www.pch.net/geofeed.csv" ] } ], ... }</code></pre>
+<p>顺着这个链接过去，是一个 695 行的 feed，里面没有 9.9.9.0/24 的条目。对一个 anycast 地址段来说，这是诚实的答案，因为这些地址没有唯一的归属地。但这也让每个厂商只能回头用自己的猜测，于是 9.9.9.9 在一个数据库里落在伯克利，在另一个里落在阿什本。</p>
+
+<h3>延迟和路由器名称</h3>
+<p>厂商会从位置已知的探测点对地址做 ping 和 traceroute。往返时间不能证明一台主机在哪里，但能排除一些地方：法兰克福的探测点收到 2 ms 的应答，这个应答不可能来自马德里。路由器的主机名也能提供线索，因为许多名称里带有城市或机场代码，比如 fra、lhr 或 ord。</p>
+
+<h3>更正和设备数据</h3>
+<p>厂商接受用户和 ISP 提交的更正。大型平台还有来自设备的 GPS 和 Wi-Fi 位置，前提是设备的主人允许，这就是为什么搜索引擎可能知道你在哪个镇，而一个小网站却把你放在 200 km 之外。</p>
+
+<h2>城市通常偏差多远</h2>
+<p>MaxMind 估计它在国家级别的准确率是 99.8%，在美国州级别约为 80%，在美国城市级别为 66%，其中只要落在 50 km 之内就算城市正确。它的城市级产品每次应答都会附带一个准确度半径，当依据不足以支持某个城市时就把城市字段留空。</p>
+<p>2026 年 8 月，<a href="https://pulse.internetsociety.org/en/blog/why-ip-geolocation-cant-be-trusted-for-mobile-networks-and-the-global-south/" target="_blank" rel="noopener noreferrer">互联网协会 Pulse 关于移动网络定位误差的研究</a>发表了一项独立研究，用 175 个国家中 37,000 多条已知位置的测量数据，测试了四家提供商（MaxMind GeoLite2、IPinfo、IP2Location 和 DB-IP）。固定宽带上的误差中位数是 3 到 16 km，移动网络上是 179 到 207 km，并且为移动用户服务的前缀中，约 70% 的覆盖范围超过 100 km。四家提供商出错的比例相近，所以换一个数据库解决不了这个结构性的问题。</p>
+<p>当一个工具把坐标显示到小数点后四位时，请记住这一点，我们的工具就是这样显示的：精度约为 11 m，而那个点只不过是数据库选定的某片区域的中心。多年来，MaxMind 对无法定位的美国地址使用的兜底点是 38, -97，它落在堪萨斯州波特温附近的一座农场上。农场的主人提起了诉讼，于是这个默认点被挪到了一个湖的中央。</p>
+
+<h2>天生就会被放在错误城市的连接</h2>
+<h3>移动数据和运营商级 NAT</h3>
+<p>运营商把大片地区的数据通过少数几个网关转发，并用运营商级 NAT（CGNAT）让许多用户共用同一个公网 IPv4 地址。数据库只能看到那个网关。在家庭宽带上，你可以自己判断是否处于 CGNAT 之下：如果路由器的 WAN 地址落在 100.64.0.0 到 100.127.255.255 之间，也就是 RFC 6598 为此预留的 100.64.0.0/10 地址段，说明你的公网 IP 是共享的，它的位置反映的是你的 ISP 把 NAT 设在了哪里。上面提到的那项研究，把 CGNAT 列为其移动网络数据的可能成因。</p>
+<h3>工作网络</h3>
+<p>办公室流量和受管理的笔记本电脑，往往从总部或云端安全网关出去，所以你会出现在那座城市，有时甚至是另一个国家。</p>
+<h3>VPN、代理和 iCloud 专用代理</h3>
+<p>在这里，你被看到的就是服务器的位置，这是设计使然。苹果表示，专用代理（Private Relay）会保留你所在的地区，并默认把你关联到附近的一座城市，还公开了上面那份 feed，以便数据库跟得上。有些 VPN 出售“虚拟位置”，它们的 IP 在 geofeed 里标的是一个国家，服务器却在另一个国家，于是各数据库给出的结果出现分歧。如果你在连接 VPN 的情况下，网站仍然看到你所在的地区，它可能是通过 WebRTC 读到了你的真实地址。我们的 <a href="/tools/dns-leak">DNS 泄漏测试</a>页面会把浏览器通过 HTTP 发出的 IP 与 WebRTC 暴露的地址做对比，而<a href="/blog/webrtc-leak-real-ip-behind-proxy">代理后面的 WebRTC 泄漏指南</a>则讲了修复方法。</p>
+<h3>卫星</h3>
+<p>卫星流量在地面站或接入点进入互联网，而它们可能离天线很远，运营商的 feed 又会给一整段地址指定同一座城市。比如在 Starlink 的 feed 里，有一个 /24 地址段标注的是努纳武特的希望湾。</p>
+
+<h2>我们的“我的 IP 地址”和“IP 查询”数据来自哪里</h2>
+<p>这两个工具只用一个数据源：ip-api.com 的免费 JSON API。你打开“我的 IP 地址”或点击“查询”时，由我们的服务器去查。我们不缓存答案，不掺入第二个数据库，也不编辑结果。</p>
+<ul>
+  <li><strong>我的 IP 地址</strong>从我们托管平台的负载均衡器添加的 X-Forwarded-For 请求头里读取你的地址（取其中的第一个地址），再向 ip-api.com 查询这个地址。</li>
+  <li><strong>IP 查询</strong>会原样传递你输入的内容。ip-api.com 接受 IPv4 地址、IPv6 地址或域名。对域名，它自己解析，并显示它所用的 IP，对于用了 CDN 的网站，这个 IP 可能与你自己的解析器返回的不同。</li>
+  <li>两者都会显示国家、地区、城市、邮编、坐标、时区、ISP、所属机构、AS 号和 AS 名称，另外还有三个标记：<strong>代理/VPN</strong>、<strong>数据中心</strong>和<strong>移动网络</strong>。这些标记是 ip-api 的分类，也就是把 Google 的解析器标成代理的那一套。</li>
+  <li>ip-api 的免费接口不提供 HTTPS，所以我们的服务器与 ip-api 之间的查询是通过明文 HTTP 传输的。其中只带有被查询的地址或域名，不包含你浏览器的任何其他信息。</li>
+</ul>
+<p>我们的<a href="/tools/proxy-tester">代理检测</a>询问的是同一个数据源：它通过你要检测的代理获取 http://ip-api.com/json，并报告出口的国家、城市和 ISP。所以我们的三个工具彼此一致，但不一定与你的银行、流媒体服务或 Google 一致，那些用的是其他厂商或它们自己的数据。如果我们的工具对你这条连接显示了错误的城市，那是 ip-api 的答案，我们改不了。请通过 <a href="https://ip-api.com/docs/correction" target="_blank" rel="noopener noreferrer">ip-api 的数据更正表单</a>提交；ip-api 表示它会人工审核每一条请求，这最多可能需要 7 天。</p>
+
+<h2>修正错误的位置：先找出是谁的数据库错了</h2>
+<ol>
+  <li><strong>先确认网站看到的是哪个地址。</strong>关闭所有 VPN、代理或专用代理（Private Relay），然后记下“我的 IP 地址”报告的 IP、AS 号和城市。如果你有 IPv6，通过 IPv6 访问的网站和通过 IPv4 访问的网站看到的地址是不同的，这两个地址可能被放在不同的城市。</li>
+  <li><strong>比较两三个数据库。</strong>如果它们都显示同一个错误的城市，错误多半出在你的 ISP 的注册信息或 geofeed 上。如果只有一个偏了，就去联系那家厂商。</li>
+  <li><strong>向出错网站背后的厂商提交。</strong>许多网站会在帮助页或隐私页里写明它的数据提供商。如果你的那个没写，MaxMind 用得很广，是个合理的首选。</li>
+  <li><strong>给网站一点刷新的时间。</strong>授权使用某个数据库的网站按自己的节奏更新副本，所以一条已修正的记录可能要过几周才能传到它们那里。在此期间，允许浏览器获取位置，或者在网站的账户设置里设定你的位置，往往能更快解决。</li>
+</ol>
+<table>
+  <thead>
+    <tr><th>谁的数据</th><th>在哪里提交</th><th>厂商对时间的说法</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>MaxMind（GeoIP 和 GeoLite）</td><td><a href="https://www.maxmind.com/en/correction" target="_blank" rel="noopener noreferrer">MaxMind 的更正页面</a>，一次性位置表单</td><td>通常在 1 到 2 个工作日内审核；被接受的修正随下一次数据库发布生效。没有账号的话，必须在 24 小时内验证你的邮箱。</td></tr>
+    <tr><td>ip-api.com（我们的工具使用）</td><td>上面链接的更正表单</td><td>人工审核；最多可能需要 7 天</td></tr>
+    <tr><td>Google（搜索及其他产品）</td><td><a href="https://support.google.com/websearch/contact/ip" target="_blank" rel="noopener noreferrer">Google 的“报告 IP 问题”表单</a></td><td>针对国家错误的问题。更新可能需要一个多月，而且 Google 不会逐一回复。</td></tr>
+    <tr><td>其他厂商</td><td>多数有更正页面，或“报告不准确数据”的页面</td><td>各不相同</td></tr>
+  </tbody>
+</table>
+<p>有些情况是任何更正都改变不了的。VPN 出口、运营商网关或 anycast 地址会在许多地方同时使用，MaxMind 表示，对被广泛共用的地址，更正可能不被接受。</p>
+
+<h2>如果你运营网络，请发布 geofeed</h2>
+<p>当客户不断反映城市不对时，持久的解决办法是发布 geofeed。每个前缀写一行，含国家、ISO 3166-2 地区和城市。邮编字段留空，因为 RFC 8805 说新的 feed 不应该使用它。通过 HTTPS 提供这个文件，并按 RFC 9632 的描述，在每个地址段的注册记录里链接到它：</p>
+<pre><code>inetnum:  192.0.2.0/24
+geofeed:  https://example.net/geofeed.csv
+
+# geofeed.csv
+192.0.2.0/25,US,US-OH,Columbus,
+192.0.2.128/25,US,US-KY,Louisville,
+2001:db8:100::/48,US,US-OH,Cincinnati,</code></pre>
+<p>MaxMind 通过它的 GeoIP Exchange 计划接受 RFC 8805 和 RFC 9632 的 feed，并且每个工作日导入一次。更新 feed 时要与任何重新编号的改动放在同一次变更里，并检查其中的每个前缀都是你实际在宣告的；feed 一旦过时，错误的城市就会卷土重来。</p>
+
+<h2>按位置购买代理：各级定位能带来什么</h2>
+<p>这一切同样适用于代理的出口：服务商用自己的数据给一个 IP 定位，而你访问的网站用别人的数据给它定位。按国家定位是可靠的，因为数据库对国家几乎总是一致。按州定位通常也成立，边境附近和移动 IP 上会有分歧。按城市定位，得到的是服务商的数据认定在那座城市的 IP，而目标网站可能把它放在郊区、邻近的城市，或者只认到州。按 ASN 定位则是另一种意义上的精确，因为 AS 号来自路由数据，而不是推断（我们的工具把它显示成例如 AS15169 Google LLC 这样）。反机器人系统往往更看重网络而不是城市，这正是<a href="/blog/residential-vs-datacenter-proxies">住宅代理与数据中心代理的区别</a>的核心。</p>
+<p>做本地化的工作时，比如查看你自己页面的本地搜索结果、地区定价或某个都市区的广告投放，就按城市或州来定位，用代理检测检查出口，并以目标网站自己的本地化结果为最终结论。一个 IP 验证通过后，就用粘性会话把它保持住，而不是轮换到一个没验证过的 IP；<a href="/blog/rotating-vs-sticky-proxy-sessions">轮换与粘性会话指南</a>讲了该保持多久。</p>
+
+<h2>支持按国家、城市和 ASN 定位的 BuyProxy 套餐</h2>
+<p>如果按国家定位就够了，<a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-why-does-my-ip-show-the-wrong-location" target="_blank" rel="noopener">BuyProxy 住宅代理</a> $0.99/GB 起，提供轮换或粘性的家庭 IP，支持 195+ 个国家的国家定位。需要城市级定位，<a href="https://www.buyproxy.org/premium-residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-why-does-my-ip-show-the-wrong-location" target="_blank" rel="noopener">高级住宅代理</a> $1.99/GB 起，增加按州、城市和 ASN 定位，粘性会话时长可在 3 分钟到 24 小时之间自行设置，足够你在依赖一个 IP 之前先验证它的位置。这些都是真实的家庭宽带，所以背后的设备下线时，IP 可能提前变化。两者都支持带用户名和密码认证的 HTTP、HTTPS 和 SOCKS5，充值 $5 起，额度永不过期。<a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-why-does-my-ip-show-the-wrong-location" target="_blank" rel="noopener">价格页</a>列出了所有套餐。</p>

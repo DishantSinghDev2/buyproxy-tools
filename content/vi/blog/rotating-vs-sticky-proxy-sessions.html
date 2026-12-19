@@ -1,0 +1,172 @@
+<!--
+title: Proxy xoay và sticky session: khi nào IP đổi
+description: Proxy xoay đổi IP theo từng kết nối, không phải từng request. Một bài test cục bộ cho thấy keep-alive làm lệch việc xoay, khi nào nên dùng sticky và giữ IP bao lâu.
+tags: proxy xoay, sticky session, kiến thức proxy
+date: 2026-12-19
+-->
+<p>Proxy <strong>xoay</strong> cho bạn một IP đầu ra mới mỗi lần bạn mở một kết nối mới qua gateway của nó. <strong>Sticky session</strong> giữ traffic của bạn đi ra qua cùng một exit trong một khoảng thời gian định sẵn, gắn với một session ID do bạn chọn. Hãy dùng sticky khi website cần nối bước này với bước kế tiếp (đăng nhập, giỏ hàng, biểu mẫu nhiều trang), và dùng xoay khi mỗi request tự đứng riêng.</p>
+<p>Có một chi tiết thay đổi cách bạn nên viết client. Với HTTPS, gateway xoay chỉ đổi được IP của bạn khi một kết nối mới được mở, nên “IP mới cho mỗi request” thực ra là “IP mới cho mỗi kết nối”, và thư viện HTTP của bạn quyết định điều đó xảy ra thường xuyên đến đâu. Bài test cục bộ dưới đây cho thấy một requests.Session trên gateway xoay cư xử như không phải chế độ nào trong hai chế độ.</p>
+
+<h2>Gateway thấy gì khi bạn tải một trang HTTPS</h2>
+<p>Client của bạn không bao giờ yêu cầu gateway lấy chính trang đó. Nó gửi một request CONNECT chỉ nêu host và port. Gateway mở một kết nối TCP đến host đó từ một trong các exit của nó, trả lời 200, rồi từ đó chuyển tiếp các byte đã mã hóa mà nó không đọc được. Đây là curl đi qua gateway test cục bộ được mô tả ở phần sau (đã rút gọn):</p>
+<pre><code>$ curl -sv -x http://USER-session-a1b2:PASS@127.0.0.1:3129 --cacert cert.pem https://localhost:9443/ip
+&gt; CONNECT localhost:9443 HTTP/1.1
+&gt; Host: localhost:9443
+&gt; Proxy-Authorization: Basic VVNFUi1zZXNzaW9uLWExYjI6UEFTUw==
+&gt; User-Agent: curl/8.7.1
+&gt; Proxy-Connection: Keep-Alive
+&gt;
+&lt; HTTP/1.1 200 Connection established
+&lt;
+* CONNECT tunnel established, response 200
+* (304) (OUT), TLS handshake, Client hello (1):
+...
+&gt; GET /ip HTTP/1.1
+&gt; Host: localhost:9443
+...
+{"ip": "203.0.113.14"}</code></pre>
+<p><a href="https://www.rfc-editor.org/rfc/rfc9110#section-9.3.6" target="_blank" rel="noopener noreferrer">RFC 9110, mục 9.3.6 (CONNECT)</a> nói rằng sau một phản hồi thành công, proxy tự giới hạn ở “blind forwarding of data, in both directions, until the tunnel is closed.” Mọi thứ gateway biết về bạn đến từ vài dòng header ở trên: host và port đích, và username, nơi các nhà cung cấp đặt session ID và tùy chọn nhắm mục tiêu. Dòng GET, cookie của bạn và mọi request sau đó trên kết nối ấy đều đi bên trong TLS. Thời điểm duy nhất gateway có thể chọn exit là khi đường hầm được mở.</p>
+<p>URL http:// thường hoạt động khác. Client gửi từng request đến proxy với URL đầy đủ trong dòng request, dạng tuyệt đối trong <a href="https://www.rfc-editor.org/rfc/rfc9112#section-3.2.2" target="_blank" rel="noopener noreferrer">RFC 9112, mục 3.2.2</a>, nên gateway thấy mọi request và có thể chọn exit mới cho từng cái, kể cả trên một kết nối được dùng lại. Có làm vậy hay không là tùy nhà cung cấp, và rất ít thứ đáng tải còn được phục vụ qua HTTP thường. SOCKS5 hoạt động giống CONNECT: mỗi lệnh connect của SOCKS mở một luồng TCP qua một exit. Bài <a href="/blog/socks5-vs-http-proxy">so sánh SOCKS5 và HTTP proxy</a> nêu các khác biệt còn lại.</p>
+
+<h2>Một bài test: một gateway xoay, gọi theo năm cách khác nhau</h2>
+<p>Để thấy hiệu ứng mà không phải đoán cấu trúc bên trong của nhà cung cấp nào, chúng tôi viết một phòng thí nghiệm Python nhỏ chạy hai máy chủ trên 127.0.0.1:</p>
+<ul>
+  <li>Một gateway đồ chơi ở port 3129. Mỗi đường hầm CONNECT mới nhận địa chỉ kế tiếp từ 203.0.113.0/24, một dải dành cho tài liệu đóng vai các IP exit thật. Nếu username của proxy chứa “session-” theo sau là một ID, cùng ID luôn nhận cùng exit, đó là một sticky session.</li>
+  <li>Một origin HTTPS ở port 9443 trả lời bằng địa chỉ exit của đường hầm mà request đến qua. Giống đa số máy chủ web thật, nó đóng các kết nối keep-alive nằm nhàn rỗi; ở đây giới hạn là 5 giây.</li>
+</ul>
+<p>Mọi thứ chạy trên macOS vào tháng 12 năm 2026 với curl 8.7.1, Python 3.9.6 và requests 2.32.5. Trước tiên là curl:</p>
+<pre><code># ba lần chạy riêng: ba kết nối, ba exit
+$ for i in 1 2 3; do curl -s -x http://127.0.0.1:3129 --cacert cert.pem https://localhost:9443/ip; echo; done
+{"ip": "203.0.113.10"}
+{"ip": "203.0.113.11"}
+{"ip": "203.0.113.12"}
+
+# một lần chạy, hai URL: curl dùng lại kết nối, nên chỉ một exit
+$ curl -s -x http://127.0.0.1:3129 --cacert cert.pem https://localhost:9443/ip https://localhost:9443/ip
+{"ip": "203.0.113.13"}{"ip": "203.0.113.13"}
+
+# username sticky, ba lần chạy riêng: lần nào cũng cùng một exit
+$ for i in 1 2 3; do curl -s -x http://USER-session-a1b2:PASS@127.0.0.1:3129 --cacert cert.pem https://localhost:9443/ip; echo; done
+{"ip": "203.0.113.14"}
+{"ip": "203.0.113.14"}
+{"ip": "203.0.113.14"}</code></pre>
+<p>Rồi đến Python, qua gateway không có session ID, tức ở chế độ xoay. Bỏ các nhãn in ra, phần Session của script rút gọn lại như sau:</p>
+<pre><code>PROXY = "http://127.0.0.1:3129"
+s = requests.Session()
+s.proxies.update({"http": PROXY, "https": PROXY})
+s.verify = "cert.pem"
+for _ in range(3):
+    print(s.get("https://localhost:9443/ip").json()["ip"])</code></pre>
+<p>Kết quả từ toàn bộ script:</p>
+<pre><code>requests.get(), 3 calls:
+   203.0.113.15
+   203.0.113.16
+   203.0.113.17
+requests.Session(), 3 calls:
+   203.0.113.18
+   203.0.113.18
+   203.0.113.18
+same Session, different hostname (127.0.0.1):
+   203.0.113.19
+same Session, back to localhost after 6 s idle:
+   203.0.113.20</code></pre>
+<p>Log của gateway cho thấy bên dưới đã xảy ra gì (rút gọn còn các lệnh gọi Session):</p>
+<pre><code>[gateway   9.1s] tunnel 11: CONNECT localhost:9443 user=- -&gt; exit 203.0.113.18
+[gateway   9.1s] tunnel 12: CONNECT 127.0.0.1:9443 user=- -&gt; exit 203.0.113.19
+[gateway  14.1s] tunnel 11: closed after 2604 bytes
+[gateway  14.1s] tunnel 12: closed after 1832 bytes
+[gateway  15.1s] tunnel 13: CONNECT localhost:9443 user=- -&gt; exit 203.0.113.20</code></pre>
+<p>Ba request đến localhost đi qua cùng một đường hầm. Hostname thứ hai có đường hầm riêng. Cả hai đường hầm đóng đúng 5 giây sau lần dùng cuối, khi origin bỏ các kết nối nhàn rỗi, và request kế tiếp phải mở đường hầm 13 với một exit mới.</p>
+
+<h2>Bài test này có ý nghĩa gì với code thật</h2>
+<ul>
+  <li><strong>Một Session trên gói xoay không xoay.</strong> requests giữ kết nối đến mỗi host mở và dùng lại nó, đúng như <a href="https://requests.readthedocs.io/en/latest/user/advanced/#session-objects" target="_blank" rel="noopener noreferrer">tài liệu của requests về Session object</a> nói, nên ba lần gọi đi ra qua cùng một exit. Trình duyệt và client HTTP/2 còn đi xa hơn, mang nhiều request đến một website qua một kết nối duy nhất.</li>
+  <li><strong>Nó cũng không sticky.</strong> Exit đã đổi khi Session gọi đến hostname thứ hai, vì mỗi host có kết nối gộp riêng và do đó có đường hầm riêng. Nó đổi lần nữa sau khi máy chủ đóng một kết nối nhàn rỗi. Trên một website thật bạn không kiểm soát timeout đó, nên IP đổi vào những thời điểm bạn không chọn: đăng nhập trên một exit, trang kế tiếp trên exit khác, với cùng một session cookie. Với hệ thống chống gian lận, điều đó rất giống một cookie bị đánh cắp.</li>
+  <li><strong>Định tuyến sticky vẫn giữ được qua các kết nối mới.</strong> Session ID trong username được đối chiếu mỗi lần một đường hầm mở ra, nên các lần chạy curl riêng giữ nguyên một exit. Đó là tính chất mà các luồng nhiều bước cần, và nó không phụ thuộc vào cách client của bạn xử lý kết nối.</li>
+  <li><strong>Response body chưa đọc làm bạn mất một exit.</strong> Cùng tài liệu đó ghi chú rằng một kết nối chỉ quay lại pool khi response body đã được đọc hết. Với stream=True và một body bạn không bao giờ đọc xong, lần gọi tiếp theo mở một kết nối mới, mà trên gói xoay nghĩa là một IP mới.</li>
+</ul>
+
+<h2>Cho client khớp với chế độ bạn đã chọn</h2>
+<p>Nếu bạn muốn IP mới cho mọi request, hãy ép một kết nối mới cho mọi request. Các lần chạy curl riêng làm được điều đó, requests.get() không dùng Session cũng vậy. Với Session, hãy gửi header Connection: close. Trong một lần chạy mới của cùng phòng thí nghiệm:</p>
+<pre><code># s.get("https://localhost:9443/ip", headers={"Connection": "close"}), ba lần
+Session + "Connection: close", 3 calls:
+   203.0.113.11
+   203.0.113.12
+   203.0.113.13</code></pre>
+<p>Cái giá là một kết nối TCP mới, một lượt CONNECT và một lần bắt tay TLS qua gateway cho mỗi request, làm tăng độ trễ. Bài <a href="/blog/why-is-my-proxy-slow">Vì sao proxy của tôi chậm?</a> phân tích các chi phí đó.</p>
+<p>Nếu bạn muốn một IP qua nhiều hostname và các quãng nghỉ, đừng dựa vào keep-alive. Hãy dùng một sticky session ID. Hầu hết nhà cung cấp đặt tính sticky qua username của proxy: bạn nối thêm một tham số session và một ID do bạn tự nghĩ ra, đôi khi kèm thời lượng. Gateway ánh xạ ID đó sang một exit cho đến khi phiên hết hạn hoặc exit biến mất. Một ID mới nhận một IP mới, nên mười worker với mười ID thường nhận mười IP khác nhau. Cú pháp chính xác khác nhau theo nhà cung cấp, nên hãy chép nó từ dashboard và dựng username ở một chỗ:</p>
+<pre><code>import secrets
+
+GATEWAY = "gateway.example.com:PORT"
+PASSWORD = "PASS"
+# Chỉ là ví dụ về hình dạng. Hãy dùng định dạng mà nhà cung cấp của bạn ghi trong tài liệu.
+USER_TEMPLATE = "USER-session-{sid}"
+
+def sticky_proxy(sid=None):
+    sid = sid or secrets.token_hex(4)
+    user = USER_TEMPLATE.format(sid=sid)
+    url = f"http://{user}:{PASSWORD}@{GATEWAY}"
+    return sid, {"http": url, "https": url}</code></pre>
+<p>Hãy cho mỗi tác vụ ID riêng và cookie jar riêng. Dùng chung một ID cho nhiều thread sẽ dồn tất cả vào một IP, cách nhanh nhất để chạm giới hạn tốc độ theo IP.</p>
+
+<h2>Tác vụ nào cần chế độ nào</h2>
+<table>
+  <thead>
+    <tr><th>Tác vụ</th><th>Chế độ</th><th>Vì sao</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Tải các trang độc lập (trang sản phẩm, danh sách công khai, kết quả tìm kiếm)</td><td>Xoay, một kết nối cho mỗi request</td><td>Mỗi request tự đứng riêng, và tải được dàn đều trên nhiều IP</td></tr>
+    <tr><td>Phân trang</td><td>Sticky ngắn, hoặc xoay nếu mỗi trang có URL riêng</td><td>Một số website gắn con trỏ trang hoặc token với phiên, và việc đổi IP giữa chừng có thể kích hoạt kiểm tra lại</td></tr>
+    <tr><td>Đăng nhập vào tài khoản do bạn kiểm soát</td><td>Sticky</td><td>Session cookie thường được chấm điểm rủi ro theo IP, và một lần đăng nhập theo sau bởi các request từ nhiều quốc gia trông như bị chiếm tài khoản</td></tr>
+    <tr><td>Giỏ hàng và thanh toán</td><td>Sticky, đủ lâu để hoàn tất</td><td>Trạng thái giỏ hàng nằm trong phiên, và các kiểm tra gian lận so sánh IP giữa các bước</td></tr>
+    <tr><td>Biểu mẫu nhiều bước (đặt chỗ, hồ sơ)</td><td>Sticky</td><td>Token biểu mẫu và trạng thái từng bước gắn với phiên</td></tr>
+    <tr><td>Quản lý các tài khoản bạn được phép vận hành, trong quy tắc của nền tảng</td><td>Sticky dài hoặc IP tĩnh</td><td>Một IP nhất quán cho mỗi tài khoản trông như cách dùng bình thường</td></tr>
+    <tr><td>Kiểm tra theo vị trí và xác minh quảng cáo</td><td>Xoay với nhắm theo quốc gia</td><td>Bạn muốn nhiều điểm quan sát, không cần tính liên tục</td></tr>
+  </tbody>
+</table>
+<p>Dù dùng chế độ nào, hãy điều chỉnh tốc độ request theo giới hạn của website và tuân thủ điều khoản của họ. Không chế độ nào khiến lượng traffic lớn trở nên chấp nhận được.</p>
+
+<h2>Sticky session nên kéo dài bao lâu</h2>
+<p>Độ dài phiên là một sự đánh đổi. Quá ngắn, IP đổi giữa tác vụ: bạn bị đăng xuất, giỏ hàng trống, hoặc website yêu cầu xác minh lại. Quá dài, bạn phụ thuộc vào một exit lâu hơn. Exit dân cư và di động là thiết bị thật có lúc offline, và mọi request trong phiên đều rơi vào một IP, làm traffic của bạn dồn lại vào giới hạn theo IP của website đó.</p>
+<p>Hãy đặt độ dài bằng tác vụ dài nhất của bạn cộng thêm một khoảng dự phòng. Một lần đăng nhập rồi 20 trang mất 3 phút hợp với phiên 5 đến 10 phút. Công việc tài khoản trải dài cả ngày cần vài giờ, hoặc một IP tĩnh. Hãy đổi session ID giữa các tác vụ, không bao giờ đổi giữa chừng một tác vụ.</p>
+
+<h2>Khi exit sticky biến mất giữa chừng</h2>
+<p>Sticky session chỉ là cố gắng tối đa trên pool dân cư và di động. Router gia đình khởi động lại, điện thoại đổi mạng, một exit offline. Tùy nhà cung cấp, gateway khi đó trả về lỗi kết nối hoặc lặng lẽ chuyển session ID của bạn sang một IP mới. Hãy lên kế hoạch cho cả hai:</p>
+<ul>
+  <li><strong>Ghi lại IP đầu ra</strong> khi bắt đầu mỗi tác vụ bằng cách gọi một dịch vụ echo IP như https://api.ipify.org qua cùng session ID, và kiểm tra lại trước các bước nhạy cảm như thanh toán.</li>
+  <li><strong>Bắt đầu lại từ một điểm an toàn</strong> nếu IP đổi. Đừng mang cookie cũ sang một IP mới giữa chừng thanh toán. Hãy bắt đầu lại luồng với session ID mới và cookie jar trống.</li>
+  <li><strong>Đừng dồn dập thử lại.</strong> Một quãng lùi ngắn và một lần khởi động lại sạch tốt hơn mười lần thử lại tức thì trên bất kỳ IP nào gateway đưa cho bạn tiếp theo.</li>
+</ul>
+
+<h2>Kiểm tra việc xoay và tính sticky trên gói của bạn</h2>
+<p>Đừng tin mô tả của một gói mà không kiểm chứng. Bốn phép kiểm tra này mất vài phút, và hai phép đầu chỉ cần một terminal.</p>
+<h3>1. Lặp lại request đến một dịch vụ echo IP</h3>
+<p>Mỗi lần chạy curl mở một kết nối mới, nên cách này cho thấy gateway làm gì theo từng kết nối:</p>
+<pre><code>for i in 1 2 3 4 5; do curl -s -x http://USER:PASS@gateway.example.com:PORT https://api.ipify.org; echo; sleep 2; done</code></pre>
+<p>Với thiết lập xoay, bạn sẽ thấy phần lớn là các IP khác nhau; việc xoay không hứa là không trùng, nên thỉnh thoảng lặp lại là bình thường. Đổi sang username sticky và bạn sẽ thấy cùng một IP năm lần.</p>
+<h3>2. Đo xem một phiên thực sự kéo dài bao lâu</h3>
+<p>Script này hỏi qua một session ID mỗi 30 giây và chỉ in ra khi IP thay đổi:</p>
+<pre><code>import time, requests
+
+PROXY = "http://STICKY_USERNAME:PASS@gateway.example.com:PORT"
+proxies = {"http": PROXY, "https": PROXY}
+last, start = None, time.time()
+
+while time.time() - start &lt; 30 * 60:
+    try:
+        ip = requests.get("https://api.ipify.org", proxies=proxies, timeout=15).text.strip()
+    except requests.RequestException as e:
+        ip = f"error: {type(e).__name__}"
+    if ip != last:
+        print(f"{time.time() - start:6.0f}s  {ip}")
+        last = ip
+    time.sleep(30)</code></pre>
+<p>Nó dùng requests.get() thay vì Session là cố ý. Như phòng thí nghiệm đã cho thấy, mỗi lần gọi requests.get() là một kết nối mới, nên bạn đang test cách gateway ánh xạ phiên, không phải một đường hầm được giữ sống. Hãy chạy vài lần. Lần thay đổi đầu tiên cho bạn biết các phiên thật sự kéo dài bao lâu trên pool đó, điều này quan trọng hơn độ dài được quảng cáo.</p>
+<h3>3. Dùng Check proxy ở chế độ Hàng loạt</h3>
+<p><a href="/tools/proxy-tester">Check proxy</a> test proxy từ máy chủ của chúng tôi bằng cách tải http://ip-api.com/json qua chúng, và nhận proxy HTTP, SOCKS4 và SOCKS5. Để kiểm tra việc xoay mà không cần viết code, hãy chuyển sang chế độ Hàng loạt và dán cùng một dòng proxy 10 lần (Hàng loạt nhận tối đa 100 dòng). Đặt số luồng là 1 và delay là 1 hoặc 2 giây. Mỗi dòng có các kết nối mới riêng, nên một dòng xoay sẽ cho thấy nhiều địa chỉ khác nhau trong cột IP đầu ra, còn một dòng sticky cho thấy một địa chỉ ở mọi hàng. Các cột Vị trí và ISP cho biết việc nhắm theo quốc gia có chạy không, và Xuất CSV lưu mọi hàng đã test. Một lưu ý: mức ẩn danh được chấm từ hai request riêng đến các dịch vụ echo header, mỗi cái trên kết nối riêng, nên trên một dòng xoay chúng có thể đi ra qua exit khác với exit hiện trong cột IP đầu ra. Dữ liệu vị trí đến từ cơ sở dữ liệu của ip-api.com, nên hãy đọc kết quả cấp thành phố cùng các lưu ý trong bài <a href="/blog/why-does-my-ip-show-the-wrong-location">vì sao IP có thể hiện sai vị trí</a>.</p>
+<h3>4. Kiểm tra website thấy gì trong trình duyệt của bạn</h3>
+<p>Với công việc trên trình duyệt, hãy cho trình duyệt đi qua sticky session của bạn và mở <a href="/tools/my-ip">IP của tôi</a>. Trang này hiện IP mà website thấy, cùng vị trí, ISP, số AS và các cờ Proxy/VPN, Hosting và Di động. Hãy kiểm tra ở đầu và cuối phiên để xác nhận IP đã được giữ. Đừng dùng việc tải lại trang để test việc xoay: trình duyệt dùng lại kết nối đang mở khi còn có, đúng như Session trong phòng thí nghiệm, nên bạn có thể thấy cùng một IP trên gói xoay. Nếu bạn mới làm quen với việc kiểm tra proxy, bài <a href="/blog/how-to-test-if-your-proxy-is-working">cách check proxy live hay die</a> nêu những điều cơ bản.</p>
+
+<h2>Chọn gói BuyProxy theo nhu cầu về phiên</h2>
+<p>Với các lần tải độc lập và chuỗi ngắn, <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-rotating-vs-sticky-proxy-sessions" target="_blank" rel="noopener">BuyProxy Residential</a> (từ $0.99/GB) cung cấp IP nhà dân xoay với nhắm theo quốc gia ở hơn 195 quốc gia. Chế độ sticky trên gói Core Residential này là một thiết lập bật/tắt giữ một IP trong khoảng 10 phút. Khi một tác vụ cần khoảng thời gian dài hơn hoặc dự đoán được, <a href="https://www.buyproxy.org/premium-residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-rotating-vs-sticky-proxy-sessions" target="_blank" rel="noopener">Premium Residential</a> (từ $1.99/GB) cho phép bạn đặt độ dài sticky từ 3 phút đến 24 giờ và thêm nhắm theo bang, thành phố và ASN. Cả hai chạy trên kết nối gia đình thật, nên một IP sticky có thể đổi sớm nếu thiết bị phía sau offline; lời khuyên khởi động lại ở trên vẫn áp dụng. Nếu bạn cần một địa chỉ trong nhiều ngày, <a href="https://www.buyproxy.org/static-isp-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-rotating-vs-sticky-proxy-sessions" target="_blank" rel="noopener">proxy ISP tĩnh</a> bắt đầu từ $3.98 mỗi IP.</p>
+<p>Các gói tính theo GB hỗ trợ HTTP, HTTPS và SOCKS5 với xác thực bằng username và password, nạp tối thiểu từ $5 bằng thẻ hoặc crypto, và credit không hết hạn. Hãy so sánh các gói trên <a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-rotating-vs-sticky-proxy-sessions" target="_blank" rel="noopener">trang bảng giá</a>, rồi chạy các phép kiểm tra ở trên để xác nhận các phiên hoạt động ra sao trên gói của bạn.</p>

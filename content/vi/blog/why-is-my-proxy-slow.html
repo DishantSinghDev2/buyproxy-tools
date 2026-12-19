@@ -1,0 +1,139 @@
+<!--
+title: Proxy chậm: đo từng chặng bằng curl để tìm nguyên nhân
+description: Số đo curl thật cho thấy thời gian của proxy chậm mất ở đâu: bắt tay, khoảng cách, tái sử dụng kết nối và loại exit, cùng những gì các bài test tốc độ bỏ sót.
+tags: tốc độ proxy, xử lý sự cố, hiệu năng
+date: 2026-12-19
+-->
+<p>Proxy thường chậm vì mỗi kết nối mới phải trả ba hoặc bốn vòng khứ hồi qua một đường dài hơn trước khi byte đầu tiên đến, và nhiều cách thiết lập mở một kết nối mới cho từng request. Khoảng cách nhân chi phí đó lên, exit dân cư và di động thêm một chặng cuối chậm và khó đoán, còn việc bị chặn hoặc thử lại có thể bị nhầm là chậm. Các biến thời gian của curl cho bạn biết bạn đang gặp loại nào trong vài phút, và cách sửa hoàn toàn phụ thuộc vào con số nào lớn.</p>
+
+<h2>Đếm số vòng khứ hồi trước khi đổ lỗi cho băng thông</h2>
+<p>Phần lớn lời phàn nàn “proxy chậm” là về độ trễ, không phải băng thông. Đây là những gì một request HTTPS nguội qua HTTP proxy phải làm trước khi bạn thấy một byte nào của trang. “Chặng của bạn” là từ bạn đến gateway; “toàn đường” là bạn, gateway, exit và website, từ đầu đến cuối.</p>
+<table>
+  <thead>
+    <tr><th>Bước</th><th>Số vòng khứ hồi</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Bắt tay TCP với gateway</td><td>1 trên chặng của bạn</td></tr>
+    <tr><td>Request CONNECT; gateway chọn một exit và exit mở TCP đến website</td><td>1 trên chặng của bạn, cộng thêm lookup DNS và bắt tay riêng của exit với website</td></tr>
+    <tr><td>Bắt tay TLS 1.3 với website, qua đường hầm</td><td>1 trên toàn đường</td></tr>
+    <tr><td>Request của bạn và byte đầu tiên của câu trả lời</td><td>1 trên toàn đường, cộng thời gian xử lý của máy chủ</td></tr>
+  </tbody>
+</table>
+<p>Một request trên đường hầm đã mở chỉ cần hàng cuối. Toàn bộ vấn đề nằm ở đó: trên một đường 10 ms không ai nhận ra khác biệt, còn trên một đường 380 ms nó đáng giá hơn một giây cho mỗi request, như bài test dưới đây cho thấy.</p>
+<p>SOCKS5 với username và password tốn nhiều hơn ở chặng của bạn. Client gửi danh sách phương thức xác thực và chờ lựa chọn của máy chủ, gửi thông tin đăng nhập và chờ chấp thuận, rồi gửi request kết nối (<a href="https://www.rfc-editor.org/rfc/rfc1928" target="_blank" rel="noopener noreferrer">RFC 1928</a>, với bước mật khẩu được định nghĩa trong RFC 1929). Đó là ba vòng khứ hồi đến gateway trước khi đường hầm tồn tại. HTTP proxy nhận thông tin đăng nhập trong header Proxy-Authorization ngay trên request CONNECT, như ví dụ trong <a href="https://www.rfc-editor.org/rfc/rfc9110#section-9.3.6" target="_blank" rel="noopener noreferrer">RFC 9110, mục 9.3.6</a> cho thấy, nên chỉ cần một vòng. Nếu bạn ở xa gateway và mở nhiều kết nối ngắn, khác biệt đó đo được.</p>
+
+<h2>Chúng tôi đã đo gì: cùng một request, gần và xa, nguội và được dùng lại</h2>
+<p>Để thấy trực tiếp các vòng khứ hồi, chúng tôi đo thời gian của một request HTTPS nhỏ đến hai endpoint API vùng của AWS, cùng một dịch vụ ở một vùng gần và ở một vùng trên lục địa khác. Chúng tôi chạy curl 8.7.1 trên macOS vào tháng 12 năm 2026, đưa cho nó URL hai lần trong một lệnh để lần truyền thứ hai dùng lại kết nối đầu. Đây là file định dạng một dòng, lưu là <code>t.txt</code>:</p>
+<pre><code>dns %{time_namelookup}  tcp %{time_connect}  tls %{time_appconnect}  ttfb %{time_starttransfer}  total %{time_total}  new_conns %{num_connects}</code></pre>
+<p>Giá trị tính bằng giây và cộng dồn từ lúc bắt đầu mỗi lần truyền. <code>new_conns</code> là 1 khi curl mở một kết nối mới và 0 khi nó dùng lại. Kết quả rút gọn còn hai lần chạy ở gần và ba lần ở xa:</p>
+<pre><code># vùng gần
+dns 0.004266  tcp 0.032621  tls 0.066395  ttfb 0.096760  total 0.096834  new_conns 1
+dns 0.000010  tcp 0.000000  tls 0.000000  ttfb 0.029415  total 0.029483  new_conns 0
+dns 0.010828  tcp 0.038750  tls 0.074363  ttfb 0.109585  total 0.109677  new_conns 1
+dns 0.000009  tcp 0.000000  tls 0.000000  ttfb 0.029818  total 0.029947  new_conns 0
+
+# vùng trên lục địa khác
+dns 0.002630  tcp 0.391333  tls 0.783852  ttfb 1.176519  total 1.176748  new_conns 1
+dns 0.000394  tcp 0.000000  tls 0.000000  ttfb 0.394720  total 0.395455  new_conns 0
+dns 0.002365  tcp 0.378261  tls 1.110314  ttfb 1.479188  total 1.479638  new_conns 1
+dns 0.000044  tcp 0.000000  tls 0.000000  ttfb 0.378319  total 0.378759  new_conns 0
+dns 0.005862  tcp 0.372198  tls 0.743212  ttfb 1.120396  total 1.121040  new_conns 1
+dns 0.000082  tcp 0.000000  tls 0.000000  ttfb 0.385913  total 0.389975  new_conns 0</code></pre>
+<p>Ở endpoint xa, bắt tay TCP mất một vòng khứ hồi khoảng 0,38 s. Bắt tay TLS 1.3 (<a href="https://www.rfc-editor.org/rfc/rfc8446" target="_blank" rel="noopener noreferrer">RFC 8446</a>) thêm xấp xỉ một vòng nữa, và chính request thêm một vòng nữa, nên một request nguội tốn 1,12 đến 1,18 s. Bắt tay ở lần chạy giữa mất hai vòng thay vì một và đẩy tổng lên 1,48 s, đó là lý do bạn không bao giờ đánh giá một tuyến từ một mẫu. Mọi request được dùng lại đều xong trong 0,38 đến 0,39 s: một vòng khứ hồi.</p>
+<p>Endpoint gần cho thấy cùng tỷ lệ ba trên một, nhưng 0,1 s so với 0,03 s thì khó cảm nhận. Khoảng cách không cộng một mức phạt cố định; nó nhân mọi vòng khứ hồi, và việc dùng lại kết nối loại bỏ phần lớn số vòng đó. Một proxy đưa traffic của bạn đến nơi xa và mở một đường hầm mới cho mỗi request phải trả bản tệ nhất của cả hai.</p>
+
+<h2>Khi qua proxy, time_connect chỉ mô tả chặng đầu tiên</h2>
+<p>Tiếp theo chúng tôi gửi request đến endpoint xa qua một HTTP CONNECT proxy 40 dòng viết bằng Python chạy trên cùng chiếc Mac, nên chặng đến proxy gần như không tốn gì và mọi thứ khác giữ nguyên:</p>
+<pre><code>$ curl -s -o /dev/null -o /dev/null -x http://127.0.0.1:8899 -w @t.txt https://FAR-ENDPOINT/ https://FAR-ENDPOINT/
+dns 0.000073  tcp 0.000296  tls 0.770886  ttfb 1.163515  total 1.163610  new_conns 1
+dns 0.000011  tcp 0.000000  tls 0.000000  ttfb 0.385398  total 0.385504  new_conns 0
+
+# log của chính proxy cho request đó
+CONNECT FAR-ENDPOINT:443 HTTP/1.1 -&gt; upstream TCP connect 380 ms</code></pre>
+<p>Tổng gần như không đổi, nhưng các cột thì có. <code>tcp</code> giảm xuống 0,0003 s vì <a href="https://curl.se/docs/manpage.html" target="_blank" rel="noopener noreferrer">tài liệu hướng dẫn của curl</a> định nghĩa <code>time_connect</code> là kết nối TCP “to the remote host (or proxy)”. Khi qua proxy, đó là proxy. Lookup DNS và bắt tay TCP đến website, 380 ms do proxy thực hiện, giờ nằm ẩn trong <code>time_appconnect</code> cùng với TLS. <code>time_namelookup</code> cũng chỉ bao gồm tên host của proxy. Đây là lượt trao đổi trong <code>curl -v</code>:</p>
+<pre><code>*   Trying 127.0.0.1:8899...
+* Connected to 127.0.0.1 (127.0.0.1) port 8899
+* Establish HTTP proxy tunnel to FAR-ENDPOINT:443
+&gt; CONNECT FAR-ENDPOINT:443 HTTP/1.1
+&lt; HTTP/1.1 200 Connection established
+* CONNECT tunnel established, response 200
+* SSL connection using TLSv1.3 / AEAD-CHACHA20-POLY1305-SHA256 / [blank] / UNDEF
+&lt; HTTP/1.1 200 OK</code></pre>
+<p>Vì vậy với một request qua proxy, hãy đọc các khoảng chênh như sau:</p>
+<ul>
+  <li><strong>connect trừ dns:</strong> vòng khứ hồi của bạn đến gateway, và không gì khác.</li>
+  <li><strong>tls trừ connect:</strong> lượt CONNECT, lookup DNS và bắt tay của exit với website, và TLS trên toàn đường. Đây là phần phụ thuộc vào việc bạn nhận được exit nào.</li>
+  <li><strong>ttfb trừ tls:</strong> một vòng khứ hồi toàn đường cộng thời gian xử lý của website.</li>
+  <li><strong>total trừ ttfb:</strong> việc truyền phần thân, bị giới hạn bởi chặng chậm nhất, mà trên exit dân cư thường là đường truyền của chính exit.</li>
+</ul>
+<p>Request thứ hai được dùng lại mất 0,385 s qua proxy, giống như đi trực tiếp. Khi một đường hầm đã mở, một proxy ở gần hầu như không thêm gì. Một gateway thật thêm khoảng cách của riêng nó, nhưng quy tắc vẫn đúng: chi phí nằm ở việc mở đường hầm.</p>
+
+<h2>Chạy cùng bài test trên proxy của bạn</h2>
+<p>Lưu cái này là <code>timing.txt</code> (mỗi dòng một giá trị; các ngắt dòng được in đúng như vậy):</p>
+<pre><code>dns      %{time_namelookup}
+connect  %{time_connect}
+tls      %{time_appconnect}
+ttfb     %{time_starttransfer}
+total    %{time_total}
+new      %{num_connects}
+status   %{http_code}
+</code></pre>
+<p>Sau đó chạy cùng một đích có và không có proxy, hai lần cho mỗi lệnh để bạn thấy cả một request nguội và một request được dùng lại:</p>
+<pre><code>curl -s -o /dev/null -o /dev/null -w @timing.txt -x http://USER:PASS@GATEWAY:PORT https://example.com/ https://example.com/
+curl -s -o /dev/null -o /dev/null -w @timing.txt https://example.com/ https://example.com/</code></pre>
+<p>Hãy dùng một URL từ website bạn thật sự quan tâm, vì CDN và máy chủ gốc cư xử khác nhau. Lặp lại 10 đến 20 lần và so sánh giá trị trung vị với lần chạy tệ nhất; với các gói xoay, mỗi lần chạy có thể rơi vào một exit khác. Rồi ghép khoảng chênh lớn nhất:</p>
+<table>
+  <thead>
+    <tr><th>Khoảng chênh lớn nhất</th><th>Chỉ đến</th><th>Thử trước tiên</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>connect trừ dns</td><td>Bạn ở xa gateway, hoặc mạng của chính bạn chậm</td><td>Chạy công việc gần gateway hơn; kiểm tra mức nền khi đi trực tiếp</td></tr>
+    <tr><td>tls trừ connect, và nó nhảy giữa các lần chạy</td><td>Một exit ở xa hoặc chậm, hoặc ở xa website</td><td>Dùng lại đường hầm; chọn quốc gia exit gần website; nới nhắm mục tiêu hẹp</td></tr>
+    <tr><td>ttfb trừ tls</td><td>Website chậm, đang bóp tốc độ của bạn hoặc phục vụ trang thử thách</td><td>Kiểm tra mã trạng thái và phần thân; chậm lại</td></tr>
+    <tr><td>total trừ ttfb</td><td>Băng thông thấp ở exit</td><td>Phản hồi nhỏ hơn, hoặc loại exit khác</td></tr>
+    <tr><td>new là 1 ở mọi request trong ứng dụng của bạn</td><td>Không dùng lại kết nối</td><td>Session và keep-alive (bên dưới)</td></tr>
+  </tbody>
+</table>
+<p>Nếu lần chạy trực tiếp cũng chậm như vậy, proxy không phải vấn đề của bạn.</p>
+
+<h2>Các nguyên nhân, theo thứ tự nên kiểm tra</h2>
+<h3>Một đường hầm mới cho mỗi request</h3>
+<p>Đây là nguyên nhân phổ biến nhất, và nó thường đến từ code trông vô hại: gọi <code>requests.get()</code> trong vòng lặp, tạo một HTTP client mới cho mỗi tác vụ, hoặc xin gateway một IP mới cho mỗi request. Một đường hầm đang mở gắn với một exit, nên IP mới luôn nghĩa là một đường hầm mới và đường nguội như trong bài test ở trên. Nếu tác vụ không cần IP mới mỗi lần, hãy giữ các kết nối mở và dùng sticky session để các kết nối mới rơi vào cùng một exit. Bài <a href="/blog/rotating-vs-sticky-proxy-sessions">proxy xoay và sticky session</a> nêu việc nào cần chế độ nào.</p>
+<pre><code>import requests
+from requests.adapters import HTTPAdapter
+
+PROXY = "http://USER:PASS@GATEWAY:PORT"
+
+s = requests.Session()
+s.proxies = {"http": PROXY, "https": PROXY}
+s.mount("https://", HTTPAdapter(pool_maxsize=40))  # ít nhất bằng số luồng của bạn
+
+r = s.get("https://example.com/", timeout=(10, 30))  # (connect, read) tính bằng giây</code></pre>
+<p>HTTP/2 giúp thêm khi website hỗ trợ, vì nhiều request có thể dùng chung một đường hầm. Chúng cũng dùng chung một IP exit.</p>
+
+<h3>Một đường dài: bạn, gateway, exit, website</h3>
+<p>Một request qua proxy đi qua bốn điểm. Một client ở châu Âu, dùng gateway ở Mỹ, thoát ra ở Brazil, để đến một website đặt ở Virginia sẽ băng qua Đại Tây Dương và đường xích đạo nhiều lần, và mỗi vòng khứ hồi trong bảng ở trên đều trả giá cho tất cả. Hãy giữ client của bạn gần gateway và, khi nội dung cho phép, chọn quốc gia exit gần website. Nhắm theo thành phố hoặc ASN hữu ích khi bạn cần, nhưng nó thu hẹp pool các exit mà gateway có thể chọn.</p>
+
+<h3>Exit là kết nối gia đình của ai đó</h3>
+<p>Exit dân cư là một thiết bị gia đình thật. Gateway tiếp cận nó qua internet công cộng, và phản hồi đi ra qua đường tải lên của hộ gia đình đó, mà trên nhiều gói cáp và DSL chậm hơn nhiều so với đường tải xuống. Nó dùng chung đường truyền đó với mọi thứ khác trong nhà, thường nằm sau Wi-Fi, và có thể offline giữa phiên của bạn. Exit di động thêm độ trễ lập lịch của mạng vô tuyến và các điều kiện thay đổi khi điện thoại di chuyển. Proxy datacenter, và proxy ISP đặt trong data center, chạy trên máy chủ có đường truyền được cấp sẵn, nên thời gian của chúng ổn định hơn nhiều. Sự ổn định đó là lý do chính để chọn chúng khi đích chấp nhận; <a href="/blog/residential-vs-datacenter-proxies">proxy dân cư và proxy datacenter</a> nêu khi nào đích không chấp nhận.</p>
+
+<h3>Bắt tay SOCKS và nơi DNS diễn ra</h3>
+<p>Ngoài các vòng khứ hồi thêm đã mô tả ở trên, SOCKS đổi nơi tên host của website được phân giải. Với <code>socks5h://</code> trong curl, proxy phân giải nó; với <code>socks5://</code>, máy của bạn làm việc đó và gửi cho proxy một địa chỉ IP. Với các website trên CDN điều hướng bằng DNS, phân giải cục bộ có thể trả về một edge gần bạn thay vì gần exit, nên exit cuối cùng phải nói chuyện với một máy chủ ở xa. Nó cũng gửi các lookup của bạn đến resolver của chính bạn, điều mà một <a href="/blog/dns-leak-test-what-it-is-and-how-to-fix-it">bài test DNS leak</a> sẽ cho thấy. HTTP proxy nhận tên host trong request CONNECT và tự phân giải.</p>
+
+<h3>Độ đồng thời, pool và hàng đợi</h3>
+<p>Với quá ít worker, độ trễ giới hạn thông lượng: 5 luồng ở mức 2 giây mỗi request là 2,5 request mỗi giây dù băng thông là bao nhiêu. Với quá nhiều, các request xếp hàng sau giới hạn đồng thời của gói, giới hạn tốc độ của website hoặc pool kết nối của chính bạn. Một adapter của <code>requests</code> giữ tối đa 10 kết nối cho mỗi host theo mặc định. Chạy 40 luồng trên đó và urllib3 ghi log “Connection pool is full, discarding connection”, nghĩa là các kết nối bị bỏ sau khi dùng và request kế tiếp bắt đầu nguội. Hãy chỉnh cỡ pool theo số luồng của bạn, như trong đoạn code ở trên, rồi tăng độ đồng thời theo từng bước (5, 10, 20, 40) và dừng ở chỗ số request mỗi giây ngừng tăng.</p>
+
+<h3>Bị chặn và thử lại trông như chậm</h3>
+<p>Một lỗi 403, 429 hoặc trang thử thách đến trong 300 ms không phải là nhanh; nó đang thất bại nhanh, và một lần thử lại tức thì nhân đôi thời gian và, với các gói tính theo GB, cả băng thông. Hãy kiểm tra mã trạng thái và phần thân, lùi lại có jitter, tuân theo header Retry-After, và giữ trong giới hạn tốc độ và điều khoản của website. Cũng hãy đặt timeout. Trong requests, <code>timeout=(10, 30)</code> giới hạn connect ở 10 giây và thời gian chờ giữa các byte ở 30 giây. <a href="https://requests.readthedocs.io/en/latest/user/advanced/" target="_blank" rel="noopener noreferrer">Tài liệu của requests</a> chỉ ra rằng cả hai đều không phải giới hạn theo đồng hồ treo tường và rằng timeout connect áp dụng cho từng địa chỉ IP, nên một host có hai địa chỉ chết có thể mất gấp đôi thời gian để báo lỗi.</p>
+
+<h3>Chính client của bạn</h3>
+<p>Đôi khi phần chậm nằm ở máy bạn: phân tích cú pháp ngốn CPU trên các luồng tải, một trình duyệt headless tải hình ảnh và font bạn không dùng, một VPN chạy bên dưới proxy, hoặc đường Wi-Fi yếu. Chạy công việc trên một máy chủ gần gateway loại bỏ nhiều thứ trong số này cùng lúc.</p>
+
+<h2>Chính xác thì Test tốc độ và Check proxy của chúng tôi đo gì</h2>
+<p>Cả hai công cụ đều hữu ích cho việc này, miễn là bạn biết mỗi con số chứa gì.</p>
+<p><a href="/tools/speed-test">Test tốc độ</a> chạy trong trình duyệt của bạn và nói chuyện với máy chủ của chúng tôi. Ping là bốn request nhỏ (máy chủ trả về 1 KB mỗi lần); nó bỏ lần nhanh nhất và chậm nhất rồi lấy trung bình hai lần còn lại. Vì trang vừa được tải từ cùng máy chủ, các request đó thường đi trên một kết nối đang mở, nên con số xấp xỉ một vòng khứ hồi nóng cộng chút thời gian của máy chủ. Tải xuống là một lần truyền 5 MB, tính giờ từ lúc request đi ra, nên thời gian chờ byte đầu tiên được tính vào. Tải lên là một POST 2 MB, tính giờ đến khi máy chủ của chúng tôi trả lời. Để test proxy bằng nó, hãy đặt proxy trong trình duyệt, xác nhận IP đầu ra đã đổi trên <a href="/tools/my-ip">IP của tôi</a>, rồi chạy lại. Phần chênh lệch là cái giá của đường đi qua proxy đến máy chủ của chúng tôi. Đó là một luồng đến máy chủ của chúng tôi, không phải đích của bạn, và không phải số đo thông lượng song song.</p>
+<p><a href="/tools/proxy-tester">Check proxy</a> thì chạy trên máy chủ của chúng tôi. Độ trễ của nó là thời gian từ lúc bắt đầu bài test đến khi response header của <code>http://ip-api.com/json</code> quay về qua proxy của bạn, trên một kết nối hoàn toàn mới mỗi lần. Điều đó bao gồm bắt tay TCP từ máy chủ của chúng tôi đến proxy của bạn, bắt tay SOCKS với SOCKS4 và SOCKS5 (HTTP proxy nhận request trực tiếp, không có lượt CONNECT, như cách trình duyệt gửi request HTTP thường), kết nối của proxy đến ip-api.com, và một request. Nó luôn là một request nguội, nên hãy so nó với hàng đầu tiên trong bài test curl của bạn, không phải hàng được dùng lại. Chế độ Hàng loạt test tối đa 100 proxy với số luồng, timeout và delay điều chỉnh được và xuất CSV, giúp dễ dàng so sánh các quốc gia hoặc gateway cạnh nhau. Nếu độ trễ của công cụ trông ổn mà các request của bạn vẫn chậm, hãy xem đường giữa bạn và gateway.</p>
+
+<h2>Khi một loại proxy khác là cách sửa</h2>
+<p>Nếu cột tls vẫn lớn và nhảy sau khi bạn đã dùng lại kết nối và rút ngắn đường đi, chặng cuối của exit có lẽ là giới hạn. Khi website chấp nhận IP không phải dân cư, hãy chạy cùng script qua một exit datacenter hoặc ISP và so sánh các cột đó trước khi quyết định.</p>
+<p>BuyProxy bán <a href="https://www.buyproxy.org/isp-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-why-is-my-proxy-slow" target="_blank" rel="noopener">proxy ISP xoay</a> từ $1.49/GB và <a href="https://www.buyproxy.org/datacenter-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-why-is-my-proxy-slow" target="_blank" rel="noopener">proxy datacenter</a> từ $0.99/GB. <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-why-is-my-proxy-slow" target="_blank" rel="noopener">Proxy dân cư</a> Core cũng bắt đầu từ $0.99/GB, với nhắm theo quốc gia và tùy chọn sticky session giữ một IP trong khoảng 10 phút. Premium Residential, từ $1.99/GB, thêm nhắm theo bang, thành phố và ASN với sticky session bạn đặt được từ 3 phút đến 24 giờ; đây là các kết nối gia đình thật, nên một IP có thể đổi sớm nếu thiết bị offline. Mọi gói đều hỗ trợ HTTP, HTTPS và SOCKS5 với username và password. Nạp tối thiểu là $5 và credit không hết hạn, nên bạn có thể mua một ít và chạy các phép đo ở trên với đích của chính bạn trước. Mọi gói đều có trên <a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-why-is-my-proxy-slow" target="_blank" rel="noopener">trang bảng giá</a>.</p>

@@ -1,0 +1,57 @@
+<!--
+title: Proxy elite, anónimo y transparente: diferencias
+description: Qué significan los niveles de anonimato elite, anónimo y transparente, qué cabeceras HTTP los determinan, por qué HTTPS cambia las cosas y cómo comprobarlo.
+tags: anonimato de proxy, proxy elite, tipos de proxy
+date: 2026-12-19
+-->
+<p>Los tres niveles responden a una pregunta muy concreta: qué escribe el proxy en tu petición HTTP antes de reenviarla. Elite significa nada, anónimo significa «aquí ha pasado un proxy» y transparente significa «aquí ha pasado un proxy y esta es la dirección real del visitante». Las etiquetas vienen de las listas de proxies y de los comprobadores. Ningún estándar las define, así que dos comprobadores pueden calificar de forma distinta el mismo proxy.</p>
+
+<h2>Comparación de los tres niveles</h2>
+<table>
+  <thead>
+    <tr><th>Nivel</th><th>Cabeceras que añade</th><th>Qué averigua la web</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Elite (alto anonimato)</td><td>Ninguna</td><td>Solo la dirección IP del proxy</td></tr>
+    <tr><td>Anónimo</td><td><code>Via</code> o similar</td><td>Que hay un proxy en uso, pero no tu dirección</td></tr>
+    <tr><td>Transparente</td><td><code>X-Forwarded-For</code>, a menudo también <code>Via</code></td><td>El proxy y tu dirección IP real</td></tr>
+  </tbody>
+</table>
+
+<h2>Proxies elite</h2>
+<p>Un proxy elite reenvía tu petición sin añadir nada. Si solo se miran las cabeceras, la web no puede distinguirlo de una visita directa. Hoy casi todos los proxies de pago funcionan así.</p>
+
+<h2>Proxies anónimos</h2>
+<p>Un proxy anónimo añade una línea como esta:</p>
+<pre><code>Via: 1.1 proxy.example.com</code></pre>
+<p>Tu dirección queda oculta, pero una web que no quiera proxies puede rechazar la petición. El estándar HTTP exige de hecho que los proxies añadan <code>Via</code>, así que no es señal de un mal proxy. Simplemente no es lo que quieres si prefieres pasar desapercibido.</p>
+
+<h2>Proxies transparentes</h2>
+<p>Un proxy transparente transmite tu dirección:</p>
+<pre><code>X-Forwarded-For: 203.0.113.45
+Via: 1.1 proxy.example.com</code></pre>
+<p>Las empresas, los colegios y los proveedores de internet los usan para almacenar páginas en caché o filtrar contenido, a menudo sin que nadie tenga que configurar nada. Es un uso legítimo. La privacidad no lo es: si compras un proxy y resulta ser transparente, pide que te devuelvan el dinero.</p>
+
+<h2>En las páginas HTTPS, los niveles apenas importan</h2>
+<p>Este punto falta en la mayoría de las explicaciones. Cuando abres una página <code>https://</code> a través de un proxy HTTP, tu navegador le pide al proxy un túnel (<code>CONNECT</code>) y cifra todo lo que va dentro. El proxy no puede leer la petición ni añadirle cabeceras. Por eso un proxy transparente solo puede exponer tu dirección en páginas <code>http://</code> sin cifrar, o si rompe el cifrado con un certificado propio, como hacen algunas redes de empresa.</p>
+<p>Un proxy SOCKS5 reenvía bytes y no sabe nada de HTTP, así que tampoco añade cabeceras.</p>
+
+<h2>Elite no significa invisible</h2>
+<p>Las cabeceras son solo una de las cosas que miran las webs. Incluso un proxy elite puede ser detectado:</p>
+<ul>
+  <li><strong>Por la dirección.</strong> Hay bases de datos que registran qué direcciones IP pertenecen a datacenters, VPN y proxies conocidos. <a href="/tools/ip-lookup">Consultar IP</a> te muestra lo que dicen de la tuya.</li>
+  <li><strong>Por WebRTC.</strong> El navegador puede revelar tu dirección real esquivando el proxy. El <a href="/tools/dns-leak">test de fuga</a> lo comprueba.</li>
+  <li><strong>Por contradicciones.</strong> Una dirección IP de Brasil junto con un idioma de navegador alemán y una zona horaria polaca resulta extraña.</li>
+</ul>
+<p>Si eso importa en tu proyecto, elige un proxy residencial que además sea elite. <a href="/blog/residential-vs-datacenter-proxies">Proxies residenciales o de datacenter</a> te ayuda a decidir si necesitas uno.</p>
+
+<h2>Cómo comprobar el nivel de tu proxy</h2>
+<ol>
+  <li>Prueba el proxy con el <a href="/tools/proxy-tester">comprobador de proxies</a>. Envía peticiones HTTP sin cifrar a dos servicios que devuelven las cabeceras que recibieron y califica el proxy según lo que vieron.</li>
+  <li>Para ver las cabeceras sin procesar tú mismo, envía una petición a un servidor propio. Algunos servicios públicos de eco ocultan <code>X-Forwarded-For</code>, así que allí un proxy puede parecer mejor de lo que es.</li>
+  <li>Busca tu dirección IP real en la salida. Si aparece en cualquier sitio, el proxy es transparente, lo llame como lo llame quien te lo vende.</li>
+</ol>
+<p>Nuestra guía sobre las <a href="/blog/proxy-headers-x-forwarded-for-via-forwarded">cabeceras de proxy</a> repasa cada cabecera y muestra cómo hacer esa prueba en tu propio servidor.</p>
+
+<h2>¿Qué nivel necesitas?</h2>
+<p>Para recopilar datos, comparar precios, revisar anuncios o proteger tu privacidad, elige elite. Anónimo basta si solo quieres aparecer en otro país y a la web no le importan los proxies. Los proxies transparentes pertenecen a las redes de empresa, no a la configuración de tu navegador.</p>

@@ -1,0 +1,206 @@
+'use client'
+
+import { useState, useRef } from 'react'
+import { SPEED_TEST, type SpeedTestStrings } from '../../i18n/tool-strings'
+
+type Phase = 'idle' | 'ping' | 'download' | 'upload' | 'done'
+
+interface Results {
+  ping: number | null
+  download: number | null
+  upload: number | null
+}
+
+function Gauge({ label, value, unit, color }: { label: string; value: number | null; unit: string; color: string }) {
+  return (
+    <div className="flex flex-col items-center p-6 rounded-xl border border-line bg-muted">
+      <p className="text-xs font-mono text-ink-3 mb-2 uppercase tracking-wider">{label}</p>
+      <p className="text-4xl font-bold font-mono" style={{ color: value !== null ? color : 'var(--ink-4)' }}>
+        {value !== null ? (value >= 100 ? value.toFixed(0) : value.toFixed(1)) : '—'}
+      </p>
+      <p className="text-xs text-ink-3 mt-1 font-mono">{unit}</p>
+    </div>
+  )
+}
+
+async function measurePing(): Promise<number> {
+  const times: number[] = []
+  for (let i = 0; i < 4; i++) {
+    const start = performance.now()
+    await fetch('/api/speed-test?size=1', { cache: 'no-store' })
+    times.push(performance.now() - start)
+  }
+  times.sort((a, b) => a - b)
+  const trimmed = times.slice(1, -1)
+  return Math.round(trimmed.reduce((a, b) => a + b, 0) / trimmed.length)
+}
+
+async function measureDownload(onProgress: (mbps: number) => void): Promise<number> {
+  const size = 5 * 1024 * 1024 // 5 MB
+  const start = performance.now()
+  const res = await fetch(`/api/speed-test?size=${size}`, { cache: 'no-store' })
+  const reader = res.body?.getReader()
+  if (!reader) throw new Error('No reader')
+  let received = 0
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    received += value?.length ?? 0
+    const elapsed = (performance.now() - start) / 1000
+    if (elapsed > 0.1) {
+      onProgress(Math.round((received * 8) / elapsed / 1e6 * 10) / 10)
+    }
+  }
+  const elapsed = (performance.now() - start) / 1000
+  return Math.round((received * 8) / elapsed / 1e6 * 10) / 10
+}
+
+async function measureUpload(onProgress: (mbps: number) => void): Promise<number> {
+  const size = 2 * 1024 * 1024 // 2 MB
+  const data = new Uint8Array(size)
+  const start = performance.now()
+
+  await fetch('/api/speed-test', {
+    method: 'POST',
+    body: data,
+    cache: 'no-store',
+    headers: { 'Content-Type': 'application/octet-stream' },
+  })
+
+  const elapsed = (performance.now() - start) / 1000
+  const mbps = Math.round((size * 8) / elapsed / 1e6 * 10) / 10
+  onProgress(mbps)
+  return mbps
+}
+
+export default function SpeedTestTool({ t = SPEED_TEST }: { t?: SpeedTestStrings }) {
+  const [phase, setPhase] = useState<Phase>('idle')
+  const [results, setResults] = useState<Results>({ ping: null, download: null, upload: null })
+  const [liveDownload, setLiveDownload] = useState<number | null>(null)
+  const [liveUpload, setLiveUpload] = useState<number | null>(null)
+  const abortRef = useRef(false)
+
+  const run = async () => {
+    abortRef.current = false
+    setResults({ ping: null, download: null, upload: null })
+    setLiveDownload(null)
+    setLiveUpload(null)
+
+    try {
+      setPhase('ping')
+      const ping = await measurePing()
+      setResults(r => ({ ...r, ping }))
+
+      if (abortRef.current) return
+      setPhase('download')
+      const download = await measureDownload(mbps => setLiveDownload(mbps))
+      setLiveDownload(null)
+      setResults(r => ({ ...r, download }))
+
+      if (abortRef.current) return
+      setPhase('upload')
+      const upload = await measureUpload(mbps => setLiveUpload(mbps))
+      setLiveUpload(null)
+      setResults(r => ({ ...r, upload }))
+
+      setPhase('done')
+    } catch {
+      setPhase('idle')
+    }
+  }
+
+  const stop = () => { abortRef.current = true; setPhase('idle') }
+
+  const phaseLabels: Record<Phase, string> = {
+    idle: t.start,
+    ping: t.testingPing,
+    download: t.testingDownload,
+    upload: t.testingUpload,
+    done: t.again,
+  }
+
+  const running = phase !== 'idle' && phase !== 'done'
+
+  return (
+    <div className="w-full max-w-3xl mx-auto">
+      {/* Gauges */}
+      <div className="grid grid-cols-3 gap-4 mb-8">
+        <Gauge label={t.ping} value={results.ping} unit="ms" color="var(--ok)" />
+        <Gauge
+          label={t.download}
+          value={running && phase === 'download' ? liveDownload : results.download}
+          unit="Mbps"
+          color="var(--brand-ink)"
+        />
+        <Gauge
+          label={t.upload}
+          value={running && phase === 'upload' ? liveUpload : results.upload}
+          unit="Mbps"
+          color="var(--purple)"
+        />
+      </div>
+
+      {/* Phase indicator */}
+      {running && (
+        <div className="flex items-center justify-center gap-3 mb-6">
+          <div className="w-4 h-4 border-2 border-brand border-t-transparent rounded-full animate-spin" />
+          <p className="text-sm text-ink-2 font-mono">{phaseLabels[phase]}</p>
+        </div>
+      )}
+
+      {/* Controls */}
+      <div className="flex justify-center gap-3">
+        {!running ? (
+          <button
+            onClick={run}
+            className="btn-primary px-8 py-3 rounded-xl text-sm font-bold transition-colors"
+          >
+            {phaseLabels[phase]}
+          </button>
+        ) : (
+          <button
+            onClick={stop}
+            className="px-8 py-3 rounded-xl text-sm font-bold bg-subtle text-ink border border-line-strong hover:bg-line transition-colors"
+          >
+            {t.stop}
+          </button>
+        )}
+      </div>
+
+      {/* Note */}
+      <p className="text-xs text-ink-3 font-mono text-center mt-6">
+        {t.note}
+      </p>
+
+      {/* Rating */}
+      {phase === 'done' && results.download !== null && (
+        <div className="mt-6 p-4 rounded-xl border border-line bg-muted">
+          <p className="text-xs font-mono text-ink-3 mb-2 uppercase tracking-wider">{t.rating}</p>
+          <div className="flex items-center gap-3">
+            <div
+              className="flex-1 h-2 rounded-full bg-subtle overflow-hidden"
+            >
+              <div
+                className="h-full rounded-full transition-all"
+                style={{
+                  width: `${Math.min(100, (results.download / 100) * 100)}%`,
+                  background: results.download > 50 ? 'var(--ok)' : results.download > 10 ? 'var(--warn)' : 'var(--bad)',
+                }}
+              />
+            </div>
+            <span className="text-xs font-mono text-ink">
+              {results.download > 100 ? t.excellent : results.download > 50 ? t.good : results.download > 10 ? t.average : t.slow}
+            </span>
+          </div>
+          <p className="text-xs text-ink-3 mt-2">
+            {results.download > 50
+              ? t.fastNote
+              : results.download > 10
+              ? t.averageNote
+              : t.slowNote}
+          </p>
+        </div>
+      )}
+    </div>
+  )
+}

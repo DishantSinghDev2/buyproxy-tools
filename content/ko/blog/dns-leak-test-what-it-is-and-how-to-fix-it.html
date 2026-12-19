@@ -1,0 +1,192 @@
+<!--
+title: DNS 유출 테스트: 리졸버 확인과 유출 해결 방법
+description: DNS 유출 테스트로 어떤 리졸버가 조회를 처리하는지 확인합니다. curl, Chrome, dig 실제 테스트로 SOCKS5가 새는 원리, socks5h의 효과, 확인 방법을 보여 줍니다.
+tags: dns 유출, socks5, 프록시 개인정보
+date: 2026-12-19
+-->
+<p>DNS 유출 테스트는 어떤 DNS 리졸버가 내 호스트 이름을 IP 주소로 바꿔 주고 있는지 알려 줍니다. 프록시나 VPN을 켠 상태에서 실행하세요. 그런데도 ISP의 리졸버나 공유기가 평소 쓰는 공개 리졸버가 나온다면, 연결 자체는 프록시의 IP에서 나가더라도 내가 방문하는 사이트의 이름은 터널 밖에서 조회되고 있는 것입니다. 프록시에서 원인은 거의 항상 클라이언트 설정 하나입니다. SOCKS5 클라이언트가 호스트 이름을 프록시에 넘기지 않고(<code>socks5h://</code>) 직접 조회하는(<code>socks5://</code>) 경우입니다. 내가 요청하는 사이트에 대해서는 HTTP 프록시에 이런 문제가 없습니다.</p>
+<p>아래 내용은 모두 2026년 12월 2일에 Mac(macOS 27.0.1)에서 curl 8.7.1, dig 9.10.6, Google Chrome 158로 127.0.0.1의 작은 로깅 프록시를 상대로 실행한 것입니다. 출력은 줄였고, 이 컴퓨터와 ISP의 공인 주소는 문서용 대역(192.0.2.x, 198.51.100.x, 203.0.113.x, 2001:db8::)으로 바꿨습니다.</p>
+<p>먼저 저희 도구에 관한 설명입니다. 저희 <a href="/tools/dns-leak">DNS 유출 테스트</a> 페이지는 내 리졸버를 식별하지 않습니다. 저희 서버가 HTTP로 본 IP와, 브라우저가 WebRTC로 노출하는 주소를 비교할 뿐입니다. 이 페이지가 무엇을 확인하는지, 그리고 이 페이지가 하지 않는 리졸버 테스트를 어떻게 실행하는지는 직접 리졸버를 테스트하는 부분에서 설명합니다.</p>
+
+<h2>프록시가 IP를 숨기는 동안 리졸버가 알게 되는 것</h2>
+<p>조회는 이름의 주소를 묻는 작은 패킷이며, 내 IP에서 나갑니다. 리졸버를 운영하는 쪽은 그 이름을 내 주소와 시각 옆에 기록할 수 있습니다. 대부분의 가정용 회선에서 그 주체는 ISP입니다. 공유기가 자신을 DNS 서버로 알려 주고 상위로 전달하기 때문입니다. 이 Mac에서 <code>scutil --dns</code>를 실행하면 흔한 모습이 나옵니다. 공유기의 리졸버 하나와, macOS가 .local 이름용으로 유지하는 멀티캐스트 DNS 항목입니다.</p>
+<pre><code>$ scutil --dns
+resolver #1
+  nameserver[0] : 192.168.1.1
+  if_index : 15 (en0)
+  flags    : Request A records
+  reach    : 0x00020002 (Reachable,Directly Reachable Address)
+resolver #2
+  domain   : local
+  options  : mdns
+...</code></pre>
+<p>프록시가 바꾸는 것은 웹사이트에 보이는 주소입니다. 조회가 프록시를 거치지 않았다면 리졸버의 로그에는 아무 영향도 없습니다.</p>
+<p>공개 리졸버는 사람들이 생각하는 것보다 많은 정보를 넘길 수 있습니다. EDNS Client Subnet(ECS)을 쓰면 리졸버가 내 주소의 일부를 권한 네임서버에 전달해, CDN이 가까운 서버를 고르게 할 수 있습니다. 이를 정의한 <a href="https://www.rfc-editor.org/rfc/rfc7871" target="_blank" rel="noopener noreferrer">RFC 7871</a>은 IPv4 주소를 24비트로 잘라 보내라고 권장하는데, 그래도 ISP 안의 256개 주소 대역 하나까지는 좁혀집니다. Google은 자사 네임서버가 받은 내용을 응답으로 돌려주는 테스트용 이름을 운영하므로 이 과정을 직접 볼 수 있습니다.</p>
+<pre><code>$ dig +short TXT o-o.myaddr.l.google.com @8.8.8.8
+"192.0.2.21"
+"edns0-client-subnet 203.0.113.0/24"
+
+$ dig +short TXT o-o.myaddr.l.google.com @1.1.1.1
+"2001:db8:cf::6"
+
+$ dig +short TXT o-o.myaddr.l.google.com @9.9.9.9
+"192.0.2.30"</code></pre>
+<p>8.8.8.8을 거치면 Google의 네임서버는 두 가지를 보았습니다. Google 리졸버의 주소와, 이 Mac이 속한 /24 대역입니다. Cloudflare의 1.1.1.1과 Quad9의 9.9.9.9를 거치면 리졸버만 보았습니다. 이제 Google Public DNS로 이름을 로컬에서 조회한 뒤 다른 나라의 프록시를 거쳐 접속하는 스크립트를 떠올려 보세요. 대상의 DNS 제공업체가 ECS를 받아들이면, 프록시에서 연결이 도착하기 직전에 내 집의 서브넷을 알게 되고, CDN은 출구 근처가 아니라 우리 집 근처의 엣지 서버로 응답할 수 있습니다. 그러면 경로가 느려지고 위치가 어긋나는데, <a href="/blog/why-does-my-ip-show-the-wrong-location">내 IP 위치가 엉뚱하게 나오는 이유</a>에서 설명한 것과 같은 종류의 불일치입니다. 프록시가 조회하면 함께 전달되는 서브넷은 프록시의 것입니다.</p>
+
+<h2>질문은 하나입니다: 누가 이름을 주소로 바꾸는가</h2>
+<p>모든 프록시 프로토콜에는 클라이언트가 프록시에 어디로 연결할지 알려 주는 순간이 있습니다. 그 메시지에 무엇을 담는지를 보면 먼저 로컬 조회가 있었는지 알 수 있습니다.</p>
+<table>
+  <thead>
+    <tr><th>클라이언트 설정</th><th>프록시가 받는 것</th><th>대상을 조회하는 주체</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>HTTP 프록시, https:// URL</td><td><code>CONNECT example.com:443</code></td><td>프록시</td></tr>
+    <tr><td>HTTP 프록시, http:// URL</td><td>요청 줄에 담긴 전체 URL</td><td>프록시</td></tr>
+    <tr><td>SOCKS4</td><td>4바이트 IPv4 주소</td><td>내 컴퓨터</td></tr>
+    <tr><td>SOCKS4a</td><td>호스트 이름</td><td>프록시</td></tr>
+    <tr><td>SOCKS5, 주소 유형 0x01 또는 0x04</td><td>IPv4 또는 IPv6 주소</td><td>내 컴퓨터</td></tr>
+    <tr><td>SOCKS5, 주소 유형 0x03</td><td>호스트 이름</td><td>프록시</td></tr>
+  </tbody>
+</table>
+<p>SOCKS5는 둘 다 허용합니다. <a href="https://www.rfc-editor.org/rfc/rfc1928" target="_blank" rel="noopener noreferrer">RFC 1928</a>은 연결 요청에 주소 유형 바이트(ATYP)를 정의합니다. IPv4는 X'01', 도메인 이름은 X'03', IPv6는 X'04'입니다. 프로토콜은 어느 쪽이든 상관하지 않고 클라이언트가 고릅니다. curl의 관례에서 <code>socks5://</code>는 “로컬에서 조회하고 주소를 보낸다”, <code>socks5h://</code>는 “호스트 이름을 보낸다”는 뜻이며, <a href="https://everything.curl.dev/usingcurl/proxies/socks.html" target="_blank" rel="noopener noreferrer">Everything curl의 SOCKS 장</a>에는 SOCKS4와 SOCKS4a를 포함해 각 방식에서 어느 쪽이 조회하는지 정리되어 있습니다. <a href="https://requests.readthedocs.io/en/latest/user/advanced/#socks" target="_blank" rel="noopener noreferrer">Python requests도 같은 규칙을 문서화</a>하고 있으며 의도적으로 curl을 따랐다고 밝힙니다.</p>
+
+<h3>SOCKS5 프록시가 curl에서 실제로 받는 것</h3>
+<p>문서를 믿는 대신 전송되는 내용으로 차이를 보려고, 127.0.0.1:1080에서 수신하며 SOCKS5와 HTTP CONNECT를 모두 처리하고 각 요청을 기록하며 트래픽을 중계하는 약 100줄짜리 Python 프록시를 만들었습니다. 그런 다음 같은 URL에 curl 요청을 세 번 보냈습니다.</p>
+<pre><code>$ curl -sv -o /dev/null -x socks5://127.0.0.1:1080 https://example.com
+* Host example.com:443 was resolved.
+* SOCKS5 connect to 104.20.23.154:443 (locally resolved)
+
+$ curl -sv -o /dev/null -x socks5h://127.0.0.1:1080 https://example.com
+* SOCKS5 connect to example.com:443 (remotely resolved)
+
+$ curl -sv -o /dev/null -x http://127.0.0.1:1080 https://example.com
+&gt; CONNECT example.com:443 HTTP/1.1
+
+# 프록시가 기록한 내용
+SOCKS5 CMD=1 ATYP=0x01 (IPv4) target=104.20.23.154:443
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=example.com:443
+HTTP  CONNECT example.com:443 HTTP/1.1</code></pre>
+<p><code>socks5://</code>에서 curl은 시스템 리졸버에 example.com을 물어본 뒤 프록시에 주소만 넘겼습니다. 실제 프록시는 올바른 서버에 연결하므로 아무것도 고장난 것처럼 보이지 않습니다. 이 유출을 놓치기 쉬운 이유가 바로 그것입니다. 모든 것이 정상으로 작동합니다. 나머지 두 요청은 이름을 그대로 넘겼고 로컬에서는 조회하지 않았습니다.</p>
+<p>어느 경우든 curl은 프록시 자체의 호스트 이름은 로컬에서 조회합니다. 이 조회가 리졸버에 알리는 것은 어떤 프록시 서비스를 쓰는지이지 어떤 사이트에 방문하는지가 아닙니다. 이를 피하려면 프록시를 IP 주소로 설정하는 수밖에 없습니다.</p>
+
+<h3>브라우저: Chrome은 항상 이름을 보내고, Firefox는 128부터 기본값이 그렇습니다</h3>
+<p><a href="https://chromium.googlesource.com/chromium/src/+/main/net/docs/proxy.md" target="_blank" rel="noopener noreferrer">Chromium 프록시 문서</a>에 따르면 Chrome은 SOCKS5 프록시에서 항상 이름 조회를 프록시에 맡기고 이를 바꾸는 옵션이 없으며, SOCKS4a를 쓰지 않기 때문에 SOCKS4에서는 항상 로컬에서 조회하고, SOCKS5 인증 방식은 전혀 지원하지 않습니다. 새 헤드리스 Chrome 158 프로필을 로깅 프록시로 지정하고 example.com을 로드했습니다. 프록시에는 약 1초 동안 SOCKS5 연결이 12건 들어왔고 모두 ATYP 0x03이었습니다.</p>
+<pre><code>SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=clients2.google.com:80
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=www.gstatic.com:443
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=accounts.google.com:443
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=update.googleapis.com:443
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=example.com:443
+...</code></pre>
+<p>12건 가운데 10건은 Chrome이 Google로 보낸 자체 백그라운드 요청이었습니다. 프록시를 쓰는 브라우저가 내가 연 페이지만 가져오는 것은 아니라는 점을 보여 줍니다.</p>
+<p>Firefox는 예전에는 “SOCKS v5 사용 시 프록시 DNS”를 체크하지 않으면 로컬에서 조회했습니다. <a href="https://bugzilla.mozilla.org/show_bug.cgi?id=1741375" target="_blank" rel="noopener noreferrer">Mozilla 버그 1741375</a>가 Firefox 128에서 이를 바꿨습니다. 설정을 둘로 나누어 <code>network.proxy.socks5_remote_dns</code>는 이제 기본값이 true이고, 이제 SOCKS4만 다루는 <code>network.proxy.socks_remote_dns</code>는 꺼진 채로 남았습니다. 128보다 오래된 Firefox에서는 직접 체크하세요.</p>
+<p>브라우저는 여전히 자체적으로 몇 가지를 조회합니다. Chrome은 SOCKS5를 설정해도 WebRTC가 쓰는 STUN 서버를 로컬 리졸버로 조회합니다. <code>--host-resolver-rules</code>로 로컬 DNS를 막았더니 STUN 단계가 실패했습니다. STUN은 페이지가 프록시 뒤에 있는 내 실제 IP를 알아내는 경로이기도 한데, 이것은 해결 방법이 따로 있는 별개의 유출이며 <a href="/blog/webrtc-leak-real-ip-behind-proxy">WebRTC가 프록시 뒤의 IP를 노출하는 방식</a>에서 다룹니다.</p>
+
+<h2>내 리졸버를 직접 테스트하는 방법 (저희 페이지는 하지 않습니다)</h2>
+<p>저희 DNS 유출 테스트 페이지가 확인하는 것은 다음과 같습니다. 저희 서버가 내 HTTP 요청에서 본 IP와 그 국가, ISP, 역방향 DNS 이름, 브라우저가 WebRTC로 드러내는 IPv4 주소, 그리고 둘이 다른지 여부입니다. DNS-over-HTTPS 두 줄은 저희 서버가 Cloudflare와 Google에 보낸 example.com 조회 결과입니다. 그 서비스들이 응답한다는 것을 보여 줄 뿐 내 컴퓨터에 대해서는 아무것도 알려 주지 않습니다. 따라서 이 페이지의 녹색 결과는 “WebRTC 불일치 없음”이지 “DNS 유출 없음”이 아닙니다. 리졸버 자체를 테스트하는 방법은 다음 세 가지입니다.</p>
+
+<h3>브라우저에서: 아무도 요청한 적 없는 이름을 조회하게 하기</h3>
+<p>리졸버 테스트는 테스트 사이트가 관리하는 도메인 아래의 임의의 하위 도메인 몇 개를 브라우저가 가져오게 합니다. k3x9q2.test.example 같은 이름입니다. 어떤 리졸버도 이 이름을 캐시하고 있지 않으므로 모든 조회는 사이트의 권한 네임서버까지 가고, 그 네임서버는 물어본 리졸버의 주소를 기록해 내게 보여 줍니다. dnsleaktest.com(확장 테스트 실행), browserleaks.com/dns, ipleak.net이 모두 이 방식입니다.</p>
+<ol>
+  <li>프록시를 끈 상태에서 테스트를 실행하고 리졸버와 그 ISP를 기록합니다.</li>
+  <li>같은 브라우저에서 프록시를 켜고, 캐시된 조회와 열린 연결이 사라지도록 브라우저를 재시작한 뒤 테스트를 다시 실행합니다.</li>
+  <li>HTTP 프록시이거나 원격 DNS를 쓰는 SOCKS5라면 목록이 프록시의 네트워크나 출구 근처의 리졸버로 바뀌어야 합니다. 내 ISP나 평소 쓰는 공개 리졸버가 그대로 있다면 브라우저가 로컬에서 조회하고 있는 것입니다.</li>
+</ol>
+<p>사람들이 헷갈리는 점이 두 가지 있습니다. 대형 공개 리졸버는 내가 어디에 있든 자기 네트워크의 주소로 나타나므로, 운영사의 이름만 보지 말고 국가와 목록이 바뀌었는지를 기준으로 판단하세요. 그리고 브라우저 테스트는 그 브라우저만 확인합니다. 스크립트, 메일 클라이언트, OS 업데이트는 각자의 프록시 설정을 갖고 있거나 아예 갖고 있지 않습니다.</p>
+
+<h3>터미널에서: 리졸버에게 누구인지 묻기</h3>
+<p>Akamai는 자신에게 물어본 리졸버의 주소로 응답하는 이름을 운영합니다. 기본 리졸버로 조회하고, 이어서 공개 리졸버 두어 곳으로 조회해 보세요.</p>
+<pre><code>$ dig +short whoami.akamai.net
+198.51.100.53        # 공유기가 전달하는 ISP 리졸버
+$ dig +short whoami.akamai.net @1.1.1.1
+192.0.2.10           # Cloudflare 네트워크의 주소
+$ dig +short whoami.akamai.net @8.8.8.8
+192.0.2.20           # Google 네트워크의 주소</code></pre>
+<p>Mac에서는 첫 번째 결과를 조심해서 보세요. dig는 서버를 /etc/resolv.conf에서 읽는데, macOS에서 이 파일은 대부분의 프로세스가 이름 확인에 “참조하지 않는다”는 Apple의 안내문으로 시작합니다. VPN 클라이언트가 추가하는 도메인별 리졸버를 포함한 실제 구성은 <code>scutil --dns</code>가 출력합니다. Safari나 curl이 하는 방식 그대로 이름을 조회하려면 <code>dscacheutil -q host -a name example.com</code>을 쓰세요. Windows에서는 <code>Resolve-DnsName</code>이 시스템 리졸버를 거치고, systemd-resolved를 쓰는 Linux에서는 <code>resolvectl query</code>가 그렇습니다.</p>
+<p>앞에서 본 <code>o-o.myaddr.l.google.com</code> 조회는 이 확인의 두 번째 절반입니다. 내가 쓰는 리졸버에 대해 실행해서 서브넷이 조회와 함께 전달되는지 보세요.</p>
+
+<h3>스크립트나 앱에서: 보내는 내용을 잡아내기</h3>
+<p>코드에서 가장 믿을 만한 확인 방법은, 연결 요청을 기록한 뒤 거부하는 가짜 SOCKS5 서버를 가리키게 하는 것입니다. 전체 코드는 다음과 같습니다(Python 3.8 이상, 표준 라이브러리만 사용).</p>
+<pre><code># socks5-sniff.py: SOCKS5 클라이언트의 요청을 기록한 뒤 거부
+import socket
+
+srv = socket.create_server(("127.0.0.1", 1081))
+print("listening on 127.0.0.1:1081", flush=True)
+while True:
+    c, _ = srv.accept()
+    c.recv(262)                        # 인사: 버전, 인증 방식
+    c.sendall(bytes([5, 0]))           # "인증 없음" 선택
+    req = c.recv(262)                  # VER CMD RSV ATYP ADDR PORT
+    atyp, port = req[3], int.from_bytes(req[-2:], "big")
+    if atyp == 1:
+        print("IPv4", socket.inet_ntoa(req[4:8]), port, "&lt;- client resolved it", flush=True)
+    elif atyp == 3:
+        print("NAME", req[5:5 + req[4]].decode(), port, "&lt;- proxy would resolve it", flush=True)
+    elif atyp == 4:
+        print("IPv6", socket.inet_ntop(socket.AF_INET6, req[4:20]), port, "&lt;- client resolved it", flush=True)
+    c.sendall(bytes([5, 2, 0, 1, 0, 0, 0, 0, 0, 0]))  # "not allowed by ruleset"
+    c.close()</code></pre>
+<p>실행한 다음 클라이언트가 사용자 이름이나 비밀번호 없이 127.0.0.1:1081을 가리키게 하세요. 이 스니퍼는 무인증 방식만 제공하기 때문입니다. 아래는 curl 호출 네 가지이며, curl과 다른 많은 도구가 읽는 ALL_PROXY 변수도 포함합니다.</p>
+<pre><code>$ curl -s -x socks5://127.0.0.1:1081 https://example.org
+$ curl -s -x socks5h://127.0.0.1:1081 https://example.org
+$ ALL_PROXY=socks5://127.0.0.1:1081 curl -s https://www.wikipedia.org
+$ curl -s --socks5-hostname 127.0.0.1:1081 https://www.wikipedia.org
+
+listening on 127.0.0.1:1081
+IPv4 104.20.26.136 443 &lt;- client resolved it
+NAME example.org 443 &lt;- proxy would resolve it
+IPv4 103.102.166.224 443 &lt;- client resolved it
+NAME www.wikipedia.org 443 &lt;- proxy would resolve it</code></pre>
+<p>NAME 줄은 클라이언트가 실제 프록시에도 호스트 이름을 넘긴다는 뜻입니다. IPv4나 IPv6 줄은 클라이언트가 먼저 이름을 조회했다는 뜻입니다. 스니퍼는 기록한 뒤 연결을 거부하므로 모든 curl 호출이 오류로 끝나는 것이 정상입니다. root 권한이 있다면 패킷 캡처가 또 하나의 확실한 확인입니다. Mac에서 <code>sudo tcpdump -n -i en0 port 53</code>(Linux에서는 <code>-i any</code>)을 실행하면 평문 DNS 질의가 나가는 모습이 보입니다. DNS over HTTPS나 TLS는 볼 수 없습니다.</p>
+
+<h2>클라이언트별 해결 방법</h2>
+<table>
+  <thead>
+    <tr><th>클라이언트</th><th>기본 동작</th><th>해결</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>socks5://</code> 또는 <code>ALL_PROXY=socks5://</code>를 쓰는 curl</td><td>로컬에서 조회</td><td><code>socks5h://</code> 또는 <code>--socks5-hostname</code> 사용</td></tr>
+    <tr><td><code>http://</code> 프록시를 쓰는 curl</td><td>프록시가 조회</td><td>바꿀 것 없음</td></tr>
+    <tr><td><code>socks5://</code>를 쓰는 Python requests</td><td>로컬에서 조회</td><td><code>socks5h://</code> 사용</td></tr>
+    <tr><td>Firefox 128 이상, SOCKS v5</td><td>프록시가 조회</td><td>“SOCKS v5 사용 시 프록시 DNS”를 체크한 상태로 유지</td></tr>
+    <tr><td>Firefox 128 이전, SOCKS v5</td><td>로컬에서 조회</td><td>“SOCKS v5 사용 시 프록시 DNS” 체크</td></tr>
+    <tr><td>Chrome 등 Chromium 브라우저, SOCKS5</td><td>프록시가 조회</td><td>예외적인 조회를 막으려면 <code>--host-resolver-rules</code> 추가. SOCKS5 인증이 없으므로 로그인이 있는 프록시는 HTTP 엔드포인트 사용</td></tr>
+    <tr><td>SOCKS4를 쓰는 모든 것</td><td>로컬에서 조회, IPv4만</td><td>원격 DNS를 쓰는 SOCKS5나 HTTP 프록시로 전환</td></tr>
+  </tbody>
+</table>
+
+<h3>curl과 Python</h3>
+<pre><code># 요청 한 번
+curl -x socks5h://USER:PASS@proxy.example.com:1080 https://example.com
+
+# 이 셸의 모든 curl
+export ALL_PROXY=socks5h://USER:PASS@proxy.example.com:1080</code></pre>
+<p>requests에서는 <code>pip install "requests[socks]"</code>로 SOCKS 지원을 설치한 다음, 두 키 모두에 h가 붙은 방식을 쓰세요.</p>
+<pre><code>import requests
+
+proxy = "socks5h://USER:PASS@proxy.example.com:1080"
+r = requests.get("https://example.com",
+                 proxies={"http": proxy, "https": proxy},
+                 timeout=30)
+print(r.status_code)</code></pre>
+<p>h를 빼면 requests는 연결하기 전에 내 컴퓨터에서 이름을 조회합니다. 다른 라이브러리는 문서만 보고 짐작하지 말고 위의 스니퍼를 실행해 로그를 읽으세요.</p>
+
+<h3>Chrome, Puppeteer, Playwright</h3>
+<pre><code>google-chrome --proxy-server="http://proxy.example.com:8080" --host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE proxy.example.com"</code></pre>
+<p>두 번째 플래그는 프록시 자신의 호스트 이름을 제외하고, Chrome이 직접 하려는 모든 조회를 실패하게 만듭니다. 페이지는 프록시가 조회하므로 그대로 로드됩니다. 이렇게 로컬 DNS를 막은 HTTP 프록시 환경에서 Chrome 158은 테스트에서 example.com을 정상적으로 로드했고, 프록시는 이름이 그대로 담긴 <code>CONNECT example.com:443</code>을 받았습니다. WebRTC의 STUN 단계처럼 로컬 조회가 필요한 것은 작동을 멈추는데, 이것이 목적입니다. macOS에서 실행 파일은 /Applications/Google Chrome.app/Contents/MacOS/Google Chrome입니다. Puppeteer와 Playwright는 같은 플래그를 실행 인수로 전달합니다.</p>
+<pre><code>const browser = await chromium.launch({
+  proxy: { server: 'http://proxy.example.com:8080', username: 'USER', password: 'PASS' },
+  args: ['--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE proxy.example.com'],
+});</code></pre>
+
+<h2>유출하는 쪽이 VPN일 때</h2>
+<p>DNS 유출 테스트를 검색하는 사람 대부분은 VPN을 쓰고 있으며, VPN은 이름을 프록시에 넘기는 것이 아니라 경로를 바꾸기 때문에 원인이 다릅니다.</p>
+<ul>
+  <li><strong>Windows는 모든 네트워크에 묻습니다.</strong> Microsoft가 설명하는 “스마트 멀티홈 이름 확인 끄기” 정책(네트워크, DNS 클라이언트)은, 이를 사용해도 DNS 질의가 먼저 모든 네트워크로 나간다고 밝힙니다. 이 정책이 막는 것은 병렬로 나가는 LLMNR과 NetBIOS 질의뿐입니다. 그러니 흔히 보이는 조언대로 이 정책을 바꿔도 구멍은 막히지 않습니다. VPN 클라이언트가 터널 밖의 DNS를 차단해야 하며, 대부분 “DNS 유출 방지”라는 이름으로 제공합니다.</li>
+  <li><strong>IPv4 전용 터널 바깥의 IPv6.</strong> 공유기가 IPv6 DNS 서버를 알려 주는데 VPN이 IPv4만 전달하면, 그 서버로 가는 조회는 그대로 나갑니다. IPv6를 터널링하거나 차단하는 VPN을 쓰세요.</li>
+  <li><strong>브라우저의 DNS over HTTPS.</strong> Chrome, Edge, Firefox는 조회를 DoH 제공업체로 직접 보낼 수 있습니다. 암호화로 ISP가 읽지는 못하지만, 이번 세션에 내가 고르지 않은 리졸버라는 점은 같고, 그 제공업체가 ECS를 보내면 네임서버는 여전히 내 서브넷을 받습니다. 보안 DNS를 VPN의 리졸버로 지정하거나, 연결된 동안에는 끄세요.</li>
+  <li><strong>스플릿 터널링.</strong> 터널에서 제외한 앱은 설계상 일반 리졸버를 씁니다.</li>
+</ul>
+<p>재연결, 네트워크 변경, OS 업데이트 뒤에는 브라우저 테스트를 다시 실행하세요. DNS 설정은 조용히 원래대로 돌아가는 종류의 설정입니다. 그런 다음 <a href="/blog/how-to-test-if-your-proxy-is-working">프록시 테스트 방법</a>의 점검으로 출구 자체를 확인하세요.</p>
+
+<h2>BuyProxy 엔드포인트로 조회 유출 없이 사용하기</h2>
+<p>프록시는 자신이 받은 이름만 조회할 수 있으므로, 어느 제공업체를 쓰든 해결책은 내 클라이언트에 있습니다. <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-dns-leak-test-what-it-is-and-how-to-fix-it" target="_blank" rel="noopener">BuyProxy</a>는 사용자 이름과 비밀번호 인증으로 HTTP, HTTPS, SOCKS5를 지원하고 SOCKS4는 제공하지 않습니다. 따라서 위 표의 로컬 조회 함정을 피하려면 스크립트에는 <code>socks5h://</code>를 쓰고, Chrome이 SOCKS5에 로그인조차 할 수 없는 브라우저에서는 HTTP 엔드포인트를 쓰면 됩니다. 주거용 프록시는 195개국 이상에서 국가를 지정할 수 있고 $0.99/GB부터 시작합니다. 국가 단위로는 부족할 때는 $1.99/GB부터인 <a href="https://www.buyproxy.org/premium-residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-dns-leak-test-what-it-is-and-how-to-fix-it" target="_blank" rel="noopener">프리미엄 주거용</a>에서 주, 도시, ASN까지 지정할 수 있습니다. 최소 충전 금액은 $5이고 크레딧은 만료되지 않으며 카드나 암호화폐로 결제할 수 있습니다. 모든 요금은 <a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-dns-leak-test-what-it-is-and-how-to-fix-it" target="_blank" rel="noopener">요금 페이지</a>에 있습니다.</p>

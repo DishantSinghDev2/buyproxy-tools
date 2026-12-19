@@ -1,0 +1,192 @@
+<!--
+title: DNS 泄漏是什么：如何检查解析器并修复
+description: DNS 泄漏测试能告诉你是哪个解析器在处理你的查询。用真实的 curl、Chrome 和 dig 测试展示 SOCKS5 如何泄漏、socks5h 解决了什么，以及怎么检查。
+tags: dns泄漏, socks5, 代理隐私
+date: 2026-12-19
+-->
+<p>DNS 泄漏测试会告诉你，是哪个 DNS 解析器在替你把主机名转换成 IP 地址。请在开着代理或 VPN 的情况下运行它。如果结果里仍然是你的 ISP 的解析器，或者你的路由器平时用的那个公共解析器，那么你访问的网站的名称就是在隧道之外被查询的，尽管连接本身是从代理的 IP 发出去的。对代理来说，原因几乎总是客户端的一个设置：SOCKS5 客户端自己解析名称（<code>socks5://</code>），而不是把主机名交给代理（<code>socks5h://</code>）。对于你所请求的网站，HTTP 代理没有这个问题。</p>
+<p>下面的一切，都是 2026 年 12 月 2 日在一台 Mac（macOS 27.0.1）上，用 curl 8.7.1、dig 9.10.6 和 Google Chrome 158，针对 127.0.0.1 上一个带日志的小型代理运行的。输出已精简，属于这台机器及其 ISP 的公网地址，已替换成文档用的地址段（192.0.2.x、198.51.100.x、203.0.113.x、2001:db8::）。</p>
+<p>先说明一下我们自己的工具：我们的 <a href="/tools/dns-leak">DNS 泄漏测试</a>页面并不识别你的解析器。它做的是把我们的服务器通过 HTTP 看到的 IP，与你的浏览器通过 WebRTC 暴露的地址做对比。“自己测试解析器”一节会说明该页面检查什么，以及怎样运行它没有做的解析器测试。</p>
+
+<h2>代理隐藏了你的 IP，解析器却能知道什么</h2>
+<p>一次查询就是一个小数据包，询问某个名称的地址，而它是从你的 IP 发出的。运行解析器的人可以把这个名称连同你的地址和时间戳一起记下来。在大多数家庭宽带上，这个人就是 ISP：路由器把自己当作 DNS 服务器分发出去，再把查询转发给上游。在这台 Mac 上，<code>scutil --dns</code> 显示的是常见的情形：路由器上有一个解析器，另外还有 macOS 为 .local 名称保留的多播 DNS 条目：</p>
+<pre><code>$ scutil --dns
+resolver #1
+  nameserver[0] : 192.168.1.1
+  if_index : 15 (en0)
+  flags    : Request A records
+  reach    : 0x00020002 (Reachable,Directly Reachable Address)
+resolver #2
+  domain   : local
+  options  : mdns
+...</code></pre>
+<p>代理改变的是网站看到的地址。如果查询根本没有经过代理，它对解析器的日志不起任何作用。</p>
+<p>公共解析器传递的信息可能比人们以为的更多。EDNS Client Subnet（ECS）让解析器可以把你地址的一部分转发给权威域名服务器，使 CDN 能选择附近的服务器。定义它的 <a href="https://www.rfc-editor.org/rfc/rfc7871" target="_blank" rel="noopener noreferrer">RFC 7871</a> 建议把 IPv4 地址截断到 24 位，这仍然能把你缩小到你的 ISP 那里一段 256 个地址的范围。Google 运行着一个测试用的名称，它的应答会回显其域名服务器收到的内容，所以你可以亲眼看到这件事：</p>
+<pre><code>$ dig +short TXT o-o.myaddr.l.google.com @8.8.8.8
+"192.0.2.21"
+"edns0-client-subnet 203.0.113.0/24"
+
+$ dig +short TXT o-o.myaddr.l.google.com @1.1.1.1
+"2001:db8:cf::6"
+
+$ dig +short TXT o-o.myaddr.l.google.com @9.9.9.9
+"192.0.2.30"</code></pre>
+<p>通过 8.8.8.8，Google 的域名服务器看到了两样东西：Google 解析器的地址，以及我们的 Mac 所在的那个 /24。通过 Cloudflare 的 1.1.1.1 和 Quad9 的 9.9.9.9，它只看到了解析器。现在设想一个脚本：先通过 Google Public DNS 在本地解析名称，然后通过另一个国家的代理去连接。如果目标的 DNS 提供商接受 ECS，它会在代理发来连接的前一刻得知你家的子网，CDN 可能因此返回一个离你家近而不是离出口近的边缘服务器。这会带来更慢的路径和位置不一致，这与<a href="/blog/why-does-my-ip-show-the-wrong-location">为什么你的 IP 显示的位置不对</a>里讲的是同一类分歧。如果由代理来做查询，随之发出的任何子网都是代理的。</p>
+
+<h2>一个问题就能判定：谁把名称转换成地址</h2>
+<p>每种代理协议里，都有一个时刻是客户端告诉代理要连到哪里。它在那条消息里放了什么，就说明之前有没有发生过本地查询。</p>
+<table>
+  <thead>
+    <tr><th>客户端设置</th><th>代理收到什么</th><th>谁来解析目标</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>HTTP 代理，https:// URL</td><td><code>CONNECT example.com:443</code></td><td>代理</td></tr>
+    <tr><td>HTTP 代理，http:// URL</td><td>请求行里的完整 URL</td><td>代理</td></tr>
+    <tr><td>SOCKS4</td><td>一个 4 字节的 IPv4 地址</td><td>你的机器</td></tr>
+    <tr><td>SOCKS4a</td><td>一个主机名</td><td>代理</td></tr>
+    <tr><td>SOCKS5，地址类型 0x01 或 0x04</td><td>一个 IPv4 或 IPv6 地址</td><td>你的机器</td></tr>
+    <tr><td>SOCKS5，地址类型 0x03</td><td>一个主机名</td><td>代理</td></tr>
+  </tbody>
+</table>
+<p>SOCKS5 两种都允许。<a href="https://www.rfc-editor.org/rfc/rfc1928" target="_blank" rel="noopener noreferrer">RFC 1928</a> 在连接请求里定义了一个地址类型字节（ATYP）：X'01' 表示 IPv4，X'03' 表示域名，X'04' 表示 IPv6。协议并不关心用哪一种，由客户端选择。curl 的约定是：<code>socks5://</code> 表示“在本地解析并发送地址”，<code>socks5h://</code> 表示“发送主机名”，而 <a href="https://everything.curl.dev/usingcurl/proxies/socks.html" target="_blank" rel="noopener noreferrer">Everything curl 的 SOCKS 一章</a>列出了每种协议前缀由哪一方解析，包括 SOCKS4 和 SOCKS4a。<a href="https://requests.readthedocs.io/en/latest/user/advanced/#socks" target="_blank" rel="noopener noreferrer">Python requests 的文档里有同样的规则</a>，并且说明它是有意跟随 curl 的。</p>
+
+<h3>SOCKS5 代理实际从 curl 收到了什么</h3>
+<p>为了在网络线路上看到差别，而不是相信文档，我们写了一个约 100 行的 Python 代理，监听 127.0.0.1:1080，同时支持 SOCKS5 和 HTTP CONNECT，记录每个请求并转发流量。然后我们向同一个 URL 发了三个 curl 请求：</p>
+<pre><code>$ curl -sv -o /dev/null -x socks5://127.0.0.1:1080 https://example.com
+* Host example.com:443 was resolved.
+* SOCKS5 connect to 104.20.23.154:443 (locally resolved)
+
+$ curl -sv -o /dev/null -x socks5h://127.0.0.1:1080 https://example.com
+* SOCKS5 connect to example.com:443 (remotely resolved)
+
+$ curl -sv -o /dev/null -x http://127.0.0.1:1080 https://example.com
+&gt; CONNECT example.com:443 HTTP/1.1
+
+# 代理记录的内容
+SOCKS5 CMD=1 ATYP=0x01 (IPv4) target=104.20.23.154:443
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=example.com:443
+HTTP  CONNECT example.com:443 HTTP/1.1</code></pre>
+<p>用 <code>socks5://</code> 时，curl 先向系统解析器查询 example.com，然后只给代理一个裸地址。真正的代理会连到正确的服务器，所以一切看起来都没问题。这正是这种泄漏容易被忽略的原因：一切都能用。另外两个请求交出的是名称，从未在本地解析过。</p>
+<p>在所有情况下，curl 仍然会在本地解析代理自己的主机名。这次查询告诉你的解析器你用的是哪家代理服务，而不是你访问了哪些网站，要避开它，唯一的办法是用 IP 地址来配置代理。</p>
+
+<h3>浏览器：Chrome 总是发送名称，Firefox 从 128 版起默认如此</h3>
+<p><a href="https://chromium.googlesource.com/chromium/src/+/main/net/docs/proxy.md" target="_blank" rel="noopener noreferrer">Chromium 的代理文档</a>说，用 SOCKS5 代理时，Chrome 总是把名称解析交给代理，而且没有选项可以改变；用 SOCKS4 时它总是在本地解析，因为它不使用 SOCKS4a；并且它完全不支持任何 SOCKS5 认证方式。我们让一个全新的 Chrome 158 无头配置文件指向这个带日志的代理，并加载 example.com。代理在大约一秒内看到了 12 个 SOCKS5 连接，每一个的 ATYP 都是 0x03：</p>
+<pre><code>SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=clients2.google.com:80
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=www.gstatic.com:443
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=accounts.google.com:443
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=update.googleapis.com:443
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=example.com:443
+...</code></pre>
+<p>这十二个里有十个是 Chrome 自己对 Google 的后台请求，这提醒我们：使用代理的浏览器从来不只是在获取你要打开的那个页面。</p>
+<p>以前，除非你勾选“Proxy DNS when using SOCKS v5”，否则 Firefox 会在本地解析。<a href="https://bugzilla.mozilla.org/show_bug.cgi?id=1741375" target="_blank" rel="noopener noreferrer">Mozilla bug 1741375</a> 在 Firefox 128 里改变了这一点，把这个首选项拆成两个：<code>network.proxy.socks5_remote_dns</code> 现在默认为 true，而现在只管 SOCKS4 的 <code>network.proxy.socks_remote_dns</code> 仍然是关闭的。在任何早于 128 的 Firefox 上，请自己勾选这个选项。</p>
+<p>浏览器仍然会自己做几次查询。Chrome 即使配置了 SOCKS5，也会通过本地解析器解析 WebRTC 使用的 STUN 服务器：我们用 <code>--host-resolver-rules</code> 屏蔽本地 DNS 后，STUN 这一步就失败了。STUN 也是网页在代理背后找出你真实 IP 的方式，那是另一种有自己修复办法的泄漏，见<a href="/blog/webrtc-leak-real-ip-behind-proxy">WebRTC 如何在代理后面暴露你的 IP</a>。</p>
+
+<h2>自己测试解析器，因为我们的页面不做这件事</h2>
+<p>我们的 DNS 泄漏测试页面具体检查的是：我们的服务器在你的 HTTP 请求上看到的 IP，连同它的国家、ISP 和反向 DNS 名称；你的浏览器通过 WebRTC 暴露的 IPv4 地址；以及这两者是否不同。那两行 DNS-over-HTTPS 是我们的服务器向 Cloudflare 和 Google 对 example.com 做的查询。它们只说明这些服务有应答，与你的机器无关。所以那里显示绿色，意思是“没有 WebRTC 不一致”，而不是“没有 DNS 泄漏”。下面三种方法测试的才是解析器本身。</p>
+
+<h3>在浏览器里：让它去查一个没人问过的名称</h3>
+<p>解析器测试会让你的浏览器去获取测试网站所控制的某个域名下的几个随机子域名，类似 k3x9q2.test.example。没有任何解析器缓存过这些名称，所以每次查询都要一路走到该网站的权威域名服务器，它会记录发来询问的解析器的地址，并显示给你。dnsleaktest.com（运行扩展测试）、browserleaks.com/dns 和 ipleak.net 都是这个原理。</p>
+<ol>
+  <li>关闭代理运行测试，记下解析器及其 ISP。</li>
+  <li>在同一个浏览器里打开代理，重启浏览器，丢掉缓存的查询和已打开的连接，再运行一次测试。</li>
+  <li>用 HTTP 代理，或用带远程 DNS 的 SOCKS5 时，列表应该变成代理所在网络内或出口附近的解析器。如果你的 ISP 或你常用的公共解析器仍然在里面，说明浏览器是在本地解析。</li>
+</ol>
+<p>有两点容易让人踩坑。大型公共解析器不论你在哪里，显示的都是它自己网络里的地址，所以要看国家，看列表有没有变，而不是只看运营者的名字。另外，浏览器测试只覆盖那一个浏览器。你的脚本、邮件客户端和系统更新程序，各有各的代理设置，或者根本没有。</p>
+
+<h3>在终端里：问解析器它是谁</h3>
+<p>Akamai 运行着一个名称，它会应答向它发出查询的那个解析器的地址。先通过默认解析器查询，再通过几个公共解析器查询：</p>
+<pre><code>$ dig +short whoami.akamai.net
+198.51.100.53        # 我们的路由器转发到的 ISP 解析器
+$ dig +short whoami.akamai.net @1.1.1.1
+192.0.2.10           # Cloudflare 网络里的一个地址
+$ dig +short whoami.akamai.net @8.8.8.8
+192.0.2.20           # Google 网络里的一个地址</code></pre>
+<p>在 Mac 上，请谨慎对待第一条结果。dig 从 /etc/resolv.conf 读取服务器，而在 macOS 上，这个文件开头就有苹果自己的说明，称大多数进程在解析名称时“不会参考”它。真正的配置，包括 VPN 客户端按域名添加的解析器，要看 <code>scutil --dns</code> 的输出。想像 Safari 或 curl 那样解析一个名称，用 <code>dscacheutil -q host -a name example.com</code>。在 Windows 上，<code>Resolve-DnsName</code> 走的是系统解析器；在使用 systemd-resolved 的 Linux 上，用 <code>resolvectl query</code>。</p>
+<p>前面的 <code>o-o.myaddr.l.google.com</code> 查询是这项检查的后半部分：对你所用的解析器运行它，看你的子网是否跟着查询一起发了出去。</p>
+
+<h3>对于脚本或应用：截获它发出的内容</h3>
+<p>对于代码，最可靠的检查，是让它指向一个假的 SOCKS5 服务器，由它记录连接请求，然后拒绝。下面就是全部内容（Python 3.8 或更高版本，只用标准库）：</p>
+<pre><code># socks5-sniff.py: 记录 SOCKS5 客户端请求的内容，然后拒绝
+import socket
+
+srv = socket.create_server(("127.0.0.1", 1081))
+print("listening on 127.0.0.1:1081", flush=True)
+while True:
+    c, _ = srv.accept()
+    c.recv(262)                        # 问候：版本、认证方式
+    c.sendall(bytes([5, 0]))           # 选择“无需认证”
+    req = c.recv(262)                  # VER CMD RSV ATYP ADDR PORT
+    atyp, port = req[3], int.from_bytes(req[-2:], "big")
+    if atyp == 1:
+        print("IPv4", socket.inet_ntoa(req[4:8]), port, "&lt;- client resolved it", flush=True)
+    elif atyp == 3:
+        print("NAME", req[5:5 + req[4]].decode(), port, "&lt;- proxy would resolve it", flush=True)
+    elif atyp == 4:
+        print("IPv6", socket.inet_ntop(socket.AF_INET6, req[4:20]), port, "&lt;- client resolved it", flush=True)
+    c.sendall(bytes([5, 2, 0, 1, 0, 0, 0, 0, 0, 0]))  # “规则集不允许”
+    c.close()</code></pre>
+<p>运行它，然后让你的客户端指向 127.0.0.1:1081，不要填用户名和密码，因为这个嗅探器只提供“无需认证”这一种方式。下面是四次 curl 调用，其中包括 curl 和许多其他工具都会读取的 ALL_PROXY 变量：</p>
+<pre><code>$ curl -s -x socks5://127.0.0.1:1081 https://example.org
+$ curl -s -x socks5h://127.0.0.1:1081 https://example.org
+$ ALL_PROXY=socks5://127.0.0.1:1081 curl -s https://www.wikipedia.org
+$ curl -s --socks5-hostname 127.0.0.1:1081 https://www.wikipedia.org
+
+listening on 127.0.0.1:1081
+IPv4 104.20.26.136 443 &lt;- client resolved it
+NAME example.org 443 &lt;- proxy would resolve it
+IPv4 103.102.166.224 443 &lt;- client resolved it
+NAME www.wikipedia.org 443 &lt;- proxy would resolve it</code></pre>
+<p>出现 NAME 这一行，说明客户端对你真正的代理也会交出主机名。出现 IPv4 或 IPv6 这一行，说明它先查询了名称。每次 curl 调用都会以错误退出，这是预期的，因为嗅探器在记录之后会拒绝连接。如果你有 root 权限，抓包是另一种可靠的检查：在 Mac 上运行 <code>sudo tcpdump -n -i en0 port 53</code>（Linux 上用 <code>-i any</code>），可以看到明文的 DNS 查询发出去的样子。它看不到 DNS over HTTPS 或 TLS。</p>
+
+<h2>修复办法，按客户端逐个说明</h2>
+<table>
+  <thead>
+    <tr><th>客户端</th><th>默认行为</th><th>修复</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>使用 <code>socks5://</code> 或 <code>ALL_PROXY=socks5://</code> 的 curl</td><td>在本地解析</td><td>使用 <code>socks5h://</code> 或 <code>--socks5-hostname</code></td></tr>
+    <tr><td>使用 <code>http://</code> 代理的 curl</td><td>由代理解析</td><td>无需更改</td></tr>
+    <tr><td>使用 <code>socks5://</code> 的 Python requests</td><td>在本地解析</td><td>使用 <code>socks5h://</code></td></tr>
+    <tr><td>Firefox 128 或更高版本，SOCKS v5</td><td>由代理解析</td><td>保持勾选“Proxy DNS when using SOCKS v5”</td></tr>
+    <tr><td>Firefox 128 之前，SOCKS v5</td><td>在本地解析</td><td>勾选“Proxy DNS when using SOCKS v5”</td></tr>
+    <tr><td>Chrome 和其他 Chromium 内核浏览器，SOCKS5</td><td>由代理解析</td><td>为零散的查询加上 <code>--host-resolver-rules</code>；不支持 SOCKS5 认证，所以需要登录的代理请用 HTTP 端点</td></tr>
+    <tr><td>任何使用 SOCKS4 的程序</td><td>在本地解析，且只支持 IPv4</td><td>改用带远程 DNS 的 SOCKS5，或 HTTP 代理</td></tr>
+  </tbody>
+</table>
+
+<h3>curl 和 Python</h3>
+<pre><code># 单个请求
+curl -x socks5h://USER:PASS@proxy.example.com:1080 https://example.com
+
+# 此 shell 中的所有 curl
+export ALL_PROXY=socks5h://USER:PASS@proxy.example.com:1080</code></pre>
+<p>对于 requests，用 <code>pip install "requests[socks]"</code> 安装 SOCKS 支持，然后两个键都用带 h 的协议前缀：</p>
+<pre><code>import requests
+
+proxy = "socks5h://USER:PASS@proxy.example.com:1080"
+r = requests.get("https://example.com",
+                 proxies={"http": proxy, "https": proxy},
+                 timeout=30)
+print(r.status_code)</code></pre>
+<p>去掉那个 h，requests 就会在连接之前先在你的机器上解析。对于任何其他库，不要靠它的文档去猜：运行上面的嗅探器，看日志。</p>
+
+<h3>Chrome、Puppeteer 和 Playwright</h3>
+<pre><code>google-chrome --proxy-server="http://proxy.example.com:8080" --host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE proxy.example.com"</code></pre>
+<p>第二个参数会让 Chrome 自己要做的每一次查询都失败，只有代理自己的主机名除外。页面仍然能加载，因为是代理在解析：在我们的测试中，用 HTTP 代理并以这种方式屏蔽本地 DNS 后，Chrome 158 照常加载了 example.com，代理收到的是名称完整的 <code>CONNECT example.com:443</code>。凡是需要本地查询的东西，比如 WebRTC 的 STUN 这一步，都会停止工作，这正是目的。在 macOS 上，可执行文件是 /Applications/Google Chrome.app/Contents/MacOS/Google Chrome。Puppeteer 和 Playwright 通过启动参数传入同样的标志：</p>
+<pre><code>const browser = await chromium.launch({
+  proxy: { server: 'http://proxy.example.com:8080', username: 'USER', password: 'PASS' },
+  args: ['--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE proxy.example.com'],
+});</code></pre>
+
+<h2>当泄漏的是 VPN</h2>
+<p>搜索 DNS 泄漏测试的人，大多在用 VPN，而原因有所不同，因为 VPN 改变的是路由，而不是把名称交给代理。</p>
+<ul>
+  <li><strong>Windows 会询问每个网络。</strong>微软对“关闭智能多宿主名称解析”策略（网络，DNS 客户端）的说明指出，即使你启用了它，DNS 查询仍然会首先发往所有网络；这个策略只是停止并行的 LLMNR 和 NetBIOS 查询。所以，改这个策略这个常见的建议，并不能堵住漏洞。需要 VPN 客户端阻止隧道之外的 DNS，多数 VPN 客户端把这个功能称作“DNS 泄漏保护”。</li>
+  <li><strong>只走 IPv4 的隧道之外的 IPv6。</strong>如果你的路由器通告了一个 IPv6 DNS 服务器，而 VPN 只承载 IPv4，那么发往该服务器的查询会直接发出去。请使用能为 IPv6 建隧道或者阻止 IPv6 的 VPN。</li>
+  <li><strong>浏览器的 DNS over HTTPS。</strong>Chrome、Edge 和 Firefox 可以把查询直接发给 DoH 提供商。加密能让你的 ISP 读不到它们，但这仍然是一个你没有为这次会话选择的解析器，如果该提供商发送 ECS，域名服务器照样能拿到你的子网。请把安全 DNS 指向 VPN 的解析器，或者在连接期间把它关掉。</li>
+  <li><strong>分流（split tunneling）。</strong>被排除在隧道之外的应用使用普通的解析器，这是设计使然。</li>
+</ul>
+<p>重新连接、更换网络和系统更新之后，请再运行一次浏览器测试；DNS 设置就是那种会悄悄恢复原样的东西。然后用<a href="/blog/how-to-test-if-your-proxy-is-working">如何检测代理能不能用</a>里的检查来确认出口本身。</p>
+
+<h2>使用 BuyProxy 端点而不泄漏查询</h2>
+<p>代理只能解析它收到的名称，所以不论你用哪家服务商，解决办法都在你的客户端里。<a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-dns-leak-test-what-it-is-and-how-to-fix-it" target="_blank" rel="noopener">BuyProxy</a> 支持带用户名和密码认证的 HTTP、HTTPS 和 SOCKS5，不提供 SOCKS4，所以要避开上表里的本地查询陷阱，只需要在脚本里写 <code>socks5h://</code>，在浏览器里用 HTTP 端点，因为 Chrome 根本无法登录 SOCKS5。住宅代理 $0.99/GB 起，支持 195+ 个国家的国家定位。<a href="https://www.buyproxy.org/premium-residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-dns-leak-test-what-it-is-and-how-to-fix-it" target="_blank" rel="noopener">高级住宅代理</a> $1.99/GB 起，在按国家定位不够精确时增加按州、城市和 ASN 定位。最低充值 $5，额度永不过期，可以用银行卡或加密货币支付。所有价格都在<a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-dns-leak-test-what-it-is-and-how-to-fix-it" target="_blank" rel="noopener">价格页</a>上。</p>

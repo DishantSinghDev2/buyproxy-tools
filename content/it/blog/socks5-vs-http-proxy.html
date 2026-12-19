@@ -1,0 +1,60 @@
+<!--
+title: Proxy SOCKS5 o HTTP: differenze e quando usare ciascuno
+description: SOCKS5 o proxy HTTP? Come differiscono per protocolli, DNS, login, velocità e supporto nei browser, con una tabella su cosa conviene per browser, script e altre app.
+tags: socks5, proxy http, protocolli proxy
+date: 2026-12-19
+-->
+<p>Per browser e web scraping scegli il proxy HTTP. Per tutto ciò che non è traffico web scegli SOCKS5. La maggior parte dei provider offre entrambi sullo stesso piano, quindi la scelta di solito si riduce alla porta che inserisci.</p>
+
+<h2>Cosa fa ciascuno</h2>
+<p>Un <strong>proxy HTTP</strong> capisce le richieste web. Per una pagina <code>http://</code> riceve l'intera richiesta, scarica la pagina e la restituisce, e può leggere e modificare tutto lungo il percorso. Per una pagina <code>https://</code> il browser invia <code>CONNECT example.com:443</code>, il proxy apre un tunnel e da quel momento fa passare solo dati cifrati.</p>
+<p>Un <strong>proxy SOCKS5</strong> non sa cosa trasporta. Riceve un indirizzo e una porta, apre la connessione e fa passare byte nelle due direzioni. Funziona allo stesso modo per pagine web, posta, SSH, database o giochi.</p>
+
+<h2>Confronto</h2>
+<table>
+  <thead>
+    <tr><th></th><th>Proxy HTTP</th><th>Proxy SOCKS5</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Traffico</td><td>HTTP e HTTPS; altro TCP solo se il proxy consente <code>CONNECT</code> verso quella porta</td><td>Qualsiasi connessione TCP; UDP se il proxy lo supporta</td></tr>
+    <tr><td>Chi cerca il dominio</td><td>Il proxy</td><td>Il proxy o il tuo computer, a seconda del programma</td></tr>
+    <tr><td>Può aggiungere header</td><td>Solo alle richieste <code>http://</code> non cifrate</td><td>No</td></tr>
+    <tr><td>Login con nome utente e password</td><td>Funziona in tutti i browser comuni</td><td>Non in Chrome</td></tr>
+    <tr><td>Porte abituali</td><td>8080, 3128, 8888</td><td>1080</td></tr>
+  </tbody>
+</table>
+
+<h2>DNS: un mito diffuso</h2>
+<p>Si legge spesso che i proxy HTTP perdono le richieste DNS e quelli SOCKS5 no. Per le pagine che apri è più vicino al contrario. Con un proxy HTTP il browser consegna il nome di dominio e il proxy lo cerca. Con SOCKS5 decide il programma: può inviare il nome, oppure cercarlo da sé e inviare solo l'indirizzo IP, e allora il tuo server DNS sa cosa hai aperto.</p>
+<p>In curl la differenza la fa una lettera:</p>
+<pre><code># il tuo computer risolve il nome
+curl -x socks5://user:pass@proxy-host:1080 https://example.com
+
+# il proxy risolve il nome
+curl -x socks5h://user:pass@proxy-host:1080 https://example.com</code></pre>
+<p>Chrome lascia sempre la ricerca a un proxy SOCKS5, e Firefox fa lo stesso per impostazione predefinita dalla versione 128. La nostra <a href="/blog/dns-leak-test-what-it-is-and-how-to-fix-it">guida alla perdita DNS</a> mostra come verificarlo.</p>
+
+<h2>Login: il problema di Chrome</h2>
+<p>Chrome e gli altri browser Chromium non possono accedere a un proxy SOCKS5 con nome utente e password. Se il tuo provider ti dà SOCKS5 con login, lì la connessione semplicemente fallisce. Usa la porta HTTP dello stesso provider, oppure fai autorizzare il tuo indirizzo IP nella dashboard del provider, così non serve il login.</p>
+
+<h2>SOCKS5 è più veloce?</h2>
+<p>Non in modo percepibile. Entrambi richiedono un breve scambio prima che arrivi il primo byte, e poi entrambi si limitano a inoltrare i dati. A decidere la velocità sono la distanza dal proxy, la qualità dell'uscita e il numero di nuove connessioni che apri. <a href="/blog/why-is-my-proxy-slow">Perché il mio proxy è lento?</a> contiene delle misure.</p>
+
+<h2>SOCKS5 è più sicuro?</h2>
+<p>Nessuno dei due protocolli cifra qualcosa da solo. Su una pagina HTTPS i tuoi dati sono cifrati dalla pagina, qualunque proxy usi. Sulle connessioni non cifrate, chi gestisce uno qualsiasi dei due proxy può leggere il traffico. Con SOCKS5 e con i normali proxy HTTP, perfino nome utente e password arrivano al proxy non cifrati. Se ti serve un percorso cifrato, usa una VPN, un tunnel SSH o un proxy che raggiungi tramite <code>https://</code>.</p>
+
+<h2>Quale scegliere per cosa?</h2>
+<table>
+  <thead>
+    <tr><th>Compito</th><th>Consiglio</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Browser (Chrome, Edge, Firefox)</td><td>HTTP</td></tr>
+    <tr><td>Scraping con Python requests, Scrapy</td><td>HTTP; SOCKS5 richiede un pacchetto in più</td></tr>
+    <tr><td>Playwright, Puppeteer</td><td>HTTP, per via del login</td></tr>
+    <tr><td>SSH, posta, database, FTP</td><td>SOCKS5</td></tr>
+    <tr><td>Programmi senza impostazione proxy</td><td>SOCKS5 con un programma di supporto come Proxifier o proxychains</td></tr>
+    <tr><td>App che richiedono UDP</td><td>SOCKS5, se il tuo provider supporta UDP</td></tr>
+  </tbody>
+</table>
+<p>Prova entrambi con il <a href="/tools/proxy-tester">proxy tester</a>: scegli HTTP/S o SOCKS5 come protocollo e confronta IP di uscita e latenza. <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-socks5-vs-http" target="_blank" rel="noopener">BuyProxy</a> supporta HTTP, HTTPS e SOCKS5 sullo stesso piano.</p>

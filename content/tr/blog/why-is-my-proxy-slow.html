@@ -1,0 +1,139 @@
+<!--
+title: Proxy Yavaş mı? curl ile Her Adımın Süresini Ölçün
+description: Proxy neden yavaş? curl ölçümleri saniyelerin nereye gittiğini gösterir: el sıkışmalar, mesafe, bağlantı yeniden kullanımı ve çıkış türü.
+tags: proxy hızı, sorun giderme, performans
+date: 2026-12-19
+-->
+<p>Proxy genellikle yavaştır; çünkü her yeni bağlantı, ilk bayt gelmeden önce daha uzun bir yol üzerinde üç dört gidiş-dönüş öder ve birçok kurulum her istek için yeni bir bağlantı açar. Mesafe bu maliyeti çarpar, residential ve mobil çıkışlar yavaş ve öngörülemez bir son mil ekler, engellemeler ve yeniden denemeler de yavaşlık gibi görünebilir. curl'ün zamanlama değişkenleri hangisinin sizde olduğunu birkaç dakikada söyler ve çözüm tamamen hangi sayının büyük olduğuna bağlıdır.</p>
+
+<h2>Bant genişliğini suçlamadan önce gidiş-dönüşleri sayın</h2>
+<p>“Yavaş proxy” şikayetlerinin çoğu bant genişliğiyle değil, gecikmeyle ilgilidir. Bir HTTP proxy üzerinden soğuk bir HTTPS isteği, sayfanın tek baytını görmeden önce şunları yapmak zorundadır. “Sizin kolunuz” sizinle gateway arasıdır; “tam yol” siz, gateway, çıkış ve site uçtan uca.</p>
+<table>
+  <thead>
+    <tr><th>Adım</th><th>Gidiş-dönüş</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Gateway ile TCP el sıkışması</td><td>Sizin kolunuzda 1</td></tr>
+    <tr><td>CONNECT isteği; gateway bir çıkış seçer ve çıkış siteye TCP açar</td><td>Sizin kolunuzda 1, artı çıkışın kendi DNS sorgusu ve siteyle el sıkışması</td></tr>
+    <tr><td>Site ile TLS 1.3 el sıkışması, tünel üzerinden</td><td>Tam yolda 1</td></tr>
+    <tr><td>İsteğiniz ve yanıtın ilk baytı</td><td>Tam yolda 1, artı sunucu süresi</td></tr>
+  </tbody>
+</table>
+<p>Zaten açık bir tünel üzerindeki istek yalnızca son satıra ihtiyaç duyar. Bütün mesele budur: 10 ms'lik bir yolda kimse farkı fark etmez, 380 ms'lik bir yolda ise aşağıdaki testin gösterdiği gibi istek başına bir saniyeden fazlasına bedeldir.</p>
+<p>Kullanıcı adı ve şifreli SOCKS5, sizin kolunuzda daha pahalıdır. İstemci doğrulama yöntemleri listesini gönderir ve sunucunun seçimini bekler, kimlik bilgilerini gönderir ve onayı bekler, sonra connect isteğini gönderir (<a href="https://www.rfc-editor.org/rfc/rfc1928" target="_blank" rel="noopener noreferrer">RFC 1928</a>; şifre adımı RFC 1929'da tanımlıdır). Tünel oluşmadan önce gateway'e üç gidiş-dönüş eder. HTTP proxy kimlik bilgilerini CONNECT isteğinin kendisindeki bir Proxy-Authorization header'ında alır; <a href="https://www.rfc-editor.org/rfc/rfc9110#section-9.3.6" target="_blank" rel="noopener noreferrer">RFC 9110, bölüm 9.3.6</a>'daki örnek bunu gösterir; yani bir gidiş-dönüş yeter. Gateway'e uzaksanız ve çok sayıda kısa bağlantı açıyorsanız bu fark ölçülebilir.</p>
+
+<h2>Ölçtüğümüz: aynı istek, yakın ve uzak, soğuk ve yeniden kullanılmış</h2>
+<p>Gidiş-dönüşleri doğrudan görmek için bölgesel iki AWS API uç noktasına, aynı servisin yakın bir bölgedeki ve başka bir kıtadaki bir bölgedeki hâline, küçük bir HTTPS isteğinin süresini ölçtük. curl 8.7.1'i Aralık 2026'da macOS'ta çalıştırdık ve URL'yi tek komutta iki kez verdik; böylece ikinci aktarım ilk bağlantıyı yeniden kullanır. Bu, <code>t.txt</code> olarak kaydedilen tek satırlık biçim dosyasıdır:</p>
+<pre><code>dns %{time_namelookup}  tcp %{time_connect}  tls %{time_appconnect}  ttfb %{time_starttransfer}  total %{time_total}  new_conns %{num_connects}</code></pre>
+<p>Değerler saniyedir ve her aktarımın başından itibaren kümülatiftir. <code>new_conns</code>, curl yeni bir bağlantı açtığında 1, bir bağlantıyı yeniden kullandığında 0'dır. Çıktı, yakın için iki, uzak için üç çalıştırmaya kısaltıldı:</p>
+<pre><code># yakın bölge
+dns 0.004266  tcp 0.032621  tls 0.066395  ttfb 0.096760  total 0.096834  new_conns 1
+dns 0.000010  tcp 0.000000  tls 0.000000  ttfb 0.029415  total 0.029483  new_conns 0
+dns 0.010828  tcp 0.038750  tls 0.074363  ttfb 0.109585  total 0.109677  new_conns 1
+dns 0.000009  tcp 0.000000  tls 0.000000  ttfb 0.029818  total 0.029947  new_conns 0
+
+# başka kıtadaki bölge
+dns 0.002630  tcp 0.391333  tls 0.783852  ttfb 1.176519  total 1.176748  new_conns 1
+dns 0.000394  tcp 0.000000  tls 0.000000  ttfb 0.394720  total 0.395455  new_conns 0
+dns 0.002365  tcp 0.378261  tls 1.110314  ttfb 1.479188  total 1.479638  new_conns 1
+dns 0.000044  tcp 0.000000  tls 0.000000  ttfb 0.378319  total 0.378759  new_conns 0
+dns 0.005862  tcp 0.372198  tls 0.743212  ttfb 1.120396  total 1.121040  new_conns 1
+dns 0.000082  tcp 0.000000  tls 0.000000  ttfb 0.385913  total 0.389975  new_conns 0</code></pre>
+<p>Uzak uç noktada TCP el sıkışması yaklaşık 0,38 s'lik bir gidiş-dönüş sürdü. TLS 1.3 el sıkışması (<a href="https://www.rfc-editor.org/rfc/rfc8446" target="_blank" rel="noopener noreferrer">RFC 8446</a>) kabaca bir tane daha, isteğin kendisi bir tane daha ekledi; bu yüzden soğuk bir istek 1,12 ile 1,18 s tuttu. Ortadaki çalıştırmanın el sıkışması bir yerine iki gidiş-dönüş sürdü ve toplamı 1,48 s'ye itti; bu yüzden bir rotayı hiçbir zaman tek örnekle yargılamazsınız. Yeniden kullanılan her istek 0,38 ile 0,39 s'de bitti: bir gidiş-dönüş.</p>
+<p>Yakın uç nokta aynı üçe bir oranı gösterir, ama 0,1 s'ye karşı 0,03 s'yi hissetmek zordur. Mesafe sabit bir ceza eklemez; her gidiş-dönüşü çarpar ve bağlantı yeniden kullanımı çoğunu ortadan kaldırır. Trafiğinizi uzağa gönderen ve istek başına yeni bir tünel açan bir proxy, ikisinin de en kötü hâlini öder.</p>
+
+<h2>Proxy üzerinden time_connect yalnızca ilk sıçramayı anlatır</h2>
+<p>Sonra uzak isteği, aynı Mac'te çalışan, Python ile yazılmış 40 satırlık bir HTTP CONNECT proxy üzerinden gönderdik; böylece proxy'ye sıçrama neredeyse hiçbir şeye mal olmadı ve geri kalan her şey aynı kaldı:</p>
+<pre><code>$ curl -s -o /dev/null -o /dev/null -x http://127.0.0.1:8899 -w @t.txt https://FAR-ENDPOINT/ https://FAR-ENDPOINT/
+dns 0.000073  tcp 0.000296  tls 0.770886  ttfb 1.163515  total 1.163610  new_conns 1
+dns 0.000011  tcp 0.000000  tls 0.000000  ttfb 0.385398  total 0.385504  new_conns 0
+
+# proxy'nin bu istek için kendi günlüğü
+CONNECT FAR-ENDPOINT:443 HTTP/1.1 -&gt; upstream TCP connect 380 ms</code></pre>
+<p>Toplam neredeyse hiç oynamadı, ama sütunlar oynadı. <code>tcp</code> 0,0003 s'ye düştü; çünkü <a href="https://curl.se/docs/manpage.html" target="_blank" rel="noopener noreferrer">curl kılavuzu</a> <code>time_connect</code>'i “to the remote host (or proxy)” TCP bağlantısı olarak tanımlar. Proxy üzerinden bu, proxy'dir. Sitenin DNS sorgusu ve proxy'nin yaptığı 380 ms'lik TCP el sıkışması, artık TLS ile birlikte <code>time_appconnect</code> içinde saklanır. <code>time_namelookup</code> da benzer şekilde yalnızca proxy'nin host adını kapsar. <code>curl -v</code> içinde mesajlaşma şöyle:</p>
+<pre><code>*   Trying 127.0.0.1:8899...
+* Connected to 127.0.0.1 (127.0.0.1) port 8899
+* Establish HTTP proxy tunnel to FAR-ENDPOINT:443
+&gt; CONNECT FAR-ENDPOINT:443 HTTP/1.1
+&lt; HTTP/1.1 200 Connection established
+* CONNECT tunnel established, response 200
+* SSL connection using TLSv1.3 / AEAD-CHACHA20-POLY1305-SHA256 / [blank] / UNDEF
+&lt; HTTP/1.1 200 OK</code></pre>
+<p>Yani proxy üzerinden yapılan bir istekte boşlukları şöyle okuyun:</p>
+<ul>
+  <li><strong>connect eksi dns:</strong> gateway'e olan gidiş-dönüşünüz ve başka hiçbir şey.</li>
+  <li><strong>tls eksi connect:</strong> CONNECT mesajlaşması, çıkışın DNS sorgusu ve siteyle el sıkışması ve tüm yol boyunca TLS. Bu, hangi çıkışı aldığınıza bağlı olan kısımdır.</li>
+  <li><strong>ttfb eksi tls:</strong> bir tam yol gidiş-dönüşü artı sitenin işlem süresi.</li>
+  <li><strong>total eksi ttfb:</strong> gövde aktarımı; en yavaş bağlantıyla sınırlıdır ve residential çıkışlarda bu çoğu zaman çıkışın kendi hattıdır.</li>
+</ul>
+<p>Yeniden kullanılan ikinci istek proxy üzerinden 0,385 s sürdü, doğrudanla aynı. Bir tünel açıldıktan sonra yakın bir proxy neredeyse hiçbir şey eklemez. Gerçek bir gateway kendi mesafesini ekler, ama kural geçerlidir: maliyet tünel açmaktadır.</p>
+
+<h2>Aynı testi kendi proxy'nizde çalıştırın</h2>
+<p>Bunu <code>timing.txt</code> olarak kaydedin (satır başına bir değer; satır sonları olduğu gibi yazdırılır):</p>
+<pre><code>dns      %{time_namelookup}
+connect  %{time_connect}
+tls      %{time_appconnect}
+ttfb     %{time_starttransfer}
+total    %{time_total}
+new      %{num_connects}
+status   %{http_code}
+</code></pre>
+<p>Sonra aynı hedefi proxy'li ve proxy'siz çalıştırın; soğuk ve yeniden kullanılmış bir isteği görmek için her komutta iki kez:</p>
+<pre><code>curl -s -o /dev/null -o /dev/null -w @timing.txt -x http://USER:PASS@GATEWAY:PORT https://example.com/ https://example.com/
+curl -s -o /dev/null -o /dev/null -w @timing.txt https://example.com/ https://example.com/</code></pre>
+<p>Gerçekten önem verdiğiniz sitenin bir URL'sini kullanın; çünkü CDN'ler ve origin sunucuları farklı davranır. 10 ila 20 kez tekrarlayın ve ortancayı en kötü çalıştırmayla karşılaştırın; rotating planlarda her çalıştırma farklı bir çıkışa düşebilir. Sonra en büyük boşlukla eşleştirin:</p>
+<table>
+  <thead>
+    <tr><th>En büyük boşluk</th><th>İşaret ettiği</th><th>Önce deneyin</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>connect eksi dns</td><td>Gateway'e uzaksınız ya da kendi ağınız yavaş</td><td>İşi gateway'e daha yakın çalıştırın; doğrudan taban değeri kontrol edin</td></tr>
+    <tr><td>tls eksi connect ve çalıştırmalar arasında zıplıyor</td><td>Uzak ya da yavaş bir çıkış, ya da siteden uzak biri</td><td>Tünelleri yeniden kullanın; siteye yakın bir çıkış ülkesi seçin; dar hedeflemeyi gevşetin</td></tr>
+    <tr><td>ttfb eksi tls</td><td>Site yavaş, sizi kısıtlıyor ya da bir doğrulama sayfası sunuyor</td><td>Durum kodunu ve gövdeyi kontrol edin; yavaşlayın</td></tr>
+    <tr><td>total eksi ttfb</td><td>Çıkışta düşük bant genişliği</td><td>Daha küçük yanıtlar ya da farklı bir çıkış türü</td></tr>
+    <tr><td>uygulamanızda her istekte new 1</td><td>Bağlantı yeniden kullanımı yok</td><td>Session'lar ve keep-alive (aşağıda)</td></tr>
+  </tbody>
+</table>
+<p>Doğrudan çalıştırma da aynı derecede yavaşsa sorun proxy değildir.</p>
+
+<h2>Nedenler, kontrol edilmesi gereken sırayla</h2>
+<h3>Her istek için yeni bir tünel</h3>
+<p>En yaygın olanı budur ve çoğu zaman zararsız görünen koddan gelir: bir döngüde <code>requests.get()</code> çağırmak, görev başına yeni bir HTTP istemcisi oluşturmak ya da gateway'den her istekte taze bir IP istemek. Açık bir tünel tek bir çıkışa bağlıdır; yani yeni IP her zaman yeni tünel ve yukarıdaki testteki soğuk yol demektir. Görev her seferinde yeni bir IP gerektirmiyorsa bağlantıları açık tutun ve yeni bağlantıların aynı çıkışa düşmesi için sticky oturum kullanın. <a href="/blog/rotating-vs-sticky-proxy-sessions">Rotating ve sticky proxy oturumları</a> hangi işin hangisini istediğini ele alır.</p>
+<pre><code>import requests
+from requests.adapters import HTTPAdapter
+
+PROXY = "http://USER:PASS@GATEWAY:PORT"
+
+s = requests.Session()
+s.proxies = {"http": PROXY, "https": PROXY}
+s.mount("https://", HTTPAdapter(pool_maxsize=40))  # en az iş parçacığı sayınız kadar
+
+r = s.get("https://example.com/", timeout=(10, 30))  # (bağlantı, okuma) saniye cinsinden</code></pre>
+<p>Site destekliyorsa HTTP/2 daha da yardımcı olur; çünkü birçok istek tek tüneli paylaşabilir. Aynı çıkış IP'sini de paylaşırlar.</p>
+
+<h3>Uzun bir yol: siz, gateway, çıkış, site</h3>
+<p>Proxy'lenen bir istek dört noktadan geçer. Avrupa'daki bir istemci, ABD'deki bir gateway kullanıp Brezilya'dan çıkarak Virginia'da barındırılan bir siteye ulaşırsa Atlantik'i ve ekvatoru birkaç kez geçer ve yukarıdaki tablodaki her gidiş-dönüş bunun hepsini öder. İstemcinizi gateway'e yakın tutun ve içerik izin veriyorsa siteye yakın bir çıkış ülkesi seçin. Şehir veya ASN hedeflemesi ihtiyaç duyduğunuzda yararlıdır, ama gateway'in seçebileceği çıkış havuzunu küçültür.</p>
+
+<h3>Çıkış, birinin ev bağlantısıdır</h3>
+<p>Residential çıkış, gerçek bir hanenin cihazıdır. Gateway ona genel internet üzerinden ulaşır ve yanıt, o hanenin yükleme hattından çıkar; birçok kablo ve DSL planında bu, indirme hattından çok daha yavaştır. Hat, hanenin yaptığı diğer her şeyle paylaşılır, çoğu zaman Wi-Fi'ın arkasındadır ve oturumunuzun ortasında çevrimdışı olabilir. Mobil çıkışlar radyo ağının zamanlama gecikmesini ve telefon hareket ettikçe değişen koşulları ekler. Datacenter proxy'ler ve veri merkezlerinde barındırılan ISP proxy'ler, tahsisli hatlara sahip sunucularda çalışır; bu yüzden zamanlamaları çok daha tutarlıdır. Bir hedef kabul ediyorsa onları seçmenin ana nedeni bu tutarlılıktır; kabul etmediği durumlar için <a href="/blog/residential-vs-datacenter-proxies">residential ve datacenter proxy</a> yazısına bakın.</p>
+
+<h3>SOCKS el sıkışmaları ve DNS'in olduğu yer</h3>
+<p>Yukarıda anlatılan ek gidiş-dönüşlerin yanı sıra SOCKS, sitenin host adının nerede çözüldüğünü de değiştirir. curl'de <code>socks5h://</code> ile proxy çözer; <code>socks5://</code> ile sizin makineniz çözer ve proxy'ye bir IP adresi gönderir. DNS ile yönlendirilen CDN'lerdeki siteler için yerelde çözmek, çıkışa yakın değil size yakın bir edge döndürebilir; bu yüzden çıkış uzak bir sunucuyla konuşur. Aynı zamanda sorgularınızı kendi çözümleyicinize gönderir; bunu bir <a href="/blog/dns-leak-test-what-it-is-and-how-to-fix-it">DNS leak testi</a> gösterecektir. HTTP proxy'ler host adını CONNECT isteğinde alır ve kendileri çözer.</p>
+
+<h3>Eşzamanlılık, havuzlar ve kuyruklar</h3>
+<p>Çok az işçiyle gecikme verimi sınırlar: istek başına 2 saniyede 5 thread, bant genişliği ne olursa olsun saniyede 2,5 istektir. Çok fazlasıyla, istekler planınızın eşzamanlılık sınırının, sitenin hız sınırının ya da kendi bağlantı havuzunuzun arkasında kuyruğa girer. Bir <code>requests</code> adaptörü varsayılan olarak host başına en fazla 10 bağlantı tutar. Ona karşı 40 thread çalıştırırsanız urllib3 “Connection pool is full, discarding connection” yazar; yani bağlantılar kullanıldıktan sonra atılır ve sonraki istek soğuk başlar. Havuzu yukarıdaki kod parçasındaki gibi thread sayınıza göre boyutlandırın, sonra eşzamanlılığı adım adım artırın (5, 10, 20, 40) ve saniyedeki istek sayısının artmayı bıraktığı yerde durun.</p>
+
+<h3>Yavaşlık gibi görünen engellemeler ve yeniden denemeler</h3>
+<p>300 ms'de gelen bir 403, bir 429 ya da bir doğrulama sayfası hızlı değildir; hızlı başarısız oluyordur ve anında bir yeniden deneme süreyi ve GB başına planlarda bant genişliğini ikiye katlar. Durum kodlarına ve gövdelere bakın, jitter'lı geri çekilme yapın, Retry-After header'ına uyun ve sitenin hız sınırları ile koşulları içinde kalın. Zaman aşımlarını da ayarlayın. requests'te <code>timeout=(10, 30)</code> bağlanmayı 10 s ile, bayt arası beklemeyi 30 s ile sınırlar. <a href="https://requests.readthedocs.io/en/latest/user/advanced/" target="_blank" rel="noopener noreferrer">requests belgeleri</a>, hiçbirinin duvar saati sınırı olmadığını ve bağlanma zaman aşımının IP adresi başına uygulandığını belirtir; yani iki ölü adresi olan bir host'un başarısız olması iki kat sürebilir.</p>
+
+<h3>Kendi istemciniz</h3>
+<p>Bazen yavaş olan kısım yereldir: indirme thread'lerinde CPU'yu yoran ayrıştırma, hiç kullanmadığınız görselleri ve yazı tiplerini getiren başsız bir tarayıcı, proxy'nin altında çalışan bir VPN ya da zayıf bir Wi-Fi bağlantısı. İşi gateway'e yakın bir sunucuda çalıştırmak bunların birkaçını birden ortadan kaldırır.</p>
+
+<h2>Hız Testimiz ve Proxy Test Aracımız tam olarak neyi ölçer?</h2>
+<p>İkisi de bunun için yararlıdır; yeter ki her sayının neyi içerdiğini bilin.</p>
+<p><a href="/tools/speed-test">Hız Testi</a> tarayıcınızda çalışır ve sunucumuzla konuşur. Ping dört küçük istektir (sunucu her biri için 1 KB döndürür); en hızlıyı ve en yavaşı atar, diğer ikisinin ortalamasını alır. Sayfa az önce aynı sunucudan yüklendiği için bu istekler genellikle açık bir bağlantıdan gider; yani değer kabaca bir sıcak gidiş-dönüş artı biraz sunucu süresidir. İndirme, istek çıktığı andan ölçülen tek bir 5 MB aktarımdır; yani ilk baytı bekleme dahildir. Yükleme, sunucumuz yanıt verene kadar ölçülen tek bir 2 MB POST'tur. Bunu bir proxy'yi test etmek için kullanmak üzere proxy'yi tarayıcınıza girin, <a href="/tools/my-ip">IP Adresim Nedir</a> sayfasında çıkış IP'sinin değiştiğini doğrulayın ve yeniden çalıştırın. Fark, sunucumuza giden proxy yolunun maliyetidir. Bu, hedefinize değil sunucumuza giden tek bir akıştır ve paralel verimin ölçüsü değildir.</p>
+<p><a href="/tools/proxy-tester">Proxy Test Aracı</a> ise sunucumuzda çalışır. Gecikmesi, testin başlangıcından <code>http://ip-api.com/json</code> yanıt header'larının proxy'niz üzerinden dönmesine kadar geçen süredir; her seferinde yepyeni bir bağlantıyla. Buna sunucumuzdan proxy'nize TCP el sıkışması, SOCKS4 ve SOCKS5 için SOCKS el sıkışması (HTTP proxy, bir tarayıcının düz HTTP isteklerini gönderdiği gibi, CONNECT mesajlaşması olmadan isteği doğrudan alır), proxy'nin ip-api.com'a bağlantısı ve bir istek dahildir. Her zaman soğuk bir istektir; bu yüzden onu curl testinizin yeniden kullanılan satırıyla değil ilk satırıyla karşılaştırın. Toplu mod, ayarlanabilir thread, zaman aşımı ve beklemeyle 100 proxy'ye kadar test eder ve CSV dışa aktarır; bu da ülkeleri veya gateway'leri yan yana karşılaştırmayı kolaylaştırır. Test aracının gecikmesi iyi görünüyor ama kendi istekleriniz yavaşsa sizinle gateway arasındaki yola bakın.</p>
+
+<h2>Çözüm farklı bir proxy türü olduğunda</h2>
+<p>Bağlantıları yeniden kullandıktan ve yolu kısalttıktan sonra tls sütunu büyük ve zıplayan kalıyorsa sınır muhtemelen çıkışın son milidir. Site residential olmayan IP'leri kabul ediyorsa, karar vermeden önce aynı betiği datacenter ya da ISP çıkışından çalıştırın ve aynı sütunları karşılaştırın.</p>
+<p>BuyProxy, GB başına $1.49'dan <a href="https://www.buyproxy.org/isp-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-why-is-my-proxy-slow" target="_blank" rel="noopener">rotating ISP proxy</a> ve GB başına $0.99'dan <a href="https://www.buyproxy.org/datacenter-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-why-is-my-proxy-slow" target="_blank" rel="noopener">datacenter proxy</a> satar. Core <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-why-is-my-proxy-slow" target="_blank" rel="noopener">residential proxy</a> de GB başına $0.99'dan başlar; ülke seçimi ve tek IP'yi yaklaşık 10 dakika tutan isteğe bağlı bir sticky oturumla. GB başına $1.99'dan Premium Residential, 3 dakikadan 24 saate ayarlayabileceğiniz sticky oturumlarla eyalet, şehir ve ASN seçimi ekler; bunlar gerçek ev bağlantılarıdır, bu yüzden cihaz çevrimdışı olursa bir IP erken değişebilir. Tüm planlar kullanıcı adı ve şifreyle HTTP, HTTPS ve SOCKS5 destekler. En düşük yükleme $5'tır ve kredilerin süresi dolmaz; bu yüzden biraz satın alıp yukarıdaki ölçümleri önce kendi hedefinize karşı çalıştırabilirsiniz. Tüm planlar <a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-why-is-my-proxy-slow" target="_blank" rel="noopener">fiyatlar sayfasında</a>.</p>

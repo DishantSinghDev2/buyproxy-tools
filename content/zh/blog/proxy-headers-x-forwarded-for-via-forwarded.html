@@ -1,0 +1,188 @@
+<!--
+title: X-Forwarded-For、Via 与 Forwarded：代理请求头实测
+description: X-Forwarded-For、Via、Forwarded 等代理请求头会暴露什么？用本地代理实测：HTTP 上泄漏了什么，HTTPS 为什么能把它们藏起来，以及怎么检查。
+tags: 代理请求头, x-forwarded-for, 代理匿名
+date: 2026-12-19
+-->
+<p>代理请求头，是代理在转发你的请求时添加的请求头。<code>X-Forwarded-For</code> 带着代理收到请求时的来源 IP 地址，对正向代理来说那就是你。<code>Via</code> 表明有代理处理过这个请求，而 <code>Forwarded</code> 是标准化的请求头，可以同时携带这两类信息。代理只能给它转发的普通 <code>http://</code> 请求添加这些请求头；在 HTTPS 隧道里面，它碰不到请求头。</p>
+<p>为了看清这在网络线路上是什么样子，我们写了一个 45 行的正向代理，让请求经过它，并记录对端实际收到了什么。一切都在 2026 年 12 月于 macOS 上用 curl 8.7.1 和 Python 3.9 运行。输出已精简，时间戳已去掉，凡是这台 Mac 的公网 IP 出现的地方，都替换成了文档用地址 203.0.113.7。</p>
+
+<h2>一个故意泄漏的 45 行代理</h2>
+<p>下面的代理处理普通 HTTP 的方式是重新构造每个请求，处理 HTTPS 的方式是打开一条 <code>CONNECT</code> 隧道。它唯一的设置是暴露多少：<code>transparent</code> 添加 <code>Via</code> 和 <code>X-Forwarded-For</code>，<code>anonymous</code> 只添加 <code>Via</code>，<code>elite</code> 什么也不添加。</p>
+<pre><code># mini_proxy.py: 一个演示代理能添加什么内容的小型代理
+import http.client, select, socket, sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlsplit
+
+MODE = sys.argv[1]  # transparent | anonymous | elite
+HOP_BY_HOP = {"proxy-connection", "proxy-authorization", "connection", "keep-alive"}
+
+class Proxy(BaseHTTPRequestHandler):
+    def do_GET(self):  # 普通 http:// URL 以绝对形式到达
+        url = urlsplit(self.path)
+        headers = {k: v for k, v in self.headers.items() if k.lower() not in HOP_BY_HOP}
+        if MODE in ("transparent", "anonymous"):
+            headers["Via"] = "1.1 mini-proxy"
+        if MODE == "transparent":
+            headers["X-Forwarded-For"] = self.client_address[0]
+        up = http.client.HTTPConnection(url.hostname, url.port or 80, timeout=10)
+        up.request("GET", url.path + ("?" + url.query if url.query else ""), headers=headers)
+        resp = up.getresponse()
+        body = resp.read()
+        self.send_response(resp.status)
+        for k, v in resp.getheaders():
+            if k.lower() not in HOP_BY_HOP | {"transfer-encoding", "content-length"}:
+                self.send_header(k, v)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_CONNECT(self):  # https:// URL：打开隧道，盲目转发字节
+        host, port = self.path.rsplit(":", 1)
+        remote = socket.create_connection((host, int(port)), timeout=10)
+        self.send_response(200, "Connection established")
+        self.end_headers()
+        pair = {self.connection: remote, remote: self.connection}
+        while True:
+            ready, _, _ = select.select(list(pair), [], [], 10)
+            if not ready:
+                return
+            for s in ready:
+                data = s.recv(65536)
+                if not data:
+                    return
+                pair[s].sendall(data)
+
+ThreadingHTTPServer(("127.0.0.1", 18888), Proxy).serve_forever()</code></pre>
+<p>它特意只绑定在 127.0.0.1 上。永远不要把这样的玩具程序跑在公网接口上：开放代理会被不断扫描，一被发现就会遭到滥用。</p>
+<p>在运行 <code>python3 mini_proxy.py transparent</code> 的同时，我们启动了 <code>nc -l 127.0.0.1 18080</code>，把它当作一台只会打印所收到内容的哑服务器，并通过代理发了一个请求：</p>
+<pre><code>$ curl -x http://127.0.0.1:18888 http://127.0.0.1:18080/
+
+GET / HTTP/1.1
+Accept-Encoding: identity
+Host: 127.0.0.1:18080
+User-Agent: curl/8.7.1
+Accept: */*
+Via: 1.1 mini-proxy
+X-Forwarded-For: 127.0.0.1</code></pre>
+<p>最后两行就是泄漏。<code>127.0.0.1</code> 只是 curl 运行的位置；如果代理在远程服务器上，这个字段里就会是你家里的 IP。在 <code>elite</code> 模式下，同一个请求到达时没有这两行。再看第一个请求头：curl 从来没有发送过 <code>Accept-Encoding: identity</code>，是 Python 的 http.client 在转发时加上的。真实的代理软件也会以这样的细微方式改动请求（这里多一个默认请求头，那里换一种请求头顺序），而这些差别，就是服务器可以拿来比对的又一样东西。</p>
+
+<h2>每个请求头说了什么，谁添加的</h2>
+<table>
+  <thead>
+    <tr><th>请求头</th><th>通常由谁添加</th><th>暴露什么</th><th>标准</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>X-Forwarded-For</code></td><td>正向代理、负载均衡器、CDN</td><td>客户端 IP，之后依次是每一个代理</td><td>无；事实标准</td></tr>
+    <tr><td><code>X-Real-IP</code></td><td>多为 nginx 反向代理</td><td>一个客户端 IP</td><td>无</td></tr>
+    <tr><td><code>Forwarded</code></td><td>部分代理和网关</td><td>客户端（<code>for</code>）、代理（<code>by</code>）、主机和协议</td><td>RFC 7239</td></tr>
+    <tr><td><code>Via</code></td><td>按规范，任何 HTTP 代理</td><td>有代理处理过这个请求，通常还有它的名称和软件</td><td>RFC 9110</td></tr>
+    <tr><td><code>Proxy-Connection</code></td><td>客户端，发给它自己的代理</td><td>在使用代理，前提是代理把它转发出去</td><td>无；RFC 9110 说应该删除它</td></tr>
+    <tr><td><code>CF-Connecting-IP</code>、<code>True-Client-IP</code></td><td>目标网站前面的 CDN</td><td>CDN 看到的访客 IP</td><td>厂商自定</td></tr>
+  </tbody>
+</table>
+
+<h3>X-Forwarded-For</h3>
+<p>每个代理都会追加它收到请求时的来源地址，所以这个列表从左到右，依次是自称的客户端到最近的一个代理。最后一跳的地址，也就是真正连到服务器的那个，不在列表里，服务器把它当作 TCP 对端看到。如果一个请求带有多行 <code>X-Forwarded-For</code>，它们按顺序合起来算作一个列表，<a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-For" target="_blank" rel="noopener noreferrer">MDN 的 X-Forwarded-For 参考</a>直言不讳地说，只读其中一行是不够的。没有任何 RFC 定义这个请求头，所以各个实现在逗号后的空格、端口和 IPv6 格式上各不相同。</p>
+
+<h3>Forwarded</h3>
+<p><a href="https://www.rfc-editor.org/rfc/rfc7239.html" target="_blank" rel="noopener noreferrer">RFC 7239</a>（2014）用一个结构化的字段取代了各种 X- 请求头：</p>
+<pre><code>Forwarded: for=192.0.2.43, for=198.51.100.17;by=203.0.113.60;proto=http;host=example.com
+Forwarded: for="[2001:db8:cafe::17]:4711"
+Forwarded: for=_hidden, for=unknown</code></pre>
+<p>IPv6 地址必须加引号和方括号。有意思的是这份 RFC 对隐私的说法：这个请求头“默认应该关闭”，而当代理确实使用 <code>for</code> 或 <code>by</code> 时，默认值应该（SHOULD）是一个混淆的标识符（以下划线开头、每个请求重新生成的令牌），而不是真实地址。遵循这些默认值的代理，泄漏的信息会比沿袭 X-Forwarded-For 习惯的少得多。实际上很少有代理这样做，较真的服务器会同时检查这两个请求头。</p>
+
+<h3>Via</h3>
+<p>Via 是这个列表里唯一一个由核心 HTTP 规范要求的请求头。<a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-7.6.3" target="_blank" rel="noopener noreferrer">RFC 9110 第 7.6.3 节</a>规定，代理必须（MUST）在它转发的每条消息里发送恰当的 Via，例如 <code>Via: 1.0 fred, 1.1 p.example.net</code>。它允许用化名代替真实的主机名，并且软件注释是可选的。所以 Via 通常不会暴露 IP，却总会暴露有代理存在。号称“高匿”的代理，是故意违反这条规则的。</p>
+
+<h3>Proxy-Connection</h3>
+<p>这个请求头来自你自己的客户端。curl 对每个请求，不论是普通请求还是 <code>CONNECT</code>，都会向代理发送 <code>Proxy-Connection: Keep-Alive</code>（见下面的抓包）。它本来就不该离开代理，RFC 9110 把它列在中间节点转发之前应该（SHOULD）删除的字段里。把它原样传出去的代理，等于告诉网站有代理参与。我们的玩具代理会把它连同 <code>Proxy-Authorization</code> 一起删掉。</p>
+
+<p>这些请求头的不同组合，就是透明、匿名和高匿这几个标签所描述的东西；<a href="/blog/proxy-anonymity-levels-explained">高匿、匿名与透明代理的区别</a>讲了这些标签。这篇文章其余的部分，讲的是怎样亲自看到这些请求头。</p>
+
+<h2>代理看到的 http:// 和 https:// URL</h2>
+<p>为了看到代理这一侧，我们让 curl 指向一个冒充代理的 <code>nc</code>，并用了假的凭据。对于 <code>http://</code> URL，代理收到的是完整的请求：</p>
+<pre><code>$ curl -x http://user:pass@127.0.0.1:18081 http://example.com/
+
+GET http://example.com/ HTTP/1.1
+Host: example.com
+Proxy-Authorization: Basic dXNlcjpwYXNz
+User-Agent: curl/8.7.1
+Accept: */*
+Proxy-Connection: Keep-Alive</code></pre>
+<p>对于 <code>https://</code> URL，它收到的只是一个打开隧道的请求：</p>
+<pre><code>$ curl -x http://user:pass@127.0.0.1:18082 https://example.com/
+
+CONNECT example.com:443 HTTP/1.1
+Host: example.com:443
+Proxy-Authorization: Basic dXNlcjpwYXNz
+User-Agent: curl/8.7.1
+Proxy-Connection: Keep-Alive</code></pre>
+<p><code>CONNECT</code> 之后，代理回答 200，并且按 RFC 9110 的说法，只限于在两个方向上“盲目转发”数据。我们通过透明代理获取 <code>https://httpbin.org/headers</code> 时，它的日志只有一行，<code>"CONNECT httpbin.org:443 HTTP/1.1" 200 -</code>，而 httpbin 收到的只有 <code>Host</code>、<code>User-Agent</code> 和 <code>Accept</code>。同一个代理，同一种模式，没有泄漏，因为请求头在 TLS 里面。</p>
+<p>由此得出四点：</p>
+<ul>
+  <li><strong>要用普通 HTTP 测试请求头的行为。</strong>HTTPS 上结果干净，并不能证明代理对 HTTP 流量做了什么。</li>
+  <li><strong>拦截 TLS 的代理是例外。</strong>在你的机器上安装了根证书的公司网关，会解密隧道，并且可以添加任何它想要的请求头。</li>
+  <li><strong>SOCKS5 只转发 TCP，不解析 HTTP</strong>，所以标准的 SOCKS5 服务器在两种协议上都不会添加这些请求头。<a href="/blog/socks5-vs-http-proxy">SOCKS5 与 HTTP 代理</a>讲了其中的取舍。</li>
+  <li><strong>Basic 认证只是编码，不是加密。</strong><code>dXNlcjpwYXNz</code> 是 <code>user:pass</code> 的 base64。如果到代理的是普通 HTTP 连接，你和代理之间路径上的任何人都能读到它。</li>
+</ul>
+
+<h2>为什么在线检测工具会把泄漏的代理判为高匿</h2>
+<p>任何请求头检查，都依赖那台报告所收到内容的回显服务器，而公共的回显服务并不会显示全部内容。下面是同一个透明代理面对三个普通 HTTP 回显 URL 的结果：</p>
+<pre><code>$ curl -x http://127.0.0.1:18888 http://httpbin.org/headers
+{
+  "headers": {
+    "Accept": "*/*",
+    "Accept-Encoding": "identity",
+    "Host": "httpbin.org",
+    "User-Agent": "curl/8.7.1"
+  }
+}
+
+$ curl -x http://127.0.0.1:18888 "http://httpbin.org/headers?show_env=1"
+{
+  "headers": {
+    "Accept": "*/*",
+    "Accept-Encoding": "identity",
+    "Host": "httpbin.org",
+    "User-Agent": "curl/8.7.1",
+    "Via": "1.1 mini-proxy",
+    "X-Forwarded-For": "127.0.0.1,203.0.113.7",
+    "X-Forwarded-Proto": "http"
+  }
+}
+
+$ curl -x http://127.0.0.1:18888 http://postman-echo.com/headers
+{"headers":{"host":"postman-echo.com","x-forwarded-proto":"https","via":"1.1 mini-proxy","accept":"*/*","user-agent":"curl/8.7.1","accept-encoding":"gzip"}}</code></pre>
+<p>httpbin.org 在 <code>/headers</code> 里把 <code>Via</code> 和 <code>X-Forwarded-For</code> 都过滤掉了，只有加上 <code>?show_env=1</code> 才会显示。postman-echo.com 显示了 <code>Via</code>，却丢掉了 <code>X-Forwarded-For</code>。而 <code>show_env</code> 的输出显示了相反的问题：httpbin 自己的负载均衡器追加了它看到的地址（203.0.113.7），所以即使代理再干净，<code>X-Forwarded-For</code> 也会出现在那里。在有 CDN 做前端的回显服务上，只检查某个请求头名称是否存在，两个方向上都不可靠。</p>
+<p>这关系到你怎样解读我们自己的工具：</p>
+<ul>
+  <li><strong><a href="/tools/proxy-tester">代理检测</a>：</strong>它通过你的代理请求 <code>http://ip-api.com/json</code> 来检测 HTTP、SOCKS4 和 SOCKS5 代理，并报告出口 IP、国家、城市、ISP 和响应时间。这一部分告诉你代理能不能用，以及它从哪个 IP 出口。对 HTTP 代理，它发的是普通的正向代理请求（<code>GET http://...</code>，和浏览器发送的方式一样），所以代理有充分的机会添加请求头。匿名等级的标签来自再通过代理发出的两个请求，分别发往 <code>http://httpbin.org/headers</code> 和 <code>http://postman-echo.com/headers</code>；检测工具会合并两者回显的请求头名称，在第一个应答之后最多再等第二个 1.5 秒。出现 <code>X-Forwarded-For</code>、<code>X-Real-IP</code> 或 <code>Forwarded</code> 就是透明；出现 <code>Via</code>、<code>X-Proxy-ID</code> 或任何 <code>Proxy-*</code> 请求头就是匿名；一个都没有就是高匿；两者都没有应答则是未知。它评判的是请求头的名称，而不是值。读这个标签时，请记住上面的回显结果：这两个服务在回显之前都会去掉 <code>X-Forwarded-For</code> 和 <code>X-Real-IP</code>，所以只添加 <code>X-Forwarded-For</code> 的代理会被判为高匿。我们拿检测工具的代码去测透明模式的玩具代理时，它被判为匿名，依据是 postman-echo 放行的那个 <code>Via</code>。高匿的意思是在这两个回显服务上什么也没出现，而不是证明这个代理是干净的；下一节的测试才是证明。</li>
+  <li><strong><a href="/tools/headers">请求头查看</a>：</strong>它列出从你的浏览器到达我们服务器的每个请求头，并高亮十二个与代理有关的名称，包括 <code>X-Forwarded-For</code>、<code>X-Real-IP</code>、<code>Forwarded</code>、<code>Via</code>、<code>Proxy-Connection</code>、<code>X-Proxy-ID</code>、<code>CF-Connecting-IP</code> 和 <code>True-Client-IP</code>。本站运行在 CDN 和负载均衡器后面，它们会给每个请求加上 <code>X-Forwarded-For</code>、<code>CF-Connecting-IP</code> 和 <code>True-Client-IP</code>，所以即使你没用代理，查看工具也会统计这三个。重要的是它们的值：开着代理时，它们里面应该是代理的出口 IP 和我们的边缘节点地址，绝不应该有你家里的 IP。你的浏览器也是通过 HTTPS 访问这个查看工具的，所以它检查的是你的浏览器和扩展发送了什么、到达的是哪个 IP，而不是 HTTP 代理会向普通 HTTP 流量里注入什么。</li>
+</ul>
+
+<h2>决定性的测试：你自己掌控的回显服务器</h2>
+<p>想得到针对某个具体代理的真实答案，就在你自己拥有的机器上查看原始请求。任何小型 VPS 都行：</p>
+<ol>
+  <li>关闭代理，在<a href="/tools/my-ip">我的 IP 地址</a>里记下你的真实 IP，这样你才能认出它。</li>
+  <li>在服务器上，在防火墙里放开一个端口，并运行 <code>nc -l 8080</code>。BSD 版的 netcat，比如 macOS 上的，用的是这种写法；某些 Linux 发行版上的传统 netcat 需要 <code>nc -l -p 8080</code>。</li>
+  <li>在你的机器上，通过代理发一个普通 HTTP 请求：<code>curl -x http://user:pass@proxy-host:port http://your-server-ip:8080/</code></li>
+  <li>查看 netcat 打印了什么，然后在两端都按 Ctrl+C（netcat 从不应答，所以 curl 会一直等）。</li>
+</ol>
+<p>在输出的任何位置、任何请求头里找你的真实 IP。然后找 <code>Via</code>、<code>Forwarded</code>、<code>X-Forwarded-For</code>、<code>X-Real-IP</code>、<code>Proxy-Connection</code>、<code>X-Proxy-ID</code>，以及更少见的客户端地址名称，比如 <code>Client-IP</code> 或 <code>X-Originating-IP</code>。占位值也算数：<code>X-Forwarded-For: unknown</code> 隐藏了你的地址，却告诉网站那里有过代理。如果服务商轮换出口 IP，请重复测几次，因为每个请求可能走不同的路径。关于存活、认证和超时的问题，见<a href="/blog/how-to-test-if-your-proxy-is-working">如何检测代理能不能用</a>。</p>
+<p>如果代理是你自己的 Squid，它的文档解释了默认设置：<a href="https://www.squid-cache.org/Doc/config/forwarded_for/" target="_blank" rel="noopener noreferrer"><code>forwarded_for</code></a> 默认是 <code>on</code>，会添加客户端 IP；<code>off</code> 把它替换为 <code>unknown</code>；<code>delete</code> 删除这个请求头；<code>truncate</code> 只保留客户端 IP。它的 <code>via</code> 指令默认同样是开启的。所以，原装的 Squid 就是一个透明代理，除非你设置 <code>forwarded_for delete</code> 和 <code>via off</code>。</p>
+
+<h2>在你自己的服务器上读取 X-Forwarded-For 而不被欺骗</h2>
+<p>把问题反过来看：如果你运营网站，任何客户端都可以发送任何请求头。一个带着编造值的请求，就能说明会发生什么：</p>
+<pre><code>$ curl -H "X-Forwarded-For: 192.0.2.55" "https://httpbin.org/headers?show_env=1"
+    "X-Forwarded-For": "192.0.2.55,203.0.113.7",</code></pre>
+<p>httpbin 的负载均衡器追加了真实的客户端地址，而不是替换这个请求头，这是常见的行为；Cloudflare 的文档里写明，对已经带有 X-Forwarded-For 的请求，也是同样的追加。信任最左边那一项的应用，会对 <code>192.0.2.55</code> 做记录、限流或加入白名单，而这是客户端随手敲出来的地址。IP 限流和管理员白名单就是这样被绕过的。</p>
+<p>解决办法是从右往左读这个列表，只信任由你自己控制的代理添加的条目。MDN 描述了两种做法：数清你有几层代理（只有一个负载均衡器时，最右边那一项就是客户端），或者维护一份可信代理地址段的列表，从右往左跳过它们，直到第一个你不信任的地址。nginx 的 <a href="https://nginx.org/en/docs/http/ngx_http_realip_module.html" target="_blank" rel="noopener noreferrer">realip 模块</a>采用的是第二种：</p>
+<pre><code>set_real_ip_from 10.0.0.0/8;     # 你的负载均衡器
+real_ip_header   X-Forwarded-For;
+real_ip_recursive on;            # 从右往左跳过可信地址</code></pre>
+<p>在 Express 里，<code>app.set('trust proxy', 1)</code> 恰好信任应用前面的一跳。在 CDN 后面，只在连接来自该 CDN 公布的地址段时才接受 <code>CF-Connecting-IP</code> 或 <code>True-Client-IP</code>，并确保源站无法通过其他途径访问。</p>
+<p>对代理用户来说，有两点体会。你自己添加一个假的 <code>X-Forwarded-For</code>，很少能骗过按这种方式配置的网站。而透明代理即使在配置良好的网站上也有害：网站把代理当作客户端，但你的真实 IP 仍然留在请求头里，供它的日志和风控系统读取。</p>
+
+<h2>用同样的办法检查 BuyProxy 端点</h2>
+<p>请求头的行为取决于你所连接的网关，所以在信任任何服务商之前，包括 BuyProxy，都要先做回显服务器的测试。BuyProxy（buyproxy.org）按 GB 出售<a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-proxy-headers-x-forwarded-for-via-forwarded" target="_blank" rel="noopener">住宅代理</a>（$0.99/GB 起）、<a href="https://www.buyproxy.org/datacenter-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-proxy-headers-x-forwarded-for-via-forwarded" target="_blank" rel="noopener">数据中心代理</a>（$0.99/GB 起）、轮换 ISP 代理（$1.49/GB 起）和 IPv6 代理（$0.29/GB 起）（完整列表见<a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-proxy-headers-x-forwarded-for-via-forwarded" target="_blank" rel="noopener">价格页</a>）。它们支持带用户名和密码认证的 HTTP、HTTPS 和 SOCKS5，所以你可以用 SOCKS5 或 <code>https://</code> 目标，把 HTTP 请求头的处理完全排除在路径之外。充值 $5 起，可以用银行卡或加密货币，额度永不过期。</p>

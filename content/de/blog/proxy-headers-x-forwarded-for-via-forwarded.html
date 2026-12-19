@@ -1,0 +1,188 @@
+<!--
+title: X-Forwarded-For und Via: Proxy-Header im Test
+description: Was X-Forwarded-For, Via, Forwarded und andere Proxy-Header verraten, getestet mit einem lokalen Proxy: was über HTTP durchsickert und warum HTTPS es verbirgt.
+tags: proxy header, x-forwarded-for, proxy anonymität
+date: 2026-12-19
+-->
+<p>Proxy-Header sind Request-Header, die ein Proxy hinzufügt, wenn er Ihre Anfrage weiterleitet. <code>X-Forwarded-For</code> enthält die IP-Adresse, von der der Proxy die Anfrage erhalten hat, bei einem Forward-Proxy also Ihre. <code>Via</code> gibt bekannt, dass ein Proxy die Anfrage bearbeitet hat, und <code>Forwarded</code> ist der standardisierte Header, der beides tragen kann. Ein Proxy kann sie nur zu reinen <code>http://</code>-Anfragen hinzufügen, die er weiterleitet; innerhalb eines HTTPS-Tunnels fasst er die Header nie an.</p>
+<p>Um zu sehen, wie das auf der Leitung aussieht, haben wir einen Forward-Proxy mit 45 Zeilen geschrieben, Anfragen darüber gesendet und protokolliert, was am anderen Ende genau ankam. Alles lief im Dezember 2026 unter macOS mit curl 8.7.1 und Python 3.9. Die Ausgaben sind gekürzt, Zeitstempel entfernt, und wo die öffentliche IP dieses Macs auftauchte, steht die Dokumentationsadresse 203.0.113.7.</p>
+
+<h2>Ein Proxy mit 45 Zeilen, der absichtlich leckt</h2>
+<p>Der folgende Proxy bearbeitet reines HTTP, indem er jede Anfrage neu aufbaut, und HTTPS, indem er einen <code>CONNECT</code>-Tunnel öffnet. Seine einzige Einstellung ist, wie viel er verrät: <code>transparent</code> fügt <code>Via</code> und <code>X-Forwarded-For</code> hinzu, <code>anonymous</code> nur <code>Via</code>, und <code>elite</code> nichts.</p>
+<pre><code># mini_proxy.py: ein Spielzeug-Proxy, der zeigt, was ein Proxy hinzufügen kann
+import http.client, select, socket, sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlsplit
+
+MODE = sys.argv[1]  # transparent | anonymous | elite
+HOP_BY_HOP = {"proxy-connection", "proxy-authorization", "connection", "keep-alive"}
+
+class Proxy(BaseHTTPRequestHandler):
+    def do_GET(self):  # einfache http://-URLs kommen in absoluter Form an
+        url = urlsplit(self.path)
+        headers = {k: v for k, v in self.headers.items() if k.lower() not in HOP_BY_HOP}
+        if MODE in ("transparent", "anonymous"):
+            headers["Via"] = "1.1 mini-proxy"
+        if MODE == "transparent":
+            headers["X-Forwarded-For"] = self.client_address[0]
+        up = http.client.HTTPConnection(url.hostname, url.port or 80, timeout=10)
+        up.request("GET", url.path + ("?" + url.query if url.query else ""), headers=headers)
+        resp = up.getresponse()
+        body = resp.read()
+        self.send_response(resp.status)
+        for k, v in resp.getheaders():
+            if k.lower() not in HOP_BY_HOP | {"transfer-encoding", "content-length"}:
+                self.send_header(k, v)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_CONNECT(self):  # https://-URLs: Tunnel öffnen und Bytes blind weiterleiten
+        host, port = self.path.rsplit(":", 1)
+        remote = socket.create_connection((host, int(port)), timeout=10)
+        self.send_response(200, "Connection established")
+        self.end_headers()
+        pair = {self.connection: remote, remote: self.connection}
+        while True:
+            ready, _, _ = select.select(list(pair), [], [], 10)
+            if not ready:
+                return
+            for s in ready:
+                data = s.recv(65536)
+                if not data:
+                    return
+                pair[s].sendall(data)
+
+ThreadingHTTPServer(("127.0.0.1", 18888), Proxy).serve_forever()</code></pre>
+<p>Er bindet bewusst an 127.0.0.1. Lassen Sie ein solches Spielzeug nie auf einer öffentlichen Schnittstelle laufen: Offene Proxys werden ständig gescannt und missbraucht, sobald man sie findet.</p>
+<p>Bei laufendem <code>python3 mini_proxy.py transparent</code> haben wir <code>nc -l 127.0.0.1 18080</code> als dummen Server gestartet, der ausgibt, was er empfängt, und eine Anfrage über den Proxy gesendet:</p>
+<pre><code>$ curl -x http://127.0.0.1:18888 http://127.0.0.1:18080/
+
+GET / HTTP/1.1
+Accept-Encoding: identity
+Host: 127.0.0.1:18080
+User-Agent: curl/8.7.1
+Accept: */*
+Via: 1.1 mini-proxy
+X-Forwarded-For: 127.0.0.1</code></pre>
+<p>Die letzten beiden Zeilen sind das Leck. <code>127.0.0.1</code> ist einfach der Ort, an dem curl lief; stünde der Proxy auf einem entfernten Server, stünde in diesem Feld Ihre Heim-IP. Im Modus <code>elite</code> kommt dieselbe Anfrage ohne diese beiden Zeilen an. Achten Sie auch auf den ersten Header: curl hat nie <code>Accept-Encoding: identity</code> gesendet. Das hat http.client von Python beim Weiterleiten hinzugefügt. Auch echte Proxy-Software verändert Anfragen auf solche kleinen Arten (hier ein Standard-Header, dort eine andere Reihenfolge der Header), und diese Unterschiede sind ein weiteres Detail, das ein Server vergleichen kann.</p>
+
+<h2>Was jeder Header sagt und wer ihn hinzufügt</h2>
+<table>
+  <thead>
+    <tr><th>Header</th><th>Meist hinzugefügt von</th><th>Was er verrät</th><th>Standard</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>X-Forwarded-For</code></td><td>Forward-Proxys, Load Balancer, CDNs</td><td>Die Client-IP, dann der Reihe nach jeden Proxy</td><td>Keiner; De-facto-Standard</td></tr>
+    <tr><td><code>X-Real-IP</code></td><td>Meist nginx als Reverse-Proxy</td><td>Eine Client-IP</td><td>Keiner</td></tr>
+    <tr><td><code>Forwarded</code></td><td>Manche Proxys und Gateways</td><td>Client (<code>for</code>), Proxy (<code>by</code>), Host und Protokoll</td><td>RFC 7239</td></tr>
+    <tr><td><code>Via</code></td><td>Jeder HTTP-Proxy, laut Spezifikation</td><td>Dass ein Proxy die Anfrage bearbeitet hat, oft mit seinem Namen und seiner Software</td><td>RFC 9110</td></tr>
+    <tr><td><code>Proxy-Connection</code></td><td>Der Client, an seinen Proxy gerichtet</td><td>Proxy-Nutzung, wenn der Proxy ihn weitergibt</td><td>Keiner; RFC 9110 sagt, man solle ihn entfernen</td></tr>
+    <tr><td><code>CF-Connecting-IP</code>, <code>True-Client-IP</code></td><td>CDNs vor der Zielseite</td><td>Die Besucher-IP, die das CDN gesehen hat</td><td>Herstellerspezifisch</td></tr>
+  </tbody>
+</table>
+
+<h3>X-Forwarded-For</h3>
+<p>Jeder Proxy hängt die Adresse an, von der er die Anfrage erhalten hat. Die Liste liest sich also von links nach rechts vom behaupteten Client bis zum jüngsten Proxy. Die Adresse der letzten Station, die tatsächlich mit dem Server verbunden ist, steht nicht in der Liste; der Server sieht sie als TCP-Gegenstelle. Trägt eine Anfrage mehrere <code>X-Forwarded-For</code>-Zeilen, zählen sie der Reihe nach als eine Liste, und die <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-For" target="_blank" rel="noopener noreferrer">X-Forwarded-For-Referenz von MDN</a> sagt unverblümt, dass es nicht reicht, nur eine davon zu lesen. Keine RFC definiert diesen Header, weshalb sich Implementierungen bei Leerzeichen nach Kommas, Ports und der Schreibweise von IPv6 unterscheiden.</p>
+
+<h3>Forwarded</h3>
+<p><a href="https://www.rfc-editor.org/rfc/rfc7239.html" target="_blank" rel="noopener noreferrer">RFC 7239</a> (2014) ersetzte die X-Header durch ein strukturiertes Feld:</p>
+<pre><code>Forwarded: for=192.0.2.43, for=198.51.100.17;by=203.0.113.60;proto=http;host=example.com
+Forwarded: for="[2001:db8:cafe::17]:4711"
+Forwarded: for=_hidden, for=unknown</code></pre>
+<p>IPv6-Adressen müssen in Anführungszeichen und eckigen Klammern stehen. Interessant ist, was die RFC zum Datenschutz sagt: Der Header „sollte standardmäßig ausgeschaltet sein“, und wenn ein Proxy <code>for</code> oder <code>by</code> nutzt, SOLLTE der Standardwert eine verschleierte Kennung sein (ein Token, das mit einem Unterstrich beginnt und für jede Anfrage neu erzeugt wird) und keine echte Adresse. Ein Proxy, der diese Vorgaben befolgt, würde weit weniger verraten als einer, der die Gewohnheiten von X-Forwarded-For kopiert. In der Praxis tun das wenige, und Server, denen es darauf ankommt, prüfen beide Header.</p>
+
+<h3>Via</h3>
+<p>Via ist der einzige Header dieser Liste, den die HTTP-Kernspezifikation verlangt. <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-7.6.3" target="_blank" rel="noopener noreferrer">RFC 9110, Abschnitt 7.6.3</a> sagt, ein Proxy MUSS in jeder weitergeleiteten Nachricht ein passendes Via senden, zum Beispiel <code>Via: 1.0 fred, 1.1 p.example.net</code>. Sie erlaubt ein Pseudonym statt des echten Hostnamens und macht den Kommentar zur Software optional. Via verrät also meist keine IP, aber immer, dass ein Proxy da ist. Als „Elite“ verkaufte Proxys brechen diese Regel absichtlich.</p>
+
+<h3>Proxy-Connection</h3>
+<p>Dieser stammt von Ihrem eigenen Client. curl sendet <code>Proxy-Connection: Keep-Alive</code> bei jeder Anfrage an den Proxy, ob reines HTTP oder <code>CONNECT</code> (siehe die Mitschnitte unten). Er war nie dafür gedacht, den Proxy zu verlassen, und RFC 9110 führt ihn unter den Feldern auf, die ein Vermittler vor dem Weiterleiten entfernen SOLLTE. Ein Proxy, der ihn durchreicht, verrät der Seite, dass ein Proxy beteiligt war. Unser Spielzeug-Proxy entfernt ihn zusammen mit <code>Proxy-Authorization</code>.</p>
+
+<p>Verschiedene Kombinationen dieser Header beschreiben die Bezeichnungen Transparent, Anonymous und Elite; <a href="/blog/proxy-anonymity-levels-explained">Proxy-Anonymität erklärt</a> behandelt diese Bezeichnungen. Der Rest dieses Beitrags handelt davon, die Header selbst zu sehen.</p>
+
+<h2>Was Ihr Proxy bei http://- und https://-URLs sieht</h2>
+<p>Um die Seite des Proxys zu sehen, haben wir curl auf <code>nc</code> gerichtet, das einen Proxy spielte, mit Dummy-Zugangsdaten. Bei einer <code>http://</code>-URL erhält der Proxy die vollständige Anfrage:</p>
+<pre><code>$ curl -x http://user:pass@127.0.0.1:18081 http://example.com/
+
+GET http://example.com/ HTTP/1.1
+Host: example.com
+Proxy-Authorization: Basic dXNlcjpwYXNz
+User-Agent: curl/8.7.1
+Accept: */*
+Proxy-Connection: Keep-Alive</code></pre>
+<p>Bei einer <code>https://</code>-URL erhält er nur die Bitte, einen Tunnel zu öffnen:</p>
+<pre><code>$ curl -x http://user:pass@127.0.0.1:18082 https://example.com/
+
+CONNECT example.com:443 HTTP/1.1
+Host: example.com:443
+Proxy-Authorization: Basic dXNlcjpwYXNz
+User-Agent: curl/8.7.1
+Proxy-Connection: Keep-Alive</code></pre>
+<p>Nach einem <code>CONNECT</code> antwortet der Proxy mit 200 und beschränkt sich, in den Worten von RFC 9110, auf „blindes Weiterleiten“ von Daten in beide Richtungen. Als wir <code>https://httpbin.org/headers</code> über den transparenten Proxy abriefen, zeigte sein Log eine einzige Zeile, <code>"CONNECT httpbin.org:443 HTTP/1.1" 200 -</code>, und httpbin erhielt nur <code>Host</code>, <code>User-Agent</code> und <code>Accept</code>. Derselbe Proxy, derselbe Modus, kein Leck, weil die Header innerhalb von TLS lagen.</p>
+<p>Daraus folgen vier Konsequenzen:</p>
+<ul>
+  <li><strong>Testen Sie das Header-Verhalten über reines HTTP.</strong> Ein sauberes Ergebnis über HTTPS beweist nichts darüber, was der Proxy mit HTTP-Verkehr macht.</li>
+  <li><strong>TLS-abfangende Proxys sind die Ausnahme.</strong> Ein Firmen-Gateway, dessen Root-Zertifikat auf Ihrem Rechner installiert ist, entschlüsselt den Tunnel und kann beliebige Header hinzufügen.</li>
+  <li><strong>SOCKS5 leitet TCP weiter, ohne HTTP zu parsen</strong>, übliche SOCKS5-Server fügen also bei keinem der beiden Protokolle diese Header hinzu. <a href="/blog/socks5-vs-http-proxy">SOCKS5 vs. HTTP-Proxy</a> wägt die Vor- und Nachteile ab.</li>
+  <li><strong>Basic Auth ist Kodierung, keine Verschlüsselung.</strong> <code>dXNlcjpwYXNz</code> ist Base64 für <code>user:pass</code>. Bei einer reinen HTTP-Verbindung zum Proxy kann es jeder lesen, der auf dem Weg zwischen Ihnen und dem Proxy sitzt.</li>
+</ul>
+
+<h2>Warum ein Online-Checker einen leckenden Proxy als Elite einstufen kann</h2>
+<p>Jede Header-Prüfung hängt vom Echo-Server ab, der meldet, was angekommen ist, und öffentliche Echo-Dienste zeigen nicht alles. Hier derselbe transparente Proxy gegen drei Echo-URLs mit reinem HTTP:</p>
+<pre><code>$ curl -x http://127.0.0.1:18888 http://httpbin.org/headers
+{
+  "headers": {
+    "Accept": "*/*",
+    "Accept-Encoding": "identity",
+    "Host": "httpbin.org",
+    "User-Agent": "curl/8.7.1"
+  }
+}
+
+$ curl -x http://127.0.0.1:18888 "http://httpbin.org/headers?show_env=1"
+{
+  "headers": {
+    "Accept": "*/*",
+    "Accept-Encoding": "identity",
+    "Host": "httpbin.org",
+    "User-Agent": "curl/8.7.1",
+    "Via": "1.1 mini-proxy",
+    "X-Forwarded-For": "127.0.0.1,203.0.113.7",
+    "X-Forwarded-Proto": "http"
+  }
+}
+
+$ curl -x http://127.0.0.1:18888 http://postman-echo.com/headers
+{"headers":{"host":"postman-echo.com","x-forwarded-proto":"https","via":"1.1 mini-proxy","accept":"*/*","user-agent":"curl/8.7.1","accept-encoding":"gzip"}}</code></pre>
+<p>httpbin.org filterte sowohl <code>Via</code> als auch <code>X-Forwarded-For</code> aus <code>/headers</code> heraus und zeigte sie nur mit <code>?show_env=1</code>. postman-echo.com zeigte <code>Via</code>, ließ aber <code>X-Forwarded-For</code> weg. Und die Ausgabe mit <code>show_env</code> zeigt das umgekehrte Problem: Der Load Balancer von httpbin hat selbst die Adresse angehängt, die er sah (203.0.113.7), <code>X-Forwarded-For</code> wäre also auch bei einem völlig sauberen Proxy da. Nur zu prüfen, ob ein Headername bei einem Echo hinter einem CDN vorkommt, ist in beide Richtungen unzuverlässig.</p>
+<p>Das beeinflusst, wie Sie unsere eigenen Tools lesen:</p>
+<ul>
+  <li><strong><a href="/tools/proxy-tester">Proxy-Tester</a>:</strong> Er testet HTTP-, SOCKS4- und SOCKS5-Proxys, indem er darüber <code>http://ip-api.com/json</code> abruft, und meldet Exit-IP, Land, Stadt, ISP und Antwortzeit. Dieser Teil sagt Ihnen, ob der Proxy funktioniert und über welche IP er ausgeht. HTTP-Proxys erhalten gewöhnliche Forward-Proxy-Anfragen (<code>GET http://...</code>, so, wie ein Browser sie sendet), der Proxy hat also jede Gelegenheit, Header hinzuzufügen. Die Anonymitätsstufe stammt aus zwei weiteren Anfragen über den Proxy, an <code>http://httpbin.org/headers</code> und <code>http://postman-echo.com/headers</code>; der Tester fasst die Headernamen zusammen, die beide zurückgeben, und wartet bis zu 1,5 Sekunden auf die zweite, nachdem die erste geantwortet hat. <code>X-Forwarded-For</code>, <code>X-Real-IP</code> oder <code>Forwarded</code> bedeutet Transparent; <code>Via</code>, <code>X-Proxy-ID</code> oder irgendein <code>Proxy-*</code>-Header bedeutet Anonymous; keiner davon bedeutet Elite; keine Antwort von beiden bedeutet Unknown. Er bewertet Headernamen, nicht Werte. Lesen Sie die Stufe mit den Echo-Ergebnissen von oben im Kopf: Beide Dienste entfernen <code>X-Forwarded-For</code> und <code>X-Real-IP</code> vor dem Echo, ein Proxy, der nur <code>X-Forwarded-For</code> hinzufügt, kommt also als Elite zurück. Als wir den Code des Testers gegen den Spielzeug-Proxy im Modus transparent laufen ließen, stufte er ihn als Anonymous ein, wegen des <code>Via</code>, das postman-echo durchließ. Elite heißt, dass bei diesen beiden Echos nichts auftauchte, nicht, dass der Proxy nachweislich sauber ist; den Nachweis liefert der Test im nächsten Abschnitt.</li>
+  <li><strong><a href="/tools/headers">HTTP-Header-Prüfung</a>:</strong> Sie listet jeden Request-Header auf, der von Ihrem Browser bei unserem Server ankam, und hebt zwölf proxybezogene Namen hervor, darunter <code>X-Forwarded-For</code>, <code>X-Real-IP</code>, <code>Forwarded</code>, <code>Via</code>, <code>Proxy-Connection</code>, <code>X-Proxy-ID</code>, <code>CF-Connecting-IP</code> und <code>True-Client-IP</code>. Diese Seite läuft hinter einem CDN und einem Load Balancer, die <code>X-Forwarded-For</code>, <code>CF-Connecting-IP</code> und <code>True-Client-IP</code> zu jeder Anfrage hinzufügen, deshalb zählt die Prüfung diese drei auch, wenn Sie keinen Proxy nutzen. Entscheidend sind ihre Werte: Mit eingeschaltetem Proxy sollten sie die Exit-IP des Proxys und die Adressen unseres Edge enthalten, nie Ihre Heim-IP. Ihr Browser erreicht die Prüfung außerdem über HTTPS, sie zeigt also, was Ihr Browser und Ihre Erweiterungen senden und welche IP ankam, nicht, was ein HTTP-Proxy in reinen HTTP-Verkehr einfügen würde.</li>
+</ul>
+
+<h2>Der endgültige Test: ein Echo-Server, den Sie kontrollieren</h2>
+<p>Für eine verlässliche Antwort zu einem bestimmten Proxy sehen Sie sich die rohe Anfrage auf einem Rechner an, der Ihnen gehört. Jeder kleine VPS genügt:</p>
+<ol>
+  <li>Notieren Sie bei ausgeschaltetem Proxy Ihre echte IP in <a href="/tools/my-ip">Wie ist meine IP</a>, damit Sie sie wiedererkennen.</li>
+  <li>Öffnen Sie auf dem Server einen Port in der Firewall und starten Sie <code>nc -l 8080</code>. BSD-netcat, etwa unter macOS, verträgt diese Form; das klassische netcat mancher Linux-Distributionen braucht <code>nc -l -p 8080</code>.</li>
+  <li>Senden Sie von Ihrem Rechner eine Anfrage mit reinem HTTP über den Proxy: <code>curl -x http://user:pass@proxy-host:port http://your-server-ip:8080/</code></li>
+  <li>Lesen Sie, was netcat ausgegeben hat, und drücken Sie dann an beiden Enden Strg+C (netcat antwortet nie, curl wartet also).</li>
+</ol>
+<p>Suchen Sie in der Ausgabe an beliebiger Stelle, in jedem Header, nach Ihrer echten IP. Suchen Sie dann nach <code>Via</code>, <code>Forwarded</code>, <code>X-Forwarded-For</code>, <code>X-Real-IP</code>, <code>Proxy-Connection</code>, <code>X-Proxy-ID</code> und den selteneren Namen für Client-Adressen wie <code>Client-IP</code> oder <code>X-Originating-IP</code>. Auch ein Platzhalter zählt: <code>X-Forwarded-For: unknown</code> verbirgt Ihre Adresse, verrät der Seite aber, dass ein Proxy da war. Rotiert der Anbieter die Exit-IPs, wiederholen Sie den Test mehrmals, denn jede Anfrage kann einen anderen Weg nehmen. Bei Problemen mit Erreichbarkeit, Anmeldung und Timeouts lesen Sie <a href="/blog/how-to-test-if-your-proxy-is-working">So prüfen Sie, ob Ihr Proxy funktioniert</a>.</p>
+<p>Ist der Proxy Ihr eigenes Squid, erklärt dessen Dokumentation die Standardwerte: <a href="https://www.squid-cache.org/Doc/config/forwarded_for/" target="_blank" rel="noopener noreferrer"><code>forwarded_for</code></a> steht standardmäßig auf <code>on</code> und fügt die Client-IP hinzu; <code>off</code> ersetzt sie durch <code>unknown</code>; <code>delete</code> entfernt den Header; <code>truncate</code> behält nur die Client-IP. Auch die Direktive <code>via</code> ist standardmäßig an. Ein unverändertes Squid ist also ein Transparent-Proxy, bis Sie <code>forwarded_for delete</code> und <code>via off</code> setzen.</p>
+
+<h2>X-Forwarded-For auf dem eigenen Server lesen, ohne sich täuschen zu lassen</h2>
+<p>Drehen Sie das Problem um: Betreiben Sie die Website, kann jeder Client jeden Header senden. Eine Anfrage mit einem erfundenen Wert zeigt, was dann passiert:</p>
+<pre><code>$ curl -H "X-Forwarded-For: 192.0.2.55" "https://httpbin.org/headers?show_env=1"
+    "X-Forwarded-For": "192.0.2.55,203.0.113.7",</code></pre>
+<p>Der Load Balancer von httpbin hat die echte Client-Adresse angehängt, statt den Header zu ersetzen, was üblich ist; Cloudflare dokumentiert dasselbe Anhängen für Anfragen, die schon mit einem X-Forwarded-For ankommen. Eine Anwendung, die dem ganz linken Eintrag traut, protokolliert, begrenzt oder erlaubt <code>192.0.2.55</code>, eine Adresse, die der Client schlicht eingetippt hat. So werden IP-Limits und Freigabelisten für Admin-Zugänge umgangen.</p>
+<p>Die Lösung ist, die Liste von rechts zu lesen und nur Einträgen zu trauen, die Proxys hinzugefügt haben, die Sie kontrollieren. MDN beschreibt zwei Wege: die eigenen Proxys zählen (bei einem Load Balancer ist der rechte Eintrag der Client) oder eine Liste vertrauenswürdiger Proxy-Bereiche führen und von rechts gehen, diese überspringen, bis zur ersten Adresse, der Sie nicht trauen. Das <a href="https://nginx.org/en/docs/http/ngx_http_realip_module.html" target="_blank" rel="noopener noreferrer">realip-Modul</a> von nginx macht Letzteres:</p>
+<pre><code>set_real_ip_from 10.0.0.0/8;     # Ihre Load-Balancer
+real_ip_header   X-Forwarded-For;
+real_ip_recursive on;            # vertrauenswürdige Adressen von rechts überspringen</code></pre>
+<p>In Express vertraut <code>app.set('trust proxy', 1)</code> genau einer Station vor der App. Hinter einem CDN akzeptieren Sie <code>CF-Connecting-IP</code> oder <code>True-Client-IP</code> nur bei Verbindungen aus den veröffentlichten Bereichen dieses CDN und stellen sicher, dass der Origin auf keinem anderen Weg erreichbar ist.</p>
+<p>Für Proxy-Nutzer gibt es zwei Lehren. Ein selbst hinzugefügtes falsches <code>X-Forwarded-For</code> täuscht eine so konfigurierte Seite selten. Und ein Transparent-Proxy schadet sogar bei einer gut konfigurierten Seite: Die Seite behandelt den Proxy als Client, aber Ihre echte IP steht weiter im Header, für ihre Logs und Betrugserkennung lesbar.</p>
+
+<h2>Einen BuyProxy-Endpunkt genauso prüfen</h2>
+<p>Das Header-Verhalten gehört zum Gateway, mit dem Sie sich verbinden. Führen Sie den Echo-Server-Test deshalb bei jedem Anbieter aus, bevor Sie ihm trauen, auch bei BuyProxy. BuyProxy (buyproxy.org) verkauft <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-proxy-headers-x-forwarded-for-via-forwarded" target="_blank" rel="noopener">Residential Proxys</a> pro GB ab $0.99/GB, <a href="https://www.buyproxy.org/datacenter-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-proxy-headers-x-forwarded-for-via-forwarded" target="_blank" rel="noopener">Datacenter Proxys</a> ab $0.99/GB, rotierende ISP-Proxys ab $1.49/GB und IPv6-Proxys ab $0.29/GB (die vollständige Liste steht auf der <a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-proxy-headers-x-forwarded-for-via-forwarded" target="_blank" rel="noopener">Preisseite</a>). Sie unterstützen HTTP, HTTPS und SOCKS5 mit Anmeldung per Benutzername und Passwort, sodass Sie die Header-Behandlung von HTTP ganz aus dem Weg räumen können, indem Sie SOCKS5 oder <code>https://</code>-Ziele nutzen. Aufladungen beginnen bei $5, per Karte oder Krypto, und das Guthaben verfällt nie.</p>

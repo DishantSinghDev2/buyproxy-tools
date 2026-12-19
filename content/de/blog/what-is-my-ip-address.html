@@ -1,0 +1,62 @@
+<!--
+title: IP-Adresse herausfinden: Windows, Mac, Handy
+description: Was eine IP-Adresse ist, wie Sie Ihre öffentliche und private IP unter Windows, Mac, Linux, iPhone und Android finden und was sie über Sie verrät.
+tags: ip adresse herausfinden, ipv4, ipv6, netzwerk grundlagen
+date: 2026-12-19
+-->
+<p>Ihre öffentliche IP-Adresse ist die, die Websites sehen, und unsere Seite <a href="/tools/my-ip">Wie ist meine IP</a> zeigt sie, sobald sie geladen ist. Ihr Gerät hat außerdem noch eine zweite, die private Adresse innerhalb Ihres eigenen Netzes. Die meiste Verwirrung um IP-Adressen entsteht, weil beide verwechselt werden.</p>
+
+<h2>Öffentliche und private IP-Adresse</h2>
+<p>Ihr Internetanbieter weist Ihrem Anschluss eine <strong>öffentliche Adresse</strong> zu. Alle Geräte zu Hause teilen sie sich: Für eine Website wirken Ihr Handy und Ihr Laptop im selben WLAN wie ein einziger Besucher. Innerhalb des Netzes gibt der Router jedem Gerät eine <strong>private Adresse</strong>, damit er sie auseinanderhalten kann. Private Adressen stammen aus drei reservierten Bereichen:</p>
+<ul>
+  <li><code>10.0.0.0 – 10.255.255.255</code></li>
+  <li><code>172.16.0.0 – 172.31.255.255</code></li>
+  <li><code>192.168.0.0 – 192.168.255.255</code></li>
+</ul>
+<p>Beginnt eine Adresse mit 192.168, ist es nicht die, die Websites sehen, und Millionen anderer Haushalte nutzen dieselbe.</p>
+
+<h2>So finden Sie Ihre IP-Adresse</h2>
+<h3>Öffentliche Adresse</h3>
+<p>Öffnen Sie <a href="/tools/my-ip">Wie ist meine IP</a>. Dort sehen Sie auch Ihren Provider, den ungefähren Standort und ob die Adresse als Proxy oder VPN gelistet ist. In der Kommandozeile erledigt das hier dasselbe:</p>
+<pre><code>curl https://api.ipify.org</code></pre>
+<h3>Private Adresse</h3>
+<table>
+  <thead>
+    <tr><th>System</th><th>Wo Sie nachsehen</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Windows</td><td>Eingabeaufforderung öffnen und <code>ipconfig</code> eingeben; nach „IPv4-Adresse“ suchen</td></tr>
+    <tr><td>Mac</td><td>Systemeinstellungen → Netzwerk → Ihre Verbindung → Details; oder <code>ipconfig getifaddr en0</code> im Terminal</td></tr>
+    <tr><td>Linux</td><td><code>ip addr</code> oder <code>hostname -I</code></td></tr>
+    <tr><td>iPhone</td><td>Einstellungen → WLAN → das (i) neben Ihrem Netz</td></tr>
+    <tr><td>Android</td><td>Einstellungen → WLAN → Ihr Netz → Details; die Namen unterscheiden sich je nach Hersteller</td></tr>
+  </tbody>
+</table>
+
+<h2>IPv4 und IPv6</h2>
+<p>Eine <strong>IPv4</strong>-Adresse besteht aus vier Zahlen von 0 bis 255, zum Beispiel <code>203.0.113.45</code>. Das ergibt etwa 4,3 Milliarden Adressen, weniger, als es Geräte gibt. Die letzten freien Blöcke gingen 2011 an die regionalen Registries.</p>
+<p>Eine <strong>IPv6</strong>-Adresse ist viel länger und enthält Buchstaben, zum Beispiel <code>2001:db8:85a3::8a2e:370:7334</code>. Es gibt so viele davon, dass jedes Gerät seine eigene haben kann. Viele Anschlüsse haben inzwischen beide Arten, und der Browser wählt für jede Website eine aus. Deshalb können Ihnen zwei „Wie ist meine IP“-Seiten zwei verschiedene Adressen zeigen, und beide stimmen.</p>
+
+<h2>Warum viele Menschen sich eine Adresse teilen</h2>
+<p>Weil IPv4-Adressen knapp sind, setzen viele Anbieter mehrere Kunden hinter eine öffentliche Adresse. Das heißt Carrier-grade NAT und ist in Mobilfunknetzen normal. Sie merken es, wenn Sie von außen ein Gerät zu Hause erreichen wollen und die Portweiterleitung nicht funktioniert, oder wenn eine Website Ihnen ein Captcha zeigt, wegen etwas, das ein Fremder getan hat.</p>
+
+<h2>Dynamische und statische Adressen</h2>
+<p>Die meisten Heimanschlüsse haben eine <strong>dynamische</strong> Adresse. Sie kann sich beim Neustart des Routers ändern oder monatelang gleich bleiben. Eine <strong>statische</strong> Adresse ändert sich nie. Firmen und Server brauchen eine, und viele Anbieter berechnen dafür extra.</p>
+
+<h2>Was Ihre IP-Adresse verrät</h2>
+<ul>
+  <li><strong>Land</strong>: fast immer richtig.</li>
+  <li><strong>Stadt</strong>: eine Schätzung, die oft falsch ist, besonders in Mobilfunknetzen. <a href="/blog/why-does-my-ip-show-the-wrong-location">Warum zeigt meine IP den falschen Standort?</a> erklärt, warum.</li>
+  <li><strong>Provider</strong>: ja, denn die Adresse ist auf ihn eingetragen.</li>
+  <li><strong>Art des Anschlusses</strong>: Heimanschluss, Mobilfunknetz, Rechenzentrum oder bekannter Proxy.</li>
+</ul>
+<p>Ihren Namen oder Ihre Wohnanschrift verrät sie nicht. Nur Ihr Provider kann die Adresse einem Vertrag zuordnen, und er gibt diese Information nach dem Recht Ihres Landes an Behörden weiter.</p>
+
+<h2>So ändern Sie Ihre IP-Adresse</h2>
+<ol>
+  <li><strong>Router neu starten.</strong> Bei einer dynamischen Adresse bekommen Sie vielleicht eine neue. Manche Anbieter verlangen, dass der Router eine Weile ausgeschaltet bleibt.</li>
+  <li><strong>Netz wechseln.</strong> Bei ausgeschaltetem WLAN nutzt Ihr Handy die Adresse des Mobilfunknetzes.</li>
+  <li><strong>Ein VPN nutzen.</strong> Der gesamte Datenverkehr des Geräts läuft über einen anderen Server und bekommt dessen Adresse.</li>
+  <li><strong>Einen Proxy nutzen.</strong> Das ändert die Adresse für einen einzelnen Browser oder ein Programm, und Sie können das Land wählen. <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-what-is-my-ip" target="_blank" rel="noopener">BuyProxy</a> bietet Heimadressen in über 195 Ländern ab $0.99/GB.</li>
+</ol>
+<p>Prüfen Sie dann das Ergebnis. Öffnen Sie <a href="/tools/my-ip">Wie ist meine IP</a> noch einmal und führen Sie den <a href="/tools/dns-leak">Leak-Test</a> aus: Ein Browser kann Ihre echte Adresse über WebRTC verraten, obwohl die Seite selbst über den Proxy lädt.</p>

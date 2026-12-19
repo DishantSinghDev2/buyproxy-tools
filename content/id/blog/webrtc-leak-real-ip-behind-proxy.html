@@ -1,0 +1,146 @@
+<!--
+title: WebRTC Leak: IP Asli Anda Muncul di Balik Proxy
+description: WebRTC leak membuka IP asli Anda lewat STUN walau memakai proxy. Tes Chrome 158 menunjukkan kebijakan yang menghentikannya dan cara mengeceknya.
+tags: webrtc leak, privasi browser, pengaturan proxy
+date: 2026-12-19
+-->
+<p>WebRTC leak terjadi ketika sebuah halaman web meminta browser menyiapkan koneksi peer-to-peer dan browser mengirim permintaan STUN lewat UDP langsung dari koneksi biasa Anda, melewati proxy. Server STUN membalas dengan IP publik yang dilihatnya, browser mencantumkan alamat itu sebagai kandidat "server reflexive" (srflx), dan JavaScript halaman membacanya. Tidak ada permintaan izin yang muncul. Pengaturan proxy browser mencakup HTTP dan HTTPS, sehingga proxy yang bersih sampai ke tingkat header pun masih bisa menyerahkan IP rumah Anda ke sebuah situs dengan cara ini.</p>
+<p>Perbaikannya adalah membuat browser menolak UDP yang tidak lewat proxy: kebijakan <code>disable_non_proxied_udp</code> di Chrome dan Brave, atau <code>media.peerconnection.ice.proxy_only_if_behind_proxy</code> di Firefox. Pengaturan yang lebih ringan, yang disarankan banyak panduan, termasuk perlindungan mDNS yang kini diaktifkan browser secara bawaan, menyembunyikan alamat LAN Anda tetapi membiarkan alamat publik terbuka. Kami menguji semuanya pada 2 Desember 2026, dan hasilnya ada di bawah.</p>
+
+<h2>Chrome 158 di balik proxy: kandidat yang sama seperti tanpa proxy</h2>
+<p>Pengaturannya: macOS 27.0.1, Google Chrome 158.0.8127.91 yang berjalan headless dengan profil baru, dan sebuah halaman di localhost yang membuat RTCPeerConnection dengan server STUN publik Google (stun.l.google.com:19302), membuka data channel, dan merekam setiap kandidat selama enam detik. Proxy Chrome diarahkan ke proxy pencatat di 127.0.0.1 yang berbicara SOCKS5 dan HTTP. Alamat publik asli kami diganti dengan 203.0.113.45, dan kolom generasi serta jaringan di ujung setiap baris dipotong:</p>
+<pre><code># tanpa proxy
+candidate:1211038799 1 udp 2113937151 d2a9cdd8-beaf-45c3-acb0-7a59aacd04c2.local 49388 typ host
+candidate:2373996918 1 udp 1677729535 203.0.113.45 18156 typ srflx raddr 0.0.0.0 rport 0
+
+# --proxy-server=socks5://127.0.0.1:1080
+candidate:2235577810 1 udp 2113937151 520dc979-4746-4408-836d-52a226963eae.local 57885 typ host
+candidate:2936849866 1 udp 1677729535 203.0.113.45 18589 typ srflx raddr 0.0.0.0 rport 0
+
+# --proxy-server=http://127.0.0.1:1080
+candidate:1227959509 1 udp 2113937151 847df70d-9f0b-4cb6-a7cd-e795b974779b.local 49336 typ host
+candidate:4233478700 1 udp 1677729535 203.0.113.45 18104 typ srflx raddr 0.0.0.0 rport 0</code></pre>
+<p>IP rumah ada di ketiga putaran. Log proxy untuk putaran itu tidak berisi apa pun dari WebRTC, hanya unduhan pembaruan komponen milik Chrome sendiri. Itu sesuai dengan dokumentasi proxy Chromium, yang menyatakan Chrome memakai SOCKS5 hanya untuk permintaan URL berbasis TCP dan tidak bisa merelai UDP lewatnya. Situs yang membandingkan kandidat ini dengan IP asal permintaan HTTP Anda melihat dua alamat berbeda, dan yang kedua adalah milik Anda. Ketidakcocokan itu adalah sinyal standar deteksi proxy, dan ia menyala bahkan pada proxy elite yang tidak menambahkan header apa pun (sisi header dibahas di <a href="/blog/proxy-anonymity-levels-explained">penjelasan tingkat anonimitas proxy</a>).</p>
+
+<h2>Cara membaca satu baris kandidat</h2>
+<p>Setiap baris adalah kandidat ICE: alamat dan port tempat browser bisa dijangkau. Kata setelah <code>typ</code> yang menentukan.</p>
+<table>
+  <thead>
+    <tr><th>Tipe</th><th>Alamat apa itu</th><th>Di balik proxy browser</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>host</code></td><td>Alamat pada salah satu antarmuka jaringan Anda sendiri</td><td>Diganti nama .local acak secara bawaan di Chrome dan Firefox</td></tr>
+    <tr><td><code>srflx</code> (server reflexive)</td><td>IP publik dan port Anda, seperti yang dilihat server STUN</td><td>IP asli Anda. Inilah kebocorannya.</td></tr>
+    <tr><td><code>prflx</code> (peer reflexive)</td><td>Alamat yang diketahui dari peer lain saat pengecekan konektivitas</td><td>Hanya muncul ketika panggilan sungguhan sedang disiapkan</td></tr>
+    <tr><td><code>relay</code></td><td>Alamat pada server relay TURN</td><td>Hanya jika halaman mengonfigurasi TURN, dan itu IP relay, bukan milik Anda</td></tr>
+  </tbody>
+</table>
+<p>Nama .local berasal dari skema tempat browser menukar IP host dengan UUID versi 4 acak berakhiran .local dan hanya menjawab nama itu lewat multicast DNS di LAN Anda. <a href="https://datatracker.ietf.org/doc/html/draft-ietf-mmusic-mdns-ice-candidates-03" target="_blank" rel="noopener noreferrer">Draf IETF tentang kandidat ICE mDNS</a> juga mengatur browser mengisi alamat terkait (raddr) pada kandidat srflx dengan 0.0.0.0, sebab itu kolom di atas tidak membawa informasi. Firefox punya perlindungan yang sama sebagai <code>media.peerconnection.ice.obfuscate_host_addresses</code>, aktif secara bawaan. Tujuannya mencegah situs mengambil sidik jari dari alamat LAN Anda. Ia tidak pernah dimaksudkan untuk menyembunyikan alamat publik: draf itu menganggap alamat yang sudah terbuka ke internet tidak memerlukan perlindungan.</p>
+<p>Perlindungan itu juga mati begitu sebuah situs mendapat akses kamera atau mikrofon. Chrome yang sama, proxy SOCKS5 yang sama, dengan halaman diberi akses mikrofon sebelum pengumpulan kandidat:</p>
+<pre><code>candidate:2029392119 1 udp 2122260223 192.168.1.23 50964 typ host
+candidate:3066039664 1 udp 1686052607 203.0.113.45 17716 typ srflx raddr 192.168.1.23 rport 50964
+candidate:225793953 1 tcp 1518280447 192.168.1.23 9 typ host tcptype active</code></pre>
+<p>Sekarang halaman mendapat alamat LAN (192.168.1.23 mewakili milik kami) di samping alamat publik. Situs mana pun yang Anda izinkan memakai kamera atau mikrofon mendapat keduanya.</p>
+<p>Satu hal yang tidak bisa kami uji: koneksi ini tidak punya IPv6. Pada jaringan dual-stack, browser mengumpulkan kandidat IPv6 juga, dan alamat IPv6 biasanya bisa dirutekan secara global, sehingga kandidat srflx IPv6, atau kandidat host IPv6 yang tidak disamarkan browser, bisa menjadi alamat asli Anda sementara IPv4 tampak bersih. Jika proxy Anda hanya membawa IPv4, baca baris IPv6 secara terpisah.</p>
+
+<h2>Mengecek browser Anda sendiri dalam dua menit</h2>
+<h3>Dengan tes kebocoran kami</h3>
+<p>Buka <a href="/tools/dns-leak">Tes DNS Leak</a> saat proxy aktif. Meskipun namanya begitu, pengecekan yang dijalankannya adalah pengecekan WebRTC. Ia melakukan apa yang dilakukan halaman uji kami, terhadap stun.l.google.com:19302, selama maksimal empat detik, dan mendaftar alamat IPv4 yang ditemukan di kandidat. Alamat di 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8 dan 169.254.0.0/16 diberi label lokal. Setiap alamat lain dibandingkan dengan IP yang dilihat server kami pada permintaan HTTP Anda dan ditandai Cocok atau IP berbeda.</p>
+<ul>
+  <li><strong>IP berbeda di samping alamat publik:</strong> WebRTC menjangkau internet di luar proxy Anda. Matikan proxy lalu bandingkan dengan <a href="/tools/my-ip">Cek IP Saya</a>; biasanya itu alamat rumah Anda.</li>
+  <li><strong>Cocok:</strong> permintaan STUN keluar dari IP yang sama dengan lalu lintas HTTP Anda, yang memang seharusnya dihasilkan VPN full-tunnel.</li>
+  <li><strong>Tidak terdeteksi:</strong> tidak ada kandidat yang membawa alamat IPv4. Bisa jadi WebRTC dibatasi, yang memang Anda inginkan di balik proxy, atau jaringan Anda memblokir UDP ke server STUN Google.</li>
+  <li><strong>Alamat lokal tercantum:</strong> browser Anda tidak menyembunyikan alamat LAN di halaman ini, biasanya karena kebijakan non-bawaan (lihat tabel di bawah).</li>
+</ul>
+<p>Ketahui batasnya sebelum mempercayai hasil yang bersih. Alat ini hanya membaca IPv4, jadi kandidat IPv6 diabaikan, dan ia melewatkan nama .local karena itu bukan alamat. Jika browser Anda menjangkau server kami lewat IPv6, sisi HTTP-nya adalah alamat IPv6 yang tidak cocok dengan kandidat IPv4 mana pun, sehingga Anda bisa melihat IP berbeda tanpa ada proxy sama sekali. Alamat di 100.64.0.0/10 (carrier-grade NAT, dan sebagian VPN overlay) tidak ada di daftar lokal, jadi juga akan tampil sebagai IP berbeda. Alat ini memakai satu server STUN di satu port, jadi situs yang menjalankan server STUN atau TURN sendiri di port 443 bisa lolos di tempat yang tidak tertembus oleh alat kami. Terakhir, banner kuning "VPN/proxy terdeteksi" adalah sinyal terpisah: data IP menandai alamat asal permintaan HTTP Anda sebagai alamat proxy atau hosting. Itu tidak berarti ada yang bocor.</p>
+
+<h3>Di konsol browser</h3>
+<pre><code>const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+pc.createDataChannel('');
+pc.onicecandidate = (e) =&gt; { if (e.candidate) console.log(e.candidate.candidate); };
+pc.createOffer().then((o) =&gt; pc.setLocalDescription(o));</code></pre>
+<p>Cari <code>typ srflx</code>; cara ini menampilkan baris IPv6 juga. Untuk melihat setiap kandidat dari setiap koneksi selama halaman berjalan, buka <code>chrome://webrtc-internals</code> (<code>edge://webrtc-internals</code> di Edge) atau <code>about:webrtc</code> di Firefox.</p>
+
+<h2>Empat kebijakan penanganan IP di Chrome, sudah diuji</h2>
+<p>Browser berbasis Chromium mengendalikannya lewat satu pengaturan, kebijakan penanganan IP WebRTC. Keempat nilainya sesuai dengan empat mode di <a href="https://www.rfc-editor.org/rfc/rfc8828" target="_blank" rel="noopener noreferrer">RFC 8828, WebRTC IP Address Handling Requirements</a>. Kami mengatur setiap nilai pada profil baru dan menjalankan halaman yang sama lewat proxy SOCKS5:</p>
+<table>
+  <thead>
+    <tr><th>Kebijakan</th><th>Mode RFC 8828</th><th>Kandidat host</th><th>Kandidat srflx</th><th>Menghentikan kebocoran di balik proxy?</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>default</code></td><td>1: semua antarmuka</td><td>Nama .local</td><td>IP publik asli</td><td>Tidak</td></tr>
+    <tr><td><code>default_public_and_private_interfaces</code></td><td>2: rute bawaan beserta alamat privatnya</td><td>IP LAN mentah</td><td>IP publik asli, IP LAN sebagai raddr</td><td>Tidak, dan membuka lebih banyak</td></tr>
+    <tr><td><code>default_public_interface_only</code></td><td>3: hanya rute bawaan</td><td>Tidak ada</td><td>IP publik asli</td><td>Tidak</td></tr>
+    <tr><td><code>disable_non_proxied_udp</code></td><td>4: paksa lewat proxy</td><td>Tidak ada</td><td>Tidak ada</td><td>Ya</td></tr>
+  </tbody>
+</table>
+<p>Dua baris layak dilihat lagi. Baris kedua menampilkan alamat LAN kami dalam teks polos, baik sebagai kandidat host maupun di kolom alamat terkait srflx, karena dalam tes ini Chrome menerapkan penggantian .local hanya pada kebijakan default. Ekstensi atau panduan yang memilih "public and private interfaces" demi privasi justru menunjukkan lebih banyak kepada halaman daripada pengaturan bawaan. Baris ketiga menyembunyikan antarmuka tetapi tetap melaporkan alamat publik, sebab di balik proxy tingkat browser, rute bawaan Anda adalah koneksi asli Anda. Mode 2 dan 3 membantu di balik VPN full-tunnel, tempat rute bawaannya adalah terowongan. Di balik proxy, hanya Mode 4 yang berhasil.</p>
+<p>Dengan <code>disable_non_proxied_udp</code>, Chrome tidak menghasilkan kandidat sama sekali. RFC 8828 menyatakan Mode 4 beralih ke TCP lewat proxy ketika proxy tidak bisa membawa UDP. Dalam praktik, halaman lalu membutuhkan server TURN yang bisa dijangkau lewat TCP atau TLS, dan panggilan lewat jalur itu kehilangan sebagian kualitas. Untuk penjelajahan lewat proxy, itu pertukaran yang tepat.</p>
+
+<h2>Mengatur kebijakan di tiap browser</h2>
+<h3>Chrome</h3>
+<p>Halaman pengaturan Chrome tidak punya sakelar untuk ini. Ada tiga cara mengaturnya, dari yang paling tahan lama sampai yang paling tidak:</p>
+<ul>
+  <li><strong>Kebijakan enterprise.</strong> <a href="https://chromeenterprise.google/policies/#WebRtcIPHandling" target="_blank" rel="noopener noreferrer">WebRtcIPHandling</a> menerima empat nilai yang sama dan didukung di Chrome desktop sejak versi 91. WebRtcIPHandlingUrl, dari Chrome 133, mengatur kebijakan per situs, sehingga Anda bisa membiarkan domain panggilan video Anda pada default dan memaksa proxy di tempat lain. Aturlah seperti kebijakan Chrome lainnya: registry di Windows, profil konfigurasi di macOS, file JSON di /etc/opt/chrome/policies/managed di Linux.</li>
+  <li><strong>Ekstensi</strong> yang dibangun di atas API chrome.privacy milik Chrome, yang membuka pengaturan yang sama sebagai <code>network.webRTCIPHandlingPolicy</code>. Pilih yang menyebut "Disable non-proxied UDP" secara eksplisit dan masih dipelihara.</li>
+  <li><strong>Flag peluncuran</strong>, untuk pengujian dan otomatisasi. Nama flag-nya bergantung pada build Chrome yang Anda jalankan, seperti ditunjukkan bagian berikutnya.</li>
+</ul>
+<p>Edge dan browser Chromium lain memakai mesin yang sama. Periksa daftar kebijakan masing-masing untuk nama yang mereka pakai, dan verifikasi dengan tes kebocoran.</p>
+
+<h3>Brave</h3>
+<p>Brave menaruh keempat nilai itu di pengaturannya di bawah "WebRTC IP handling policy" (cari WebRTC di pengaturan). Pilih "Disable non-proxied UDP".</p>
+
+<h3>Firefox</h3>
+<p>Firefox membuka kontrolnya di <code>about:config</code>:</p>
+<ul>
+  <li><code>media.peerconnection.ice.proxy_only_if_behind_proxy</code> diatur ke true: saat proxy dikonfigurasi, WebRTC harus memakainya. Inilah yang perlu diatur untuk penjelajahan lewat proxy, dan panggilan tetap berjalan normal setiap kali tidak ada proxy yang dikonfigurasi.</li>
+  <li><code>media.peerconnection.ice.proxy_only</code> diatur ke true: hanya lewat proxy sepanjang waktu. <code>media.peerconnection.ice.proxy_only_if_pbmode</code> melakukan hal yang sama hanya untuk jendela privat.</li>
+  <li><code>media.peerconnection.ice.default_address_only</code> dan <code>media.peerconnection.ice.no_host</code>: membatasi kandidat pada rute bawaan dan membuang kandidat host, versi Firefox untuk Mode 2 dan 3. Keduanya punya kelemahan yang sama di balik proxy seperti baris tengah pada tabel Chrome.</li>
+  <li><code>media.peerconnection.enabled</code> diatur ke false: WebRTC mati. Cara ini berhasil, tetapi setiap panggilan di dalam browser rusak, dan browser yang sama sekali tidak punya RTCPeerConnection tampak mencolok.</li>
+</ul>
+<p>Mozilla sendiri mengalami kebocoran persis ini pada produknya tahun ini. <a href="https://bugzilla.mozilla.org/show_bug.cgi?id=2026571" target="_blank" rel="noopener noreferrer">Bug Mozilla 2026571</a> (CVE-2026-6782) melaporkan bahwa dengan VPN bawaan Firefox, IP Protection, yang diaktifkan di Firefox 149, sebuah halaman masih bisa mengetahui IP publik asli lewat STUN. Perbaikannya, yang masuk di Firefox 151 dan di-uplift ke 150, menyalakan preferensi WebRTC khusus-proxy selama sesi VPN aktif. Jika proxy milik pembuat browser itu sendiri memerlukan pengaturan ini, proxy Anda juga.</p>
+
+<h3>Safari</h3>
+<p>Safari tidak punya pengaturan pengguna yang memaksa WebRTC lewat proxy. <a href="https://webkit.org/blog/7763/a-closer-look-into-webrtc/" target="_blank" rel="noopener noreferrer">Penjelasan WebKit tentang pemfilteran kandidat ICE</a> menyatakan bahwa halaman tanpa akses kamera atau mikrofon hanya mendapat kandidat server-reflexive dan relay. Itu menyembunyikan alamat LAN Anda dan membiarkan persis kandidat yang membocorkan. Jika alamat WebRTC Safari harus cocok dengan exit proxy Anda, rutekan seluruh mesin (VPN full-tunnel, atau VPN di router Anda) agar permintaan STUN keluar dari IP yang sama. Jika tidak, pakai browser yang bisa Anda kunci untuk pekerjaan lewat proxy.</p>
+
+<h3>Content blocker</h3>
+<p>Opsi lama uBlock Origin untuk mencegah WebRTC membocorkan alamat IP lokal sudah tidak ada di browser desktop. Opsi itu dihapus di versi 1.38 karena browser kini menyembunyikan alamat LAN sendiri, dan <a href="https://github.com/gorhill/uBlock/wiki/Prevent-WebRTC-from-leaking-local-IP-address" target="_blank" rel="noopener noreferrer">wiki uBlock Origin</a> menyatakan opsi itu tidak pernah dimaksudkan untuk menyembunyikan IP Anda yang menghadap internet. Jangan anggap content blocker sebagai perlindungan WebRTC di balik proxy.</p>
+
+<h2>Flag otomatisasi yang diam-diam tidak berbuat apa-apa</h2>
+<p>Kebanyakan panduan memberikan <code>--force-webrtc-ip-handling-policy=disable_non_proxied_udp</code> sebagai flag peluncuran untuk browser headless. Dalam tes kami, berfungsi atau tidaknya bergantung pada build-nya:</p>
+<table>
+  <thead>
+    <tr><th>Build</th><th><code>--webrtc-ip-handling-policy</code></th><th><code>--force-webrtc-ip-handling-policy</code></th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Google Chrome 158.0.8127.91</td><td>Diterapkan: tidak ada kandidat</td><td>Diabaikan: IP asli di srflx</td></tr>
+    <tr><td>Chrome for Testing 159.0.8154.6</td><td>Diterapkan</td><td>Diabaikan</td></tr>
+    <tr><td>chrome-headless-shell 159.0.8154.6</td><td>Diabaikan</td><td>Diterapkan</td></tr>
+  </tbody>
+</table>
+<p>Kode sumber Chromium menjelaskannya. Chrome penuh menyimpan kebijakan itu sebagai preferensi profil, dan switch baris perintahnya untuk preferensi itu adalah <code>--webrtc-ip-handling-policy</code>. Varian force- adalah switch tingkat lebih rendah yang dibaca chrome-headless-shell, build terpisah yang lebih ramping. Build mana yang Anda jalankan bergantung pada alatnya. Mode headless bawaan Puppeteer menjalankan Chrome for Testing penuh, begitu juga Playwright saat headed atau diluncurkan dengan <code>channel: 'chromium'</code>. Chromium headless bawaan Playwright, dan Puppeteer dengan <code>headless: 'shell'</code>, menjalankan chrome-headless-shell. Tidak satu pun build mengeluh soal switch yang tidak dipakainya, jadi berikan keduanya:</p>
+<pre><code>const browser = await chromium.launch({
+  proxy: { server: 'http://proxy.example.com:8080', username: 'USER', password: 'PASS' },
+  args: [
+    '--webrtc-ip-handling-policy=disable_non_proxied_udp',
+    '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
+  ],
+});</code></pre>
+<p>Dengan kedua flag, Chrome 158 dan chrome-headless-shell masing-masing menghasilkan nol kandidat. Jalankan ulang pengecekan kebocoran di dalam browser otomatis setelah setiap peningkatan versi browser, karena flag yang berhenti berlaku gagal tanpa error. Untuk Firefox di Playwright, atur preferensinya lewat <code>firefoxUserPrefs: { 'media.peerconnection.ice.proxy_only_if_behind_proxy': true }</code>.</p>
+
+<h2>Memblokir DNS tidak akan menghentikannya</h2>
+<p>Jalan pintas yang menggoda adalah menghentikan browser me-resolve apa pun secara lokal dengan flag <code>--host-resolver-rules</code> milik Chromium, perbaikan yang dipakai <a href="/blog/dns-leak-test-what-it-is-and-how-to-fix-it">panduan tes DNS leak</a> kami untuk pencarian yang lolos. Cara itu memang merusak langkah STUN, tetapi hanya ketika server STUN diberikan sebagai nama host:</p>
+<pre><code># --host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE localhost"
+# STUN ditulis sebagai stun:stun.l.google.com:19302
+candidate:1968809625 1 udp 2113937151 7cf9eeb5-4e16-46c1-961a-05ae3ff23031.local 57392 typ host
+
+# flag sama, STUN ditulis sebagai stun:74.125.250.129:19302
+candidate:3558043903 1 udp 2113937151 25c2bf56-9acf-4fd4-ad6e-69a5ae6d8ddc.local 52136 typ host
+candidate:1357309069 1 udp 1677729535 203.0.113.45 18888 typ srflx raddr 0.0.0.0 rport 0</code></pre>
+<p>Skrip pendeteksi hanya perlu memakai alamat IP untuk server STUN-nya. Perbaiki kebijakan WebRTC itu sendiri.</p>
+
+<h2>Mengganti alamat, bukan menyembunyikannya</h2>
+<p>Sebagian profil browser untuk QA dan verifikasi iklan tidak memblokir WebRTC. Mereka melaporkan IP exit proxy sebagai kandidat publik, karena browser yang tidak mengembalikan kandidat sama sekali itu sendiri tidak lazim. Itu hanya berlaku selama exit tidak berganti. Jika profil mencari exit sekali saat peluncuran dan proxy berotasi sesudahnya, alamat WebRTC dan alamat HTTP saling menjauh, dan Anda sendiri yang menciptakan ketidakcocokan yang ingin dihindari. Pakai sesi sticky yang lebih lama daripada sesi penjelajahan (untung ruginya ada di <a href="/blog/rotating-vs-sticky-proxy-sessions">sesi proxy rotating vs sticky</a>), dan jalankan tes kebocoran di dalam profil sebelum pekerjaan sesungguhnya.</p>
+
+<h2>Apa yang bisa dan tidak bisa dilakukan BuyProxy di sini</h2>
+<p>Tidak ada proxy, termasuk milik kami, yang bisa memperbaiki WebRTC leak; kebijakan browser yang melakukannya. Yang dikendalikan proxy adalah berapa lama sebuah IP exit bertahan, yang penting saat profil melaporkan exit sebagai alamat WebRTC-nya. Proxy <a href="https://www.buyproxy.org/premium-residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-webrtc-leak-real-ip-behind-proxy" target="_blank" rel="noopener">Premium Residential</a>, mulai $1.99/GB, memungkinkan Anda mengatur panjang sesi sticky dari 3 menit sampai 24 jam, dengan penargetan negara bagian, kota, dan ASN. Proxy ini adalah koneksi rumah sungguhan, jadi IP bisa berganti sebelum sesi berakhir jika perangkatnya offline; jalankan ulang tes kebocoran setelah jeda yang lama. <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-webrtc-leak-real-ip-behind-proxy" target="_blank" rel="noopener">Proxy Residential</a> reguler, mulai $0.99/GB di 195+ negara, berotasi atau menahan satu IP sekitar 10 menit. BuyProxy mendukung HTTP, HTTPS dan SOCKS5 dengan autentikasi username dan password. Top-up minimum $5, kredit tidak kedaluwarsa, dan Anda bisa membayar dengan kartu atau kripto. Setiap tarif ada di <a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-webrtc-leak-real-ip-behind-proxy" target="_blank" rel="noopener">halaman harga</a>.</p>

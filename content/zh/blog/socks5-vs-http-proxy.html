@@ -1,0 +1,60 @@
+<!--
+title: SOCKS5 与 HTTP 代理的区别及选择
+description: SOCKS5 代理和 HTTP 代理有什么不同？从协议、DNS、登录、速度和浏览器支持几方面对比，并用表格说明浏览器、脚本和其他程序该选哪一种。
+tags: socks5, http代理, 代理协议
+date: 2026-12-19
+-->
+<p>用于浏览器和网页抓取，选 HTTP 代理；用于所有不是网页流量的场景，选 SOCKS5。大多数服务商在同一个套餐里同时提供两种，所以选择通常只是你填哪个端口的事。</p>
+
+<h2>两者各自做什么</h2>
+<p><strong>HTTP 代理</strong>看得懂网页请求。对 <code>http://</code> 页面，它接收完整的请求，取回页面再传给你，途中可以读取和修改一切内容。对 <code>https://</code> 页面，浏览器发送 <code>CONNECT example.com:443</code>，代理打开一条隧道，之后它只负责转发加密数据。</p>
+<p><strong>SOCKS5 代理</strong>不知道自己传的是什么。它拿到一个地址和一个端口，打开连接，然后在两个方向上转发字节。网页、邮件、SSH、数据库或游戏，它都能处理。</p>
+
+<h2>对比</h2>
+<table>
+  <thead>
+    <tr><th></th><th>HTTP 代理</th><th>SOCKS5 代理</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>流量</td><td>HTTP 和 HTTPS；其他 TCP 流量只有在代理允许向该端口发起 <code>CONNECT</code> 时才行</td><td>任何 TCP 连接；代理支持的话还有 UDP</td></tr>
+    <tr><td>谁来解析域名</td><td>代理</td><td>代理或你的电脑，取决于程序</td></tr>
+    <tr><td>能否添加请求头</td><td>只能给未加密的 <code>http://</code> 请求添加</td><td>不能</td></tr>
+    <tr><td>用户名和密码登录</td><td>所有常见浏览器都支持</td><td>Chrome 不支持</td></tr>
+    <tr><td>常用端口</td><td>8080、3128、8888</td><td>1080</td></tr>
+  </tbody>
+</table>
+
+<h2>DNS：一个常见的误解</h2>
+<p>你常会读到：HTTP 代理会泄漏 DNS 请求，SOCKS5 代理不会。就你打开的页面而言，情况更接近相反。用 HTTP 代理时，浏览器把域名交出去，由代理来解析。用 SOCKS5 时，由程序决定：它可以把域名发给代理，也可以自己先解析，只把 IP 地址发出去，这样你的 DNS 服务器就知道你打开了什么。</p>
+<p>在 curl 里，差别只在一个字母：</p>
+<pre><code># 由你的电脑解析域名
+curl -x socks5://user:pass@proxy-host:1080 https://example.com
+
+# 由代理解析域名
+curl -x socks5h://user:pass@proxy-host:1080 https://example.com</code></pre>
+<p>Chrome 始终把解析交给 SOCKS5 代理，Firefox 从 128 版起默认也是这样。我们的 <a href="/blog/dns-leak-test-what-it-is-and-how-to-fix-it">DNS 泄漏指南</a>演示了如何检查。</p>
+
+<h2>登录：Chrome 的陷阱</h2>
+<p>Chrome 和其他 Chromium 内核浏览器无法用用户名和密码登录 SOCKS5 代理。如果你的服务商给你的是需要登录的 SOCKS5，连接在这里就是会失败。请改用同一服务商的 HTTP 端口，或者在服务商后台把你的 IP 地址加入白名单，这样就不需要登录。</p>
+
+<h2>SOCKS5 更快吗？</h2>
+<p>快得不明显。两者在第一个字节到达之前都要先做一次简短的交互，之后都只是转发数据。决定速度的是到代理的距离、出口的质量，以及你新建的连接数。<a href="/blog/why-is-my-proxy-slow">代理为什么慢？</a>里有实测数据。</p>
+
+<h2>SOCKS5 更安全吗？</h2>
+<p>两种协议本身都不加密任何内容。在 HTTPS 页面上，不论用哪种代理，你的数据都由页面加密。在未加密的连接上，两种代理的运营者都能读到内容。用 SOCKS5 和普通 HTTP 代理时，连用户名和密码也是未加密地发给代理的。如果你需要加密的通路，请用 VPN、SSH 隧道，或通过 <code>https://</code> 连接的代理。</p>
+
+<h2>该选哪一个？</h2>
+<table>
+  <thead>
+    <tr><th>任务</th><th>建议</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>浏览器（Chrome、Edge、Firefox）</td><td>HTTP</td></tr>
+    <tr><td>用 Python requests、Scrapy 抓取</td><td>HTTP；SOCKS5 需要额外安装一个包</td></tr>
+    <tr><td>Playwright、Puppeteer</td><td>HTTP，因为登录的问题</td></tr>
+    <tr><td>SSH、邮件、数据库、FTP</td><td>SOCKS5</td></tr>
+    <tr><td>没有代理设置的程序</td><td>SOCKS5，配合 Proxifier 或 proxychains 这样的辅助工具</td></tr>
+    <tr><td>需要 UDP 的应用</td><td>SOCKS5，前提是你的服务商支持 UDP</td></tr>
+  </tbody>
+</table>
+<p>用<a href="/tools/proxy-tester">代理检测</a>两种都试一下：把协议选成 HTTP/S 或 SOCKS5，比较出口 IP 和延迟。<a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-socks5-vs-http" target="_blank" rel="noopener">BuyProxy</a> 在同一个套餐里支持 HTTP、HTTPS 和 SOCKS5。</p>

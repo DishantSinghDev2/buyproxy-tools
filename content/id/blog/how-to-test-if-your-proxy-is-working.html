@@ -1,0 +1,67 @@
+<!--
+title: Cara Cek Proxy Aktif atau Tidak: 3 Metode
+description: Cek proxy online, lewat curl atau di browser: apakah proxy hidup, apakah lalu lintas lewat proxy, dan apakah IP Anda tersembunyi. Plus arti tiap pesan error.
+tags: cek proxy, cara cek proxy, proxy checker
+date: 2026-12-19
+-->
+<p>Proxy bisa bermasalah dengan tiga cara. Proxy itu bisa mati, bisa hidup tetapi program Anda diam-diam mengabaikannya, atau bisa berfungsi namun tetap meneruskan IP asli Anda. Pengecekan yang baik menjawab ketiganya, dan hanya butuh sekitar satu menit.</p>
+
+<h2>Metode 1: proxy checker online</h2>
+<p>Ini cara tercepat, dan tidak bergantung pada pengaturan komputer Anda sendiri. <a href="/tools/proxy-tester">Alat cek proxy</a> kami terhubung dari sebuah server, mengirim permintaan lewat proxy, lalu menampilkan apa yang keluar di ujung lainnya.</p>
+<ol>
+  <li>Buka <a href="/tools/proxy-tester">alat cek proxy</a> dan masukkan host serta port.</li>
+  <li>Tambahkan username dan password jika proxy Anda memakainya, lalu pilih protokol.</li>
+  <li>Klik <strong>Cek Proxy</strong>.</li>
+  <li>Baca IP keluar, latensi, dan tingkat anonimitasnya.</li>
+</ol>
+<p>Jika IP keluar berasal dari negara dan jaringan yang Anda bayar, berarti proxy bekerja sebagaimana mestinya. Satu batasan yang perlu diketahui: kalau penyedia Anda hanya menerima koneksi dari alamat IP yang sudah Anda izinkan di dashboard-nya, checker online akan ditolak walaupun proxy-nya sendiri baik-baik saja. Dalam kasus itu, pakai metode 2.</p>
+
+<h2>Metode 2: curl</h2>
+<p>curl menunjukkan apa yang terjadi di komputer Anda sendiri. Lihat dulu alamat normal Anda, lalu alamat lewat proxy:</p>
+<pre><code>curl https://api.ipify.org
+curl -x http://username:password@proxy-host:8080 https://api.ipify.org</code></pre>
+<p>Kedua jawaban harus berbeda. Untuk SOCKS5, tulis <code>socks5h</code> dengan huruf h, supaya proxy yang mencari nama domain, bukan komputer Anda sendiri:</p>
+<pre><code>curl -x socks5h://username:password@proxy-host:1080 https://api.ipify.org</code></pre>
+<p>Jika ada yang tidak beres, tambahkan <code>-v</code>. Keluarannya menunjukkan apakah koneksi ke proxy yang gagal atau permintaan di belakangnya. Password yang berisi karakter khusus seperti <code>@</code> atau <code>:</code> harus di-URL-encode, kalau tidak curl akan memotong alamat di tempat yang salah.</p>
+
+<h2>Metode 3: di browser</h2>
+<p>Atur proxy di pengaturan browser atau sistem, lalu buka halaman <a href="/tools/my-ip">cek IP saya</a> kami. Halaman itu seharusnya menampilkan alamat dan penyedia milik proxy. Setelah itu buka <a href="/tools/dns-leak">tes kebocoran</a>: browser bisa membuka alamat asli Anda lewat WebRTC meskipun setiap halaman dimuat lewat proxy.</p>
+
+<h2>Apakah proxy-nya anonim?</h2>
+<p>Proxy bisa menambahkan header ke permintaan Anda. Header mana yang ditambahkan menentukan levelnya:</p>
+<ul>
+  <li><strong>Elite</strong>: tidak ada header yang menyebut proxy.</li>
+  <li><strong>Anonymous</strong>: header seperti <code>Via</code> menunjukkan bahwa proxy dipakai, tetapi alamat IP Anda tidak diteruskan.</li>
+  <li><strong>Transparent</strong>: alamat IP asli Anda diteruskan lewat <code>X-Forwarded-For</code>.</li>
+</ul>
+<p>Ini hanya berlaku untuk permintaan HTTP biasa. Pada halaman HTTPS, proxy meneruskan terowongan terenkripsi dan tidak bisa menambahkan apa pun. Penjelasan lengkapnya ada di panduan kami tentang <a href="/blog/proxy-anonymity-levels-explained">tingkat anonimitas proxy</a>.</p>
+
+<h2>Arti pesan error</h2>
+<h3>Connection refused</h3>
+<p>Ada yang menjawab dan berkata tidak: port-nya tertutup atau program proxy tidak berjalan. Bandingkan port dengan yang tertera di dashboard penyedia Anda, lalu cek dengan <a href="/tools/port-scanner">port scanner</a>.</p>
+<h3>Timeout</h3>
+<p>Tidak ada jawaban sama sekali. Mungkin host-nya salah, firewall membuang paket, atau proxy terlalu lambat untuk batas waktu Anda. Untuk proxy residential dan mobile, coba 30 detik sebelum Anda menyerah pada satu proxy.</p>
+<h3>407 Proxy Authentication Required</h3>
+<p>Proxy berjalan tetapi tidak menerima login Anda. Salin ulang username dan password, dan periksa apakah penyedia Anda memakai allowlist IP sebagai gantinya.</p>
+<h3>IP keluar adalah IP Anda sendiri</h3>
+<p>Program Anda tidak memakai proxy. Ini sering terjadi pada aplikasi yang mengabaikan pengaturan sistem, dan pada environment variable yang hanya diatur untuk <code>http</code> dan tidak untuk <code>https</code>. Cek proxy yang sama dengan curl: jika curl menampilkan IP yang berbeda, kesalahannya ada di pengaturan program.</p>
+<h3>IP keluar terus berganti</h3>
+<p>Begitulah cara kerja proxy rotating. Jika Anda butuh alamat yang sama selama beberapa menit, pakai sesi sticky; lihat <a href="/blog/rotating-vs-sticky-proxy-sessions">sesi rotating dan sticky</a>.</p>
+
+<h2>Mengecek satu daftar sekaligus</h2>
+<p>Pindahkan <a href="/tools/proxy-tester">alat cek proxy</a> ke mode <strong>Massal</strong> dan tempel hingga 100 proxy, satu per baris. Sepuluh sampai dua puluh thread adalah awal yang baik. Untuk proxy residential, setel timeout ke 15 sampai 30 detik. Untuk pool rotating, tambahkan jeda 1 sampai 2 detik, agar pool sempat mengeluarkan alamat yang berbeda. Setelah itu, saring proxy yang berfungsi dan ekspor sebagai TXT atau CSV.</p>
+<p>Jangan langsung menghapus proxy setelah satu kali gagal. Pada pool residential, satu permintaan yang gagal sering berarti exit tersebut sedang offline, dan percobaan berikutnya mendapat exit lain.</p>
+
+<h2>Cara membaca hasilnya</h2>
+<table>
+  <thead>
+    <tr><th>Kolom</th><th>Yang Anda harapkan</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>IP keluar</td><td>Bukan alamat Anda sendiri, dan berada di negara yang Anda pesan</td></tr>
+    <tr><td>Latensi</td><td>Alat ini membuka koneksi baru setiap kali, jadi beberapa ratus milidetik itu normal dan 1 sampai 2 detik lazim untuk proxy residential</td></tr>
+    <tr><td>ISP</td><td>Untuk proxy residential, penyedia internet rumahan dan bukan data center</td></tr>
+    <tr><td>Anonimitas</td><td>Elite</td></tr>
+  </tbody>
+</table>
+<p>Jika sebuah daftar gagal terus pada percobaan kedua dan ketiga, masalahnya ada di daftar itu. Daftar proxy gratis khususnya sebagian besar berisi entri yang sudah mati. <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-how-to-test" target="_blank" rel="noopener">BuyProxy</a> menjual proxy residential mulai $0.99/GB lewat HTTP, HTTPS dan SOCKS5, dan kreditnya tidak kedaluwarsa, jadi Anda bisa mencoba dalam jumlah kecil dengan panduan ini sebelum membeli lebih banyak.</p>

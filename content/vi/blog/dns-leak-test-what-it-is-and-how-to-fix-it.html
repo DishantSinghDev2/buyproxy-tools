@@ -1,0 +1,192 @@
+<!--
+title: DNS leak là gì? Kiểm tra resolver và cách sửa
+description: Test DNS leak cho biết resolver nào đang xử lý lookup của bạn. Test thật bằng curl, Chrome và dig cho thấy SOCKS5 rò rỉ ra sao, socks5h sửa gì.
+tags: dns leak, socks5, quyền riêng tư proxy
+date: 2026-12-19
+-->
+<p>Test DNS leak cho bạn biết DNS resolver nào đang biến tên host thành địa chỉ IP thay bạn. Hãy chạy nó khi proxy hoặc VPN đang bật. Nếu nó vẫn liệt kê resolver của ISP, hoặc resolver công cộng mà router của bạn thường dùng, thì tên các website bạn truy cập đang được tra bên ngoài đường hầm, dù bản thân các kết nối đi ra từ IP của proxy. Với proxy, nguyên nhân gần như luôn là một thiết lập của client: client SOCKS5 tự phân giải tên (<code>socks5://</code>) thay vì đưa tên host cho proxy (<code>socks5h://</code>). HTTP proxy không gặp vấn đề này với các website bạn yêu cầu.</p>
+<p>Mọi thứ dưới đây được chạy trên một chiếc Mac (macOS 27.0.1) vào ngày 2 tháng 12 năm 2026 với curl 8.7.1, dig 9.10.6 và Google Chrome 158, đối với một proxy ghi log nhỏ trên 127.0.0.1. Kết quả đã được rút gọn, và các địa chỉ public thuộc về máy này cùng ISP của nó được thay bằng các dải dành cho tài liệu (192.0.2.x, 198.51.100.x, 203.0.113.x, 2001:db8::).</p>
+<p>Trước hết, một lưu ý về công cụ của chúng tôi: trang <a href="/tools/dns-leak">Test DNS leak</a> không xác định resolver của bạn. Nó so sánh IP mà máy chủ của chúng tôi thấy qua HTTP với các địa chỉ mà trình duyệt của bạn để lộ qua WebRTC. Phần về tự test resolver giải thích trang này kiểm tra những gì và cách chạy bài test resolver mà nó không làm.</p>
+
+<h2>Resolver biết gì trong khi proxy giấu IP của bạn</h2>
+<p>Một lookup là một gói tin nhỏ hỏi địa chỉ của một cái tên, và nó đến từ IP của bạn. Ai vận hành resolver đều có thể ghi lại cái tên đó cạnh địa chỉ của bạn và một dấu thời gian. Trên đa số kết nối gia đình, đó là ISP: router tự giới thiệu mình là máy chủ DNS và chuyển tiếp lên thượng nguồn. Trên chiếc Mac này, <code>scutil --dns</code> cho thấy bức tranh thường gặp, một resolver trên router cùng các mục multicast DNS mà macOS giữ cho tên .local:</p>
+<pre><code>$ scutil --dns
+resolver #1
+  nameserver[0] : 192.168.1.1
+  if_index : 15 (en0)
+  flags    : Request A records
+  reach    : 0x00020002 (Reachable,Directly Reachable Address)
+resolver #2
+  domain   : local
+  options  : mdns
+...</code></pre>
+<p>Proxy đổi địa chỉ mà website thấy. Nó không làm gì với log của resolver nếu lookup chưa bao giờ đi qua proxy.</p>
+<p>Resolver công cộng có thể chuyển tiếp nhiều hơn người ta tưởng. EDNS Client Subnet (ECS) cho phép resolver chuyển một phần địa chỉ của bạn đến nameserver có thẩm quyền để CDN chọn được máy chủ ở gần. <a href="https://www.rfc-editor.org/rfc/rfc7871" target="_blank" rel="noopener noreferrer">RFC 7871</a>, văn bản định nghĩa nó, khuyến nghị cắt địa chỉ IPv4 còn 24 bit, và như vậy vẫn thu hẹp bạn xuống một dải 256 địa chỉ ở ISP của bạn. Google chạy một tên test mà câu trả lời lặp lại những gì nameserver của họ nhận được, nên bạn có thể tận mắt xem điều này xảy ra:</p>
+<pre><code>$ dig +short TXT o-o.myaddr.l.google.com @8.8.8.8
+"192.0.2.21"
+"edns0-client-subnet 203.0.113.0/24"
+
+$ dig +short TXT o-o.myaddr.l.google.com @1.1.1.1
+"2001:db8:cf::6"
+
+$ dig +short TXT o-o.myaddr.l.google.com @9.9.9.9
+"192.0.2.30"</code></pre>
+<p>Qua 8.8.8.8, nameserver của Google thấy hai thứ: địa chỉ resolver của Google và dải /24 mà chiếc Mac của chúng tôi thuộc về. Qua 1.1.1.1 của Cloudflare và 9.9.9.9 của Quad9, nó chỉ thấy resolver. Giờ hãy hình dung một script phân giải tên cục bộ qua Google Public DNS rồi kết nối qua proxy ở nước khác. Nếu nhà cung cấp DNS của đích chấp nhận ECS, nó biết subnet nhà bạn một lúc trước khi một kết nối từ proxy đến, và CDN có thể trả lời bằng một máy chủ edge gần nhà bạn thay vì gần exit của bạn. Điều đó cho bạn một đường đi chậm hơn và một sự lệch vị trí, cùng loại bất đồng đã giải thích trong bài <a href="/blog/why-does-my-ip-show-the-wrong-location">vì sao IP hiện sai vị trí</a>. Khi proxy tự làm lookup, mọi subnet được gửi kèm đều là của proxy.</p>
+
+<h2>Một câu hỏi quyết định tất cả: ai biến tên thành địa chỉ</h2>
+<p>Mọi giao thức proxy đều có một thời điểm client nói cho proxy biết cần kết nối đến đâu. Bất cứ thứ gì nó đưa vào thông điệp đó cho bạn biết có một lookup cục bộ đã xảy ra trước hay không.</p>
+<table>
+  <thead>
+    <tr><th>Thiết lập của client</th><th>Proxy nhận được gì</th><th>Ai phân giải đích</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>HTTP proxy, URL https://</td><td><code>CONNECT example.com:443</code></td><td>Proxy</td></tr>
+    <tr><td>HTTP proxy, URL http://</td><td>URL đầy đủ trong dòng request</td><td>Proxy</td></tr>
+    <tr><td>SOCKS4</td><td>Một địa chỉ IPv4 4 byte</td><td>Máy của bạn</td></tr>
+    <tr><td>SOCKS4a</td><td>Một tên host</td><td>Proxy</td></tr>
+    <tr><td>SOCKS5, loại địa chỉ 0x01 hoặc 0x04</td><td>Một địa chỉ IPv4 hoặc IPv6</td><td>Máy của bạn</td></tr>
+    <tr><td>SOCKS5, loại địa chỉ 0x03</td><td>Một tên host</td><td>Proxy</td></tr>
+  </tbody>
+</table>
+<p>SOCKS5 cho phép cả hai. <a href="https://www.rfc-editor.org/rfc/rfc1928" target="_blank" rel="noopener noreferrer">RFC 1928</a> định nghĩa một byte loại địa chỉ (ATYP) trong request kết nối: X'01' cho IPv4, X'03' cho tên miền, X'04' cho IPv6. Giao thức không quan tâm loại nào; client chọn. Quy ước của curl là <code>socks5://</code> nghĩa là “phân giải cục bộ và gửi một địa chỉ”, còn <code>socks5h://</code> nghĩa là “gửi tên host”, và <a href="https://everything.curl.dev/usingcurl/proxies/socks.html" target="_blank" rel="noopener noreferrer">chương về SOCKS của Everything curl</a> liệt kê bên nào phân giải với từng scheme, kể cả SOCKS4 và SOCKS4a. <a href="https://requests.readthedocs.io/en/latest/user/advanced/#socks" target="_blank" rel="noopener noreferrer">Python requests ghi cùng quy tắc đó</a> và nói rằng cố ý theo curl.</p>
+
+<h3>Proxy SOCKS5 thực sự nhận được gì từ curl</h3>
+<p>Để thấy khác biệt trên đường truyền thay vì tin vào tài liệu, chúng tôi viết một proxy Python khoảng 100 dòng lắng nghe trên 127.0.0.1:1080, nói được cả SOCKS5 lẫn HTTP CONNECT, ghi log từng request và chuyển tiếp traffic. Sau đó chúng tôi gửi ba request curl đến cùng một URL:</p>
+<pre><code>$ curl -sv -o /dev/null -x socks5://127.0.0.1:1080 https://example.com
+* Host example.com:443 was resolved.
+* SOCKS5 connect to 104.20.23.154:443 (locally resolved)
+
+$ curl -sv -o /dev/null -x socks5h://127.0.0.1:1080 https://example.com
+* SOCKS5 connect to example.com:443 (remotely resolved)
+
+$ curl -sv -o /dev/null -x http://127.0.0.1:1080 https://example.com
+&gt; CONNECT example.com:443 HTTP/1.1
+
+# proxy đã ghi log những gì
+SOCKS5 CMD=1 ATYP=0x01 (IPv4) target=104.20.23.154:443
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=example.com:443
+HTTP  CONNECT example.com:443 HTTP/1.1</code></pre>
+<p>Với <code>socks5://</code>, curl hỏi resolver của hệ thống về example.com rồi đưa cho proxy một địa chỉ trần. Một proxy thật sẽ kết nối đúng máy chủ, nên không có gì trông như hỏng. Đó là điều khiến kiểu rò rỉ này dễ bị bỏ sót: mọi thứ đều chạy. Hai request còn lại đưa tên đi và không bao giờ phân giải cục bộ.</p>
+<p>Trong mọi trường hợp curl vẫn phân giải tên host của chính proxy ở máy bạn. Lookup đó cho resolver biết bạn dùng dịch vụ proxy nào, không phải bạn truy cập website nào, và cách duy nhất để tránh nó là cấu hình proxy bằng địa chỉ IP.</p>
+
+<h3>Trình duyệt: Chrome luôn gửi tên, Firefox làm vậy theo mặc định từ bản 128</h3>
+<p><a href="https://chromium.googlesource.com/chromium/src/+/main/net/docs/proxy.md" target="_blank" rel="noopener noreferrer">Tài liệu proxy của Chromium</a> nói rằng với proxy SOCKS5, Chrome luôn để proxy phân giải tên và không có tùy chọn nào để đổi điều đó, rằng với SOCKS4 nó luôn phân giải cục bộ vì không dùng SOCKS4a, và rằng nó không hỗ trợ phương thức xác thực SOCKS5 nào cả. Chúng tôi trỏ một profile Chrome 158 headless mới vào proxy ghi log và tải example.com. Proxy thấy 12 kết nối SOCKS5 trong khoảng một giây, tất cả đều có ATYP 0x03:</p>
+<pre><code>SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=clients2.google.com:80
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=www.gstatic.com:443
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=accounts.google.com:443
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=update.googleapis.com:443
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=example.com:443
+...</code></pre>
+<p>Mười trong số mười hai là các request nền của chính Chrome đến Google, một lời nhắc rằng trình duyệt dùng proxy không bao giờ chỉ tải mỗi trang của bạn.</p>
+<p>Firefox từng phân giải cục bộ trừ khi bạn đánh dấu “Proxy DNS when using SOCKS v5”. <a href="https://bugzilla.mozilla.org/show_bug.cgi?id=1741375" target="_blank" rel="noopener noreferrer">Mozilla bug 1741375</a> đã thay đổi điều đó ở Firefox 128 bằng cách tách thiết lập thành hai: <code>network.proxy.socks5_remote_dns</code> giờ mặc định là true, còn <code>network.proxy.socks_remote_dns</code>, giờ chỉ áp dụng cho SOCKS4, vẫn tắt. Với mọi Firefox cũ hơn 128, hãy tự đánh dấu ô đó.</p>
+<p>Trình duyệt vẫn tự làm vài lookup riêng. Chrome phân giải máy chủ STUN mà WebRTC dùng qua resolver cục bộ của bạn, kể cả khi đã cấu hình SOCKS5: khi chúng tôi chặn DNS cục bộ bằng <code>--host-resolver-rules</code>, bước STUN bị lỗi. STUN cũng là cách một trang tìm ra IP thật của bạn sau proxy, một kiểu rò rỉ riêng với cách sửa riêng, được trình bày trong <a href="/blog/webrtc-leak-real-ip-behind-proxy">cách WebRTC làm lộ IP của bạn sau proxy</a>.</p>
+
+<h2>Tự test resolver, vì trang của chúng tôi không làm vậy</h2>
+<p>Đây chính xác là những gì trang Test DNS leak của chúng tôi kiểm tra: IP mà máy chủ của chúng tôi thấy trên request HTTP của bạn, kèm quốc gia, ISP và tên reverse DNS; các địa chỉ IPv4 mà trình duyệt của bạn để lộ qua WebRTC; và hai cái có khác nhau không. Hai dòng DNS-over-HTTPS là các lookup example.com mà máy chủ của chúng tôi gửi đến Cloudflare và Google. Chúng cho thấy các dịch vụ đó có trả lời, và không nói gì về máy của bạn. Vì vậy kết quả xanh ở đó nghĩa là “không lệch WebRTC”, không phải “không có DNS leak”. Ba phương pháp dưới đây test chính resolver.</p>
+
+<h3>Trong trình duyệt: bắt nó tra một cái tên chưa ai hỏi</h3>
+<p>Các bài test resolver khiến trình duyệt của bạn tải vài subdomain ngẫu nhiên dưới một tên miền do trang test kiểm soát, kiểu như k3x9q2.test.example. Không resolver nào có cache các tên đó, nên mỗi lookup đi hết đường đến nameserver có thẩm quyền của trang, nơi ghi lại địa chỉ resolver đã hỏi và hiện lại cho bạn. dnsleaktest.com (chạy extended test), browserleaks.com/dns và ipleak.net đều hoạt động như vậy.</p>
+<ol>
+  <li>Chạy test khi tắt proxy và ghi lại các resolver cùng ISP của chúng.</li>
+  <li>Bật proxy trong cùng trình duyệt, khởi động lại trình duyệt để bỏ các lookup đã cache và kết nối đang mở, rồi chạy test lần nữa.</li>
+  <li>Với HTTP proxy, hoặc SOCKS5 có remote DNS, danh sách phải đổi thành các resolver trong mạng của proxy hoặc gần exit của nó. Nếu ISP của bạn hay resolver công cộng quen dùng vẫn còn đó, trình duyệt đang phân giải cục bộ.</li>
+</ol>
+<p>Có hai điều hay làm người ta vấp. Một resolver công cộng lớn hiện ra là các địa chỉ trong mạng của chính nó dù bạn ở đâu, nên hãy đánh giá theo quốc gia và việc danh sách có đổi không, đừng chỉ dựa vào tên nhà vận hành. Và một bài test trong trình duyệt chỉ bao quát trình duyệt đó. Script, ứng dụng mail và trình cập nhật của hệ điều hành mỗi thứ có cài đặt proxy riêng, hoặc không có.</p>
+
+<h3>Trong terminal: hỏi resolver nó là ai</h3>
+<p>Akamai vận hành một cái tên trả lời bằng địa chỉ của resolver nào đã hỏi nó. Hãy truy vấn nó qua resolver mặc định rồi qua vài resolver công cộng:</p>
+<pre><code>$ dig +short whoami.akamai.net
+198.51.100.53        # resolver của ISP mà router của chúng tôi chuyển tiếp đến
+$ dig +short whoami.akamai.net @1.1.1.1
+192.0.2.10           # một địa chỉ trong mạng của Cloudflare
+$ dig +short whoami.akamai.net @8.8.8.8
+192.0.2.20           # một địa chỉ trong mạng của Google</code></pre>
+<p>Trên Mac, hãy cẩn thận với kết quả đầu tiên. dig đọc máy chủ của nó từ /etc/resolv.conf, và trên macOS file đó mở đầu bằng lời nhắc của chính Apple rằng nó “is not consulted” cho việc phân giải tên bởi phần lớn tiến trình. Cấu hình thật, gồm cả các resolver theo từng tên miền mà client VPN thêm vào, là thứ <code>scutil --dns</code> in ra. Để phân giải một tên theo cách Safari hay curl làm, hãy dùng <code>dscacheutil -q host -a name example.com</code>. Trên Windows, <code>Resolve-DnsName</code> đi qua resolver của hệ thống, còn trên Linux với systemd-resolved thì là <code>resolvectl query</code>.</p>
+<p>Truy vấn <code>o-o.myaddr.l.google.com</code> ở phần trước là nửa sau của phép kiểm tra này: chạy nó với resolver bạn đang dùng và xem subnet của bạn có đi cùng các lookup không.</p>
+
+<h3>Với script hoặc ứng dụng: bắt những gì nó gửi</h3>
+<p>Với code, cách kiểm tra đáng tin nhất là trỏ nó vào một máy chủ SOCKS5 giả ghi log request kết nối rồi từ chối. Đây là toàn bộ (Python 3.8 trở lên, chỉ dùng thư viện chuẩn):</p>
+<pre><code># socks5-sniff.py: ghi lại những gì client SOCKS5 yêu cầu, rồi từ chối
+import socket
+
+srv = socket.create_server(("127.0.0.1", 1081))
+print("listening on 127.0.0.1:1081", flush=True)
+while True:
+    c, _ = srv.accept()
+    c.recv(262)                        # lời chào: phiên bản, các phương thức xác thực
+    c.sendall(bytes([5, 0]))           # chọn "không xác thực"
+    req = c.recv(262)                  # VER CMD RSV ATYP ADDR PORT
+    atyp, port = req[3], int.from_bytes(req[-2:], "big")
+    if atyp == 1:
+        print("IPv4", socket.inet_ntoa(req[4:8]), port, "&lt;- client resolved it", flush=True)
+    elif atyp == 3:
+        print("NAME", req[5:5 + req[4]].decode(), port, "&lt;- proxy would resolve it", flush=True)
+    elif atyp == 4:
+        print("IPv6", socket.inet_ntop(socket.AF_INET6, req[4:20]), port, "&lt;- client resolved it", flush=True)
+    c.sendall(bytes([5, 2, 0, 1, 0, 0, 0, 0, 0, 0]))  # "not allowed by ruleset"
+    c.close()</code></pre>
+<p>Chạy nó, rồi trỏ client của bạn vào 127.0.0.1:1081 không kèm username hay password, vì sniffer chỉ cung cấp phương thức không xác thực. Đây là bốn lệnh curl, gồm cả biến ALL_PROXY mà curl và nhiều công cụ khác đọc:</p>
+<pre><code>$ curl -s -x socks5://127.0.0.1:1081 https://example.org
+$ curl -s -x socks5h://127.0.0.1:1081 https://example.org
+$ ALL_PROXY=socks5://127.0.0.1:1081 curl -s https://www.wikipedia.org
+$ curl -s --socks5-hostname 127.0.0.1:1081 https://www.wikipedia.org
+
+listening on 127.0.0.1:1081
+IPv4 104.20.26.136 443 &lt;- client resolved it
+NAME example.org 443 &lt;- proxy would resolve it
+IPv4 103.102.166.224 443 &lt;- client resolved it
+NAME www.wikipedia.org 443 &lt;- proxy would resolve it</code></pre>
+<p>Một dòng NAME nghĩa là client cũng sẽ đưa tên host cho proxy thật của bạn. Một dòng IPv4 hoặc IPv6 nghĩa là nó đã tra tên trước. Mọi lệnh curl đều thoát với lỗi, và điều đó là bình thường vì sniffer từ chối kết nối sau khi ghi log. Nếu có quyền root, bắt gói tin là phép kiểm tra trung thực còn lại: <code>sudo tcpdump -n -i en0 port 53</code> trên Mac (<code>-i any</code> trên Linux) cho thấy các truy vấn DNS thường khi chúng đi ra. Nó không thấy được DNS over HTTPS hay TLS.</p>
+
+<h2>Cách sửa, theo từng client</h2>
+<table>
+  <thead>
+    <tr><th>Client</th><th>Mặc định</th><th>Cách sửa</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>curl với <code>socks5://</code> hoặc <code>ALL_PROXY=socks5://</code></td><td>Phân giải cục bộ</td><td>Dùng <code>socks5h://</code> hoặc <code>--socks5-hostname</code></td></tr>
+    <tr><td>curl với proxy <code>http://</code></td><td>Proxy phân giải</td><td>Không cần đổi gì</td></tr>
+    <tr><td>Python requests với <code>socks5://</code></td><td>Phân giải cục bộ</td><td>Dùng <code>socks5h://</code></td></tr>
+    <tr><td>Firefox 128 trở lên, SOCKS v5</td><td>Proxy phân giải</td><td>Để nguyên ô “Proxy DNS when using SOCKS v5” đã đánh dấu</td></tr>
+    <tr><td>Firefox trước 128, SOCKS v5</td><td>Phân giải cục bộ</td><td>Đánh dấu ô “Proxy DNS when using SOCKS v5”</td></tr>
+    <tr><td>Chrome và các trình duyệt Chromium khác, SOCKS5</td><td>Proxy phân giải</td><td>Thêm <code>--host-resolver-rules</code> cho các lookup lạc; không có xác thực SOCKS5, nên hãy dùng endpoint HTTP cho proxy có đăng nhập</td></tr>
+    <tr><td>Mọi thứ dùng SOCKS4</td><td>Phân giải cục bộ, chỉ IPv4</td><td>Chuyển sang SOCKS5 với remote DNS, hoặc HTTP proxy</td></tr>
+  </tbody>
+</table>
+
+<h3>curl và Python</h3>
+<pre><code># một request
+curl -x socks5h://USER:PASS@proxy.example.com:1080 https://example.com
+
+# mọi lệnh curl trong shell này
+export ALL_PROXY=socks5h://USER:PASS@proxy.example.com:1080</code></pre>
+<p>Với requests, cài hỗ trợ SOCKS bằng <code>pip install "requests[socks]"</code>, rồi dùng scheme có chữ h cho cả hai khóa:</p>
+<pre><code>import requests
+
+proxy = "socks5h://USER:PASS@proxy.example.com:1080"
+r = requests.get("https://example.com",
+                 proxies={"http": proxy, "https": proxy},
+                 timeout=30)
+print(r.status_code)</code></pre>
+<p>Bỏ chữ h đi và requests sẽ phân giải trên máy của bạn trước khi kết nối. Với bất kỳ thư viện nào khác, đừng đoán từ tài liệu của nó: hãy chạy sniffer ở trên và đọc log.</p>
+
+<h3>Chrome, Puppeteer và Playwright</h3>
+<pre><code>google-chrome --proxy-server="http://proxy.example.com:8080" --host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE proxy.example.com"</code></pre>
+<p>Cờ thứ hai khiến mọi lookup mà Chrome tự làm đều thất bại, trừ tên host của chính proxy. Các trang vẫn tải được vì proxy phân giải chúng: với HTTP proxy và DNS cục bộ bị chặn như vậy, Chrome 158 tải example.com bình thường trong bài test của chúng tôi, và proxy nhận được <code>CONNECT example.com:443</code> với tên còn nguyên vẹn. Bất cứ thứ gì cần một lookup cục bộ, như bước STUN của WebRTC, sẽ ngừng chạy, và đó chính là mục đích. Trên macOS, file chạy là /Applications/Google Chrome.app/Contents/MacOS/Google Chrome. Puppeteer và Playwright truyền cùng các cờ qua tham số khởi chạy của chúng:</p>
+<pre><code>const browser = await chromium.launch({
+  proxy: { server: 'http://proxy.example.com:8080', username: 'USER', password: 'PASS' },
+  args: ['--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE proxy.example.com'],
+});</code></pre>
+
+<h2>Khi chính VPN là thứ gây rò rỉ</h2>
+<p>Phần lớn những người tìm test DNS leak đang dùng VPN, và nguyên nhân khác nhau, vì VPN đổi tuyến đường chứ không đưa tên cho một proxy.</p>
+<ul>
+  <li><strong>Windows hỏi mọi mạng.</strong> Mô tả của Microsoft về chính sách “Turn off smart multi-homed name resolution” (Network, DNS Client) nói rằng ngay cả khi bạn bật nó, các truy vấn DNS vẫn được gửi qua mọi mạng trước; chính sách chỉ ngăn các truy vấn LLMNR và NetBIOS song song. Vì vậy bật chính sách đó, một mẹo phổ biến, không bịt được lỗ hổng. Client VPN phải chặn DNS ngoài đường hầm, và đa số gắn nhãn tính năng này là “DNS leak protection”.</li>
+  <li><strong>IPv6 ngoài đường hầm chỉ có IPv4.</strong> Nếu router quảng bá một máy chủ DNS IPv6 và VPN chỉ mang IPv4, các lookup đến máy chủ đó đi thẳng ra ngoài. Hãy dùng VPN có tạo đường hầm hoặc chặn IPv6.</li>
+  <li><strong>DNS over HTTPS của trình duyệt.</strong> Chrome, Edge và Firefox có thể gửi lookup thẳng đến một nhà cung cấp DoH. Mã hóa ngăn ISP đọc chúng, nhưng đó vẫn là một resolver bạn không chọn cho phiên này, và nếu nhà cung cấp đó gửi ECS, nameserver vẫn nhận được subnet của bạn. Hãy trỏ secure DNS vào resolver của VPN hoặc tắt nó khi đang kết nối.</li>
+  <li><strong>Split tunneling.</strong> Các ứng dụng bị loại khỏi đường hầm dùng resolver bình thường, theo đúng thiết kế.</li>
+</ul>
+<p>Hãy chạy lại bài test trình duyệt sau mỗi lần kết nối lại, đổi mạng và cập nhật hệ điều hành; cài đặt DNS là loại hay lặng lẽ trở về như cũ. Sau đó xác nhận chính exit bằng các phép kiểm tra trong <a href="/blog/how-to-test-if-your-proxy-is-working">cách check proxy live hay die</a>.</p>
+
+<h2>Dùng endpoint của BuyProxy mà không làm rò rỉ lookup</h2>
+<p>Proxy chỉ phân giải được cái tên mà nó nhận, nên dù dùng nhà cung cấp nào, cách sửa nằm ở client của bạn. <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-dns-leak-test-what-it-is-and-how-to-fix-it" target="_blank" rel="noopener">BuyProxy</a> hỗ trợ HTTP, HTTPS và SOCKS5 với xác thực bằng username và password, và không có SOCKS4, nên tránh cái bẫy lookup cục bộ trong bảng ở trên chỉ còn là chuyện viết <code>socks5h://</code> trong script và dùng endpoint HTTP trong trình duyệt, nơi Chrome không đăng nhập được vào SOCKS5. Proxy dân cư bắt đầu từ $0.99/GB với nhắm theo quốc gia ở hơn 195 quốc gia. <a href="https://www.buyproxy.org/premium-residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-dns-leak-test-what-it-is-and-how-to-fix-it" target="_blank" rel="noopener">Premium Residential</a>, từ $1.99/GB, thêm nhắm theo bang, thành phố và ASN khi quốc gia chưa đủ cụ thể. Nạp tối thiểu là $5, credit không hết hạn, và bạn có thể trả bằng thẻ hoặc crypto. Mọi mức giá đều có trên <a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-dns-leak-test-what-it-is-and-how-to-fix-it" target="_blank" rel="noopener">trang bảng giá</a>.</p>

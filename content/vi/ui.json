@@ -1,0 +1,1293 @@
+{
+  "siteDescription": "Công cụ proxy miễn phí của BuyProxy: check proxy, kiểm tra IP, test DNS leak và nhiều hơn nữa. Proxy dân cư từ $0.99/GB.",
+  "chrome": {
+    "homeLabel": "Trang chủ BuyProxy Tools",
+    "nav": {
+      "proxyTester": "Check proxy",
+      "myIp": "IP của tôi",
+      "blog": "Blog",
+      "pricing": "Bảng giá",
+      "getProxies": "Mua proxy"
+    },
+    "theme": {
+      "label": "Chuyển giữa giao diện sáng và tối",
+      "title": "Chuyển giao diện sáng / tối"
+    },
+    "language": "Ngôn ngữ",
+    "footer": {
+      "tagline": "Công cụ proxy và mạng miễn phí, chạy phía máy chủ, do {brand} cung cấp. Không cần đăng ký.",
+      "tools": "Công cụ",
+      "proxies": "Proxy",
+      "resources": "Tài nguyên",
+      "allPricing": "Toàn bộ bảng giá",
+      "blog": "Blog",
+      "extension": "Tiện ích trình duyệt",
+      "openSource": "Mã nguồn mở",
+      "privacy": "Quyền riêng tư",
+      "terms": "Điều khoản",
+      "copyright": "Công cụ proxy miễn phí, không cần đăng ký."
+    },
+    "toolLinks": {
+      "proxy-tester": "Check proxy",
+      "my-ip": "IP của tôi",
+      "dns-leak": "Test DNS leak",
+      "ip-lookup": "Tra cứu IP",
+      "headers": "HTTP header",
+      "user-agent": "User agent",
+      "port-scanner": "Kiểm tra port",
+      "speed-test": "Test tốc độ"
+    }
+  },
+  "products": {
+    "ctaFrom": "{name} từ",
+    "cardFrom": "từ {price}",
+    "perGb": "Trả theo GB · credit không hết hạn",
+    "dedicated": "IP riêng, không giới hạn và API",
+    "units": {
+      "/GB": "/GB",
+      "/IP": "/IP",
+      "/10 IPs": "/10 IP",
+      "/month": "/tháng",
+      "/1K calls": "/1K lượt gọi"
+    },
+    "items": {
+      "residential": {
+        "name": "Proxy dân cư",
+        "blurb": "IP nhà dân xoay và sticky ở hơn 195 quốc gia, chọn được theo quốc gia."
+      },
+      "datacenter": {
+        "name": "Proxy datacenter",
+        "blurb": "Kho IPv4 datacenter tốc độ cao, tính phí theo GB, không phí theo từng IP."
+      },
+      "ipv6": {
+        "name": "Proxy IPv6",
+        "blurb": "Giá theo GB thấp nhất, dành cho tác vụ khối lượng lớn trên các đích hỗ trợ IPv6."
+      },
+      "isp": {
+        "name": "Proxy ISP",
+        "blurb": "IP xoay do nhà mạng đăng ký, tốc độ ngang datacenter."
+      },
+      "premium": {
+        "name": "Dân cư Premium",
+        "blurb": "Chọn theo bang, thành phố và ASN, tự đặt thời lượng sticky session."
+      },
+      "mobile": {
+        "name": "Proxy di động",
+        "blurb": "IP 4G/5G thật của nhà mạng ở hơn 100 quốc gia, không cần thuê thiết bị."
+      },
+      "static-isp": {
+        "name": "Proxy ISP tĩnh",
+        "blurb": "IP ISP tĩnh riêng theo quốc gia, thuê từ 1 tuần đến 12 tháng."
+      },
+      "dedicated-ipv4": {
+        "name": "IPv4 riêng",
+        "blurb": "Proxy IPv4 datacenter riêng theo quốc gia. Trả một lần, không tự gia hạn."
+      },
+      "dedicated-ipv6": {
+        "name": "IPv6 riêng",
+        "blurb": "Proxy IPv6 riêng từ 10 IP, thuê theo quốc gia."
+      },
+      "isp-unlimited": {
+        "name": "Proxy ISP không giới hạn",
+        "blurb": "Băng thông không tính theo dung lượng trên IP ISP, giá cố định theo tháng."
+      },
+      "dedicated-mobile": {
+        "name": "Proxy di động riêng",
+        "blurb": "IP di động dùng chung hoặc riêng, chọn theo quốc gia và nhà mạng."
+      },
+      "scraper-api": {
+        "name": "Scraper API",
+        "blurb": "API tính phí theo lượt gọi, lấy dữ liệu mạng xã hội, sàn thương mại điện tử và thư viện quảng cáo."
+      }
+    }
+  },
+  "home": {
+    "title": "Công cụ proxy miễn phí: check proxy, kiểm tra IP",
+    "description": "Công cụ proxy online miễn phí: check proxy live die, xem IP của tôi, test DNS leak, kiểm tra user agent và nhiều hơn nữa. Không cần đăng ký.",
+    "eyebrow": "Công cụ miễn phí",
+    "h1": "Công cụ proxy và mạng",
+    "intro": "Công cụ miễn phí để test proxy, xem địa chỉ IP và tìm các điểm rò rỉ quyền riêng tư. Chúng chạy trên máy chủ của chúng tôi, bạn không cần tài khoản.",
+    "live": "Sẵn sàng",
+    "tools": {
+      "proxy-tester": {
+        "name": "Check proxy",
+        "description": "Test proxy HTTP, SOCKS4 và SOCKS5 từng cái hoặc hàng loạt. Xem tốc độ, IP đầu ra, vị trí, ISP và mức ẩn danh.",
+        "keywords": [
+          "hàng loạt",
+          "ẩn danh",
+          "độ trễ",
+          "vị trí"
+        ]
+      },
+      "my-ip": {
+        "name": "IP của tôi",
+        "description": "Xem IP public của bạn, ISP, ASN, vị trí, và việc IP đó có bị gắn cờ proxy hay VPN không.",
+        "keywords": [
+          "IPv4",
+          "IPv6",
+          "vị trí"
+        ]
+      },
+      "dns-leak": {
+        "name": "Test DNS leak",
+        "description": "So sánh IP mà website thấy với các địa chỉ WebRTC để lộ khi bạn dùng proxy hoặc VPN.",
+        "keywords": [
+          "quyền riêng tư",
+          "VPN",
+          "DNS"
+        ]
+      },
+      "ip-lookup": {
+        "name": "Tra cứu IP",
+        "description": "Tra cứu IP hoặc tên miền bất kỳ: vị trí, ISP, ASN và các cờ proxy, hosting.",
+        "keywords": [
+          "ASN",
+          "ISP",
+          "định vị IP"
+        ]
+      },
+      "user-agent": {
+        "name": "Kiểm tra user agent",
+        "description": "Xem user agent mà trình duyệt gửi đi và website đọc được gì từ đó. Có thể phân tích cả user agent khác.",
+        "keywords": [
+          "trình duyệt",
+          "fingerprint"
+        ]
+      },
+      "port-scanner": {
+        "name": "Kiểm tra port",
+        "description": "Kiểm tra port TCP nào đang mở trên máy chủ hoặc proxy, và chúng phản hồi nhanh đến đâu.",
+        "keywords": [
+          "TCP",
+          "tường lửa",
+          "kết nối"
+        ]
+      },
+      "headers": {
+        "name": "Kiểm tra HTTP header",
+        "description": "Xem chính xác các HTTP header mà trình duyệt hoặc proxy gửi đi, những header làm lộ proxy được đánh dấu.",
+        "keywords": [
+          "ẩn danh",
+          "header",
+          "Via"
+        ]
+      },
+      "speed-test": {
+        "name": "Test tốc độ proxy",
+        "description": "Đo tốc độ tải xuống, tốc độ tải lên và ping qua proxy của bạn.",
+        "keywords": [
+          "băng thông",
+          "tốc độ",
+          "Mbps"
+        ]
+      }
+    },
+    "cta": {
+      "title": "Cần proxy dùng ổn định?",
+      "detail": "BuyProxy: hơn 195 quốc gia · HTTP, HTTPS và SOCKS5 · credit không hết hạn · proxy dân cư từ $0.99/GB",
+      "residential": "Mua proxy dân cư",
+      "pricing": "Bảng giá"
+    }
+  },
+  "toolsCrumb": "Công cụ",
+  "faqHeading": "Câu hỏi thường gặp",
+  "toolPages": {
+    "proxy-tester": {
+      "title": "Check proxy live die: test proxy online miễn phí",
+      "description": "Check proxy HTTP, SOCKS4, SOCKS5 online, từng cái hoặc 100 proxy cùng lúc. Xem tốc độ, mức ẩn danh, IP đầu ra, vị trí và ISP. Miễn phí, không cần đăng ký.",
+      "keywords": [
+        "check proxy",
+        "check proxy live die",
+        "kiểm tra proxy online",
+        "proxy checker",
+        "test proxy",
+        "check proxy hàng loạt",
+        "check proxy socks5",
+        "kiểm tra tốc độ proxy",
+        "check proxy ẩn danh"
+      ],
+      "ogTitle": "Check proxy online miễn phí | BuyProxy Tools",
+      "ogDescription": "Test proxy HTTP, SOCKS4 và SOCKS5 hàng loạt. Kiểm tra tốc độ, mức ẩn danh và vị trí.",
+      "crumb": "Check proxy",
+      "h1": "Công cụ check proxy miễn phí",
+      "intro": "Test proxy HTTP, SOCKS4 và SOCKS5 từng cái hoặc hàng loạt. Xem IP đầu ra, độ trễ, vị trí, ISP và mức ẩn danh. Bài test chạy trên máy chủ của chúng tôi, nên proxy không bao giờ thấy IP của bạn.",
+      "cta": {
+        "title": "Cần proxy ổn định, check ra là live?",
+        "detail": "Hơn 195 quốc gia · proxy xoay và sticky session · HTTP, HTTPS và SOCKS5 · IP dân cư và di động",
+        "label": "Mua proxy dân cư"
+      },
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "Proxy checker là gì?"
+        },
+        {
+          "type": "p",
+          "html": "<strong>Proxy checker</strong> (hay công cụ test proxy) gửi một request thử qua proxy server rồi báo lại kết quả: proxy có phản hồi không, mất bao lâu, và phía bên kia thấy địa chỉ IP, quốc gia, ISP nào."
+        },
+        {
+          "type": "p",
+          "html": "Khi bạn gửi traffic qua proxy, website phải thấy IP của proxy thay vì IP của bạn. Checker xác nhận điều đó, đồng thời đọc các header mà proxy thêm vào request. Những header này quyết định <strong>mức ẩn danh</strong> của proxy."
+        },
+        {
+          "type": "h2",
+          "text": "Cách dùng công cụ check proxy"
+        },
+        {
+          "type": "steps",
+          "items": [
+            {
+              "title": "Chọn Đơn lẻ hoặc Hàng loạt",
+              "desc": "Đơn lẻ test một proxy và hiện đầy đủ chi tiết. Hàng loạt nhận danh sách tối đa 100 proxy và test song song."
+            },
+            {
+              "title": "Nhập proxy",
+              "desc": "Các định dạng được chấp nhận: host:port, host:port:user:pass, user:pass@host:port, có hoặc không có http://, socks4:// hay socks5:// ở đầu."
+            },
+            {
+              "title": "Đặt số luồng, timeout và delay",
+              "desc": "Số luồng là số bài test chạy cùng lúc, timeout là số giây chờ mỗi proxy, còn delay thêm một quãng nghỉ giữa các lần test, dùng cho pool xoay."
+            },
+            {
+              "title": "Chạy và lọc",
+              "desc": "Bấm Test tất cả và xem kết quả hiện dần ra. Lọc theo Live hoặc Die, rồi xuất các proxy dùng được ra TXT hoặc CSV."
+            }
+          ]
+        },
+        {
+          "type": "h2",
+          "text": "Các mức ẩn danh của proxy"
+        },
+        {
+          "type": "levels",
+          "items": [
+            {
+              "title": "Elite",
+              "color": "ok",
+              "desc": "Còn gọi là high anonymity. Proxy không thêm header nào nhắc đến proxy, nên request trông như một kết nối trực tiếp."
+            },
+            {
+              "title": "Ẩn danh",
+              "color": "brand-ink",
+              "desc": "Proxy tự cho biết nó có mặt, thường qua header Via, nhưng không chuyển tiếp địa chỉ IP của bạn."
+            },
+            {
+              "title": "Trong suốt",
+              "color": "warn",
+              "desc": "Proxy chuyển IP thật của bạn đi trong X-Forwarded-For. Nó không mang lại chút riêng tư nào."
+            }
+          ]
+        },
+        {
+          "type": "h2",
+          "text": "Các định dạng proxy được hỗ trợ"
+        },
+        {
+          "type": "formats",
+          "lines": [
+            "192.0.2.10:8080",
+            "192.0.2.10:8080:username:password",
+            "username:password@192.0.2.10:8080",
+            "http://192.0.2.10:8080",
+            "http://username:password@192.0.2.10:8080",
+            "socks4://192.0.2.10:1080",
+            "socks5://username:password@192.0.2.10:1080"
+          ]
+        },
+        {
+          "type": "h2",
+          "text": "Vì sao test proxy từ máy chủ?"
+        },
+        {
+          "type": "p",
+          "html": "Một trang web không thể tự chọn proxy: JavaScript trong trình duyệt luôn dùng kết nối mà trình duyệt đã được đặt. Vì vậy trang nào nói test proxy “ngay trong trình duyệt của bạn” thì không làm được điều đó. Request phải xuất phát từ một máy chủ mà ta chỉ định được proxy cần dùng, và công cụ này hoạt động đúng như vậy."
+        },
+        {
+          "type": "p",
+          "html": "IP của bạn không tham gia vào bài test. Proxy thấy máy chủ của chúng tôi, còn website phía sau thấy proxy."
+        },
+        {
+          "type": "h2",
+          "text": "Thông tin đăng nhập proxy được mã hóa ngay trong trình duyệt"
+        },
+        {
+          "type": "p",
+          "html": "Địa chỉ proxy, username và password được <strong>mã hóa trong trình duyệt</strong> trước khi gửi, bằng <strong>ECDH P-256 và AES-256-GCM</strong>. Máy chủ giải mã chúng trong bộ nhớ, chạy bài test rồi bỏ đi."
+        },
+        {
+          "type": "cards",
+          "items": [
+            {
+              "icon": "🔑",
+              "title": "Mã hóa trước khi gửi",
+              "desc": "Trình duyệt tạo một cặp khóa mới cho mỗi request và chỉ gửi gói đã mã hóa."
+            },
+            {
+              "icon": "🚫",
+              "title": "Không đọc được trên đường đi",
+              "desc": "Các mạng và CDN nằm giữa bạn và máy chủ chỉ mang gói đã mã hóa, không thấy thông tin đăng nhập."
+            },
+            {
+              "icon": "🧹",
+              "title": "Không lưu trữ",
+              "desc": "Thông tin đăng nhập nằm trong bộ nhớ suốt thời gian test. Nó không được ghi vào cơ sở dữ liệu hay log."
+            }
+          ]
+        },
+        {
+          "type": "h2",
+          "text": "Mẹo để có kết quả chính xác"
+        },
+        {
+          "type": "tips",
+          "items": [
+            "Với pool xoay, hãy đặt delay 1–2 giây để pool có thời gian cấp các IP đầu ra khác nhau.",
+            "Nếu proxy bị timeout, hãy tăng timeout. Proxy dân cư và proxy di động phản hồi chậm hơn proxy datacenter.",
+            "Đặt số luồng là 1 để test pool xoay đúng từng request một, lần lượt.",
+            "Test cùng một proxy hai, ba lần trước khi bỏ nó. Một lần lỗi có thể do exit node xấu chứ không phải do proxy xấu.",
+            "Xuất các proxy dùng được ra TXT để có danh sách sạch cho công cụ của riêng bạn."
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "Proxy tester là gì?",
+          "a": "Công cụ gửi request qua một proxy server và cho biết nó có chạy không, mất bao lâu, IP nào đi ra phía bên kia, IP đó ở đâu và proxy có tự để lộ mình không."
+        },
+        {
+          "q": "Làm sao biết proxy của tôi có hoạt động không?",
+          "a": "Nhập host và port, thêm username và password nếu proxy có, rồi bấm “Test proxy”. Sau vài giây bạn thấy IP đầu ra, độ trễ và mức ẩn danh, hoặc lý do nó lỗi."
+        },
+        {
+          "q": "Hỗ trợ những định dạng proxy nào?",
+          "a": "Proxy HTTP, HTTPS, SOCKS4 và SOCKS5. Ở chế độ hàng loạt bạn có thể dán host:port, host:port:user:pass hoặc user:pass@host:port, có hoặc không có tiền tố như http:// hay socks5://."
+        },
+        {
+          "q": "Mức ẩn danh nghĩa là gì?",
+          "a": "Proxy elite không thêm gì làm lộ proxy. Proxy ẩn danh để lộ việc có proxy nhưng giấu IP của bạn. Proxy trong suốt chuyển IP thật của bạn cho website."
+        },
+        {
+          "q": "Vì sao proxy lại hiện IP của tôi?",
+          "a": "Khi đó traffic không đi qua proxy. Nguyên nhân thường gặp: chương trình bỏ qua cài đặt proxy, sai giao thức, hoặc proxy chỉ được cấu hình cho một số địa chỉ. Hãy chạy đúng proxy đó trong công cụ này: nếu IP đầu ra ở đây khác thì lỗi nằm ở cài đặt của bạn."
+        },
+        {
+          "q": "Test được bao nhiêu proxy cùng lúc?",
+          "a": "Tối đa 100 proxy mỗi lần ở chế độ hàng loạt, với 1 đến 50 bài test chạy song song. Số lần chạy không bị giới hạn."
+        },
+        {
+          "q": "Vì sao nên đặt delay giữa các lần test?",
+          "a": "Proxy xoay cấp IP đầu ra mới theo từng request hoặc sau vài giây. Nếu nhiều bài test bắt đầu cùng lúc, một số có thể ra cùng một địa chỉ. Delay ngắn giúp dàn chúng ra."
+        },
+        {
+          "q": "Username và password proxy của tôi có an toàn không?",
+          "a": "Chúng được mã hóa trong trình duyệt bằng ECDH P-256 và AES-256-GCM trước khi gửi. Máy chủ chỉ giải mã trong bộ nhớ để chạy bài test, không lưu và không ghi log."
+        },
+        {
+          "q": "Công cụ này có miễn phí không?",
+          "a": "Có. Miễn phí và không cần tài khoản."
+        }
+      ]
+    },
+    "my-ip": {
+      "title": "IP của tôi là gì? Xem địa chỉ IP miễn phí",
+      "description": "Xem ngay IP của tôi: địa chỉ IP public, ISP, vị trí, ASN, múi giờ và việc IP có bị gắn cờ proxy, VPN hay hosting không. Miễn phí, không cần đăng ký.",
+      "keywords": [
+        "ip của tôi",
+        "ip của tôi là gì",
+        "ip của tôi ở đâu",
+        "kiểm tra ip",
+        "xem ip",
+        "địa chỉ ip public",
+        "vị trí ip của tôi",
+        "check ip"
+      ],
+      "ogTitle": "IP của tôi là gì | BuyProxy Tools",
+      "ogDescription": "Xem IP public, ISP, vị trí, ASN và cờ proxy, VPN của bạn.",
+      "crumb": "IP của tôi",
+      "h1": "IP của tôi là gì?",
+      "intro": "Xem địa chỉ IP public của bạn, vị trí, ISP và ASN, cùng việc website có coi bạn là người dùng proxy hay VPN hay không.",
+      "cta": {
+        "title": "Muốn một IP dân cư sạch, không bị gắn cờ?",
+        "detail": "IP nhà mạng thật · hơn 195 quốc gia · proxy xoay hoặc sticky session · credit không hết hạn",
+        "label": "Mua proxy dân cư"
+      },
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "IP của bạn được nhận diện như thế nào"
+        },
+        {
+          "type": "p",
+          "html": "Mỗi kết nối đến website đều mang theo địa chỉ mà câu trả lời cần gửi về. Đó là địa chỉ IP public của bạn, và máy chủ thấy nó mà không cần hỏi bạn. Trang này hiển thị địa chỉ mà máy chủ của chúng tôi nhận được, rồi tra nó trong <strong>cơ sở dữ liệu ip-api</strong> để lấy vị trí, ISP, ASN và các cờ proxy, hosting, mobile."
+        },
+        {
+          "type": "h2",
+          "text": "Ý nghĩa của các trường"
+        },
+        {
+          "type": "cards",
+          "items": [
+            {
+              "title": "ISP",
+              "desc": "Công ty cung cấp kết nối. Khi dùng proxy hoặc VPN, ở đây bạn thấy nhà cung cấp của nó chứ không phải của bạn."
+            },
+            {
+              "title": "ASN",
+              "desc": "Autonomous System Number: mã định danh của mạng mà địa chỉ của bạn thuộc về. Nó được dùng để định tuyến traffic trên internet."
+            },
+            {
+              "title": "Tổ chức",
+              "desc": "Chủ sở hữu đã đăng ký của dải địa chỉ. Ở data center và nhà cung cấp cloud, nó thường khác với ISP."
+            },
+            {
+              "title": "Cờ proxy",
+              "desc": "Được bật khi ip-api biết địa chỉ này là proxy, VPN hoặc exit node của Tor."
+            },
+            {
+              "title": "Cờ hosting",
+              "desc": "Được bật khi địa chỉ thuộc về data center hoặc nhà cung cấp cloud như AWS, Google Cloud hay Hetzner, chứ không phải một kết nối gia đình."
+            },
+            {
+              "title": "Cờ di động",
+              "desc": "Được bật khi địa chỉ thuộc về một nhà mạng di động. Nhiều điện thoại dùng chung một địa chỉ như vậy."
+            }
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "IP public là gì?",
+          "a": "Địa chỉ mà nhà cung cấp internet cấp cho kết nối của bạn. Mọi website bạn mở đều thấy nó, và nó cho biết vị trí gần đúng cùng nhà mạng của bạn. Địa chỉ mà router cấp cho điện thoại hoặc máy tính, ví dụ 192.168.x.x, là địa chỉ riêng và không nhìn thấy được từ bên ngoài."
+        },
+        {
+          "q": "“Phát hiện proxy” nghĩa là gì?",
+          "a": "Cơ sở dữ liệu ip-api liệt kê địa chỉ này thuộc về proxy, VPN hoặc mạng ẩn danh. Một số website khi đó hiện captcha hoặc hạn chế truy cập."
+        },
+        {
+          "q": "“Hosting” nghĩa là gì?",
+          "a": "Địa chỉ được đăng ký cho data center hoặc nhà cung cấp cloud chứ không phải nhà cung cấp internet gia đình. Máy chủ VPN, proxy datacenter và bot thường dùng những địa chỉ như vậy."
+        },
+        {
+          "q": "Vì sao IP của tôi hiện sai vị trí?",
+          "a": "Vị trí lấy từ một cơ sở dữ liệu ước đoán nơi một địa chỉ được sử dụng, không phải từ GPS. Quốc gia gần như luôn đúng. Thành phố thường sai, và trên mạng di động có thể lệch hơn 100 km."
+        },
+        {
+          "q": "Làm sao ẩn IP của tôi?",
+          "a": "Cho traffic đi qua proxy hoặc VPN; khi đó website thấy địa chỉ của nó. Proxy dân cư dùng địa chỉ của các nhà cung cấp internet gia đình, nên khó phân biệt nhất với người truy cập bình thường."
+        }
+      ]
+    },
+    "dns-leak": {
+      "title": "Test DNS leak: kiểm tra rò rỉ DNS và WebRTC",
+      "description": "Test DNS leak và WebRTC: kiểm tra trình duyệt có lộ IP thật khi bạn dùng proxy hoặc VPN không. So sánh IP hiển thị với WebRTC, kèm cách tìm và sửa rò rỉ DNS.",
+      "keywords": [
+        "test dns leak",
+        "dns leak test",
+        "kiểm tra rò rỉ dns",
+        "webrtc leak",
+        "rò rỉ ip",
+        "vpn bị rò rỉ dns",
+        "sửa dns leak",
+        "check dns leak"
+      ],
+      "ogTitle": "Test DNS leak và WebRTC | BuyProxy Tools",
+      "ogDescription": "Kiểm tra trình duyệt có làm lộ IP thật khi dùng proxy hoặc VPN không.",
+      "crumb": "Test DNS leak",
+      "h1": "Test DNS leak và WebRTC",
+      "intro": "Đang dùng proxy hoặc VPN? Bài test này so sánh IP mà website thấy với các địa chỉ trình duyệt của bạn đưa ra qua WebRTC. Bên dưới là cách DNS leak xảy ra và cách sửa.",
+      "cta": {
+        "title": "Proxy tự phân giải DNS giúp bạn",
+        "detail": "IP dân cư · SOCKS5 với DNS từ xa (socks5h) · hơn 195 quốc gia · credit không hết hạn",
+        "label": "Mua proxy dân cư"
+      },
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "Hai cách kết nối của bạn có thể bị rò rỉ"
+        },
+        {
+          "type": "leaks",
+          "items": [
+            {
+              "title": "DNS leak",
+              "color": "warn",
+              "points": [
+                "Thiết bị của bạn tự tra tên miền thay vì để proxy hoặc VPN làm việc đó",
+                "Nhà cung cấp internet thấy được bạn mở những tên miền nào",
+                "Cách sửa: dùng HTTP proxy, SOCKS5 với DNS từ xa (socks5h), hoặc VPN có chuyển cả DNS"
+              ]
+            },
+            {
+              "title": "WebRTC leak",
+              "color": "bad",
+              "points": [
+                "Trình duyệt hỏi máy chủ STUN địa chỉ public của mình qua UDP, đi vòng qua proxy",
+                "Bất kỳ website nào cũng đọc được câu trả lời chỉ với vài dòng JavaScript",
+                "Cách sửa: trong Brave, đặt WebRTC ở “Disable non-proxied UDP” (trong Chrome cần tiện ích hoặc policy); trong Firefox, dùng thiết lập tương ứng"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "h2",
+          "text": "Bài test này kiểm tra gì"
+        },
+        {
+          "type": "p",
+          "html": "Bài test đọc các địa chỉ public mà WebRTC để lộ và so sánh chúng với địa chỉ đã đến máy chủ của chúng tôi. Nếu địa chỉ ở đó khác thì đó là rò rỉ. Các dòng DNS-over-HTTPS là lookup do <strong>máy chủ của chúng tôi</strong> thực hiện, nên chúng không cho thấy DNS resolver của bạn. Để biết trình duyệt dùng resolver nào, hãy làm theo các bước trong <a href=\"/blog/dns-leak-test-what-it-is-and-how-to-fix-it\">hướng dẫn về DNS leak</a> của chúng tôi."
+        }
+      ],
+      "faq": [
+        {
+          "q": "DNS leak là gì?",
+          "a": "DNS lookup biến tên miền thành địa chỉ IP. Nếu thiết bị gửi các lookup này đến resolver của nhà cung cấp internet thay vì qua proxy hoặc VPN, nhà cung cấp sẽ thấy bạn mở những trang nào, dù các trang đó thấy một IP khác."
+        },
+        {
+          "q": "WebRTC IP leak là gì?",
+          "a": "WebRTC cho phép các trình duyệt kết nối trực tiếp với nhau, ví dụ trong cuộc gọi video. Để làm vậy, trình duyệt tự tìm địa chỉ public của mình qua UDP, loại traffic mà đa số proxy không mang. Website đọc được địa chỉ đó, nên nó thấy IP thật của bạn bên cạnh IP của proxy."
+        },
+        {
+          "q": "Sửa WebRTC leak như thế nào?",
+          "a": "Trong Firefox, đặt media.peerconnection.ice.proxy_only_if_behind_proxy thành true trong about:config, hoặc tắt WebRTC bằng cách đặt media.peerconnection.enabled thành false. Trong Brave, mở cài đặt quyền riêng tư và chọn “Disable non-proxied UDP” cho WebRTC. Trong Chrome bạn cần một tiện ích hoặc một policy đặt cùng tùy chọn đó."
+        },
+        {
+          "q": "Proxy có bảo vệ khỏi DNS leak không?",
+          "a": "Với các trang bạn mở, HTTP proxy có: trình duyệt đưa tên miền cho proxy và proxy tự tra. Với SOCKS5 thì tùy chương trình. Chrome, và Firefox từ phiên bản 128, để proxy làm việc đó; trong curl và nhiều script bạn phải viết socks5h:// thay vì socks5://."
+        },
+        {
+          "q": "Reverse DNS cho biết gì?",
+          "a": "Reverse DNS biến địa chỉ IP ngược lại thành tên host. Nhà cung cấp internet và hosting đặt nó, nên nó thường cho biết ai vận hành địa chỉ đó."
+        }
+      ]
+    },
+    "ip-lookup": {
+      "title": "Tra cứu IP: vị trí, ISP, ASN của địa chỉ IP",
+      "description": "Tra cứu IP hoặc tên miền bất kỳ: vị trí, ISP, ASN, tổ chức, múi giờ và các cờ proxy, VPN, hosting. Miễn phí, không cần đăng ký tài khoản.",
+      "keywords": [
+        "tra cứu ip",
+        "tra cứu địa chỉ ip",
+        "ip lookup",
+        "định vị ip",
+        "tìm vị trí ip",
+        "ip location lookup",
+        "tra cứu asn",
+        "kiểm tra địa chỉ ip"
+      ],
+      "ogTitle": "Tra cứu địa chỉ IP | BuyProxy Tools",
+      "ogDescription": "Tra cứu IP bất kỳ: quốc gia, thành phố, ISP, ASN và cờ proxy, VPN.",
+      "crumb": "Tra cứu IP",
+      "h1": "Tra cứu địa chỉ IP",
+      "intro": "Nhập IP hoặc tên miền bất kỳ để xem vị trí, ISP, ASN, tổ chức và múi giờ, cùng việc đó có phải địa chỉ proxy, VPN hay hosting không.",
+      "cta": {
+        "title": "Cần IP từ quốc gia hoặc thành phố cụ thể?",
+        "detail": "Hơn 195 quốc gia · chọn bang, thành phố và ASN với Premium Residential · IP di động ở hơn 100 quốc gia",
+        "label": "Mua Premium"
+      },
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "IP lookup là gì?"
+        },
+        {
+          "type": "p",
+          "html": "<strong>Tra cứu địa chỉ IP</strong> cho biết những gì công khai về một địa chỉ: quốc gia, vùng và thành phố nơi nó được dùng, ISP hoặc tổ chức sở hữu dải địa chỉ, số hiệu mạng (ASN), và việc nó thuộc proxy, VPN, data center hay mạng di động. Nó không cho thấy tên hay địa chỉ nhà của một người."
+        },
+        {
+          "type": "h2",
+          "text": "ASN là gì?"
+        },
+        {
+          "type": "p",
+          "html": "<strong>Autonomous System Number (ASN)</strong> là mã định danh của một mạng trên internet. Nhà cung cấp internet, công ty cloud, trường đại học và các doanh nghiệp lớn đều có ASN riêng. Router dùng các số này để chuyển traffic giữa các mạng, nên ASN cho bạn biết một địa chỉ thật sự thuộc mạng nào."
+        }
+      ],
+      "faq": [
+        {
+          "q": "Từ một địa chỉ IP lấy được những thông tin gì?",
+          "a": "Quốc gia, vùng và thành phố gần đúng; ISP hoặc tổ chức sở hữu dải địa chỉ; ASN; múi giờ; và các cờ proxy, VPN, hosting hoặc mạng di động."
+        },
+        {
+          "q": "Định vị IP chính xác đến mức nào?",
+          "a": "Quốc gia đúng hơn 99% số lần. Thành phố kém chắc chắn hơn nhiều: MaxMind, một trong những nhà cung cấp lớn nhất, nêu độ chính xác cấp thành phố ở Mỹ là 66% trong bán kính 50 km. Địa chỉ di động thường lệch hơn 100 km."
+        },
+        {
+          "q": "Tôi tra tên miền thay vì IP được không?",
+          "a": "Được. Nhập tên miền như example.com. Công cụ tìm địa chỉ IP của nó trước, rồi hiện dữ liệu của địa chỉ đó."
+        },
+        {
+          "q": "Cờ proxy nghĩa là gì?",
+          "a": "Địa chỉ được biết là thuộc một dịch vụ proxy, nhà cung cấp VPN hoặc exit node của Tor. Website dùng các danh sách như vậy để quyết định chặn khách truy cập hay hiện captcha."
+        },
+        {
+          "q": "Vì sao IP hiện vị trí khác với dự kiến?",
+          "a": "Các cơ sở dữ liệu ước đoán vị trí từ dữ liệu đăng ký, phép đo mạng và báo cáo của người dùng. Nếu nhà cung cấp chuyển một dải địa chỉ sang thành phố khác, hoặc một công ty cho toàn bộ traffic đi qua một văn phòng, vị trí hiển thị sẽ sai cho đến khi cơ sở dữ liệu được cập nhật."
+        }
+      ]
+    },
+    "headers": {
+      "title": "Kiểm tra HTTP header: xem proxy gửi đi những gì",
+      "description": "Xem mọi HTTP header mà trình duyệt hoặc proxy gửi đến website, những header làm lộ proxy được đánh dấu: X-Forwarded-For, Via, X-Real-IP và nhiều hơn.",
+      "keywords": [
+        "http header",
+        "kiểm tra http header",
+        "http header là gì",
+        "x-forwarded-for",
+        "header proxy",
+        "request header",
+        "http header checker",
+        "header làm lộ proxy"
+      ],
+      "ogTitle": "Kiểm tra HTTP header | BuyProxy Tools",
+      "ogDescription": "Xem mọi HTTP header mà proxy hoặc trình duyệt gửi đi, và header nào làm lộ proxy.",
+      "crumb": "Kiểm tra HTTP header",
+      "h1": "Kiểm tra HTTP header",
+      "intro": "Xem các HTTP header đến website cùng request của bạn. Những header làm lộ proxy, như <code>X-Forwarded-For</code> và <code>Via</code>, được đánh dấu.",
+      "cta": {
+        "title": "Kiểm tra proxy của bạn bằng công cụ này",
+        "detail": "IP dân cư từ kết nối gia đình thật · HTTP, HTTPS và SOCKS5 · hơn 195 quốc gia",
+        "label": "Mua proxy dân cư"
+      },
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "HTTP request header là gì?"
+        },
+        {
+          "type": "p",
+          "html": "Với mỗi request, trình duyệt gửi một bộ <strong>header</strong>: các cặp tên và giá trị ngắn cho biết nó chấp nhận định dạng nào, bạn ưu tiên ngôn ngữ nào, bạn dùng trình duyệt nào và nhiều thứ khác. Proxy có thể thêm header riêng, và những header này có thể cho thấy proxy đang được dùng, thậm chí chuyển tiếp cả IP của bạn."
+        },
+        {
+          "type": "p",
+          "html": "Bản thân trang này nằm sau một load balancer và một CDN. Chúng thêm các header như <code>X-Forwarded-For</code> vào request của mọi khách truy cập, nên bạn sẽ thấy vài header được đánh dấu ở đây dù không dùng proxy. Điều quan trọng là IP của bạn có xuất hiện trong đó khi bạn dùng proxy hay không."
+        },
+        {
+          "type": "h2",
+          "text": "Các header làm lộ proxy"
+        },
+        {
+          "type": "risks",
+          "items": [
+            {
+              "header": "X-Forwarded-For",
+              "risk": "Nghiêm trọng",
+              "level": "critical",
+              "desc": "Chứa địa chỉ nơi request xuất phát. Nếu proxy ghi IP thật của bạn vào đây, website sẽ thấy nó."
+            },
+            {
+              "header": "Forwarded",
+              "risk": "Cao",
+              "level": "high",
+              "desc": "Phiên bản chuẩn của cùng thứ đó (RFC 7239): địa chỉ gốc, host và giao thức."
+            },
+            {
+              "header": "X-Real-IP",
+              "risk": "Cao",
+              "level": "high",
+              "desc": "Thường do nginx thêm vào để báo cho máy chủ phía sau biết địa chỉ của khách truy cập."
+            },
+            {
+              "header": "Via",
+              "risk": "Cao",
+              "level": "high",
+              "desc": "Nêu tên các proxy đã chuyển tiếp request."
+            },
+            {
+              "header": "Proxy-Connection",
+              "risk": "Trung bình",
+              "level": "medium",
+              "desc": "Một header không chuẩn mà một số chương trình gửi khi được đặt để dùng proxy."
+            }
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "Header X-Forwarded-For là gì?",
+          "a": "Header mà proxy và load balancer thêm vào để chuyển tiếp địa chỉ nơi request xuất phát. Nếu proxy đặt IP thật của bạn vào đó, website vẫn thấy bạn dù có proxy."
+        },
+        {
+          "q": "Header Via là gì?",
+          "a": "Nó nêu tên các proxy mà request đã đi qua. Nó không chứa IP của bạn, nhưng cho website biết có proxy đang được dùng."
+        },
+        {
+          "q": "Những header nào làm lộ proxy?",
+          "a": "Thường là X-Forwarded-For, X-Real-IP, Forwarded, Via và Proxy-Connection. Proxy elite không thêm cái nào trong số đó."
+        },
+        {
+          "q": "Proxy có thêm được header vào trang HTTPS không?",
+          "a": "Thông thường là không. Với HTTPS, proxy chỉ chuyển tiếp một đường hầm đã mã hóa và không đọc hay sửa được request. Nó chỉ thêm được header vào request HTTP thường, hoặc khi nó giải mã traffic của bạn bằng chứng chỉ riêng."
+        },
+        {
+          "q": "VPN có gửi header proxy không?",
+          "a": "Không. VPN chuyển tiếp các gói tin mạng và không đụng đến HTTP. Chỉ những mạng kiểm tra traffic web, như một số mạng công ty, mới thêm header."
+        }
+      ]
+    },
+    "user-agent": {
+      "title": "Kiểm tra user agent: xem user agent của bạn",
+      "description": "Xem user agent mà trình duyệt gửi đi và website đọc được gì từ nó: trình duyệt, phiên bản, hệ điều hành, thiết bị. Dán user agent khác vào để phân tích.",
+      "keywords": [
+        "kiểm tra user agent",
+        "user agent là gì",
+        "user agent string",
+        "user agent của tôi",
+        "phân tích user agent",
+        "browser fingerprint",
+        "user agent trình duyệt",
+        "user agent detector"
+      ],
+      "ogTitle": "Kiểm tra user agent | BuyProxy Tools",
+      "ogDescription": "Xem user agent của trình duyệt và cách website đọc trình duyệt, hệ điều hành, thiết bị của bạn.",
+      "crumb": "Kiểm tra user agent",
+      "h1": "Kiểm tra user agent",
+      "intro": "Xem chuỗi user agent mà trình duyệt gửi đi, cùng trình duyệt, hệ điều hành và thiết bị mà website đọc ra từ đó. Bạn có thể dán một chuỗi khác để phân tích.",
+      "cta": {
+        "title": "Xoay IP và user agent ở quy mô lớn",
+        "detail": "Proxy dân cư với IP mới cho mỗi request · sticky session khi bạn cần · hơn 195 quốc gia",
+        "label": "Mua proxy dân cư"
+      },
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "Vì sao user agent quan trọng?"
+        },
+        {
+          "type": "p",
+          "html": "Trình duyệt gửi <strong>header User-Agent</strong> với mỗi request. Website dùng nó để chọn giao diện di động hay máy tính, để thống kê, và để phát hiện bot. Hệ thống chống bot so sánh nó với các tín hiệu khác, như TLS handshake và các tính năng JavaScript của trình duyệt. Một chuỗi nhận là Chrome trong khi mọi thứ còn lại nói là Python sẽ lộ ngay."
+        },
+        {
+          "type": "h2",
+          "text": "Các định dạng user agent thường gặp"
+        },
+        {
+          "type": "samples",
+          "items": [
+            {
+              "label": "Chrome trên Windows",
+              "code": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+            },
+            {
+              "label": "Firefox trên Linux",
+              "code": "Mozilla/5.0 (X11; Linux x86_64; rv:124.0) Gecko/20100101 Firefox/124.0"
+            },
+            {
+              "label": "Safari trên iPhone",
+              "code": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1"
+            },
+            {
+              "label": "Googlebot",
+              "code": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
+            },
+            {
+              "label": "Python Requests",
+              "code": "python-requests/2.31.0"
+            }
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "User agent string là gì?",
+          "a": "Một dòng văn bản mà trình duyệt gửi kèm mỗi HTTP request. Nó nêu tên trình duyệt, phiên bản, engine hiển thị, hệ điều hành và thường cả loại thiết bị."
+        },
+        {
+          "q": "Tôi đổi user agent được không?",
+          "a": "Được. Developer tools của Chrome, Edge và Firefox có thể gửi chuỗi khác, tiện ích đổi được chỉ với một cú bấm, còn trong script thì bạn tự đặt header User-Agent."
+        },
+        {
+          "q": "User agent của bot là gì?",
+          "a": "Là của các crawler và script tự xưng danh, như Googlebot, curl hay python-requests. Ai cũng sao chép được chuỗi đó, nên website nào quan tâm sẽ kiểm tra cả địa chỉ IP."
+        },
+        {
+          "q": "Dùng proxy có đổi user agent của tôi không?",
+          "a": "Không. Proxy đổi địa chỉ IP mà website thấy. Header User-Agent đến từ trình duyệt của bạn và đi qua nguyên vẹn."
+        },
+        {
+          "q": "Header sec-ch-ua là gì?",
+          "a": "Client Hints: cách mới để các trình duyệt Chromium gửi hãng trình duyệt, phiên bản chính và việc thiết bị có phải di động hay không dưới dạng các header riêng. Firefox và Safari không gửi chúng."
+        }
+      ]
+    },
+    "port-scanner": {
+      "title": "Kiểm tra port online: quét port TCP đang mở",
+      "description": "Kiểm tra port TCP nào đang mở trên máy chủ hoặc proxy, từ bên ngoài mạng của bạn. Tối đa 50 port mỗi lần quét, kèm thời gian phản hồi. Miễn phí, không đăng ký.",
+      "keywords": [
+        "kiểm tra port",
+        "check port",
+        "kiểm tra port đang mở online",
+        "quét port",
+        "port tcp",
+        "port proxy",
+        "check port mở chưa",
+        "kiểm tra port proxy",
+        "port 8080"
+      ],
+      "ogTitle": "Kiểm tra port online | BuyProxy Tools",
+      "ogDescription": "Kiểm tra port TCP đang mở trên bất kỳ máy chủ công khai nào, từ máy chủ của chúng tôi.",
+      "crumb": "Kiểm tra port",
+      "h1": "Kiểm tra port online",
+      "intro": "Kiểm tra port TCP trên máy chủ hoặc proxy có mở không và phản hồi nhanh đến đâu. Việc quét chạy từ máy chủ của chúng tôi, nên bạn thấy port trông ra sao từ internet.",
+      "cta": {
+        "title": "Cần proxy trên các port cụ thể?",
+        "detail": "BuyProxy hỗ trợ HTTP, HTTPS và SOCKS5 · mạng dân cư, ISP, datacenter, di động và IPv6",
+        "label": "Xem các gói"
+      },
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "Các port phổ biến của proxy server"
+        },
+        {
+          "type": "ports",
+          "items": [
+            {
+              "port": "3128",
+              "name": "Squid",
+              "desc": "Port mặc định của proxy server Squid."
+            },
+            {
+              "port": "8080",
+              "name": "HTTP proxy",
+              "desc": "Lựa chọn thay thế phổ biến nhất cho HTTP proxy. Web server và API cũng dùng nó."
+            },
+            {
+              "port": "1080",
+              "name": "SOCKS",
+              "desc": "Port đã đăng ký cho proxy SOCKS4 và SOCKS5."
+            },
+            {
+              "port": "8888",
+              "name": "HTTP proxy",
+              "desc": "Nhiều chương trình proxy và một số nhà cung cấp dùng."
+            },
+            {
+              "port": "443",
+              "name": "HTTPS",
+              "desc": "Traffic web được mã hóa. Một số proxy lắng nghe ở đây vì tường lửa hiếm khi chặn nó."
+            },
+            {
+              "port": "9090",
+              "name": "HTTP proxy",
+              "desc": "Một số phần mềm proxy và trang quản trị dùng."
+            }
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "Port scanner là gì?",
+          "a": "Công cụ thử mở kết nối TCP đến từng port bạn nêu và báo máy chủ có chấp nhận hay không."
+        },
+        {
+          "q": "Vì sao port của proxy hiện là đóng?",
+          "a": "Proxy có thể đang offline, port có thể sai, hoặc tường lửa chặn máy chủ của chúng tôi. Một số nhà cung cấp chỉ nhận kết nối từ các địa chỉ bạn đã cho phép. Hãy tăng timeout một lần trước khi kết luận."
+        },
+        {
+          "q": "Open, closed và filtered khác nhau thế nào?",
+          "a": "Open: một chương trình đã nhận kết nối. Closed: máy chủ từ chối. Filtered: hoàn toàn không có phản hồi, thường do tường lửa. Công cụ này hiện cả port closed và filtered là “Đóng”."
+        },
+        {
+          "q": "Quét dải port được không?",
+          "a": "Được. Viết dải như 8080-8090, riêng lẻ hoặc cạnh các port đơn. Một lần quét bao được tối đa 50 port."
+        },
+        {
+          "q": "Việc quét có xuất phát từ IP của tôi không?",
+          "a": "Không. Máy chủ của chúng tôi tạo kết nối, nên đích thấy địa chỉ của chúng tôi chứ không phải của bạn. Kết quả cho thấy port trông ra sao từ internet, không phải từ mạng của riêng bạn."
+        },
+        {
+          "q": "Quét địa chỉ IP riêng (private) được không?",
+          "a": "Không. localhost và các dải riêng như 10.x.x.x, 192.168.x.x và 172.16–31.x.x bị chặn. Dù sao thì chúng cũng không truy cập được từ internet."
+        }
+      ]
+    },
+    "speed-test": {
+      "title": "Test tốc độ proxy: tải xuống, tải lên và ping",
+      "description": "Đo tốc độ tải xuống, tốc độ tải lên và ping của kết nối, có hoặc không dùng proxy. Chạy ngay trong trình duyệt, miễn phí, không cần đăng ký.",
+      "keywords": [
+        "test tốc độ proxy",
+        "kiểm tra tốc độ proxy",
+        "test tốc độ mạng",
+        "đo tốc độ internet",
+        "test ping",
+        "tốc độ tải xuống",
+        "tốc độ tải lên",
+        "kiểm tra băng thông proxy"
+      ],
+      "ogTitle": "Test tốc độ proxy | BuyProxy Tools",
+      "ogDescription": "Test tốc độ tải xuống, tốc độ tải lên và ping. Miễn phí, không cần đăng ký.",
+      "crumb": "Test tốc độ",
+      "h1": "Test tốc độ proxy",
+      "intro": "Đo tốc độ tải xuống, tốc độ tải lên và ping. Hãy đặt trình duyệt dùng proxy trước, rồi chạy test để xem proxy còn để lại bao nhiêu tốc độ.",
+      "cta": {
+        "title": "Proxy chậm? Thử proxy ISP của BuyProxy",
+        "detail": "ISP từ $1.49/GB · Datacenter từ $0.99/GB · Dân cư từ $0.99/GB · IPv6 từ $0.29/GB",
+        "label": "Mua proxy ISP"
+      },
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "Nên kỳ vọng tốc độ bao nhiêu ở từng loại proxy"
+        },
+        {
+          "type": "p",
+          "html": "Các khoảng này chỉ là giá trị tham khảo gần đúng, không phải cam kết. Kết quả của bạn phụ thuộc vào khoảng cách đến proxy, kết nối của chính bạn và số request chạy cùng lúc."
+        },
+        {
+          "type": "speeds",
+          "download": "Tải xuống:",
+          "ping": "Ping:",
+          "items": [
+            {
+              "type": "Datacenter",
+              "dl": "100–1000 Mbps",
+              "ping": "< 20 ms",
+              "use": "Tải file lớn, thu thập dữ liệu, tự động hóa",
+              "color": "ok"
+            },
+            {
+              "type": "Dân cư",
+              "dl": "5–50 Mbps",
+              "ping": "50–200 ms",
+              "use": "Cửa hàng online, mạng xã hội, các trang chặn data center",
+              "color": "brand-ink"
+            },
+            {
+              "type": "Di động (4G/5G)",
+              "dl": "10–100 Mbps",
+              "ping": "30–150 ms",
+              "use": "Test ứng dụng, các trang mong đợi khách truy cập từ di động",
+              "color": "purple"
+            }
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "Bài test tốc độ này đo những gì?",
+          "a": "Ping là thời gian một request nhỏ đi đến máy chủ của chúng tôi và quay lại. Tải xuống là tốc độ trình duyệt nhận dữ liệu từ máy chủ, còn tải lên là tốc độ nó gửi dữ liệu lên đó."
+        },
+        {
+          "q": "Làm sao test tốc độ proxy của tôi?",
+          "a": "Chạy test một lần khi chưa dùng proxy. Sau đó đặt proxy trong trình duyệt hoặc hệ thống và chạy lại. Phần chênh lệch là cái giá bạn trả cho proxy."
+        },
+        {
+          "q": "Vì sao proxy của tôi chậm hơn kết nối trực tiếp?",
+          "a": "Mỗi request phải đi vòng qua một máy chủ khác, và với proxy dân cư và di động thì còn qua đường truyền ở nhà hoặc điện thoại của ai đó. Proxy càng xa bạn và xa website, mỗi request càng mất nhiều thời gian."
+        },
+        {
+          "q": "Tôi cần tốc độ bao nhiêu?",
+          "a": "Với trang web và thu thập dữ liệu, độ trễ quan trọng hơn băng thông, vì mỗi trang cần nhiều request nhỏ. Băng thông quan trọng với video và file lớn. Với video HD, hãy dự tính 5 đến 10 Mbps."
+        },
+        {
+          "q": "Ping bao nhiêu là tốt cho proxy?",
+          "a": "Trong cùng một quốc gia, dưới 50 ms là tốt. Giữa các châu lục, 100 đến 300 ms là bình thường chỉ vì khoảng cách. Trên 500 ms, trang tải có cảm giác chậm."
+        }
+      ]
+    }
+  },
+  "tools": {
+    "proxyTester": {
+      "single": "Đơn lẻ",
+      "bulk": "Hàng loạt",
+      "host": "HOST / IP",
+      "port": "PORT",
+      "protocol": "GIAO THỨC",
+      "username": "USERNAME",
+      "password": "PASSWORD",
+      "optional": "tùy chọn",
+      "timeout": "TIMEOUT (s)",
+      "threads": "SỐ LUỒNG",
+      "delay": "DELAY",
+      "noDelay": "Không",
+      "test": "Test proxy",
+      "testAll": "Test tất cả",
+      "testingNow": "Đang test…",
+      "stop": "Dừng",
+      "share": "Chia sẻ",
+      "copied": "Đã chép",
+      "copyLink": "Chép liên kết chia sẻ",
+      "listLabel": "DANH SÁCH PROXY, mỗi dòng một proxy: host:port hoặc host:port:user:pass hoặc user:pass@host:port",
+      "limited": "{n}/100, giới hạn 100",
+      "progress": "Đã test {done}/{total}",
+      "aliveCount": "Live: {n}",
+      "deadCount": "Die: {n}",
+      "exportTxt": "Xuất TXT",
+      "exportCsv": "Xuất CSV",
+      "filterAll": "Tất cả",
+      "filterAlive": "Live",
+      "filterDead": "Die",
+      "proxy": "Proxy",
+      "status": "Trạng thái",
+      "exitIp": "IP đầu ra",
+      "latency": "Độ trễ",
+      "location": "Vị trí",
+      "isp": "ISP",
+      "anonymity": "Ẩn danh",
+      "testing": "Đang test",
+      "alive": "Live",
+      "dead": "Die",
+      "elite": "Elite",
+      "anonymous": "Ẩn danh",
+      "transparent": "Trong suốt",
+      "unknown": "Không rõ",
+      "noResults": "Chưa có kết quả"
+    },
+    "myIp": {
+      "detecting": "Đang xác định IP của bạn…",
+      "heading": "Địa chỉ IP public của bạn",
+      "copy": "Chép IP",
+      "badges": {
+        "proxy": "Proxy/VPN",
+        "notProxy": "Không phải Proxy/VPN",
+        "hosting": "Hosting",
+        "notHosting": "Không phải Hosting",
+        "mobile": "Di động",
+        "notMobile": "Không phải di động"
+      },
+      "fields": {
+        "country": "Quốc gia",
+        "region": "Vùng",
+        "city": "Thành phố",
+        "postalCode": "Mã bưu chính",
+        "coordinates": "Tọa độ",
+        "timezone": "Múi giờ",
+        "isp": "ISP",
+        "organization": "Tổ chức",
+        "asNumber": "Số AS",
+        "asName": "Tên AS"
+      },
+      "failed": "Không tải được dữ liệu IP",
+      "checking": "Đang kiểm tra…",
+      "refresh": "Làm mới"
+    },
+    "dnsLeak": {
+      "status": {
+        "secure": {
+          "label": "Không phát hiện rò rỉ IP",
+          "desc": "WebRTC không hiện địa chỉ public nào khác ngoài địa chỉ mà website thấy. Bài test này không kiểm tra DNS resolver mà trình duyệt đang dùng."
+        },
+        "warning": {
+          "label": "Phát hiện VPN/proxy",
+          "desc": "IP hiển thị của bạn bị gắn cờ proxy, VPN hoặc hosting, và WebRTC không hiện địa chỉ public nào khác."
+        },
+        "leak": {
+          "label": "Có thể bị rò rỉ",
+          "desc": "WebRTC hiện một IP public khác với IP mà website thấy. Đó có thể là địa chỉ thật của bạn."
+        },
+        "loading": {
+          "label": "Đang kiểm tra…",
+          "desc": "Đang so sánh IP hiển thị của bạn với các địa chỉ mà WebRTC cho thấy…"
+        }
+      },
+      "rerun": "Chạy lại",
+      "httpIp": "IP hiển thị qua HTTP",
+      "webrtcIps": "IP qua WebRTC",
+      "noneDetected": "Không phát hiện (có thể WebRTC đã bị tắt)",
+      "different": "IP khác",
+      "matches": "Khớp",
+      "local": "nội bộ",
+      "doh": "Phân giải DNS-over-HTTPS (example.com)",
+      "failed": "Lỗi",
+      "dohNote": "Đây là các lookup DNS phía máy chủ, không phải DNS resolver của trình duyệt bạn."
+    },
+    "ipLookup": {
+      "placeholder": "Nhập địa chỉ IP hoặc tên miền, ví dụ 1.1.1.1",
+      "button": "Tra cứu",
+      "examples": "Thử:",
+      "failed": "Tra cứu thất bại",
+      "query": "Truy vấn: {query}",
+      "badges": {
+        "proxy": "Proxy/VPN",
+        "hosting": "Hosting",
+        "mobile": "Di động"
+      },
+      "fields": {
+        "host": "IP / Host",
+        "country": "Quốc gia",
+        "region": "Vùng",
+        "city": "Thành phố",
+        "postalCode": "Mã bưu chính",
+        "coordinates": "Tọa độ",
+        "timezone": "Múi giờ",
+        "isp": "ISP",
+        "organization": "Tổ chức",
+        "asNumber": "Số AS",
+        "asName": "Tên AS"
+      }
+    },
+    "headers": {
+      "total": "Tổng số header",
+      "proxyHeaders": "Header proxy",
+      "visibleIp": "IP hiển thị",
+      "foundOne": "Phát hiện {n} header liên quan đến proxy. Header này có thể làm lộ IP thật hoặc việc bạn dùng proxy cho máy chủ đích.",
+      "foundMany": "Phát hiện {n} header liên quan đến proxy. Các header này có thể làm lộ IP thật hoặc việc bạn dùng proxy cho máy chủ đích.",
+      "clean": "Không tìm thấy header proxy nào trong request này.",
+      "filter": "Lọc header…",
+      "header": "Header",
+      "value": "Giá trị",
+      "proxyHeader": "Header proxy",
+      "copy": "Chép giá trị",
+      "noMatch": "Không có header nào khớp"
+    },
+    "userAgent": {
+      "yours": "Chuỗi user agent của bạn",
+      "copy": "Chép",
+      "copied": "Đã chép",
+      "empty": "(trống)",
+      "parsedTab": "Thông tin đã phân tích",
+      "rawTab": "Header gốc",
+      "browser": "Trình duyệt",
+      "version": "Phiên bản",
+      "engine": "Engine",
+      "os": "Hệ điều hành",
+      "device": "Thiết bị",
+      "botCrawler": "Bot / Crawler",
+      "bot": "Bot",
+      "yes": "Có",
+      "no": "Không",
+      "customHeading": "Phân tích một user agent tùy ý",
+      "customPlaceholder": "Dán chuỗi user agent bất kỳ vào đây…",
+      "parse": "Phân tích",
+      "values": {
+        "Unknown": "Không rõ",
+        "Desktop": "Máy tính",
+        "Mobile": "Di động",
+        "Tablet": "Máy tính bảng",
+        "Bot / Crawler": "Bot / Crawler",
+        "n/a": "n/a"
+      }
+    },
+    "portScanner": {
+      "host": "HOST / IP",
+      "hostPlaceholder": "example.com hoặc 1.2.3.4",
+      "timeout": "TIMEOUT (s)",
+      "ports": "PORT, cách nhau bằng dấu phẩy hoặc dải (tối đa 50)",
+      "count": "{n}/50 port",
+      "presets": "Mẫu có sẵn:",
+      "presetNames": {
+        "HTTP/S": "HTTP/S",
+        "Proxy": "Proxy",
+        "Database": "Database",
+        "Remote": "Từ xa",
+        "Mail": "Mail",
+        "DNS": "DNS"
+      },
+      "scanning": "Đang quét…",
+      "scan": "Quét port",
+      "failed": "Quét thất bại",
+      "scanned": "Đã quét {host} · {n} port",
+      "openCount": "Mở: {n}",
+      "closedCount": "Đóng: {n}",
+      "port": "Port",
+      "status": "Trạng thái",
+      "latency": "Độ trễ",
+      "service": "Dịch vụ",
+      "open": "Mở",
+      "closed": "Đóng"
+    },
+    "speedTest": {
+      "ping": "Ping",
+      "download": "Tải xuống",
+      "upload": "Tải lên",
+      "start": "Bắt đầu test",
+      "testingPing": "Đang đo ping…",
+      "testingDownload": "Đang đo tốc độ tải xuống…",
+      "testingUpload": "Đang đo tốc độ tải lên…",
+      "again": "Test lại",
+      "stop": "Dừng",
+      "note": "Bài test chạy với máy chủ của chúng tôi · tải xuống 5 MB · tải lên 2 MB · Kết quả phản ánh kết nối của bạn đến máy chủ này",
+      "rating": "Đánh giá tốc độ",
+      "excellent": "Xuất sắc",
+      "good": "Tốt",
+      "average": "Trung bình",
+      "slow": "Chậm",
+      "fastNote": "Đủ nhanh cho hầu hết các cách dùng proxy, kể cả xem video và truyền dữ liệu lớn.",
+      "averageNote": "Phù hợp để dùng proxy thông thường. Có thể vất vả với nhiều kết nối song song hoặc tải lên lớn.",
+      "slowNote": "Thông lượng thấp: hãy cân nhắc nâng cấp proxy hoặc kiểm tra tình trạng nghẽn mạng."
+    }
+  },
+  "errors": {
+    "short": {
+      "Auth Required": "Cần đăng nhập",
+      "Unauthorized": "Sai thông tin đăng nhập",
+      "Forbidden": "Bị cấm",
+      "Rate Limited": "Bị giới hạn tốc độ",
+      "Error {n}": "Lỗi {n}",
+      "Server Error": "Lỗi máy chủ",
+      "HTTP {n}": "HTTP {n}",
+      "Refused": "Bị từ chối",
+      "DNS Failed": "Lỗi DNS",
+      "Reset": "Bị ngắt",
+      "Unreachable": "Không truy cập được",
+      "Aborted": "Đã hủy",
+      "Timeout": "Hết thời gian",
+      "SOCKS Error": "Lỗi SOCKS",
+      "Failed": "Thất bại",
+      "IP lookup failed": "Tra cứu IP thất bại",
+      "Request failed": "Request thất bại",
+      "Scan failed": "Quét thất bại",
+      "Invalid JSON": "Request không hợp lệ",
+      "Missing required fields": "Thiếu host hoặc port",
+      "Decryption failed": "Không đọc được thông tin đăng nhập đã mã hóa, hãy tải lại trang và thử lại",
+      "Encryption key not configured": "Hiện chưa dùng được tính năng mã hóa",
+      "Invalid host": "Host không hợp lệ",
+      "Private/loopback hosts are not allowed": "Không cho phép địa chỉ riêng và địa chỉ cục bộ",
+      "Host could not be resolved": "Không phân giải được tên host",
+      "Missing host or ports": "Hãy nhập host và ít nhất một port",
+      "No valid ports provided": "Không có port hợp lệ",
+      "Missing ip parameter": "Hãy nhập địa chỉ IP hoặc tên miền",
+      "private range": "Đây là địa chỉ riêng, không có vị trí công khai",
+      "reserved range": "Đây là địa chỉ dành riêng, không có vị trí công khai",
+      "invalid query": "Không phải địa chỉ IP hoặc tên miền hợp lệ",
+      "Lookup failed": "Tra cứu thất bại"
+    },
+    "detail": {
+      "Auth Required": "Proxy yêu cầu username và password (HTTP 407). Hãy kiểm tra cả hai có đúng không.",
+      "Unauthorized": "Proxy từ chối thông tin đăng nhập này (HTTP 401).",
+      "Forbidden": "Proxy từ chối request (HTTP 403).",
+      "Rate Limited": "Quá nhiều request đến proxy này (HTTP 429).",
+      "Error {n}": "Proxy trả lời bằng HTTP {n}.",
+      "Server Error": "Proxy server trả lời bằng HTTP {n}.",
+      "HTTP {n}": "Phản hồi không mong đợi: HTTP {n}.",
+      "Refused": "Kết nối bị từ chối: port của proxy đang đóng hoặc máy chủ đang offline.",
+      "DNS Failed": "Không phân giải được tên host của proxy.",
+      "Reset": "Proxy server đã đóng kết nối.",
+      "Unreachable": "Không thể kết nối đến mạng hoặc host.",
+      "Aborted": "Kết nối đã bị hủy.",
+      "Timeout": "Proxy không phản hồi trong thời gian timeout.",
+      "IP lookup failed": "Proxy đã kết nối được, nhưng việc tra cứu IP qua nó trả về một phản hồi không mong đợi."
+    }
+  },
+  "blog": {
+    "title": "Blog về proxy và mạng",
+    "description": "Hướng dẫn test proxy, mức ẩn danh, proxy dân cư và datacenter, SOCKS5 và HTTP, DNS leak và địa chỉ IP, kèm các bài test bạn có thể tự lặp lại.",
+    "keywords": [
+      "hướng dẫn proxy",
+      "blog proxy",
+      "cách dùng proxy",
+      "bài viết về proxy",
+      "kiến thức mạng"
+    ],
+    "eyebrow": "Blog",
+    "h1": "Hướng dẫn về proxy và mạng",
+    "intro": "Hướng dẫn về các loại proxy, ẩn danh, địa chỉ IP và quyền riêng tư mạng, kèm các lệnh bạn có thể tự thử.",
+    "crumb": "Blog",
+    "readTime": "Đọc {n} phút",
+    "testCta": {
+      "title": "Sẵn sàng test proxy của bạn?",
+      "detail": "Miễn phí, không cần đăng ký. Test proxy HTTP, SOCKS4 và SOCKS5 hàng loạt.",
+      "button": "Mở công cụ check proxy"
+    },
+    "postCta": {
+      "title": "Sẵn sàng test proxy của bạn?",
+      "detail": "Check proxy miễn phí · không cần đăng ký · HTTP, SOCKS4, SOCKS5",
+      "button": "Thử check proxy"
+    },
+    "productCta": {
+      "title": "Cần proxy cho việc này?",
+      "detail": "BuyProxy · hơn 195 quốc gia · HTTP, HTTPS và SOCKS5 · nạp tối thiểu $5 · credit không hết hạn",
+      "label": "Mua proxy dân cư"
+    },
+    "related": "Bài viết liên quan"
+  }
+}

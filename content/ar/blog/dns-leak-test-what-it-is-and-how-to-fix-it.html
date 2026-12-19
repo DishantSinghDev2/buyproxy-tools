@@ -1,0 +1,192 @@
+<!--
+title: اختبار تسريب DNS: افحص المُحلِّل وأصلح التسريب
+description: اختبار تسريب DNS يُظهر أي مُحلِّل يتولى عمليات البحث عندك. تجارب حقيقية بـ curl وChrome وdig تبيّن كيف يسرّب SOCKS5 وما الذي يصلحه socks5h وكيف تتحقق.
+tags: تسريب dns, اختبار تسريب dns, socks5, خصوصية البروكسي
+date: 2026-12-19
+-->
+<p>اختبار تسريب DNS يخبرك أي مُحلِّل DNS يحوّل أسماء المضيفات إلى عناوين IP نيابةً عنك. شغّله والبروكسي أو VPN مفعّل. فإذا ظل يعرض مُحلِّل مزوّد الإنترنت، أو المُحلِّل العام الذي يستخدمه راوترك عادةً، فأسماء المواقع التي تزورها تُبحث خارج النفق، مع أن الاتصالات نفسها تخرج من IP البروكسي. ومع البروكسيات يكون السبب في الغالب إعدادًا واحدًا في العميل: عميل SOCKS5 يحلّل الأسماء بنفسه (<code>socks5://</code>) بدل أن يسلّم اسم المضيف إلى البروكسي (<code>socks5h://</code>). أما بروكسيات HTTP فلا تعاني هذه المشكلة في المواقع التي تطلبها.</p>
+<p>كل ما يلي جرى على جهاز Mac (macOS 27.0.1) في 2 ديسمبر 2026 بـ curl 8.7.1 وdig 9.10.6 وGoogle Chrome 158، أمام بروكسي صغير يسجّل الطلبات على 127.0.0.1. المخرجات مقتطعة، والعناوين العامة التابعة لهذا الجهاز ومزوّده استُبدلت بنطاقات توثيقية (192.0.2.x و198.51.100.x و203.0.113.x و2001:db8::).</p>
+<p>ملاحظة عن أداتنا أولًا: صفحة <a href="/tools/dns-leak">اختبار تسريب DNS</a> لدينا لا تحدد المُحلِّل الذي تستخدمه. هي تقارن عنوان IP الذي يراه خادمنا عبر HTTP بالعناوين التي يكشفها متصفحك عبر WebRTC. ويبيّن قسم اختبار المُحلِّل بنفسك ما الذي تفحصه الصفحة وكيف تجري اختبار المُحلِّل الذي لا تجريه.</p>
+
+<h2>ما الذي يعرفه مُحلِّلك بينما يخفي البروكسي IP الخاص بك</h2>
+<p>عملية البحث حزمة صغيرة تسأل عن عنوان اسم ما، وتأتي من IP الخاص بك. ومن يشغّل المُحلِّل يستطيع تسجيل ذلك الاسم بجانب عنوانك وتوقيت الطلب. وفي أغلب الاتصالات المنزلية يكون هذا هو مزوّد الإنترنت: يعلن الراوتر نفسه خادم DNS ويمرّر الطلبات إلى الأعلى. على هذا الجهاز يُظهر <code>scutil --dns</code> الصورة المعتادة، مُحلِّلًا واحدًا على الراوتر إضافةً إلى إدخالات DNS متعدد الإرسال التي يحتفظ بها macOS لأسماء .local:</p>
+<pre><code>$ scutil --dns
+resolver #1
+  nameserver[0] : 192.168.1.1
+  if_index : 15 (en0)
+  flags    : Request A records
+  reach    : 0x00020002 (Reachable,Directly Reachable Address)
+resolver #2
+  domain   : local
+  options  : mdns
+...</code></pre>
+<p>البروكسي يغيّر العنوان الذي يراه الموقع. ولا يفعل شيئًا بسجل المُحلِّل إذا لم تمرّ عملية البحث عبر البروكسي أصلًا.</p>
+<p>المُحلِّلات العامة قد تمرّر أكثر مما يتوقع الناس. يتيح EDNS Client Subnet (ECS) للمُحلِّل أن يمرّر جزءًا من عنوانك إلى خادم الأسماء المخوَّل، ليختار CDN خادمًا قريبًا. تنصح <a href="https://www.rfc-editor.org/rfc/rfc7871" target="_blank" rel="noopener noreferrer">RFC 7871</a>، التي تعرّفه، باقتطاع عناوين IPv4 إلى 24 بتًّا، وهذا يحصرك مع ذلك في كتلة واحدة من 256 عنوانًا عند مزوّدك. وتشغّل Google اسمًا للاختبار تردد إجابته ما استلمه خادم الأسماء لديها، فتستطيع أن ترى ذلك يحدث:</p>
+<pre><code>$ dig +short TXT o-o.myaddr.l.google.com @8.8.8.8
+"192.0.2.21"
+"edns0-client-subnet 203.0.113.0/24"
+
+$ dig +short TXT o-o.myaddr.l.google.com @1.1.1.1
+"2001:db8:cf::6"
+
+$ dig +short TXT o-o.myaddr.l.google.com @9.9.9.9
+"192.0.2.30"</code></pre>
+<p>عبر 8.8.8.8 رأى خادم الأسماء لدى Google شيئين: عنوان مُحلِّل Google، والكتلة /24 التي يقع فيها جهاز Mac. وعبر 1.1.1.1 لدى Cloudflare و9.9.9.9 لدى Quad9 لم يرَ إلا المُحلِّل. تخيّل الآن سكربتًا يحلّل الأسماء محليًا عبر Google Public DNS ثم يتصل عبر بروكسي في دولة أخرى. إذا كان مزوّد DNS لدى الهدف يقبل ECS، فإنه يعرف كتلتك المنزلية قبل لحظة من وصول اتصال من البروكسي، وقد يرد CDN بخادم حافة قريب من بيتك لا من مخرجك. هذا يعطيك مسارًا أبطأ وتعارضًا في الموقع، وهو من نوع الخلاف نفسه الذي يشرحه <a href="/blog/why-does-my-ip-show-the-wrong-location">لماذا يظهر IP الخاص بي في موقع خاطئ</a>. وحين يتولى البروكسي البحث، تكون أي كتلة تُرسَل هي كتلة البروكسي.</p>
+
+<h2>سؤال واحد يحسم الأمر: من يحوّل الاسم إلى عنوان</h2>
+<p>في كل بروتوكول بروكسي لحظة يخبر فيها العميل البروكسيَ أين يتصل. وما يضعه في تلك الرسالة يخبرك هل حدث بحث محلي قبلها.</p>
+<table>
+  <thead>
+    <tr><th>إعداد العميل</th><th>ما يستلمه البروكسي</th><th>من يحلّل الهدف</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>بروكسي HTTP، عنوان https://</td><td><code>CONNECT example.com:443</code></td><td>البروكسي</td></tr>
+    <tr><td>بروكسي HTTP، عنوان http://</td><td>العنوان كاملًا في سطر الطلب</td><td>البروكسي</td></tr>
+    <tr><td>SOCKS4</td><td>عنوان IPv4 من 4 بايت</td><td>جهازك</td></tr>
+    <tr><td>SOCKS4a</td><td>اسم مضيف</td><td>البروكسي</td></tr>
+    <tr><td>SOCKS5، نوع العنوان 0x01 أو 0x04</td><td>عنوان IPv4 أو IPv6</td><td>جهازك</td></tr>
+    <tr><td>SOCKS5، نوع العنوان 0x03</td><td>اسم مضيف</td><td>البروكسي</td></tr>
+  </tbody>
+</table>
+<p>يسمح SOCKS5 بالاثنين. تعرّف <a href="https://www.rfc-editor.org/rfc/rfc1928" target="_blank" rel="noopener noreferrer">RFC 1928</a> بايت نوع العنوان (ATYP) في طلب الاتصال: X'01' لـ IPv4، وX'03' لاسم نطاق، وX'04' لـ IPv6. ولا يهم البروتوكول أيهما؛ العميل هو من يختار. وعُرف curl أن <code>socks5://</code> يعني «حلّل محليًا وأرسل عنوانًا» وأن <code>socks5h://</code> يعني «أرسل اسم المضيف»، ويسرد <a href="https://everything.curl.dev/usingcurl/proxies/socks.html" target="_blank" rel="noopener noreferrer">فصل SOCKS في Everything curl</a> أي طرف يحلّل لكل مخطط، ومنها SOCKS4 وSOCKS4a. و<a href="https://requests.readthedocs.io/en/latest/user/advanced/#socks" target="_blank" rel="noopener noreferrer">توثّق Python requests القاعدة نفسها</a> وتقول إنها تتبع curl عمدًا.</p>
+
+<h3>ما الذي يستلمه بروكسي SOCKS5 فعلًا من curl</h3>
+<p>لنرى الفرق على السلك بدل أن نثق بالوثائق، كتبنا بروكسي Python من نحو 100 سطر يستمع على 127.0.0.1:1080، ويتكلم SOCKS5 وHTTP CONNECT معًا، ويسجّل كل طلب ويمرّر الحركة. ثم أرسلنا ثلاثة طلبات curl إلى العنوان نفسه:</p>
+<pre><code>$ curl -sv -o /dev/null -x socks5://127.0.0.1:1080 https://example.com
+* Host example.com:443 was resolved.
+* SOCKS5 connect to 104.20.23.154:443 (locally resolved)
+
+$ curl -sv -o /dev/null -x socks5h://127.0.0.1:1080 https://example.com
+* SOCKS5 connect to example.com:443 (remotely resolved)
+
+$ curl -sv -o /dev/null -x http://127.0.0.1:1080 https://example.com
+&gt; CONNECT example.com:443 HTTP/1.1
+
+# ما سجّله البروكسي
+SOCKS5 CMD=1 ATYP=0x01 (IPv4) target=104.20.23.154:443
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=example.com:443
+HTTP  CONNECT example.com:443 HTTP/1.1</code></pre>
+<p>مع <code>socks5://</code> سأل curl مُحلِّل النظام عن example.com ثم أعطى البروكسي عنوانًا مجردًا. والبروكسي الحقيقي كان سيتصل بالخادم الصحيح، فلا يبدو أن شيئًا معطوب. وهذا ما يجعل هذا التسريب سهل الإغفال: كل شيء يعمل. أما الطلبان الآخران فسلّما الاسم ولم يحلّلاه محليًا قط.</p>
+<p>وفي كل الحالات يظل curl يحلّل اسم مضيف البروكسي نفسه محليًا. هذا البحث يخبر مُحلِّلك أي خدمة بروكسي تستخدم، لا أي المواقع تزور، والطريقة الوحيدة لتجاوزه أن تضبط البروكسي بعنوان IP.</p>
+
+<h3>المتصفحات: Chrome يرسل الاسم دائمًا، وFirefox يفعل ذلك افتراضيًا منذ 128</h3>
+<p>تقول <a href="https://chromium.googlesource.com/chromium/src/+/main/net/docs/proxy.md" target="_blank" rel="noopener noreferrer">وثائق البروكسي في Chromium</a> إن Chrome مع بروكسي SOCKS5 يترك تحليل الأسماء للبروكسي دائمًا ولا يوفّر خيارًا لتغيير ذلك، وإنه مع SOCKS4 يحلّل محليًا دائمًا لأنه لا يستخدم SOCKS4a، وإنه لا يدعم أي طريقة مصادقة في SOCKS5 على الإطلاق. وجّهنا ملف تعريف جديدًا لـ Chrome 158 بلا واجهة إلى البروكسي المسجِّل وحمّلنا example.com. رأى البروكسي 12 اتصال SOCKS5 في نحو ثانية، وكلها بـ ATYP 0x03:</p>
+<pre><code>SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=clients2.google.com:80
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=www.gstatic.com:443
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=accounts.google.com:443
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=update.googleapis.com:443
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=example.com:443
+...</code></pre>
+<p>عشرة من الاثني عشر كانت طلبات Chrome الخلفية الخاصة إلى Google، وهذا تذكير بأن المتصفح خلف بروكسي لا يجلب صفحتك وحدها أبدًا.</p>
+<p>كان Firefox يحلّل محليًا ما لم تعلّم خيار «Proxy DNS when using SOCKS v5». غيّرت <a href="https://bugzilla.mozilla.org/show_bug.cgi?id=1741375" target="_blank" rel="noopener noreferrer">ثغرة Mozilla رقم 1741375</a> ذلك في Firefox 128 بتقسيم التفضيل إلى اثنين: صار <code>network.proxy.socks5_remote_dns</code> مفعّلًا افتراضيًا، بينما بقي <code>network.proxy.socks_remote_dns</code>، الذي يغطي الآن SOCKS4 فقط، متوقفًا. وفي أي Firefox أقدم من 128، علّم الخيار بنفسك.</p>
+<p>ومع ذلك تجري المتصفحات بعض عمليات البحث لحسابها. يحلّل Chrome خادم STUN الذي يستخدمه WebRTC عبر مُحلِّلك المحلي حتى مع ضبط SOCKS5: حين حجبنا DNS المحلي بـ <code>--host-resolver-rules</code> فشلت خطوة STUN. وSTUN هو أيضًا الطريقة التي تجد بها الصفحة IP الحقيقي خلف البروكسي، وهذا تسريب منفصل له إصلاحاته، نتناولها في <a href="/blog/webrtc-leak-real-ip-behind-proxy">كيف يكشف WebRTC عنوان IP الخاص بك خلف البروكسي</a>.</p>
+
+<h2>اختبر مُحلِّلك بنفسك، لأن صفحتنا لا تفعل</h2>
+<p>إليك ما تفحصه صفحة اختبار تسريب DNS لدينا بالضبط: عنوان IP الذي يراه خادمنا في طلب HTTP الخاص بك، مع دولته ومزوّده واسم Reverse DNS؛ وعناوين IPv4 التي يكشفها متصفحك عبر WebRTC؛ وهل يختلف الاثنان. أما صفّا DNS-over-HTTPS فهما بحثان عن example.com يجريهما خادمنا إلى Cloudflare وGoogle. يُظهران أن هاتين الخدمتين تردّان، ولا شيء عن جهازك. فالنتيجة الخضراء هناك تعني «لا اختلاف في WebRTC»، لا «لا تسريب DNS». وهذه ثلاث طرق تختبر المُحلِّل نفسه.</p>
+
+<h3>في المتصفح: اجعله يبحث عن اسم لم يسأل عنه أحد</h3>
+<p>تجعل اختبارات المُحلِّل متصفحك يجلب بضعة نطاقات فرعية عشوائية تحت نطاق يتحكم فيه موقع الاختبار، شيئًا مثل k3x9q2.test.example. لا مُحلِّل يحتفظ بهذه الأسماء في ذاكرته، فيصل كل بحث إلى خادم الأسماء المخوَّل لدى الموقع، فيسجّل عنوان المُحلِّل الذي سأل ويعرضه لك. يعمل dnsleaktest.com (شغّل الاختبار الموسّع) وbrowserleaks.com/dns وipleak.net بهذه الطريقة.</p>
+<ol>
+  <li>شغّل الاختبار والبروكسي متوقف ودوّن المُحلِّلات ومزوّديها.</li>
+  <li>فعّل البروكسي في المتصفح نفسه، وأعد تشغيل المتصفح لتسقط عمليات البحث المخزّنة والاتصالات المفتوحة، وشغّل الاختبار مجددًا.</li>
+  <li>مع بروكسي HTTP، أو SOCKS5 مع DNS عن بُعد، يجب أن تتغير القائمة إلى مُحلِّلات في شبكة البروكسي أو قرب مخرجه. وإن بقي مزوّدك أو مُحلِّلك العام المعتاد هناك، فالمتصفح يحلّل محليًا.</li>
+</ol>
+<p>أمران يوقعان الناس في الخطأ. المُحلِّل العام الكبير يظهر بعناوين في شبكته هو أينما كنت، فاحكم بالدولة وبهل تغيّرت القائمة، لا باسم المشغّل وحده. واختبار المتصفح يغطي ذلك المتصفح فقط. أما سكربتاتك وبريدك ومُحدِّث نظامك فلكلٍّ منها إعدادات بروكسي خاصة به، أو لا شيء.</p>
+
+<h3>في الطرفية: اسأل المُحلِّل من هو</h3>
+<p>تشغّل Akamai اسمًا يجيب بعنوان المُحلِّل الذي سأل عنه. استعلم عنه عبر المُحلِّل الافتراضي ثم عبر اثنين عامَّين:</p>
+<pre><code>$ dig +short whoami.akamai.net
+198.51.100.53        # مُحلِّل المزوّد الذي يمرّر إليه راوترنا
+$ dig +short whoami.akamai.net @1.1.1.1
+192.0.2.10           # عنوان في شبكة Cloudflare
+$ dig +short whoami.akamai.net @8.8.8.8
+192.0.2.20           # عنوان في شبكة Google</code></pre>
+<p>على Mac تعامل مع النتيجة الأولى بحذر. يقرأ dig خادمه من /etc/resolv.conf، وفي macOS يبدأ هذا الملف بإشعار من Apple نفسها بأنه «لا يُرجَع إليه» لتحليل الأسماء في أغلب العمليات. والإعداد الحقيقي، بما فيه المُحلِّلات الخاصة بكل نطاق التي تضيفها عملاء VPN، هو ما يطبعه <code>scutil --dns</code>. ولتحليل اسم كما يفعل Safari أو curl، استخدم <code>dscacheutil -q host -a name example.com</code>. وفي Windows يمرّ <code>Resolve-DnsName</code> عبر مُحلِّل النظام، وفي Linux مع systemd-resolved يفعل ذلك <code>resolvectl query</code>.</p>
+<p>استعلام <code>o-o.myaddr.l.google.com</code> السابق هو النصف الثاني من هذا الفحص: شغّله على أي مُحلِّل تستخدمه وانظر هل تسافر كتلتك مع عمليات البحث.</p>
+
+<h3>لسكربت أو تطبيق: التقط ما يرسله</h3>
+<p>للشيفرة، أوثق فحص أن توجّهها إلى خادم SOCKS5 مزيّف يسجّل طلب الاتصال ثم يرفضه. هذا هو كله (Python 3.8 أو أحدث، مكتبة قياسية فقط):</p>
+<pre><code># socks5-sniff.py: يسجّل ما يطلبه عميل SOCKS5 ثم يرفضه
+import socket
+
+srv = socket.create_server(("127.0.0.1", 1081))
+print("listening on 127.0.0.1:1081", flush=True)
+while True:
+    c, _ = srv.accept()
+    c.recv(262)                        # التحية: الإصدار وطرق المصادقة
+    c.sendall(bytes([5, 0]))           # اختر «بلا مصادقة»
+    req = c.recv(262)                  # VER CMD RSV ATYP ADDR PORT
+    atyp, port = req[3], int.from_bytes(req[-2:], "big")
+    if atyp == 1:
+        print("IPv4", socket.inet_ntoa(req[4:8]), port, "&lt;- client resolved it", flush=True)
+    elif atyp == 3:
+        print("NAME", req[5:5 + req[4]].decode(), port, "&lt;- proxy would resolve it", flush=True)
+    elif atyp == 4:
+        print("IPv6", socket.inet_ntop(socket.AF_INET6, req[4:20]), port, "&lt;- client resolved it", flush=True)
+    c.sendall(bytes([5, 2, 0, 1, 0, 0, 0, 0, 0, 0]))  # «غير مسموح بحسب القواعد»
+    c.close()</code></pre>
+<p>شغّله، ثم وجّه عميلك إلى 127.0.0.1:1081 بلا اسم مستخدم ولا كلمة مرور، لأن المتتبّع لا يعرض إلا طريقة «بلا مصادقة». هذه أربعة استدعاءات curl، منها المتغير ALL_PROXY الذي يقرؤه curl وأدوات كثيرة غيره:</p>
+<pre><code>$ curl -s -x socks5://127.0.0.1:1081 https://example.org
+$ curl -s -x socks5h://127.0.0.1:1081 https://example.org
+$ ALL_PROXY=socks5://127.0.0.1:1081 curl -s https://www.wikipedia.org
+$ curl -s --socks5-hostname 127.0.0.1:1081 https://www.wikipedia.org
+
+listening on 127.0.0.1:1081
+IPv4 104.20.26.136 443 &lt;- client resolved it
+NAME example.org 443 &lt;- proxy would resolve it
+IPv4 103.102.166.224 443 &lt;- client resolved it
+NAME www.wikipedia.org 443 &lt;- proxy would resolve it</code></pre>
+<p>سطر NAME يعني أن العميل سيسلّم أسماء المضيفات إلى بروكسيك الحقيقي أيضًا. وسطر IPv4 أو IPv6 يعني أنه بحث عن الاسم أولًا. وكل استدعاء curl ينتهي بخطأ، وهذا متوقع لأن المتتبّع يرفض الاتصال بعد تسجيله. وإن كانت لديك صلاحيات الجذر، فالتقاط الحزم هو الفحص الصادق الآخر: <code>sudo tcpdump -n -i en0 port 53</code> على Mac (و<code>-i any</code> على Linux) يعرض استعلامات DNS العادية وهي تغادر. ولا يستطيع رؤية DNS عبر HTTPS ولا TLS.</p>
+
+<h2>الإصلاحات، عميلًا عميلًا</h2>
+<table>
+  <thead>
+    <tr><th>العميل</th><th>الافتراضي</th><th>الإصلاح</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>curl مع <code>socks5://</code> أو <code>ALL_PROXY=socks5://</code></td><td>يحلّل محليًا</td><td>استخدم <code>socks5h://</code> أو <code>--socks5-hostname</code></td></tr>
+    <tr><td>curl مع بروكسي <code>http://</code></td><td>البروكسي يحلّل</td><td>لا شيء يتغير</td></tr>
+    <tr><td>Python requests مع <code>socks5://</code></td><td>يحلّل محليًا</td><td>استخدم <code>socks5h://</code></td></tr>
+    <tr><td>Firefox 128 أو أحدث، SOCKS v5</td><td>البروكسي يحلّل</td><td>أبقِ «Proxy DNS when using SOCKS v5» معلَّمًا</td></tr>
+    <tr><td>Firefox قبل 128، SOCKS v5</td><td>يحلّل محليًا</td><td>علّم «Proxy DNS when using SOCKS v5»</td></tr>
+    <tr><td>Chrome ومتصفحات Chromium الأخرى، SOCKS5</td><td>البروكسي يحلّل</td><td>أضف <code>--host-resolver-rules</code> لعمليات البحث الشاردة؛ ولا مصادقة في SOCKS5، فاستخدم نقطة HTTP لبروكسي له تسجيل دخول</td></tr>
+    <tr><td>أي شيء على SOCKS4</td><td>يحلّل محليًا، وIPv4 فقط</td><td>انتقل إلى SOCKS5 مع DNS عن بُعد، أو إلى بروكسي HTTP</td></tr>
+  </tbody>
+</table>
+
+<h3>curl وPython</h3>
+<pre><code># طلب واحد
+curl -x socks5h://USER:PASS@proxy.example.com:1080 https://example.com
+
+# كل curl في هذه الطرفية
+export ALL_PROXY=socks5h://USER:PASS@proxy.example.com:1080</code></pre>
+<p>مع requests، ثبّت دعم SOCKS بـ <code>pip install "requests[socks]"</code>، ثم استخدم مخطط h للمفتاحين معًا:</p>
+<pre><code>import requests
+
+proxy = "socks5h://USER:PASS@proxy.example.com:1080"
+r = requests.get("https://example.com",
+                 proxies={"http": proxy, "https": proxy},
+                 timeout=30)
+print(r.status_code)</code></pre>
+<p>احذف h فتحلّل requests على جهازك قبل الاتصال. ولأي مكتبة أخرى لا تخمّن من وثائقها: شغّل المتتبّع أعلاه واقرأ السجل.</p>
+
+<h3>Chrome وPuppeteer وPlaywright</h3>
+<pre><code>google-chrome --proxy-server="http://proxy.example.com:8080" --host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE proxy.example.com"</code></pre>
+<p>تجعل الراية الثانية كل عملية بحث كان Chrome سيجريها بنفسه تفشل، إلا اسم مضيف البروكسي نفسه. وتُحمَّل الصفحات مع ذلك لأن البروكسي يحلّلها: مع بروكسي HTTP وDNS المحلي محجوب بهذه الطريقة، حمّل Chrome 158 الموقع example.com بصورة طبيعية في اختبارنا، واستلم البروكسي <code>CONNECT example.com:443</code> والاسم سليم. وأي شيء يحتاج بحثًا محليًا، مثل خطوة STUN في WebRTC، يتوقف عن العمل، وهذا هو المقصود. وفي macOS الملف التنفيذي هو /Applications/Google Chrome.app/Contents/MacOS/Google Chrome. يمرّر Puppeteer وPlaywright الرايات نفسها عبر وسائط التشغيل:</p>
+<pre><code>const browser = await chromium.launch({
+  proxy: { server: 'http://proxy.example.com:8080', username: 'USER', password: 'PASS' },
+  args: ['--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE proxy.example.com'],
+});</code></pre>
+
+<h2>حين يكون VPN هو الذي يسرّب</h2>
+<p>أغلب من يبحثون عن اختبار تسريب DNS يستخدمون VPN، والأسباب تختلف، لأن VPN يغيّر المسارات بدل أن يسلّم الأسماء إلى بروكسي.</p>
+<ul>
+  <li><strong>Windows يسأل كل شبكة.</strong> يقول وصف مايكروسوفت لسياسة «Turn off smart multi-homed name resolution» (الشبكة، عميل DNS) إنه حتى حين تفعّلها تُرسَل استعلامات DNS إلى كل الشبكات أولًا؛ فالسياسة توقف فقط استعلامات LLMNR وNetBIOS المتوازية. لذلك فتغيير هذه السياسة، وهي نصيحة شائعة، لا يسدّ الثغرة. على عميل VPN أن يحجب DNS خارج النفق، وأغلبها يسمّي ذلك «حماية من تسريب DNS».</li>
+  <li><strong>IPv6 خارج نفق IPv4 فقط.</strong> إذا أعلن راوترك عن خادم DNS بـ IPv6 وكان VPN يحمل IPv4 فقط، فإن عمليات البحث إلى ذلك الخادم تخرج مباشرة. استخدم VPN ينقل IPv6 عبر النفق أو يحجبه.</li>
+  <li><strong>DNS عبر HTTPS في المتصفح.</strong> يستطيع Chrome وEdge وFirefox إرسال عمليات البحث مباشرة إلى مزوّد DoH. التشفير يمنع مزوّدك من قراءتها، لكنه يظل مُحلِّلًا لم تختره لهذه الجلسة، وإذا أرسل ذلك المزوّد ECS فإن خادم الأسماء يحصل على كتلتك مع ذلك. وجّه DNS الآمن إلى مُحلِّل VPN أو أوقفه أثناء الاتصال.</li>
+  <li><strong>النفق المجزّأ.</strong> التطبيقات المستثناة من النفق تستخدم المُحلِّل العادي، بحكم التصميم.</li>
+</ul>
+<p>أعد اختبار المتصفح بعد كل إعادة اتصال وتغيير شبكة وتحديث للنظام؛ فإعدادات DNS من النوع الذي يعود إلى حاله الأولى بصمت. ثم تأكد من المخرج نفسه بالفحوصات في <a href="/blog/how-to-test-if-your-proxy-is-working">كيف تفحص البروكسي وتتأكد أنه يعمل</a>.</p>
+
+<h2>استخدام نقاط BuyProxy دون تسريب عمليات البحث</h2>
+<p>لا يستطيع البروكسي تحليل اسم لم يستلمه، فأيًّا كان المزوّد الذي تستخدمه، يقع الإصلاح في عميلك. تدعم <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-dns-leak-test-what-it-is-and-how-to-fix-it" target="_blank" rel="noopener">BuyProxy</a> بروتوكولات HTTP وHTTPS وSOCKS5 بمصادقة باسم مستخدم وكلمة مرور، ولا تقدّم SOCKS4، فتجنّب فخ البحث المحلي في الجدول أعلاه يتلخص في كتابة <code>socks5h://</code> في السكربتات واستخدام نقطة HTTP في المتصفحات، حيث لا يستطيع Chrome تسجيل الدخول إلى SOCKS5 أصلًا. تبدأ البروكسيات السكنية من $0.99/GB مع استهداف الدولة في أكثر من 195 دولة. ويضيف <a href="https://www.buyproxy.org/premium-residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-dns-leak-test-what-it-is-and-how-to-fix-it" target="_blank" rel="noopener">السكني بريميوم</a>، من $1.99/GB، استهداف الولاية والمدينة وASN حين لا تكفي الدولة. أقل شحن $5، والرصيد لا تنتهي صلاحيته، ويمكنك الدفع ببطاقة أو بعملة رقمية. وكل الأسعار في <a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-dns-leak-test-what-it-is-and-how-to-fix-it" target="_blank" rel="noopener">صفحة الأسعار</a>.</p>

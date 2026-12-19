@@ -1,0 +1,1293 @@
+{
+  "siteDescription": "Alat proxy gratis dari BuyProxy: cek proxy, cek IP, tes DNS leak dan lainnya. Proxy residential mulai $0.99/GB.",
+  "chrome": {
+    "homeLabel": "Beranda BuyProxy Tools",
+    "nav": {
+      "proxyTester": "Cek Proxy",
+      "myIp": "IP Saya",
+      "blog": "Blog",
+      "pricing": "Harga",
+      "getProxies": "Beli Proxy"
+    },
+    "theme": {
+      "label": "Beralih antara tema terang dan gelap",
+      "title": "Ganti tema terang / gelap"
+    },
+    "language": "Bahasa",
+    "footer": {
+      "tagline": "Alat proxy dan jaringan gratis berbasis server dari {brand}. Tanpa perlu daftar.",
+      "tools": "Alat",
+      "proxies": "Proxy",
+      "resources": "Sumber",
+      "allPricing": "Semua harga",
+      "blog": "Blog",
+      "extension": "Ekstensi Browser",
+      "openSource": "Open Source",
+      "privacy": "Privasi",
+      "terms": "Ketentuan",
+      "copyright": "Alat proxy gratis, tanpa perlu daftar."
+    },
+    "toolLinks": {
+      "proxy-tester": "Cek Proxy",
+      "my-ip": "Cek IP Saya",
+      "dns-leak": "Tes DNS Leak",
+      "ip-lookup": "Cek Lokasi IP",
+      "headers": "Cek HTTP Header",
+      "user-agent": "Cek User Agent",
+      "port-scanner": "Cek Port",
+      "speed-test": "Tes Kecepatan"
+    }
+  },
+  "products": {
+    "ctaFrom": "{name} mulai dari",
+    "cardFrom": "mulai {price}",
+    "perGb": "Bayar per GB · kredit tidak kedaluwarsa",
+    "dedicated": "IP dedicated, unlimited, dan API",
+    "units": {
+      "/GB": "/GB",
+      "/IP": "/IP",
+      "/10 IPs": "/10 IP",
+      "/month": "/bulan",
+      "/1K calls": "/1K panggilan"
+    },
+    "items": {
+      "residential": {
+        "name": "Proxy Residential",
+        "blurb": "IP rumahan rotating dan sticky di 195+ negara, dengan penargetan negara."
+      },
+      "datacenter": {
+        "name": "Proxy Datacenter",
+        "blurb": "Pool IPv4 datacenter yang cepat, dihitung per GB tanpa biaya per IP."
+      },
+      "ipv6": {
+        "name": "Proxy IPv6",
+        "blurb": "Tarif per GB paling murah, untuk pekerjaan bervolume besar pada target yang sudah mendukung IPv6."
+      },
+      "isp": {
+        "name": "Proxy ISP",
+        "blurb": "IP terdaftar ISP yang berotasi, dengan kecepatan sekelas datacenter."
+      },
+      "premium": {
+        "name": "Premium Residential",
+        "blurb": "Penargetan negara bagian, kota, dan ASN, dengan durasi sesi sticky yang Anda tentukan sendiri."
+      },
+      "mobile": {
+        "name": "Proxy Mobile",
+        "blurb": "IP operator 4G/5G asli di 100+ negara, tanpa perlu menyewa perangkat."
+      },
+      "static-isp": {
+        "name": "Proxy Static ISP",
+        "blurb": "IP ISP statis dedicated per negara, disewa dari 1 minggu sampai 12 bulan."
+      },
+      "dedicated-ipv4": {
+        "name": "Dedicated IPv4",
+        "blurb": "Proxy IPv4 datacenter privat per negara. Bayar sekali, tanpa perpanjangan otomatis."
+      },
+      "dedicated-ipv6": {
+        "name": "Dedicated IPv6",
+        "blurb": "Proxy IPv6 dedicated mulai 10 IP, disewa per negara."
+      },
+      "isp-unlimited": {
+        "name": "Proxy ISP Unlimited",
+        "blurb": "Bandwidth tanpa batas pada IP ISP dengan harga bulanan tetap."
+      },
+      "dedicated-mobile": {
+        "name": "Dedicated Mobile",
+        "blurb": "IP seluler bersama atau dedicated, per negara dan operator."
+      },
+      "scraper-api": {
+        "name": "Scraper API",
+        "blurb": "API bayar per panggilan untuk data media sosial, marketplace, dan pustaka iklan."
+      }
+    }
+  },
+  "home": {
+    "title": "Alat Proxy Gratis: Cek Proxy, Cek IP, DNS Leak",
+    "description": "Alat proxy online gratis: cek proxy, cek IP address, tes DNS leak, cek user agent, port scanner dan lainnya. Langsung pakai, tanpa daftar akun.",
+    "eyebrow": "Alat Gratis",
+    "h1": "Alat Proxy dan Jaringan",
+    "intro": "Alat gratis untuk mengecek proxy, alamat IP, dan kebocoran privasi. Semuanya berjalan di server kami, dan Anda tidak perlu akun.",
+    "live": "Online",
+    "tools": {
+      "proxy-tester": {
+        "name": "Cek Proxy Online",
+        "description": "Cek proxy HTTP, SOCKS4 dan SOCKS5, satu per satu atau massal. Lihat kecepatan, IP keluar, lokasi, ISP, dan tingkat anonimitas.",
+        "keywords": [
+          "massal",
+          "anonimitas",
+          "latensi",
+          "geolokasi"
+        ]
+      },
+      "my-ip": {
+        "name": "Cek IP Saya",
+        "description": "Lihat alamat IP publik Anda, ISP, ASN, lokasi, dan apakah IP itu ditandai sebagai proxy atau VPN.",
+        "keywords": [
+          "IPv4",
+          "IPv6",
+          "lokasi"
+        ]
+      },
+      "dns-leak": {
+        "name": "Tes DNS Leak",
+        "description": "Bandingkan IP yang dilihat situs web dengan alamat yang dibocorkan WebRTC saat Anda memakai proxy atau VPN.",
+        "keywords": [
+          "privasi",
+          "VPN",
+          "DNS"
+        ]
+      },
+      "ip-lookup": {
+        "name": "Cek Lokasi IP",
+        "description": "Cari alamat IP atau domain apa pun: lokasi, ISP, ASN, serta penanda proxy atau hosting.",
+        "keywords": [
+          "ASN",
+          "ISP",
+          "geolokasi"
+        ]
+      },
+      "user-agent": {
+        "name": "Cek User Agent",
+        "description": "Lihat user agent yang dikirim browser Anda dan apa yang dibaca situs web darinya. User agent lain juga bisa diurai.",
+        "keywords": [
+          "browser",
+          "fingerprint"
+        ]
+      },
+      "port-scanner": {
+        "name": "Port Scanner Online",
+        "description": "Cek port TCP mana yang terbuka pada sebuah host atau server proxy, dan seberapa cepat port itu menjawab.",
+        "keywords": [
+          "TCP",
+          "firewall",
+          "konektivitas"
+        ]
+      },
+      "headers": {
+        "name": "Cek HTTP Header",
+        "description": "Lihat header HTTP yang persis dikirim browser atau proxy Anda, dengan header yang membocorkan proxy diberi tanda.",
+        "keywords": [
+          "anonimitas",
+          "header",
+          "Via"
+        ]
+      },
+      "speed-test": {
+        "name": "Tes Kecepatan Proxy",
+        "description": "Ukur kecepatan unduh, kecepatan unggah, dan ping lewat proxy Anda.",
+        "keywords": [
+          "bandwidth",
+          "kecepatan",
+          "Mbps"
+        ]
+      }
+    },
+    "cta": {
+      "title": "Butuh proxy yang benar-benar berfungsi?",
+      "detail": "BuyProxy: 195+ negara · HTTP, HTTPS dan SOCKS5 · kredit tidak kedaluwarsa · residential mulai $0.99/GB",
+      "residential": "Beli Proxy Residential",
+      "pricing": "Harga"
+    }
+  },
+  "toolsCrumb": "Alat",
+  "faqHeading": "Pertanyaan yang sering diajukan",
+  "toolPages": {
+    "proxy-tester": {
+      "title": "Cek Proxy Online: Proxy Checker Gratis",
+      "description": "Cek proxy HTTP, SOCKS4 dan SOCKS5 online, satu per satu atau 100 sekaligus. Lihat kecepatan, tingkat anonimitas, IP keluar, lokasi, dan ISP. Gratis.",
+      "keywords": [
+        "cek proxy",
+        "cek proxy online",
+        "cek proxy aktif",
+        "proxy checker",
+        "proxy tester",
+        "socks proxy checker",
+        "proxy checker massal",
+        "cek kecepatan proxy",
+        "cek anonimitas proxy"
+      ],
+      "ogTitle": "Cek Proxy Online dan Proxy Checker Gratis | BuyProxy Tools",
+      "ogDescription": "Cek proxy HTTP, SOCKS4 dan SOCKS5 secara massal. Lihat kecepatan, anonimitas, dan lokasi.",
+      "crumb": "Cek Proxy",
+      "h1": "Cek Proxy Online Gratis",
+      "intro": "Cek proxy HTTP, SOCKS4 dan SOCKS5 satu per satu atau massal. Lihat IP keluar, latensi, lokasi, ISP, dan tingkat anonimitasnya. Pengecekan berjalan di server kami, jadi proxy tidak pernah melihat IP Anda sendiri.",
+      "cta": {
+        "title": "Butuh proxy andal yang lolos pengecekan?",
+        "detail": "195+ negara · sesi rotating & sticky · HTTP, HTTPS & SOCKS5 · IP residential & mobile",
+        "label": "Beli Residential"
+      },
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "Apa itu proxy checker?"
+        },
+        {
+          "type": "p",
+          "html": "<strong>Proxy checker</strong> (atau proxy tester) mengirim permintaan uji lewat sebuah server proxy, lalu melaporkan hasilnya: apakah proxy menjawab, berapa lama waktunya, dan alamat IP, negara, serta ISP apa yang terlihat oleh pihak di seberang."
+        },
+        {
+          "type": "p",
+          "html": "Saat Anda mengirim lalu lintas lewat proxy, situs web seharusnya melihat alamat IP proxy, bukan alamat IP Anda. Checker memastikan hal itu dan membaca header yang ditambahkan proxy ke permintaan. Header-header itulah yang menentukan <strong>tingkat anonimitas</strong> proxy."
+        },
+        {
+          "type": "h2",
+          "text": "Cara memakai alat cek proxy"
+        },
+        {
+          "type": "steps",
+          "items": [
+            {
+              "title": "Pilih Satuan atau Massal",
+              "desc": "Satuan menguji satu proxy dan menampilkan semua detailnya. Massal menerima daftar hingga 100 proxy dan mengujinya secara paralel."
+            },
+            {
+              "title": "Masukkan proxy Anda",
+              "desc": "Format yang diterima: host:port, host:port:user:pass, user:pass@host:port, dengan atau tanpa http://, socks4:// atau socks5:// di depannya."
+            },
+            {
+              "title": "Atur thread, timeout, dan jeda",
+              "desc": "Thread adalah jumlah pengujian yang berjalan bersamaan, timeout adalah berapa detik menunggu setiap proxy, dan jeda menyisipkan waktu tunggu antar pengujian untuk pool rotating."
+            },
+            {
+              "title": "Jalankan dan saring",
+              "desc": "Klik Cek Semua dan lihat hasilnya terisi satu per satu. Saring berdasarkan Aktif atau Mati, lalu ekspor proxy yang berfungsi sebagai TXT atau CSV."
+            }
+          ]
+        },
+        {
+          "type": "h2",
+          "text": "Tingkat anonimitas proxy"
+        },
+        {
+          "type": "levels",
+          "items": [
+            {
+              "title": "Elite",
+              "color": "ok",
+              "desc": "Disebut juga anonimitas tinggi. Proxy tidak menambahkan header apa pun yang menyebut proxy, sehingga permintaan tampak seperti koneksi langsung."
+            },
+            {
+              "title": "Anonymous",
+              "color": "brand-ink",
+              "desc": "Proxy menyatakan keberadaannya, biasanya lewat header Via, tetapi tidak meneruskan alamat IP Anda."
+            },
+            {
+              "title": "Transparent",
+              "color": "warn",
+              "desc": "Proxy meneruskan alamat IP asli Anda lewat X-Forwarded-For. Anda tidak mendapat privasi sama sekali."
+            }
+          ]
+        },
+        {
+          "type": "h2",
+          "text": "Format proxy yang didukung"
+        },
+        {
+          "type": "formats",
+          "lines": [
+            "192.0.2.10:8080",
+            "192.0.2.10:8080:username:password",
+            "username:password@192.0.2.10:8080",
+            "http://192.0.2.10:8080",
+            "http://username:password@192.0.2.10:8080",
+            "socks4://192.0.2.10:1080",
+            "socks5://username:password@192.0.2.10:1080"
+          ]
+        },
+        {
+          "type": "h2",
+          "text": "Mengapa proxy diuji dari server?"
+        },
+        {
+          "type": "p",
+          "html": "Halaman web tidak bisa memilih proxy: JavaScript di browser selalu memakai koneksi yang sudah diatur pada browser itu. Karena itu, halaman yang mengaku menguji proxy “di browser Anda” sebenarnya tidak bisa melakukannya. Permintaan harus datang dari server yang bisa diberi tahu proxy mana yang dipakai, dan begitulah cara kerja alat ini."
+        },
+        {
+          "type": "p",
+          "html": "IP Anda sendiri tidak ikut dalam pengujian. Proxy melihat server kami, dan situs web di belakangnya melihat proxy."
+        },
+        {
+          "type": "h2",
+          "text": "Login proxy Anda dienkripsi di browser"
+        },
+        {
+          "type": "p",
+          "html": "Alamat proxy, username, dan password <strong>dienkripsi di browser Anda</strong> sebelum dikirim, memakai <strong>ECDH P-256 dan AES-256-GCM</strong>. Server kami mendekripsinya di memori, menjalankan pengujian, lalu membuangnya."
+        },
+        {
+          "type": "cards",
+          "items": [
+            {
+              "icon": "🔑",
+              "title": "Dienkripsi sebelum dikirim",
+              "desc": "Browser Anda membuat pasangan kunci baru untuk setiap permintaan dan hanya mengirim paket yang sudah terenkripsi."
+            },
+            {
+              "icon": "🚫",
+              "title": "Tidak terbaca di jalan",
+              "desc": "Jaringan dan CDN di antara Anda dan server kami hanya membawa paket terenkripsi, bukan login Anda."
+            },
+            {
+              "icon": "🧹",
+              "title": "Tidak disimpan",
+              "desc": "Login hanya ada di memori selama pengujian berlangsung. Tidak ditulis ke database maupun log."
+            }
+          ]
+        },
+        {
+          "type": "h2",
+          "text": "Tips agar hasilnya akurat"
+        },
+        {
+          "type": "tips",
+          "items": [
+            "Untuk pool rotating, beri jeda 1–2 detik agar pool sempat mengeluarkan IP keluar yang berbeda.",
+            "Jika proxy kena timeout, naikkan batas timeout. Proxy residential dan mobile menjawab lebih lambat daripada proxy datacenter.",
+            "Setel thread ke 1 untuk menguji pool rotating benar-benar satu permintaan demi satu permintaan.",
+            "Cek proxy yang sama dua atau tiga kali sebelum Anda membuangnya. Satu kegagalan bisa berasal dari exit node yang bermasalah, bukan dari proxy-nya.",
+            "Ekspor proxy yang berfungsi sebagai TXT untuk mendapatkan daftar bersih bagi alat Anda sendiri."
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "Apa itu proxy tester?",
+          "a": "Alat yang mengirim permintaan lewat server proxy dan menunjukkan apakah permintaan itu berhasil, berapa lama waktunya, alamat IP mana yang keluar di ujung lain, di mana lokasi alamat itu, dan apakah proxy membocorkan dirinya sendiri."
+        },
+        {
+          "q": "Bagaimana cara cek proxy aktif atau tidak?",
+          "a": "Masukkan host dan port, tambahkan username dan password jika proxy Anda memakainya, lalu klik “Cek Proxy”. Dalam beberapa detik Anda melihat IP keluar, latensi, dan tingkat anonimitas, atau alasan kenapa pengecekan gagal."
+        },
+        {
+          "q": "Format proxy apa saja yang didukung?",
+          "a": "Proxy HTTP, HTTPS, SOCKS4 dan SOCKS5. Pada mode massal Anda bisa menempelkan host:port, host:port:user:pass atau user:pass@host:port, dengan atau tanpa awalan seperti http:// atau socks5://."
+        },
+        {
+          "q": "Apa arti tingkat anonimitas?",
+          "a": "Proxy elite tidak menambahkan apa pun yang menunjukkan adanya proxy. Proxy anonymous menunjukkan bahwa proxy dipakai tetapi menyembunyikan IP Anda. Proxy transparent meneruskan IP asli Anda ke situs web."
+        },
+        {
+          "q": "Kenapa proxy menampilkan IP saya sendiri?",
+          "a": "Artinya lalu lintas Anda tidak lewat proxy. Penyebab yang paling sering: program yang mengabaikan pengaturan proxy, protokol yang salah, atau proxy yang hanya diatur untuk sebagian alamat. Jalankan proxy yang sama di alat ini: jika IP keluarnya berbeda di sini, masalahnya ada pada pengaturan Anda sendiri."
+        },
+        {
+          "q": "Berapa banyak proxy yang bisa dicek sekaligus?",
+          "a": "Sampai 100 per proses pada mode massal, dengan 1 sampai 50 pengujian berjalan bersamaan. Jumlah proses yang Anda jalankan tidak dibatasi."
+        },
+        {
+          "q": "Kenapa perlu jeda antar pengujian?",
+          "a": "Proxy rotating memberi IP keluar baru per permintaan atau per beberapa detik. Kalau banyak pengujian dimulai di saat yang sama, beberapa di antaranya bisa keluar dari alamat yang sama. Jeda singkat menyebarkannya."
+        },
+        {
+          "q": "Apakah username dan password proxy saya aman?",
+          "a": "Keduanya dienkripsi di browser Anda dengan ECDH P-256 dan AES-256-GCM sebelum dikirim. Server hanya mendekripsinya di memori untuk keperluan pengujian dan tidak menyimpan atau mencatatnya di log."
+        },
+        {
+          "q": "Apakah alat ini gratis?",
+          "a": "Ya. Alat ini gratis dan tidak memerlukan akun."
+        }
+      ]
+    },
+    "my-ip": {
+      "title": "Cek IP Saya: Alamat IP Publik Anda",
+      "description": "Lihat alamat IP publik Anda saat ini, lengkap dengan ISP, lokasi, ASN, zona waktu, dan penanda proxy, VPN atau hosting. Gratis, tanpa daftar akun.",
+      "keywords": [
+        "cek ip",
+        "ip saya",
+        "cek ip address",
+        "ip saya sekarang dimana",
+        "alamat ip publik",
+        "cek lokasi ip saya",
+        "what is my ip",
+        "ip address saya"
+      ],
+      "ogTitle": "Cek IP Saya | BuyProxy Tools",
+      "ogDescription": "Lihat IP publik, ISP, lokasi, ASN, serta penanda proxy atau VPN Anda.",
+      "crumb": "Cek IP Saya",
+      "h1": "Cek IP saya: apa alamat IP Anda?",
+      "intro": "Lihat alamat IP publik Anda, lokasi, ISP, dan ASN, serta apakah situs web menganggap Anda pengguna proxy atau VPN.",
+      "cta": {
+        "title": "Ingin IP residential bersih yang tidak ditandai?",
+        "detail": "IP ISP rumahan asli · 195+ negara · sesi rotating atau sticky · kredit tidak kedaluwarsa",
+        "label": "Beli Residential"
+      },
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "Bagaimana alamat IP Anda terdeteksi"
+        },
+        {
+          "type": "p",
+          "html": "Setiap koneksi ke situs web membawa alamat tujuan balasan. Itulah alamat IP publik Anda, dan server melihatnya tanpa perlu bertanya. Halaman ini menampilkan alamat yang diterima server kami, lalu mencarinya di <strong>database ip-api</strong> untuk mendapatkan lokasi, ISP, ASN, serta penanda proxy, hosting, dan mobile."
+        },
+        {
+          "type": "h2",
+          "text": "Arti setiap kolom"
+        },
+        {
+          "type": "cards",
+          "items": [
+            {
+              "title": "ISP",
+              "desc": "Perusahaan yang menyediakan koneksi. Dengan proxy atau VPN, yang tampil di sini adalah penyedianya, bukan penyedia internet Anda."
+            },
+            {
+              "title": "ASN",
+              "desc": "Autonomous System Number: ID jaringan tempat alamat Anda berada. Nomor ini dipakai untuk merutekan lalu lintas di internet."
+            },
+            {
+              "title": "Organisasi",
+              "desc": "Pemilik terdaftar dari blok alamat. Pada data center dan penyedia cloud, nama ini sering berbeda dari ISP."
+            },
+            {
+              "title": "Penanda proxy",
+              "desc": "Aktif jika ip-api mengenali alamat itu sebagai proxy, VPN, atau exit node Tor."
+            },
+            {
+              "title": "Penanda hosting",
+              "desc": "Aktif jika alamat itu milik data center atau penyedia cloud seperti AWS, Google Cloud atau Hetzner, bukan koneksi rumahan."
+            },
+            {
+              "title": "Penanda mobile",
+              "desc": "Aktif jika alamat itu milik operator seluler. Banyak ponsel memakai satu alamat seperti ini bersama-sama."
+            }
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "Apa itu alamat IP publik?",
+          "a": "Alamat yang diberikan penyedia internet untuk koneksi Anda. Setiap situs web yang Anda buka melihatnya, dan alamat itu menunjukkan perkiraan lokasi serta penyedia internet Anda. Alamat yang diberikan router ke ponsel atau komputer Anda, seperti 192.168.x.x, adalah alamat privat dan tidak terlihat dari luar."
+        },
+        {
+          "q": "Apa arti “proxy detected”?",
+          "a": "Database ip-api mencatat alamat itu sebagai milik proxy, VPN, atau jaringan anonimisasi. Sebagian situs web kemudian menampilkan captcha atau membatasi akses."
+        },
+        {
+          "q": "Apa arti “hosting”?",
+          "a": "Alamat itu terdaftar atas nama data center atau penyedia cloud, bukan penyedia internet rumahan. VPN, proxy datacenter, dan bot sering memakai alamat seperti ini."
+        },
+        {
+          "q": "Kenapa lokasi IP saya salah?",
+          "a": "Lokasi berasal dari database yang memperkirakan di mana sebuah alamat dipakai, bukan dari GPS. Negaranya hampir selalu benar. Kotanya sering meleset, dan di jaringan seluler selisihnya bisa lebih dari 100 km."
+        },
+        {
+          "q": "Bagaimana cara menyembunyikan alamat IP saya?",
+          "a": "Kirim lalu lintas Anda lewat proxy atau VPN; situs web lalu melihat alamat milik proxy atau VPN itu. Proxy residential memakai alamat dari penyedia internet rumahan, sehingga paling sulit dibedakan dari pengunjung biasa."
+        }
+      ]
+    },
+    "dns-leak": {
+      "title": "Tes DNS Leak: Cek Kebocoran WebRTC dan IP",
+      "description": "Cek apakah browser membocorkan IP asli Anda di balik proxy atau VPN. Membandingkan IP yang terlihat dengan WebRTC, plus cara memperbaiki DNS leak.",
+      "keywords": [
+        "dns leak test",
+        "cek dns leak",
+        "cara cek dns leak",
+        "webrtc leak test",
+        "webrtc leak",
+        "dns leak proxy",
+        "vpn bocor",
+        "ip leak test",
+        "cara mengatasi dns leak"
+      ],
+      "ogTitle": "Tes DNS Leak dan WebRTC Leak | BuyProxy Tools",
+      "ogDescription": "Cek apakah browser Anda membocorkan IP asli saat memakai proxy atau VPN.",
+      "crumb": "Tes DNS Leak",
+      "h1": "Tes DNS Leak dan WebRTC Leak",
+      "intro": "Memakai proxy atau VPN? Tes ini membandingkan alamat IP yang dilihat situs web dengan alamat yang diberikan browser Anda lewat WebRTC. Di bawah ini Anda bisa membaca bagaimana DNS leak terjadi dan cara memperbaikinya.",
+      "cta": {
+        "title": "Proxy yang menangani DNS untuk Anda",
+        "detail": "IP residential · SOCKS5 dengan DNS jarak jauh (socks5h) · 195+ negara · kredit tidak kedaluwarsa",
+        "label": "Beli Residential"
+      },
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "Dua cara koneksi Anda bisa bocor"
+        },
+        {
+          "type": "leaks",
+          "items": [
+            {
+              "title": "DNS leak",
+              "color": "warn",
+              "points": [
+                "Perangkat Anda mencari nama domain sendiri, tidak menyerahkannya ke proxy atau VPN",
+                "Penyedia internet Anda bisa melihat domain apa saja yang Anda buka",
+                "Solusi: proxy HTTP, SOCKS5 dengan DNS jarak jauh (socks5h), atau VPN yang ikut membawa DNS"
+              ]
+            },
+            {
+              "title": "WebRTC leak",
+              "color": "bad",
+              "points": [
+                "Browser menanyakan alamat publiknya ke server STUN lewat UDP, melewati proxy",
+                "Situs web mana pun bisa membaca jawabannya dengan beberapa baris JavaScript",
+                "Solusi: di Brave, pengaturan WebRTC “Disable non-proxied UDP” (di Chrome lewat ekstensi atau kebijakan); di Firefox, pengaturan yang setara"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "h2",
+          "text": "Apa yang diperiksa tes ini"
+        },
+        {
+          "type": "p",
+          "html": "Tes ini membaca alamat publik yang diungkap WebRTC dan membandingkannya dengan alamat yang sampai ke server kami. Alamat yang berbeda di sana berarti ada kebocoran. Baris DNS-over-HTTPS adalah pencarian yang dilakukan oleh <strong>server kami</strong>, jadi baris itu tidak menunjukkan resolver DNS milik Anda. Untuk mengetahui resolver mana yang dipakai browser Anda, ikuti langkah-langkah di <a href=\"/blog/dns-leak-test-what-it-is-and-how-to-fix-it\">panduan DNS leak</a> kami."
+        }
+      ],
+      "faq": [
+        {
+          "q": "Apa itu DNS leak?",
+          "a": "Pencarian DNS mengubah nama domain menjadi alamat IP. Jika perangkat Anda mengirim pencarian ini ke resolver penyedia internet, bukan lewat proxy atau VPN, penyedia itu bisa melihat situs apa yang Anda buka, walaupun situs-situs itu melihat IP yang lain."
+        },
+        {
+          "q": "Apa itu WebRTC IP leak?",
+          "a": "WebRTC memungkinkan browser terhubung langsung satu sama lain, misalnya pada panggilan video. Untuk itu, browser mencari tahu alamat publiknya lewat UDP, yang tidak dibawa oleh kebanyakan proxy. Situs web bisa membaca alamat itu, sehingga ia melihat IP asli Anda di samping IP proxy."
+        },
+        {
+          "q": "Bagaimana cara memperbaiki WebRTC leak?",
+          "a": "Di Firefox, setel media.peerconnection.ice.proxy_only_if_behind_proxy ke true di about:config, atau matikan WebRTC dengan media.peerconnection.enabled diatur ke false. Di Brave, buka pengaturan privasi dan pilih “Disable non-proxied UDP” untuk WebRTC. Di Chrome Anda memerlukan ekstensi atau kebijakan (policy) yang mengatur opsi yang sama."
+        },
+        {
+          "q": "Apakah proxy melindungi dari DNS leak?",
+          "a": "Untuk situs yang Anda buka, proxy HTTP melindungi: browser menyerahkan nama domain dan proxy yang melakukan pencarian. Pada SOCKS5 hasilnya bergantung pada programnya. Chrome, dan Firefox sejak versi 128, menyerahkannya ke proxy; di curl dan banyak skrip Anda harus menulis socks5h:// dan bukan socks5://."
+        },
+        {
+          "q": "Apa yang ditunjukkan reverse DNS?",
+          "a": "Reverse DNS mengubah alamat IP kembali menjadi nama host. Penyedia internet dan hosting yang mengaturnya, jadi hasilnya sering menunjukkan siapa yang menjalankan alamat itu."
+        }
+      ]
+    },
+    "ip-lookup": {
+      "title": "Cek Lokasi IP: IP Lookup Gratis",
+      "description": "Cek lokasi alamat IP atau domain mana pun: negara, kota, ISP, ASN, organisasi, zona waktu, serta penanda proxy, VPN atau hosting. Gratis, tanpa daftar.",
+      "keywords": [
+        "cek lokasi ip",
+        "ip lookup",
+        "cek lokasi ip address",
+        "cari lokasi ip",
+        "ip geolocation",
+        "info ip address",
+        "asn lookup",
+        "ip lookup domain"
+      ],
+      "ogTitle": "Cek Lokasi IP dan IP Lookup | BuyProxy Tools",
+      "ogDescription": "Cari IP apa pun: negara, kota, ISP, ASN, serta penanda proxy atau VPN.",
+      "crumb": "Cek Lokasi IP",
+      "h1": "Cek Lokasi IP (IP Lookup)",
+      "intro": "Masukkan alamat IP atau domain untuk melihat lokasi, ISP, ASN, organisasi, dan zona waktunya, serta apakah alamat itu proxy, VPN atau hosting.",
+      "cta": {
+        "title": "Butuh IP dari negara atau kota tertentu?",
+        "detail": "195+ negara · penargetan negara bagian, kota & ASN di Premium Residential · IP mobile di 100+ negara",
+        "label": "Beli Premium"
+      },
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "Apa itu IP lookup?"
+        },
+        {
+          "type": "p",
+          "html": "<strong>IP lookup</strong> mencari apa saja yang diketahui publik tentang sebuah alamat: negara, wilayah, dan kota tempat alamat itu dipakai, ISP atau organisasi pemilik bloknya, nomor jaringannya (ASN), dan apakah alamat itu milik proxy, VPN, data center atau jaringan seluler. Alat ini tidak menampilkan nama orang atau alamat rumah."
+        },
+        {
+          "type": "h2",
+          "text": "Apa itu ASN?"
+        },
+        {
+          "type": "p",
+          "html": "<strong>Autonomous System Number (ASN)</strong> adalah ID sebuah jaringan di internet. Penyedia internet, perusahaan cloud, universitas, dan perusahaan besar masing-masing memilikinya. Router memakai nomor ini untuk meneruskan lalu lintas antar jaringan, sehingga ASN memberi tahu Anda jaringan mana yang sebenarnya memiliki sebuah alamat."
+        }
+      ],
+      "faq": [
+        {
+          "q": "Informasi apa yang bisa saya dapat dari alamat IP?",
+          "a": "Perkiraan negara, wilayah, dan kota; ISP atau organisasi pemilik blok alamat; ASN; zona waktu; serta penanda untuk jaringan proxy, VPN, hosting atau seluler."
+        },
+        {
+          "q": "Seberapa akurat geolokasi IP?",
+          "a": "Negaranya benar lebih dari 99% kasus. Kotanya jauh kurang pasti: MaxMind, salah satu penyedia terbesar, menyebut akurasi kota di AS sebesar 66% dalam radius 50 km. Alamat seluler sering meleset lebih dari 100 km."
+        },
+        {
+          "q": "Bisakah saya mencari nama domain, bukan IP?",
+          "a": "Bisa. Masukkan domain seperti example.com. Alat ini mencari alamat IP-nya lebih dulu, lalu menampilkan data untuk alamat tersebut."
+        },
+        {
+          "q": "Apa arti penanda proxy?",
+          "a": "Alamat itu diketahui milik layanan proxy, penyedia VPN atau exit node Tor. Situs web memakai daftar semacam ini untuk memutuskan apakah pengunjung diblokir atau diberi captcha."
+        },
+        {
+          "q": "Kenapa lokasi sebuah IP berbeda dari yang saya duga?",
+          "a": "Database memperkirakan lokasi dari data registrasi, pengukuran jaringan, dan laporan pengguna. Jika penyedia memindahkan blok alamat ke kota lain, atau perusahaan mengirim semua lalu lintas lewat satu kantor, lokasi yang tampil salah sampai database diperbarui."
+        }
+      ]
+    },
+    "headers": {
+      "title": "Cek HTTP Header: Apa yang Dikirim Proxy Anda",
+      "description": "Lihat setiap header HTTP yang dikirim browser atau proxy Anda ke situs web, dengan header pembocor proxy diberi tanda, seperti X-Forwarded-For dan Via.",
+      "keywords": [
+        "cek http header",
+        "http header checker",
+        "request header",
+        "header proxy",
+        "x-forwarded-for checker",
+        "http header analyzer",
+        "header anonimitas proxy",
+        "header browser"
+      ],
+      "ogTitle": "Cek HTTP Header | BuyProxy Tools",
+      "ogDescription": "Lihat setiap header HTTP yang dikirim proxy atau browser Anda, dan mana yang membocorkan proxy.",
+      "crumb": "Cek HTTP Header",
+      "h1": "Cek HTTP Header",
+      "intro": "Lihat header HTTP yang sampai ke situs web bersama permintaan Anda. Header yang membocorkan proxy, seperti <code>X-Forwarded-For</code> dan <code>Via</code>, diberi tanda.",
+      "cta": {
+        "title": "Cek proxy Anda dengan alat ini",
+        "detail": "IP residential dari koneksi rumahan asli · HTTP, HTTPS & SOCKS5 · 195+ negara",
+        "label": "Beli Residential"
+      },
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "Apa itu request header HTTP?"
+        },
+        {
+          "type": "p",
+          "html": "Pada setiap permintaan, browser Anda mengirim sekumpulan <strong>header</strong>: pasangan nama dan nilai pendek yang menyebutkan format apa yang diterima, bahasa apa yang Anda pilih, browser apa yang dipakai, dan lainnya. Proxy bisa menambahkan header sendiri, dan header itu dapat menunjukkan bahwa proxy dipakai, bahkan meneruskan IP Anda."
+        },
+        {
+          "type": "p",
+          "html": "Situs ini sendiri berada di belakang load balancer dan CDN. Keduanya menambahkan header seperti <code>X-Forwarded-For</code> pada permintaan setiap pengunjung, jadi Anda akan melihat beberapa header bertanda di sini walaupun tanpa proxy. Yang penting adalah apakah IP Anda sendiri muncul di dalamnya saat Anda memakai proxy."
+        },
+        {
+          "type": "h2",
+          "text": "Header yang membocorkan proxy"
+        },
+        {
+          "type": "risks",
+          "items": [
+            {
+              "header": "X-Forwarded-For",
+              "risk": "Kritis",
+              "level": "critical",
+              "desc": "Berisi alamat asal permintaan. Jika proxy Anda menulis IP asli Anda di sini, situs web akan melihatnya."
+            },
+            {
+              "header": "Forwarded",
+              "risk": "Tinggi",
+              "level": "high",
+              "desc": "Versi standar untuk hal yang sama (RFC 7239): alamat asal, host, dan protokol."
+            },
+            {
+              "header": "X-Real-IP",
+              "risk": "Tinggi",
+              "level": "high",
+              "desc": "Sering ditambahkan oleh nginx untuk memberi tahu server di belakangnya alamat pengunjung."
+            },
+            {
+              "header": "Via",
+              "risk": "Tinggi",
+              "level": "high",
+              "desc": "Menyebut proxy mana saja yang meneruskan permintaan."
+            },
+            {
+              "header": "Proxy-Connection",
+              "risk": "Sedang",
+              "level": "medium",
+              "desc": "Header tidak standar yang dikirim sebagian program ketika diatur memakai proxy."
+            }
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "Apa itu header X-Forwarded-For?",
+          "a": "Header yang ditambahkan proxy dan load balancer untuk meneruskan alamat asal sebuah permintaan. Jika proxy memasukkan IP asli Anda ke dalamnya, situs web tetap bisa melihat Anda meskipun ada proxy."
+        },
+        {
+          "q": "Apa itu header Via?",
+          "a": "Header ini menyebut proxy yang dilewati sebuah permintaan. Isinya bukan IP Anda, tetapi header ini memberi tahu situs web bahwa ada proxy yang dipakai."
+        },
+        {
+          "q": "Header apa saja yang membocorkan proxy?",
+          "a": "Paling sering X-Forwarded-For, X-Real-IP, Forwarded, Via dan Proxy-Connection. Proxy elite tidak menambahkan satu pun dari semuanya."
+        },
+        {
+          "q": "Bisakah proxy menambahkan header pada situs HTTPS?",
+          "a": "Biasanya tidak. Pada HTTPS proxy hanya meneruskan terowongan terenkripsi dan tidak bisa membaca atau mengubah permintaan. Proxy hanya bisa menambahkan header pada permintaan HTTP biasa, atau jika ia mendekripsi lalu lintas Anda dengan sertifikatnya sendiri."
+        },
+        {
+          "q": "Apakah VPN mengirim header proxy?",
+          "a": "Tidak. VPN meneruskan paket jaringan dan tidak menyentuh HTTP. Hanya jaringan yang memeriksa lalu lintas web, seperti sebagian jaringan perusahaan, yang menambahkan header."
+        }
+      ]
+    },
+    "user-agent": {
+      "title": "Cek User Agent Saya: User Agent Checker",
+      "description": "Lihat user agent yang dikirim browser Anda dan apa yang dibaca situs darinya: browser, versi, OS, dan perangkat. Tempel user agent lain untuk diurai.",
+      "keywords": [
+        "cek user agent",
+        "user agent saya",
+        "user agent string",
+        "user agent browser",
+        "user agent adalah",
+        "user agent parser",
+        "browser fingerprint",
+        "cek user agent online"
+      ],
+      "ogTitle": "Cek User Agent Saya | BuyProxy Tools",
+      "ogDescription": "Lihat user agent browser Anda dan bagaimana situs web membaca browser, OS, dan perangkat Anda.",
+      "crumb": "Cek User Agent",
+      "h1": "Cek User Agent Saya",
+      "intro": "Lihat string user agent yang dikirim browser Anda, serta browser, sistem operasi, dan perangkat yang dibaca situs web darinya. Anda juga bisa menempelkan string lain untuk diurai.",
+      "cta": {
+        "title": "Rotasi IP dan user agent dalam skala besar",
+        "detail": "Proxy residential dengan IP baru per permintaan · sesi sticky saat dibutuhkan · 195+ negara",
+        "label": "Beli Residential"
+      },
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "Mengapa user agent penting?"
+        },
+        {
+          "type": "p",
+          "html": "Browser Anda mengirim <strong>header User-Agent</strong> pada setiap permintaan. Situs web memakainya untuk memilih tampilan seluler atau desktop, untuk statistik, dan untuk mengenali bot. Sistem anti-bot membandingkannya dengan sinyal lain, seperti handshake TLS dan fitur JavaScript browser. String yang mengaku Chrome padahal semua sinyal lain menunjukkan Python akan langsung mencolok."
+        },
+        {
+          "type": "h2",
+          "text": "Format user agent yang umum"
+        },
+        {
+          "type": "samples",
+          "items": [
+            {
+              "label": "Chrome di Windows",
+              "code": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+            },
+            {
+              "label": "Firefox di Linux",
+              "code": "Mozilla/5.0 (X11; Linux x86_64; rv:124.0) Gecko/20100101 Firefox/124.0"
+            },
+            {
+              "label": "Safari di iPhone",
+              "code": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1"
+            },
+            {
+              "label": "Googlebot",
+              "code": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
+            },
+            {
+              "label": "Python Requests",
+              "code": "python-requests/2.31.0"
+            }
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "Apa itu user agent string?",
+          "a": "Satu baris teks yang dikirim browser Anda pada setiap permintaan HTTP. Isinya menyebut browser, versinya, mesin rendering, sistem operasi, dan sering juga jenis perangkat."
+        },
+        {
+          "q": "Bisakah saya mengubah user agent?",
+          "a": "Bisa. Alat pengembang di Chrome, Edge dan Firefox dapat mengirim string lain, ekstensi bisa menggantinya dengan satu klik, dan di skrip Anda mengatur header User-Agent sendiri."
+        },
+        {
+          "q": "Apa itu user agent bot?",
+          "a": "Crawler dan skrip yang menyebutkan identitasnya, seperti Googlebot, curl atau python-requests. Siapa pun bisa menyalin string seperti itu, jadi situs web yang berhati-hati juga memeriksa alamat IP."
+        },
+        {
+          "q": "Apakah memakai proxy mengubah user agent saya?",
+          "a": "Tidak. Proxy mengubah alamat IP yang dilihat situs web. Header User-Agent berasal dari browser Anda dan diteruskan tanpa perubahan."
+        },
+        {
+          "q": "Apa itu header sec-ch-ua?",
+          "a": "Client Hints: cara yang lebih baru bagi browser Chromium untuk mengirim merek browser, versi utama, dan status perangkat seluler sebagai header terpisah. Firefox dan Safari tidak mengirimnya."
+        }
+      ]
+    },
+    "port-scanner": {
+      "title": "Cek Port Terbuka: Port Scanner Online",
+      "description": "Cek port TCP mana yang terbuka pada server atau proxy, dari luar jaringan Anda. Sampai 50 port per pemindaian, lengkap dengan waktu respons. Gratis.",
+      "keywords": [
+        "cek port terbuka",
+        "port scanner online",
+        "cek port",
+        "cek port aktif",
+        "tcp port scanner",
+        "port checker",
+        "cek port proxy",
+        "port 8080 terbuka"
+      ],
+      "ogTitle": "Port Scanner Online Gratis | BuyProxy Tools",
+      "ogDescription": "Cek port TCP yang terbuka pada host publik mana pun, dari server kami.",
+      "crumb": "Cek Port",
+      "h1": "Cek Port Terbuka dengan Port Scanner Online",
+      "intro": "Cek apakah port TCP pada sebuah server atau proxy terbuka, dan seberapa cepat port itu menjawab. Pemindaian berjalan dari server kami, jadi Anda melihat bagaimana port itu tampak dari internet.",
+      "cta": {
+        "title": "Butuh proxy pada port tertentu?",
+        "detail": "BuyProxy mendukung HTTP, HTTPS & SOCKS5 · jaringan residential, ISP, datacenter, mobile & IPv6",
+        "label": "Lihat Paket"
+      },
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "Port server proxy yang umum"
+        },
+        {
+          "type": "ports",
+          "items": [
+            {
+              "port": "3128",
+              "name": "Squid",
+              "desc": "Port bawaan server proxy Squid."
+            },
+            {
+              "port": "8080",
+              "name": "Proxy HTTP",
+              "desc": "Alternatif paling umum untuk proxy HTTP. Web server dan API juga memakainya."
+            },
+            {
+              "port": "1080",
+              "name": "SOCKS",
+              "desc": "Port terdaftar untuk proxy SOCKS4 dan SOCKS5."
+            },
+            {
+              "port": "8888",
+              "name": "Proxy HTTP",
+              "desc": "Dipakai banyak program proxy dan sebagian penyedia."
+            },
+            {
+              "port": "443",
+              "name": "HTTPS",
+              "desc": "Lalu lintas web terenkripsi. Sebagian proxy mendengarkan di sini karena firewall jarang memblokirnya."
+            },
+            {
+              "port": "9090",
+              "name": "Proxy HTTP",
+              "desc": "Dipakai sebagian software proxy dan panel admin."
+            }
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "Apa itu port scanner?",
+          "a": "Alat yang mencoba membuka koneksi TCP ke setiap port yang Anda sebutkan, lalu melaporkan apakah server menerimanya."
+        },
+        {
+          "q": "Mengapa port proxy tampak tertutup?",
+          "a": "Proxy mungkin sedang offline, port-nya mungkin salah, atau firewall memblokir server kami. Sebagian penyedia hanya menerima koneksi dari alamat yang sudah Anda izinkan. Naikkan timeout sekali sebelum Anda menyimpulkan."
+        },
+        {
+          "q": "Apa beda terbuka, tertutup, dan terfilter?",
+          "a": "Terbuka: sebuah program menerima koneksi. Tertutup: server menolaknya. Terfilter: tidak ada jawaban sama sekali, biasanya karena firewall. Alat ini menampilkan port tertutup dan terfilter sama-sama sebagai “Tertutup”."
+        },
+        {
+          "q": "Bisakah saya memindai rentang port?",
+          "a": "Bisa. Tulis rentang seperti 8080-8090, sendiri atau di samping port tunggal. Satu pemindaian mencakup sampai 50 port."
+        },
+        {
+          "q": "Apakah pemindaian berasal dari IP saya?",
+          "a": "Tidak. Server kami yang membuat koneksi, jadi target melihat alamat kami, bukan alamat Anda. Hasilnya menunjukkan bagaimana port itu tampak dari internet, bukan dari jaringan Anda sendiri."
+        },
+        {
+          "q": "Bisakah saya memindai alamat IP privat?",
+          "a": "Tidak. localhost dan rentang privat seperti 10.x.x.x, 192.168.x.x dan 172.16–31.x.x diblokir. Alamat-alamat itu memang tidak bisa dijangkau dari internet."
+        }
+      ]
+    },
+    "speed-test": {
+      "title": "Tes Kecepatan Proxy: Unduh, Unggah, Ping",
+      "description": "Ukur kecepatan unduh, kecepatan unggah, dan ping koneksi Anda, dengan atau tanpa proxy. Berjalan di browser, gratis, tanpa daftar akun.",
+      "keywords": [
+        "tes kecepatan proxy",
+        "speed test proxy",
+        "cek kecepatan internet",
+        "cek kecepatan proxy",
+        "speed test",
+        "tes kecepatan download",
+        "tes kecepatan upload",
+        "ping test"
+      ],
+      "ogTitle": "Tes Kecepatan Proxy | BuyProxy Tools",
+      "ogDescription": "Tes kecepatan unduh, kecepatan unggah, dan ping. Gratis, tanpa daftar.",
+      "crumb": "Tes Kecepatan",
+      "h1": "Tes Kecepatan Proxy",
+      "intro": "Ukur kecepatan unduh, kecepatan unggah, dan ping. Atur browser Anda memakai proxy lebih dulu, lalu jalankan tes untuk melihat berapa kecepatan yang tersisa.",
+      "cta": {
+        "title": "Proxy lambat? Coba proxy ISP BuyProxy",
+        "detail": "ISP mulai $1.49/GB · Datacenter mulai $0.99/GB · Residential mulai $0.99/GB · IPv6 mulai $0.29/GB",
+        "label": "Beli Proxy ISP"
+      },
+      "blocks": [
+        {
+          "type": "h2",
+          "text": "Kecepatan yang wajar untuk tiap jenis proxy"
+        },
+        {
+          "type": "p",
+          "html": "Rentang ini hanya nilai pedoman kasar, bukan jaminan. Hasil Anda bergantung pada jarak ke proxy, koneksi Anda sendiri, dan berapa banyak permintaan yang berjalan bersamaan."
+        },
+        {
+          "type": "speeds",
+          "download": "Unduh:",
+          "ping": "Ping:",
+          "items": [
+            {
+              "type": "Datacenter",
+              "dl": "100–1000 Mbps",
+              "ping": "< 20 ms",
+              "use": "Unduhan besar, pengumpulan data, otomatisasi",
+              "color": "ok"
+            },
+            {
+              "type": "Residential",
+              "dl": "5–50 Mbps",
+              "ping": "50–200 ms",
+              "use": "Toko online, media sosial, situs yang memblokir data center",
+              "color": "brand-ink"
+            },
+            {
+              "type": "Mobile (4G/5G)",
+              "dl": "10–100 Mbps",
+              "ping": "30–150 ms",
+              "use": "Uji aplikasi, situs yang mengharapkan pengunjung seluler",
+              "color": "purple"
+            }
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "Apa yang diukur tes kecepatan ini?",
+          "a": "Ping adalah waktu yang dibutuhkan sebuah permintaan kecil untuk pergi ke server kami dan kembali. Unduh adalah seberapa cepat browser Anda menerima data dari server kami, dan unggah adalah seberapa cepat browser mengirim data ke sana."
+        },
+        {
+          "q": "Bagaimana cara mengetes kecepatan proxy?",
+          "a": "Jalankan tes sekali tanpa proxy. Lalu atur proxy di browser atau sistem Anda dan jalankan lagi. Selisihnya adalah harga yang Anda bayar untuk memakai proxy."
+        },
+        {
+          "q": "Mengapa proxy saya lebih lambat daripada koneksi langsung?",
+          "a": "Setiap permintaan mengambil jalan memutar lewat server lain, dan pada proxy residential dan mobile lewat koneksi rumah atau ponsel seseorang. Makin jauh proxy dari Anda dan dari situs web tujuan, makin lama setiap permintaan."
+        },
+        {
+          "q": "Kecepatan berapa yang saya perlukan?",
+          "a": "Untuk halaman web dan pengumpulan data, latensi lebih penting daripada bandwidth, karena satu halaman membutuhkan banyak permintaan kecil. Bandwidth penting untuk video dan file besar. Untuk video HD, siapkan 5 sampai 10 Mbps."
+        },
+        {
+          "q": "Berapa ping yang bagus untuk proxy?",
+          "a": "Di negara yang sama, di bawah 50 ms tergolong bagus. Antar benua, 100 sampai 300 ms wajar karena jaraknya saja. Di atas 500 ms, halaman terasa lambat."
+        }
+      ]
+    }
+  },
+  "tools": {
+    "proxyTester": {
+      "single": "Satuan",
+      "bulk": "Massal",
+      "host": "HOST / IP",
+      "port": "PORT",
+      "protocol": "PROTOKOL",
+      "username": "USERNAME",
+      "password": "PASSWORD",
+      "optional": "opsional",
+      "timeout": "TIMEOUT (dtk)",
+      "threads": "THREAD",
+      "delay": "JEDA",
+      "noDelay": "Tanpa",
+      "test": "Cek Proxy",
+      "testAll": "Cek Semua",
+      "testingNow": "Mengecek…",
+      "stop": "Berhenti",
+      "share": "Bagikan",
+      "copied": "Tersalin",
+      "copyLink": "Salin tautan untuk dibagikan",
+      "listLabel": "DAFTAR PROXY — satu per baris: host:port atau host:port:user:pass atau user:pass@host:port",
+      "limited": "{n}/100 — dibatasi 100",
+      "progress": "{done}/{total} dicek",
+      "aliveCount": "Aktif: {n}",
+      "deadCount": "Mati: {n}",
+      "exportTxt": "Ekspor TXT",
+      "exportCsv": "Ekspor CSV",
+      "filterAll": "Semua",
+      "filterAlive": "Aktif",
+      "filterDead": "Mati",
+      "proxy": "Proxy",
+      "status": "Status",
+      "exitIp": "IP keluar",
+      "latency": "Latensi",
+      "location": "Lokasi",
+      "isp": "ISP",
+      "anonymity": "Anonimitas",
+      "testing": "Mengecek",
+      "alive": "Aktif",
+      "dead": "Mati",
+      "elite": "Elite",
+      "anonymous": "Anonymous",
+      "transparent": "Transparent",
+      "unknown": "Tidak diketahui",
+      "noResults": "Belum ada hasil"
+    },
+    "myIp": {
+      "detecting": "Mendeteksi IP Anda…",
+      "heading": "Alamat IP Publik Anda",
+      "copy": "Salin IP",
+      "badges": {
+        "proxy": "Proxy/VPN",
+        "notProxy": "Bukan Proxy/VPN",
+        "hosting": "Hosting",
+        "notHosting": "Bukan Hosting",
+        "mobile": "Seluler",
+        "notMobile": "Bukan Seluler"
+      },
+      "fields": {
+        "country": "Negara",
+        "region": "Wilayah",
+        "city": "Kota",
+        "postalCode": "Kode Pos",
+        "coordinates": "Koordinat",
+        "timezone": "Zona Waktu",
+        "isp": "ISP",
+        "organization": "Organisasi",
+        "asNumber": "Nomor AS",
+        "asName": "Nama AS"
+      },
+      "failed": "Gagal memuat data IP",
+      "checking": "Mengecek…",
+      "refresh": "Segarkan"
+    },
+    "dnsLeak": {
+      "status": {
+        "secure": {
+          "label": "Tidak ada kebocoran IP",
+          "desc": "WebRTC tidak menunjukkan alamat publik selain yang dilihat situs web. Tes ini tidak memeriksa resolver DNS mana yang dipakai browser Anda."
+        },
+        "warning": {
+          "label": "VPN/proxy terdeteksi",
+          "desc": "IP Anda yang terlihat ditandai sebagai alamat proxy, VPN atau hosting, dan WebRTC tidak menunjukkan alamat publik lain."
+        },
+        "leak": {
+          "label": "Kemungkinan bocor",
+          "desc": "WebRTC menunjukkan IP publik yang berbeda dari yang dilihat situs web. Bisa jadi itu alamat asli Anda."
+        },
+        "loading": {
+          "label": "Mengecek…",
+          "desc": "Membandingkan IP Anda yang terlihat dengan alamat yang ditunjukkan WebRTC…"
+        }
+      },
+      "rerun": "Ulangi",
+      "httpIp": "IP terlihat via HTTP",
+      "webrtcIps": "IP WebRTC",
+      "noneDetected": "Tidak terdeteksi (WebRTC mungkin nonaktif)",
+      "different": "IP berbeda",
+      "matches": "Cocok",
+      "local": "lokal",
+      "doh": "Resolusi DNS-over-HTTPS (example.com)",
+      "failed": "Gagal",
+      "dohNote": "Ini adalah pencarian DNS dari sisi server, bukan resolver DNS browser Anda."
+    },
+    "ipLookup": {
+      "placeholder": "Masukkan alamat IP atau domain, mis. 1.1.1.1",
+      "button": "Cari",
+      "examples": "Coba:",
+      "failed": "Pencarian gagal",
+      "query": "Kueri: {query}",
+      "badges": {
+        "proxy": "Proxy/VPN",
+        "hosting": "Hosting",
+        "mobile": "Seluler"
+      },
+      "fields": {
+        "host": "IP / Host",
+        "country": "Negara",
+        "region": "Wilayah",
+        "city": "Kota",
+        "postalCode": "Kode Pos",
+        "coordinates": "Koordinat",
+        "timezone": "Zona Waktu",
+        "isp": "ISP",
+        "organization": "Organisasi",
+        "asNumber": "Nomor AS",
+        "asName": "Nama AS"
+      }
+    },
+    "headers": {
+      "total": "Total Header",
+      "proxyHeaders": "Header Proxy",
+      "visibleIp": "IP Terlihat",
+      "foundOne": "{n} header terkait proxy terdeteksi. Header ini bisa membocorkan IP asli atau pemakaian proxy Anda ke server tujuan.",
+      "foundMany": "{n} header terkait proxy terdeteksi. Header ini bisa membocorkan IP asli atau pemakaian proxy Anda ke server tujuan.",
+      "clean": "Tidak ada header proxy pada permintaan ini.",
+      "filter": "Saring header…",
+      "header": "Header",
+      "value": "Nilai",
+      "proxyHeader": "Header proxy",
+      "copy": "Salin nilai",
+      "noMatch": "Tidak ada header yang cocok"
+    },
+    "userAgent": {
+      "yours": "String User Agent Anda",
+      "copy": "Salin",
+      "copied": "Tersalin",
+      "empty": "(kosong)",
+      "parsedTab": "Hasil Urai",
+      "rawTab": "Header Mentah",
+      "browser": "Browser",
+      "version": "Versi",
+      "engine": "Mesin",
+      "os": "OS",
+      "device": "Perangkat",
+      "botCrawler": "Bot / Crawler",
+      "bot": "Bot",
+      "yes": "Ya",
+      "no": "Tidak",
+      "customHeading": "Urai User Agent Lain",
+      "customPlaceholder": "Tempel string user agent di sini…",
+      "parse": "Urai",
+      "values": {
+        "Unknown": "Tidak diketahui",
+        "Desktop": "Desktop",
+        "Mobile": "Seluler",
+        "Tablet": "Tablet",
+        "Bot / Crawler": "Bot / Crawler",
+        "n/a": "n/a"
+      }
+    },
+    "portScanner": {
+      "host": "HOST / IP",
+      "hostPlaceholder": "example.com atau 1.2.3.4",
+      "timeout": "TIMEOUT (dtk)",
+      "ports": "PORT — pisahkan dengan koma atau pakai rentang (maks. 50)",
+      "count": "{n}/50 port",
+      "presets": "Preset:",
+      "presetNames": {
+        "HTTP/S": "HTTP/S",
+        "Proxy": "Proxy",
+        "Database": "Database",
+        "Remote": "Remote",
+        "Mail": "Email",
+        "DNS": "DNS"
+      },
+      "scanning": "Memindai…",
+      "scan": "Pindai Port",
+      "failed": "Pemindaian gagal",
+      "scanned": "{host} dipindai · {n} port",
+      "openCount": "Terbuka: {n}",
+      "closedCount": "Tertutup: {n}",
+      "port": "Port",
+      "status": "Status",
+      "latency": "Latensi",
+      "service": "Layanan",
+      "open": "Terbuka",
+      "closed": "Tertutup"
+    },
+    "speedTest": {
+      "ping": "Ping",
+      "download": "Unduh",
+      "upload": "Unggah",
+      "start": "Mulai Tes",
+      "testingPing": "Mengetes ping…",
+      "testingDownload": "Mengetes kecepatan unduh…",
+      "testingUpload": "Mengetes kecepatan unggah…",
+      "again": "Tes Lagi",
+      "stop": "Berhenti",
+      "note": "Tes dijalankan ke server kami · unduh 5 MB · unggah 2 MB · Hasil mencerminkan koneksi Anda ke server ini",
+      "rating": "Penilaian Kecepatan",
+      "excellent": "Sangat Baik",
+      "good": "Baik",
+      "average": "Sedang",
+      "slow": "Lambat",
+      "fastNote": "Cukup cepat untuk sebagian besar keperluan proxy, termasuk streaming dan transfer data besar.",
+      "averageNote": "Cukup untuk pemakaian proxy standar. Bisa kewalahan pada koneksi paralel atau unggahan besar.",
+      "slowNote": "Throughput rendah. Pertimbangkan meningkatkan proxy Anda atau periksa kemacetan jaringan."
+    }
+  },
+  "errors": {
+    "short": {
+      "Auth Required": "Perlu login",
+      "Unauthorized": "Login salah",
+      "Forbidden": "Dilarang",
+      "Rate Limited": "Dibatasi",
+      "Error {n}": "Error {n}",
+      "Server Error": "Error server",
+      "HTTP {n}": "HTTP {n}",
+      "Refused": "Ditolak",
+      "DNS Failed": "DNS gagal",
+      "Reset": "Terputus",
+      "Unreachable": "Tak terjangkau",
+      "Aborted": "Dibatalkan",
+      "Timeout": "Timeout",
+      "SOCKS Error": "Error SOCKS",
+      "Failed": "Gagal",
+      "IP lookup failed": "Pencarian IP gagal",
+      "Request failed": "Permintaan gagal",
+      "Scan failed": "Pemindaian gagal",
+      "Invalid JSON": "Permintaan tidak valid",
+      "Missing required fields": "Host atau port belum diisi",
+      "Decryption failed": "Login terenkripsi tidak bisa dibaca; muat ulang halaman lalu coba lagi",
+      "Encryption key not configured": "Enkripsi sedang tidak tersedia",
+      "Invalid host": "Host tidak valid",
+      "Private/loopback hosts are not allowed": "Alamat privat dan lokal tidak diizinkan",
+      "Host could not be resolved": "Nama host tidak bisa di-resolve",
+      "Missing host or ports": "Masukkan host dan setidaknya satu port",
+      "No valid ports provided": "Tidak ada port yang valid",
+      "Missing ip parameter": "Masukkan alamat IP atau domain",
+      "private range": "Ini alamat privat; tidak punya lokasi publik",
+      "reserved range": "Ini alamat khusus (reserved); tidak punya lokasi publik",
+      "invalid query": "Bukan alamat IP atau domain yang valid",
+      "Lookup failed": "Pencarian gagal"
+    },
+    "detail": {
+      "Auth Required": "Proxy meminta username dan password (HTTP 407). Periksa apakah keduanya benar.",
+      "Unauthorized": "Proxy menolak login ini (HTTP 401).",
+      "Forbidden": "Proxy menolak permintaan (HTTP 403).",
+      "Rate Limited": "Terlalu banyak permintaan ke proxy ini (HTTP 429).",
+      "Error {n}": "Proxy menjawab dengan HTTP {n}.",
+      "Server Error": "Server proxy menjawab dengan HTTP {n}.",
+      "HTTP {n}": "Jawaban tak terduga: HTTP {n}.",
+      "Refused": "Koneksi ditolak: port proxy tertutup atau servernya offline.",
+      "DNS Failed": "Nama host proxy tidak bisa di-resolve.",
+      "Reset": "Server proxy menutup koneksi.",
+      "Unreachable": "Jaringan atau host tidak bisa dijangkau.",
+      "Aborted": "Koneksi dibatalkan.",
+      "Timeout": "Proxy tidak menjawab dalam batas timeout.",
+      "IP lookup failed": "Proxy tersambung, tetapi pencarian IP lewat proxy itu mengembalikan jawaban yang tidak terduga."
+    }
+  },
+  "blog": {
+    "title": "Blog Proxy dan Jaringan",
+    "description": "Panduan cek proxy, tingkat anonimitas, proxy residential dan datacenter, SOCKS5 dan HTTP, DNS leak, serta alamat IP, dengan tes yang bisa Anda ulangi.",
+    "keywords": [
+      "panduan proxy",
+      "blog proxy",
+      "cara pakai proxy",
+      "tutorial proxy",
+      "panduan jaringan"
+    ],
+    "eyebrow": "Blog",
+    "h1": "Panduan Proxy dan Jaringan",
+    "intro": "Panduan tentang jenis proxy, anonimitas, alamat IP, dan privasi jaringan, lengkap dengan perintah yang bisa Anda coba sendiri.",
+    "crumb": "Blog",
+    "readTime": "{n} menit baca",
+    "testCta": {
+      "title": "Siap mengecek proxy Anda?",
+      "detail": "Gratis, tanpa daftar. Cek proxy HTTP, SOCKS4 dan SOCKS5 secara massal.",
+      "button": "Buka Cek Proxy"
+    },
+    "postCta": {
+      "title": "Siap mengecek proxy Anda?",
+      "detail": "Cek proxy gratis · tanpa daftar · HTTP, SOCKS4, SOCKS5",
+      "button": "Coba Cek Proxy"
+    },
+    "productCta": {
+      "title": "Butuh proxy untuk ini?",
+      "detail": "BuyProxy · 195+ negara · HTTP, HTTPS & SOCKS5 · top-up minimum $5 · kredit tidak kedaluwarsa",
+      "label": "Beli Residential"
+    },
+    "related": "Artikel Terkait"
+  }
+}

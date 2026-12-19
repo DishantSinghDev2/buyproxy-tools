@@ -1,0 +1,146 @@
+<!--
+title: WebRTC Leak: Proxy Arkasında Gerçek IP Neden Görünür
+description: WebRTC leak, proxy arkasında bile gerçek IP'nizi STUN ile ele verir. Chrome 158 testleri hangi politikanın ve bayrağın onu durdurduğunu gösterir.
+tags: webrtc leak, tarayıcı gizliliği, proxy kurulumu
+date: 2026-12-19
+-->
+<p>WebRTC leak, bir web sayfası tarayıcınızdan eşler arası bir bağlantı hazırlamasını istediğinde ve tarayıcı, proxy'yi aşarak normal bağlantınızdan doğrudan UDP üzerinden bir STUN isteği gönderdiğinde olur. STUN sunucusu gördüğü genel IP ile yanıt verir, tarayıcı o adresi “server reflexive” (srflx) adayı olarak listeler ve sayfanın JavaScript'i onu okur. Hiçbir izin sorusu çıkmaz. Tarayıcının proxy ayarları HTTP ve HTTPS'i kapsar; bu yüzden header düzeyinde kusursuz bir proxy bile bir siteye ev IP'nizi bu yolla verebilir.</p>
+<p>Çözüm, tarayıcının proxy'den geçmeyen UDP'yi reddetmesini sağlamaktır: Chrome ve Brave'de <code>disable_non_proxied_udp</code> politikası, Firefox'ta <code>media.peerconnection.ice.proxy_only_if_behind_proxy</code>. Birçok rehberin önerdiği daha hafif ayarlar, tarayıcıların artık varsayılan olarak açtığı mDNS koruması dahil, LAN adresinizi gizler ve genel adresi açıkta bırakır. Bunların her birini 2 Aralık 2026'da test ettik ve sonuçlar aşağıda.</p>
+
+<h2>Proxy arkasında Chrome 158: proxy'siz ile aynı adaylar</h2>
+<p>Kurulum: macOS 27.0.1, yeni bir profille başsız çalışan Google Chrome 158.0.8127.91 ve localhost üzerinde, Google'ın herkese açık STUN sunucusuyla (stun.l.google.com:19302) bir RTCPeerConnection oluşturan, bir veri kanalı açan ve altı saniye boyunca her adayı kaydeden bir sayfa. Chrome'un proxy'si, 127.0.0.1 üzerindeki SOCKS5 ve HTTP konuşan log tutan bir proxy'ye yönlendirildi. Gerçek genel adres 203.0.113.45 ile değiştirildi ve her satırdan sondaki generation ve network alanları kesildi:</p>
+<pre><code># proxy yok
+candidate:1211038799 1 udp 2113937151 d2a9cdd8-beaf-45c3-acb0-7a59aacd04c2.local 49388 typ host
+candidate:2373996918 1 udp 1677729535 203.0.113.45 18156 typ srflx raddr 0.0.0.0 rport 0
+
+# --proxy-server=socks5://127.0.0.1:1080
+candidate:2235577810 1 udp 2113937151 520dc979-4746-4408-836d-52a226963eae.local 57885 typ host
+candidate:2936849866 1 udp 1677729535 203.0.113.45 18589 typ srflx raddr 0.0.0.0 rport 0
+
+# --proxy-server=http://127.0.0.1:1080
+candidate:1227959509 1 udp 2113937151 847df70d-9f0b-4cb6-a7cd-e795b974779b.local 49336 typ host
+candidate:4233478700 1 udp 1677729535 203.0.113.45 18104 typ srflx raddr 0.0.0.0 rport 0</code></pre>
+<p>Ev IP'si üç çalıştırmada da var. Bu çalıştırmalar için proxy'nin log'unda WebRTC'den hiçbir şey yoktu, yalnızca Chrome'un kendi bileşen güncelleme indirmeleri vardı. Bu, Chrome'un SOCKS5'i yalnızca TCP tabanlı URL istekleri için kullandığını ve UDP'yi onun üzerinden iletemediğini söyleyen Chromium proxy belgesiyle örtüşür. Bu adayı HTTP isteğinizin geldiği IP ile karşılaştıran bir site iki farklı adres görür ve ikincisi sizindir. Bu uyuşmazlık standart bir proxy tespit sinyalidir ve ele veren hiçbir header eklemeyen elite bir proxy için bile tetiklenir (header tarafı <a href="/blog/proxy-anonymity-levels-explained">proxy anonimlik seviyeleri</a> yazısında ele alınır).</p>
+
+<h2>Bir aday satırını okumak</h2>
+<p>Her satır bir ICE adayıdır: tarayıcıya ulaşılabilecek bir adres ve port. <code>typ</code>'den sonraki sözcük önemlidir.</p>
+<table>
+  <thead>
+    <tr><th>Tür</th><th>Adres nedir</th><th>Tarayıcı proxy'sinin arkasında</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>host</code></td><td>Kendi ağ arayüzlerinizden birindeki bir adres</td><td>Chrome ve Firefox'ta varsayılan olarak rastgele bir .local adıyla değiştirilir</td></tr>
+    <tr><td><code>srflx</code> (server reflexive)</td><td>STUN sunucusunun gördüğü, genel IP'niz ve portunuz</td><td>Gerçek IP'niz. Sızıntı budur.</td></tr>
+    <tr><td><code>prflx</code> (peer reflexive)</td><td>Bağlantı kontrolleri sırasında diğer eşten öğrenilen bir adres</td><td>Yalnızca gerçek bir arama kurulurken görünür</td></tr>
+    <tr><td><code>relay</code></td><td>Bir TURN röle sunucusundaki adres</td><td>Yalnızca sayfa TURN yapılandırırsa ve rölenin IP'sidir, sizinki değil</td></tr>
+  </tbody>
+</table>
+<p>.local adları, tarayıcının host IP'sini .local ile biten rastgele bir sürüm-4 UUID ile değiştirdiği ve o ad için yalnızca LAN'ınızdaki multicast DNS üzerinden yanıt verdiği bir şemadan gelir. <a href="https://datatracker.ietf.org/doc/html/draft-ietf-mmusic-mdns-ice-candidates-03" target="_blank" rel="noopener noreferrer">mDNS ICE adaylarına dair IETF taslağı</a>, tarayıcının srflx adayının ilgili adresini (raddr) 0.0.0.0 yapmasını da şart koşar; yukarıdaki alanın hiçbir bilgi taşımamasının nedeni budur. Firefox'ta aynı koruma, varsayılan olarak açık olan <code>media.peerconnection.ice.obfuscate_host_addresses</code> olarak vardır. Sitelerin LAN adresinizin parmak izini almasını durdurmak için vardır. Genel olanı gizlemek için tasarlanmadı: taslak, zaten internete açık bir adresin korumaya ihtiyaç duymadığını kabul eder.</p>
+<p>Koruma, bir siteye kamera veya mikrofon erişimi verildiğinde de kapanır. Aynı Chrome, aynı SOCKS5 proxy, sayfaya toplamadan önce mikrofon izni verilerek:</p>
+<pre><code>candidate:2029392119 1 udp 2122260223 192.168.1.23 50964 typ host
+candidate:3066039664 1 udp 1686052607 203.0.113.45 17716 typ srflx raddr 192.168.1.23 rport 50964
+candidate:225793953 1 tcp 1518280447 192.168.1.23 9 typ host tcptype active</code></pre>
+<p>Artık sayfa genel adresin yanında LAN adresini de alıyor (192.168.1.23 bizimkinin yerine geçiyor). Kamerayı veya mikrofonu kullanmasına izin verdiğiniz her site ikisini de alır.</p>
+<p>Test edemediğimiz bir şey: bu bağlantıda IPv6 yok. Çift yığınlı bir ağda tarayıcı IPv6 adaylarını da toplar ve IPv6 adresleri normalde küresel olarak yönlendirilebilirdir; bu yüzden bir IPv6 srflx adayı ya da tarayıcının gizlemediği bir IPv6 host adayı, IPv4 temiz görünürken gerçek adresiniz olabilir. Proxy'niz yalnızca IPv4 taşıyorsa IPv6 satırlarını ayrı okuyun.</p>
+
+<h2>Kendi tarayıcınızı iki dakikada kontrol etmek</h2>
+<h3>Leak testimizle</h3>
+<p>Proxy açıkken <a href="/tools/dns-leak">DNS Leak Test</a> sayfasını açın. Adına rağmen çalıştırdığı kontrol WebRTC kontrolüdür. Test sayfamızın yaptığını yapar: stun.l.google.com:19302'ye karşı, en fazla dört saniye, adaylarda bulduğu IPv4 adreslerini listeler. 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8 ve 169.254.0.0/16 içindeki adresler yerel diye etiketlenir. Diğer her adres, sunucumuzun HTTP isteğinizde gördüğü IP ile karşılaştırılır ve Eşleşiyor ya da Farklı IP! olarak işaretlenir.</p>
+<ul>
+  <li><strong>Genel bir adresin yanında Farklı IP!:</strong> WebRTC proxy'nizin dışından internete ulaşıyor. Proxy'yi kapatın ve <a href="/tools/my-ip">IP Adresim Nedir</a> ile karşılaştırın; çoğunlukla ev adresiniz çıkacaktır.</li>
+  <li><strong>Eşleşiyor:</strong> STUN isteği, HTTP trafiğinizle aynı IP'den çıktı; tam tünelli bir VPN'in üretmesi gereken budur.</li>
+  <li><strong>Tespit edilmedi:</strong> hiçbir aday IPv4 adresi taşımadı. Ya WebRTC kısıtlıdır, ki proxy arkasında istediğiniz budur, ya da ağınız Google'ın STUN sunucusuna UDP'yi engelliyor.</li>
+  <li><strong>Listelenen yerel bir adres:</strong> tarayıcınız bu sayfada LAN adreslerini gizlemiyor; çoğunlukla varsayılan olmayan bir politika yüzünden (aşağıdaki tabloya bakın).</li>
+</ul>
+<p>Temiz bir sonuca güvenmeden önce sınırlarını bilin. Yalnızca IPv4 okur; bu yüzden IPv6 adayları yok sayılır ve .local adları adres olmadığı için atlanır. Tarayıcınız sunucumuza IPv6 ile ulaşıyorsa HTTP tarafı hiçbir IPv4 adayının eşleşemeyeceği bir IPv6 adresidir; bu yüzden proxy olmadan da Farklı IP! görebilirsiniz. 100.64.0.0/10 içindeki adresler (carrier-grade NAT ve bazı overlay VPN'ler) yerel listede değildir; bu yüzden onlar da Farklı IP! diye görünür. Tek portta tek STUN sunucusu kullanır; bu yüzden 443 portunda kendi STUN veya TURN sunucusunu çalıştıran bir site bizimkinin geçemediği yerden geçebilir. Son olarak, sarı “VPN/proxy tespit edildi” bandı ayrı bir sinyaldir: IP verisi HTTP isteğinizin geldiği adresi proxy veya hosting adresi olarak işaretler. Bir şeyin sızdığı anlamına gelmez.</p>
+
+<h3>Tarayıcı konsolunda</h3>
+<pre><code>const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+pc.createDataChannel('');
+pc.onicecandidate = (e) =&gt; { if (e.candidate) console.log(e.candidate.candidate); };
+pc.createOffer().then((o) =&gt; pc.setLocalDescription(o));</code></pre>
+<p><code>typ srflx</code> arayın; bu, IPv6 satırlarını da gösterir. Bir sayfa çalışırken her bağlantının her adayı için <code>chrome://webrtc-internals</code> (Edge'de <code>edge://webrtc-internals</code>) veya Firefox'ta <code>about:webrtc</code> açın.</p>
+
+<h2>Chrome'un dört IP işleme politikası, test edildi</h2>
+<p>Chromium tabanlı tarayıcılar bunu tek bir ayarla, WebRTC IP işleme politikasıyla denetler. Dört değeri, <a href="https://www.rfc-editor.org/rfc/rfc8828" target="_blank" rel="noopener noreferrer">RFC 8828, WebRTC IP Address Handling Requirements</a> içindeki dört moda karşılık gelir. Her değeri yeni bir profilde ayarladık ve aynı sayfayı SOCKS5 proxy üzerinden çalıştırdık:</p>
+<table>
+  <thead>
+    <tr><th>Politika</th><th>RFC 8828 modu</th><th>Host adayı</th><th>srflx adayı</th><th>Proxy arkasında sızıntıyı durdurur mu?</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>default</code></td><td>1: tüm arayüzler</td><td>.local adı</td><td>Gerçek genel IP</td><td>Hayır</td></tr>
+    <tr><td><code>default_public_and_private_interfaces</code></td><td>2: varsayılan rota artı özel adresi</td><td>Ham LAN IP'si</td><td>Gerçek genel IP, raddr olarak LAN IP'si</td><td>Hayır, üstelik daha fazlasını ele verir</td></tr>
+    <tr><td><code>default_public_interface_only</code></td><td>3: yalnızca varsayılan rota</td><td>Yok</td><td>Gerçek genel IP</td><td>Hayır</td></tr>
+    <tr><td><code>disable_non_proxied_udp</code></td><td>4: proxy'yi zorla</td><td>Yok</td><td>Yok</td><td>Evet</td></tr>
+  </tbody>
+</table>
+<p>İki satır ikinci bir bakışı hak ediyor. İkinci satır, bu testte Chrome .local değişimini yalnızca varsayılan politikada uyguladığı için, LAN adresimizi hem host adayı olarak hem de srflx ilgili adres alanında düz metin olarak koydu. Gizlilik için “public and private interfaces” seçen bir eklenti ya da rehber, bu yüzden sayfalara varsayılandan daha fazlasını gösterir. Üçüncü satır arayüzleri gizler ama genel adresi yine bildirir; çünkü tarayıcı düzeyindeki bir proxy'nin arkasında varsayılan rotanız gerçek bağlantınızdır. 2. ve 3. modlar, varsayılan rotanın tünel olduğu tam tünelli bir VPN'in arkasında işe yarar. Proxy arkasında yalnızca 4. mod çalışır.</p>
+<p><code>disable_non_proxied_udp</code> ile Chrome hiç aday üretmedi. RFC 8828, proxy UDP taşıyamadığında 4. modun proxy üzerinden TCP'ye düştüğünü söyler. Uygulamada bir sayfa bu durumda TCP veya TLS üzerinden ulaşılabilen bir TURN sunucusuna ihtiyaç duyar ve bu yoldan yapılan aramalar biraz kalite kaybeder. Proxy'li gezinme için doğru ödünleşme budur.</p>
+
+<h2>Politikayı her tarayıcıda ayarlamak</h2>
+<h3>Chrome</h3>
+<p>Chrome'un ayarlar sayfasında bunun için bir anahtar yok. Kalıcıdan en az kalıcıya doğru üç yol var:</p>
+<ul>
+  <li><strong>Kurumsal politika.</strong> <a href="https://chromeenterprise.google/policies/#WebRtcIPHandling" target="_blank" rel="noopener noreferrer">WebRtcIPHandling</a> aynı dört değeri alır ve masaüstü Chrome'da 91. sürümden beri desteklenir. Chrome 133'ten gelen WebRtcIPHandlingUrl politikayı site başına ayarlar; böylece görüntülü görüşme alan adınızı varsayılanda bırakıp her yerde proxy'yi zorlayabilirsiniz. Onları her Chrome politikası gibi ayarlayın: Windows'ta kayıt defteri, macOS'ta bir yapılandırma profili, Linux'ta /etc/opt/chrome/policies/managed içinde bir JSON dosyası.</li>
+  <li><strong>Chrome'un chrome.privacy API'si üzerine kurulu bir eklenti</strong>; aynı ayarı <code>network.webRTCIPHandlingPolicy</code> olarak sunar. “Disable non-proxied UDP”u açıkça adlandıran ve hâlâ bakımı yapılan birini seçin.</li>
+  <li><strong>Bir başlatma bayrağı</strong>, test ve otomasyon için. Bayrağın adı, bir sonraki bölümün gösterdiği gibi hangi Chrome sürümünü çalıştırdığınıza bağlıdır.</li>
+</ul>
+<p>Edge ve diğer Chromium tarayıcıları aynı motoru paylaşır. Kullandıkları adlar için kendi politika listelerine bakın ve leak testiyle doğrulayın.</p>
+
+<h3>Brave</h3>
+<p>Brave dört değeri ayarlarında “WebRTC IP handling policy” altında sunar (ayarlarda WebRTC arayın). “Disable non-proxied UDP”u seçin.</p>
+
+<h3>Firefox</h3>
+<p>Firefox denetimleri <code>about:config</code> içinde sunar:</p>
+<ul>
+  <li><code>media.peerconnection.ice.proxy_only_if_behind_proxy</code> true yapıldığında: bir proxy yapılandırılmışsa WebRTC onu kullanmak zorundadır. Proxy'li gezinme için ayarlanacak olan budur; hiçbir proxy yapılandırılmadığında aramalar normal çalışmaya devam eder.</li>
+  <li><code>media.peerconnection.ice.proxy_only</code> true yapıldığında: her zaman yalnızca proxy. <code>media.peerconnection.ice.proxy_only_if_pbmode</code> aynısını yalnızca özel pencereler için yapar.</li>
+  <li><code>media.peerconnection.ice.default_address_only</code> ve <code>media.peerconnection.ice.no_host</code>: adayları varsayılan rotayla sınırlar ve host adaylarını düşürür; Firefox'un 2. ve 3. modlara yaklaşımı. Proxy arkasında Chrome'un ortadaki satırlarıyla aynı zayıflığa sahiptirler.</li>
+  <li><code>media.peerconnection.enabled</code> false yapıldığında: WebRTC kapalı. İşe yarar ama tarayıcıdaki her arama bozulur ve hiç RTCPeerConnection'ı olmayan bir tarayıcı göze çarpar.</li>
+</ul>
+<p>Mozilla bu yıl tam da bu sızıntıyla kendi ürününde karşılaştı. <a href="https://bugzilla.mozilla.org/show_bug.cgi?id=2026571" target="_blank" rel="noopener noreferrer">Mozilla bug 2026571</a> (CVE-2026-6782), Firefox 149'da Firefox'un yerleşik VPN'i IP Protection açıkken bir sayfanın yine STUN ile gerçek genel IP'yi öğrenebildiğini bildirdi. Firefox 151'e giren ve 150'ye geri aktarılan düzeltme, bir VPN oturumu etkinken yalnızca-proxy WebRTC tercihini açar. Tarayıcı üreticisinin kendi proxy'si bu ayara ihtiyaç duyduysa sizinki de duyar.</p>
+
+<h3>Safari</h3>
+<p>Safari'de WebRTC'yi bir proxy'den geçmeye zorlayan kullanıcı ayarı yok. WebKit'in <a href="https://webkit.org/blog/7763/a-closer-look-into-webrtc/" target="_blank" rel="noopener noreferrer">ICE aday süzmeyi anlatan yazısı</a>, kamera veya mikrofon erişimi olmayan sayfaların yalnızca server-reflexive ve relay adayları aldığını söyler. Bu, LAN adresinizi gizler ve sızdıran adayı tam olarak bırakır. Safari'nin WebRTC adresinin proxy çıkışınızla eşleşmesi gerekiyorsa tüm makineyi yönlendirin (tam tünelli bir VPN ya da router'ınızda bir tane); böylece STUN isteği aynı IP'den çıkar. Aksi hâlde proxy'li iş için kilitleyebileceğiniz bir tarayıcı kullanın.</p>
+
+<h3>İçerik engelleyiciler</h3>
+<p>uBlock Origin'in WebRTC'nin yerel IP adreslerini sızdırmasını durduran eski seçeneği masaüstü tarayıcılarda artık yok. Tarayıcılar LAN adreslerini kendileri gizlediği için 1.38 sürümünde kaldırıldı ve <a href="https://github.com/gorhill/uBlock/wiki/Prevent-WebRTC-from-leaking-local-IP-address" target="_blank" rel="noopener noreferrer">uBlock Origin wiki'si</a>, internete bakan IP'nizi gizlemek için hiç tasarlanmadığını söyler. Bir içerik engelleyiciyi proxy arkasında WebRTC koruması saymayın.</p>
+
+<h2>Sessizce hiçbir şey yapmayan otomasyon bayrağı</h2>
+<p>Çoğu rehber başsız tarayıcılar için başlatma bayrağı olarak <code>--force-webrtc-ip-handling-policy=disable_non_proxied_udp</code> verir. Testlerimizde işe yarayıp yaramaması sürüme bağlıydı:</p>
+<table>
+  <thead>
+    <tr><th>Sürüm</th><th><code>--webrtc-ip-handling-policy</code></th><th><code>--force-webrtc-ip-handling-policy</code></th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Google Chrome 158.0.8127.91</td><td>Uygulandı: aday yok</td><td>Yok sayıldı: srflx'te gerçek IP</td></tr>
+    <tr><td>Chrome for Testing 159.0.8154.6</td><td>Uygulandı</td><td>Yok sayıldı</td></tr>
+    <tr><td>chrome-headless-shell 159.0.8154.6</td><td>Yok sayıldı</td><td>Uygulandı</td></tr>
+  </tbody>
+</table>
+<p>Chromium kaynağı bunu açıklar. Tam Chrome politikayı bir profil tercihi olarak tutar ve o tercih için komut satırı anahtarı <code>--webrtc-ip-handling-policy</code>'dir. force- varyantı, ayrı ve sadeleştirilmiş bir sürüm olan chrome-headless-shell'in bunun yerine okuduğu daha alt düzey bir anahtardır. Hangi sürümü çalıştırdığınız araca bağlıdır. Puppeteer'ın varsayılan başsız modu tam Chrome for Testing çalıştırır; Playwright da başlı çalıştığında ya da <code>channel: 'chromium'</code> ile başlatıldığında öyle. Playwright'ın varsayılan başsız Chromium'u ve <code>headless: 'shell'</code> ile Puppeteer chrome-headless-shell çalıştırır. İki sürüm de kullanmadığı bir anahtardan şikayet etmez; bu yüzden ikisini de geçin:</p>
+<pre><code>const browser = await chromium.launch({
+  proxy: { server: 'http://proxy.example.com:8080', username: 'USER', password: 'PASS' },
+  args: [
+    '--webrtc-ip-handling-policy=disable_non_proxied_udp',
+    '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
+  ],
+});</code></pre>
+<p>İki bayrakla Chrome 158 ve chrome-headless-shell ikisi de sıfır aday döndürdü. Her tarayıcı yükseltmesinden sonra otomatik tarayıcının içinde bir leak kontrolünü yeniden çalıştırın; çünkü uygulanmayı bırakan bir bayrak hatasız başarısız olur. Playwright altında Firefox için tercihi <code>firefoxUserPrefs: { 'media.peerconnection.ice.proxy_only_if_behind_proxy': true }</code> ile ayarlayın.</p>
+
+<h2>DNS'i engellemek bunu durdurmaz</h2>
+<p>Cazip bir kısayol, tarayıcının yerelde hiçbir şeyi çözmesini Chromium'un <code>--host-resolver-rules</code> bayrağıyla durdurmaktır; <a href="/blog/dns-leak-test-what-it-is-and-how-to-fix-it">DNS leak testi rehberimizin</a> başıboş sorgular için kullandığı çözüm. Bu, STUN adımını gerçekten bozar, ama yalnızca STUN sunucusu host adı olarak verildiğinde:</p>
+<pre><code># --host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE localhost"
+# STUN şöyle verildi: stun:stun.l.google.com:19302
+candidate:1968809625 1 udp 2113937151 7cf9eeb5-4e16-46c1-961a-05ae3ff23031.local 57392 typ host
+
+# aynı bayraklar, STUN şöyle verildi: stun:74.125.250.129:19302
+candidate:3558043903 1 udp 2113937151 25c2bf56-9acf-4fd4-ad6e-69a5ae6d8ddc.local 52136 typ host
+candidate:1357309069 1 udp 1677729535 203.0.113.45 18888 typ srflx raddr 0.0.0.0 rport 0</code></pre>
+<p>Bir tespit betiğinin STUN sunucusu için yalnızca bir IP adresi kullanması yeter. WebRTC politikasının kendisini düzeltin.</p>
+
+<h2>Adresi gizlemek yerine değiştirmek</h2>
+<p>QA ve reklam doğrulama için kullanılan bazı tarayıcı profilleri WebRTC'yi engellemez. Genel aday olarak proxy'nin çıkış IP'sini bildirirler; çünkü hiç aday döndürmeyen bir tarayıcı kendi başına olağandışıdır. Bu yalnızca çıkış aynı kaldığı sürece geçerlidir. Profil çıkışı başlangıçta bir kez sorgulayıp sonra proxy döndürürse WebRTC adresi ile HTTP adresi birbirinden ayrılır ve kaçınmaya çalıştığınız uyuşmazlığı kendiniz kurmuş olursunuz. Gezinme oturumundan uzun süren bir sticky oturum kullanın (ödünleşmeler <a href="/blog/rotating-vs-sticky-proxy-sessions">rotating ve sticky proxy oturumları</a> yazısında) ve gerçek işten önce profilin içinde leak testini çalıştırın.</p>
+
+<h2>BuyProxy burada neyi yapabilir, neyi yapamaz</h2>
+<p>Hiçbir proxy, bizimki dahil, bir WebRTC sızıntısını düzeltemez; bunu tarayıcı politikası yapar. Proxy'nin denetlediği şey, bir çıkış IP'sinin ne kadar tutulduğudur; bir profil çıkışı WebRTC adresi olarak bildirdiğinde bu önemlidir. GB başına $1.99'dan <a href="https://www.buyproxy.org/premium-residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-webrtc-leak-real-ip-behind-proxy" target="_blank" rel="noopener">Premium Residential</a> proxy'ler sticky süresini 3 dakikadan 24 saate kadar ayarlamanıza ve eyalet, şehir ve ASN seçimine izin verir. Bunlar gerçek ev bağlantılarıdır; bu yüzden cihaz çevrimdışı olursa bir IP oturum bitmeden değişebilir; uzun boşta kalma dönemlerinden sonra leak testini yeniden çalıştırın. 195'ten fazla ülkede GB başına $0.99'dan Core <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-webrtc-leak-real-ip-behind-proxy" target="_blank" rel="noopener">Residential Proxy</a> ya döner ya da tek IP'yi yaklaşık 10 dakika tutar. BuyProxy, kullanıcı adı ve şifre doğrulamasıyla HTTP, HTTPS ve SOCKS5 destekler. En düşük yükleme $5'tır, kredilerin süresi dolmaz ve kartla ya da kriptoyla ödeyebilirsiniz. Her fiyat <a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-webrtc-leak-real-ip-behind-proxy" target="_blank" rel="noopener">fiyatlar sayfasında</a>.</p>

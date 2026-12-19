@@ -1,0 +1,62 @@
+<!--
+title: IP 地址是什么：公网 IP、内网 IP、IPv4 与 IPv6
+description: IP 地址是什么，如何在 Windows、Mac、Linux、iPhone 和 Android 上查看公网 IP 与内网 IP，它会暴露你的哪些信息，以及怎样更换 IP 地址。
+tags: ip地址, ipv4, ipv6, 网络基础
+date: 2026-12-19
+-->
+<p>你的公网 IP 地址就是网站看到的那一个，打开我们的<a href="/tools/my-ip">我的 IP 地址</a>页面，它会立即显示出来。你的设备还有第二个地址，也就是你自己网络内部的内网地址。关于 IP 地址的困惑，多数来自把这两个地址混为一谈。</p>
+
+<h2>公网 IP 与内网 IP</h2>
+<p>网络服务商会给你的这条连接分配一个<strong>公网地址</strong>。家里所有设备共用它：对网站来说，同一个 Wi-Fi 下的手机和笔记本看起来就是同一位访客。在网络内部，路由器给每台设备分配一个<strong>内网地址</strong>，用来区分它们。内网地址来自三段保留的地址范围：</p>
+<ul>
+  <li><code>10.0.0.0 – 10.255.255.255</code></li>
+  <li><code>172.16.0.0 – 172.31.255.255</code></li>
+  <li><code>192.168.0.0 – 192.168.255.255</code></li>
+</ul>
+<p>如果一个地址以 192.168 开头，它就不是网站看到的那个地址，而且还有几百万个家庭在用同样的地址。</p>
+
+<h2>如何查看你的 IP 地址</h2>
+<h3>公网地址</h3>
+<p>打开<a href="/tools/my-ip">我的 IP 地址</a>。它还会显示你的网络服务商、大致位置，以及这个地址是否被列为代理或 VPN。在命令行里，下面这条命令的作用相同：</p>
+<pre><code>curl https://api.ipify.org</code></pre>
+<h3>内网地址</h3>
+<table>
+  <thead>
+    <tr><th>系统</th><th>查看位置</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Windows</td><td>打开命令提示符，输入 <code>ipconfig</code>，找到“IPv4 地址”</td></tr>
+    <tr><td>Mac</td><td>系统设置 → 网络 → 你的连接 → 详细信息；或者在“终端”里运行 <code>ipconfig getifaddr en0</code></td></tr>
+    <tr><td>Linux</td><td><code>ip addr</code> 或 <code>hostname -I</code></td></tr>
+    <tr><td>iPhone</td><td>设置 → 无线局域网 → 点网络名称旁边的 (i)</td></tr>
+    <tr><td>Android</td><td>设置 → WLAN → 你的网络 → 详情；各厂商的叫法不同</td></tr>
+  </tbody>
+</table>
+
+<h2>IPv4 与 IPv6</h2>
+<p><strong>IPv4</strong> 地址由四个 0 到 255 的数字组成，例如 <code>203.0.113.45</code>。它一共约有 43 亿个地址，比设备的数量还少。最后一批空闲地址段在 2011 年分给了各地区的互联网注册机构。</p>
+<p><strong>IPv6</strong> 地址长得多，还含有字母，例如 <code>2001:db8:85a3::8a2e:370:7334</code>。它的数量多到每台设备都能有自己的地址。现在许多连接两种地址都有，浏览器会为每个网站选其中一种。所以两个“我的 IP”页面可能给你显示两个不同的地址，而且两个都是对的。</p>
+
+<h2>为什么很多人共用一个地址</h2>
+<p>因为 IPv4 地址稀缺，许多服务商会让好几个用户共用一个公网地址。这叫运营商级 NAT（carrier-grade NAT），在移动网络上很常见。你会在这些时候注意到它：想从外面访问家里的设备，端口转发却不起作用；或者网站因为陌生人做的某件事而给你弹出验证码。</p>
+
+<h2>动态地址与静态地址</h2>
+<p>多数家庭宽带用的是<strong>动态</strong>地址。路由器重启时它可能会变，也可能几个月都不变。<strong>静态</strong>地址永远不变。公司和服务器需要这样的地址，许多服务商要另外收费。</p>
+
+<h2>你的 IP 地址会暴露什么</h2>
+<ul>
+  <li><strong>国家</strong>：几乎总是准确的。</li>
+  <li><strong>城市</strong>：是估算值，经常出错，在移动网络上尤其如此。<a href="/blog/why-does-my-ip-show-the-wrong-location">为什么我的 IP 显示的位置不对？</a>解释了原因。</li>
+  <li><strong>网络服务商</strong>：会，因为这个地址登记在它名下。</li>
+  <li><strong>连接类型</strong>：家庭宽带、移动网络、数据中心或已知的代理。</li>
+</ul>
+<p>它不会暴露你的姓名或家庭住址。只有你的网络服务商能把地址和合同对应起来，并且会按你所在国家的法律向有关部门提供这些信息。</p>
+
+<h2>如何更换 IP 地址</h2>
+<ol>
+  <li><strong>重启路由器。</strong>如果是动态地址，你可能会拿到一个新的。有些服务商要求路由器关机一段时间。</li>
+  <li><strong>切换网络。</strong>关掉 Wi-Fi 后，手机使用的是移动网络的地址。</li>
+  <li><strong>使用 VPN。</strong>设备的所有流量都经由另一台服务器出去，并使用它的地址。</li>
+  <li><strong>使用代理。</strong>这只改变某一个浏览器或程序的地址，而且可以选择国家。<a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-what-is-my-ip" target="_blank" rel="noopener">BuyProxy</a> 提供 195+ 个国家的家庭 IP，$0.99/GB 起。</li>
+</ol>
+<p>然后检查结果。再打开一次<a href="/tools/my-ip">我的 IP 地址</a>，并运行<a href="/tools/dns-leak">泄漏测试</a>：即使页面本身是通过代理加载的，浏览器也可能通过 WebRTC 暴露你的真实地址。</p>

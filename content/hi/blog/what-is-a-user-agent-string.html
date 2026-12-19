@@ -1,0 +1,167 @@
+<!--
+title: यूजर एजेंट क्या है: अपना यूजर एजेंट देखें और बदलें
+description: यूजर एजेंट स्ट्रिंग साइटों को आपका ब्राउज़र और OS बताती है। देखें Chrome 158, curl और Python असल में क्या भेजते हैं, Client Hints ने क्या बदला, और इसे कैसे बदलें।
+tags: यूजर एजेंट, client hints, ब्राउज़र फिंगरप्रिंट
+date: 2026-12-19
+-->
+<p>यूजर एजेंट स्ट्रिंग <code>User-Agent</code> रिक्वेस्ट हेडर की वैल्यू है: टेक्स्ट की एक लाइन जो आपका ब्राउज़र, ऐप या स्क्रिप्ट हर HTTP रिक्वेस्ट के साथ भेजकर बताती है कि वह कौन-सा सॉफ़्टवेयर है। सर्वर इससे लेआउट चुनते हैं, ब्राउज़र गिनते हैं और बॉट छानते हैं। मौजूदा Chrome में यह स्ट्रिंग जान-बूझकर धुंधली रखी गई है, क्योंकि सटीक जानकारी (OS का ठीक वर्शन, CPU का प्रकार, पूरा बिल्ड नंबर) अलग हेडर में चली गई है, जिन्हें User-Agent Client Hints कहते हैं।</p>
+<p>नीचे सब कुछ दिसंबर 2026 में एक ही Mac पर लिया गया: macOS 27.0.1 वाला Apple M1 Pro, Chrome 158, curl 8.7.1 और Python का requests 2.32.5। आउटपुट छोटे किए गए हैं, और उनमें ऐसा कुछ नहीं है जिससे मशीन का नेटवर्क पहचाना जा सके।</p>
+
+<h2>एक ही Mac से curl, Python और Chrome ने क्या भेजा</h2>
+<p><code>-v</code> जोड़ने पर curl अपने भेजे हर रिक्वेस्ट हेडर को छाप देता है। <code>&gt;</code> से शुरू होने वाली लाइनें बाहर जाने वाली हैं:</p>
+<pre><code>$ curl -v https://httpbin.org/headers
+&gt; GET /headers HTTP/2
+&gt; Host: httpbin.org
+&gt; User-Agent: curl/8.7.1
+&gt; Accept: */*</code></pre>
+<p>Python की requests लाइब्रेरी जो हेडर भेजती है उन्हें रिस्पॉन्स ऑब्जेक्ट पर रखती है:</p>
+<pre><code>import requests
+r = requests.get("https://httpbin.org/headers", timeout=10)
+print(r.request.headers)
+
+{'User-Agent': 'python-requests/2.32.5', 'Accept-Encoding': 'gzip, deflate', 'Accept': '*/*', 'Connection': 'keep-alive'}</code></pre>
+<p>Chrome के लिए हमने इंस्टॉल्ड Chrome 158 को headless मोड में एक छोटे लोकल Python सर्वर के सामने चलाया, जो मिले हर हेडर को छापता है। यह <code>Accept-Language</code> छोड़कर पेज की पूरी रिक्वेस्ट है:</p>
+<pre><code>GET / HTTP/1.1
+Host: 127.0.0.1:18766
+Connection: keep-alive
+sec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"
+sec-ch-ua-mobile: ?0
+sec-ch-ua-platform: "macOS"
+Upgrade-Insecure-Requests: 1
+User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36
+Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7
+Sec-Fetch-Site: none
+Sec-Fetch-Mode: navigate
+Sec-Fetch-User: ?1
+Sec-Fetch-Dest: document
+Accept-Encoding: gzip, deflate, br, zstd</code></pre>
+<p>तीन बातें उभरती हैं। स्क्रिप्ट अपना नाम साफ़ बता देती हैं, इसीलिए <code>curl/</code> और <code>python-requests/</code> वे पहली स्ट्रिंग हैं जो बॉट फ़िल्टर खोजते हैं। Chrome खुद को macOS 10.15.7 वाला Intel Mac बताता है, जबकि वह Apple Silicon और macOS 27 पर चल रहा है। और headless Chrome अपने यूजर एजेंट में <code>HeadlessChrome</code> लिखता है जबकि उसका <code>sec-ch-ua</code> हेडर अब भी “Google Chrome” कहता है, एक विरोधाभास जो वह डिफ़ॉल्ट रूप में लेकर आता है। सामान्य विंडो वाला Chrome वही लाइन उस जगह <code>Chrome/158.0.0.0</code> के साथ भेजता है।</p>
+
+<h2>स्ट्रिंग को टोकन-दर-टोकन पढ़ना</h2>
+<p>व्याकरण HTTP स्पेसिफ़िकेशन RFC 9110 से आता है: <code>name/version</code> जैसे प्रोडक्ट टोकन, हर एक के बाद वैकल्पिक रूप से कोष्ठक में टिप्पणी, सबसे ज़रूरी पहले। वही RFC कहता है कि इम्प्लीमेंटेशन संगत होने का दावा करने के लिए दूसरे उत्पादों के टोकन न उधार लें। ब्राउज़रों ने बीस साल ठीक यही किया, और Chrome की स्ट्रिंग ज़्यादातर उधार के टोकन हैं:</p>
+<table>
+  <thead>
+    <tr><th>टोकन</th><th>असल में इसका मतलब</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>Mozilla/5.0</code></td><td>पुराना अवशेष। 1990 के दशक में सर्वर फ़्रेम और दूसरे भारी फ़ीचर सिर्फ़ उन ब्राउज़रों को भेजते थे जो खुद को Mozilla (Netscape) बताते थे, तो बाकी सारे ब्राउज़र भी खुद को Mozilla कहने लगे और रुके नहीं।</td></tr>
+    <tr><td><code>(Macintosh; Intel Mac OS X 10_15_7)</code></td><td>प्लेटफ़ॉर्म की टिप्पणी। नीचे समझाए UA reduction से फ़्रीज़।</td></tr>
+    <tr><td><code>AppleWebKit/537.36</code></td><td>इंजन टोकन, जो 2013 में Chrome के Blink इंजन के WebKit से अलग होने के बाद से इसी वैल्यू पर फ़्रीज़ है।</td></tr>
+    <tr><td><code>(KHTML, like Gecko)</code></td><td>WebKit KDE के KHTML इंजन से निकला था, और “like Gecko” ने उसे वे पेज दिलाए जो Firefox के लिए लिखे थे।</td></tr>
+    <tr><td><code>Chrome/158.0.0.0</code></td><td>असली ब्राउज़र और उसका मुख्य वर्शन। माइनर, बिल्ड और पैच नंबर अब हमेशा शून्य होते हैं।</td></tr>
+    <tr><td><code>Safari/537.36</code></td><td>“Safari” खोजने वाली साइटों को Chrome को WebKit ब्राउज़र मानने देता है।</td></tr>
+  </tbody>
+</table>
+<p>दूसरे Chromium ब्राउज़र वही आधार रखकर अपना टोकन जोड़ देते हैं: Edge के लिए <code>Edg/</code>, Opera के लिए <code>OPR/</code>, और iPhone पर Chrome <code>CriOS/</code> इस्तेमाल करता है। Firefox का अपना ढांचा है। Windows पर मौजूदा रिलीज़ (Firefox 161) यह भेजती है:</p>
+<pre><code>Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:161.0) Gecko/20100101 Firefox/161.0</code></pre>
+<p>जो क्रॉलर पहचाने जाना चाहते हैं वे टिप्पणी में नाम और संपर्क URL रखते हैं, जैसे Googlebot <code>Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)</code> में रखता है। जो साइटें परवाह करती हैं वे ऐसे दावे रिवर्स DNS से जांचती हैं, स्ट्रिंग पर भरोसा करके नहीं।</p>
+<p>हर Chromium ब्राउज़र में <code>Chrome/</code> होता है और हर WebKit ब्राउज़र में <code>Safari/</code>, इसलिए पार्सर को सबसे खास टोकन पहले जांचना होता है। हमारा <a href="/tools/user-agent">यूजर एजेंट चेकर</a> पहले बॉट और स्क्रिप्ट के नाम जांचता है (curl, python-requests, wget, Scrapy, और जिसमें “bot”, “crawl” या “spider” हो), फिर <code>Edg/</code>, <code>OPR/</code>, <code>Chrome/</code>, <code>Chromium/</code> और <code>Firefox/</code>, और किसी स्ट्रिंग को Safari तभी कहता है जब उसमें <code>Version/</code> टोकन भी हो। और उदाहरण चाहिए तो MDN का <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/User-Agent" target="_blank" rel="noopener noreferrer">User-Agent रेफ़रेंस</a> हर ब्राउज़र की मौजूदा स्ट्रिंग रखता है।</p>
+
+<h2>Apple Silicon Mac पर Chrome Intel Mac OS X 10_15_7 क्यों बताता है</h2>
+<p>यह User-Agent reduction है, जिसे Chromium ने 2022 और 2023 में Chrome 101 से Chrome 113 के बीच चरणों में लागू किया। <a href="https://www.chromium.org/updates/ua-reduction/" target="_blank" rel="noopener noreferrer">Chromium का UA reduction पेज</a> बताता है कि क्या फ़्रीज़ हुआ:</p>
+<ul>
+  <li>माइनर, बिल्ड और पैच वर्शन हमेशा <code>0.0.0</code> होते हैं (Chrome 101 से)।</li>
+  <li>हर डेस्कटॉप OS एक तय प्लेटफ़ॉर्म बताता है (Chrome 107 से): <code>Windows NT 10.0; Win64; x64</code>, <code>Macintosh; Intel Mac OS X 10_15_7</code>, <code>X11; Linux x86_64</code> या <code>X11; CrOS x86_64 14541.0.0</code>।</li>
+  <li>Android असली वर्शन और फ़ोन मॉडल कुछ भी हो, <code>Linux; Android 10; K</code> बताता है (Chrome 110 से)।</li>
+  <li>Chrome 113 से हर पेज लोड को घटाई हुई स्ट्रिंग मिलती है। साइटों के लिए ऑप्ट-आउट ट्रायल खत्म हो चुका है।</li>
+</ul>
+<p>दो व्यावहारिक नतीजे। स्ट्रिंग से आप Windows 11 और Windows 10 में फ़र्क नहीं कर सकते; Microsoft साफ़ कहता है कि उसे इन्हें अलग दिखाने के लिए अपडेट नहीं किया जाएगा। और प्लेटफ़ॉर्म टोकन पढ़ने वाला कोई भी पार्सर फ़्रीज़ की गई वैल्यू ही बताता है। हमारा चेकर हर मौजूदा Mac को macOS 10.15.7 और Windows पर चलने वाले हर Chromium को “Windows 10 / 11” दिखाता है। पार्सर सही पढ़ रहा है; धुंधला ब्राउज़र है।</p>
+
+<h2>जानकारी कहां गई: User-Agent Client Hints</h2>
+<p>स्ट्रिंग से हटाई गई जानकारी अब <code>Sec-CH-UA-*</code> रिक्वेस्ट हेडर में जाती है। Chromium ब्राउज़र सुरक्षित कनेक्शन पर इनमें से तीन डिफ़ॉल्ट रूप में भेजते हैं: <code>Sec-CH-UA</code> (ब्रांड और मुख्य वर्शन), <code>Sec-CH-UA-Mobile</code> और <code>Sec-CH-UA-Platform</code>, वही तीन जो ऊपर के कैप्चर में दिख रहे हैं। इससे ज़्यादा सटीक कुछ भी सर्वर को <code>Accept-CH</code> रिस्पॉन्स हेडर से मांगना पड़ता है, जैसा <a href="https://developer.chrome.com/docs/privacy-security/user-agent-client-hints" target="_blank" rel="noopener noreferrer">Chrome के Client Hints दस्तावेज़</a> बताते हैं।</p>
+<p>इस आने-जाने को देखने के लिए हमने लोकल सर्वर को यह जवाब देने के लिए बदला:</p>
+<pre><code>Accept-CH: Sec-CH-UA-Platform-Version, Sec-CH-UA-Full-Version-List, Sec-CH-UA-Arch, Sec-CH-UA-Bitness, Sec-CH-UA-Model
+Critical-CH: Sec-CH-UA-Platform-Version</code></pre>
+<p><code>Critical-CH</code> Chrome को बताता है कि पेज उस हिंट पर निर्भर है, इसलिए अगले पेज लोड का इंतज़ार करने के बजाय उसने तुरंत दोबारा कोशिश की। सर्वर ने लगातार दो रिक्वेस्ट लॉग कीं (यूजर एजेंट और हिंट वाली लाइनों तक छोटी की गईं):</p>
+<pre><code>---- GET / HTTP/1.1
+sec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"
+sec-ch-ua-mobile: ?0
+sec-ch-ua-platform: "macOS"
+User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36
+---- GET / HTTP/1.1
+User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36
+sec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"
+sec-ch-ua-mobile: ?0
+sec-ch-ua-arch: "arm"
+sec-ch-ua-platform: "macOS"
+sec-ch-ua-platform-version: "27.0.1"
+sec-ch-ua-model: ""
+sec-ch-ua-bitness: "64"
+sec-ch-ua-full-version-list: "Chromium";v="158.0.8127.91", "Not.A/Brand";v="24.0.0.0", "Google Chrome";v="158.0.8127.91"</code></pre>
+<p>वही ब्राउज़र जो खुद को 10.15.7 वाला Intel Mac बताता है, पूछे जाने पर 64-बिट ARM CPU, macOS 27.0.1 और पूरा बिल्ड नंबर बताता है। उस पेज की JavaScript को <code>navigator.userAgentData.getHighEntropyValues()</code> से वही जवाब मिला:</p>
+<pre><code>{"architecture":"arm","bitness":"64","mobile":false,"model":"","platform":"macOS","platformVersion":"27.0.1", ...}</code></pre>
+<p>सर्वर सादा <code>http://127.0.0.1</code> था; Chrome ने हिंट इसलिए भेजे कि वह localhost को सुरक्षित संदर्भ मानता है। पब्लिक साइट को ये पाने के लिए HTTPS पर होना पड़ता है।</p>
+<p>इन हेडरों को पढ़ते समय तीन बातें काम आती हैं:</p>
+<ul>
+  <li><strong>नकली ब्रांड जान-बूझकर है।</strong> “Not.A/Brand” GREASE है: Chrome एक मनगढ़ंत ब्रांड मिलाता है जिसका नाम और वर्शन बदलते रहते हैं, ताकि सर्वर ब्रांड की सटीक लिस्ट हार्ड-कोड न कर सकें और उसके बदलने पर टूट न जाएं।</li>
+  <li><strong>Windows 11 एक हिंट में रहता है।</strong> <a href="https://learn.microsoft.com/en-us/microsoft-edge/web-platform/how-to-detect-win11" target="_blank" rel="noopener noreferrer">Microsoft के Edge दस्तावेज़</a> के अनुसार, <code>Sec-CH-UA-Platform-Version</code> 13.0.0 या उससे ऊपर हो तो Windows 11, और 1.0.0 से 10.0.0 हो तो Windows 10।</li>
+  <li><strong>सिर्फ़ Chromium भेजता है।</strong> Firefox और Safari ने User-Agent Client Hints लागू नहीं किए; दिसंबर 2026 तक <a href="https://caniuse.com/wf-ua-client-hints" target="_blank" rel="noopener noreferrer">caniuse</a> Firefox 164 और Safari 27.3 तक कोई सपोर्ट नहीं दिखाता। Firefox या Safari से <code>Sec-CH-UA</code> न आना सामान्य है। खुद को Chrome बताने वाले से HTTPS पर <code>Sec-CH-UA</code> न आना अपने आप में संकेत है।</li>
+</ul>
+
+<h2>स्ट्रिंग बदलने पर हिंट पीछे रह जाते हैं</h2>
+<p>यूजर एजेंट की ज़्यादातर नकल यहीं बिगड़ती है। हमने वही Chrome <code>--user-agent</code> फ़्लैग पर Windows Chrome की स्ट्रिंग देकर चलाया और रिक्वेस्ट फिर कैप्चर की:</p>
+<pre><code>sec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"
+sec-ch-ua-mobile: ?0
+sec-ch-ua-platform: "macOS"
+User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36</code></pre>
+<p>स्ट्रिंग कहती है Windows; दो लाइन ऊपर का हिंट कहता है macOS। असली Chrome यह जोड़ी कभी नहीं भेजता, इसलिए यह बॉट फ़िल्टर की सबसे सस्ती जांचों में से एक है। और भी कई जांचें हैं:</p>
+<ul>
+  <li><strong>बाकी हेडर का सेट।</strong> Chrome की रिक्वेस्ट को curl की रिक्वेस्ट से मिलाएं: कोई <code>Sec-Fetch-*</code> नहीं, <code>Upgrade-Insecure-Requests</code> नहीं, और Chrome की लंबी लिस्ट की जगह <code>Accept: */*</code>। स्क्रिप्ट में Chrome का यूजर एजेंट कॉपी करने से दर्जन भर लाइनों में से एक बदलती है।</li>
+  <li><strong>प्रोटोकॉल।</strong> requests HTTP/1.1 बोलता है (हमारे रन में <code>r.raw.version</code> 11 लौटा), जबकि curl ने उसी सर्वर से HTTP/2 तय किया, जैसा ब्राउज़र आमतौर पर करते हैं।</li>
+  <li><strong>TLS हैंडशेक।</strong> ClientHello किसी भी हेडर से पहले जाता है और बताता है कि क्लाइंट के पीछे कौन-सी TLS लाइब्रेरी है। बॉट-मैनेजमेंट प्रोडक्ट इसे JA3 या JA4 फ़िंगरप्रिंट के रूप में सार देते हैं। Python या curl के हैंडशेक पर आया Chrome का यूजर एजेंट सर्वर के एक भी हेडर पढ़ने से पहले खुद का खंडन कर देता है।</li>
+  <li><strong>लोकेशन और भाषा।</strong> JavaScript ब्राउज़र का टाइम ज़ोन और भाषाएं पढ़कर उन्हें IP की लोकेशन से मिला सकती है; बेमेल का दोष प्रॉक्सी को देने से पहले <a href="/blog/why-does-my-ip-show-the-wrong-location">IP गलत लोकेशन क्यों दिखा सकता है</a> देखें।</li>
+  <li><strong>IP का प्रकार।</strong> डेटासेंटर रेंज से iPhone का यूजर एजेंट अजीब जोड़ी है। मोबाइल और रेसिडेंशियल एड्रेस आम ब्राउज़र प्रोफ़ाइल से मेल खाते हैं; फ़र्क <a href="/blog/residential-vs-datacenter-proxies">रेसिडेंशियल बनाम डेटासेंटर प्रॉक्सी</a> में है।</li>
+</ul>
+<p>हमारा नियम: असली ब्राउज़र चलाएं, उसका अपना यूजर एजेंट रहने दें, और उसके आसपास की चीज़ें (IP, टाइम ज़ोन, लोकेल) बदलें। अगर आपको कोई दूसरा ब्राउज़र दिखाना ही है, जैसे अपनी साइट Android यूजर को कैसे दिखती है यह टेस्ट करने के लिए, तो हिंट स्ट्रिंग के साथ बदलें। DevTools और Puppeteer दोनों यह कर सकते हैं, जैसा नीचे दिखाया है।</p>
+
+<h2>अपना यूजर एजेंट कैसे जांचें</h2>
+<ul>
+  <li><strong>ब्राउज़र में:</strong> यूजर एजेंट चेकर खोलें। वह आपकी रॉ स्ट्रिंग कॉपी बटन के साथ, पार्स की गई जानकारी वाला टैब (ब्राउज़र, वर्शन, इंजन, OS, डिवाइस का प्रकार और बॉट / क्रॉलर फ़्लैग) और रॉ हेडर वाला टैब दिखाता है। उस टैब में पेज की अपनी बैकग्राउंड रिक्वेस्ट के ग्यारह हेडर दिखते हैं जो हमारे सर्वर तक गई: <code>user-agent</code>, <code>accept</code>, <code>accept-language</code>, <code>accept-encoding</code>, तीन डिफ़ॉल्ट <code>sec-ch-ua</code> हिंट, <code>dnt</code>, <code>upgrade-insecure-requests</code>, <code>sec-fetch-site</code> और <code>sec-fetch-mode</code>। वह रिक्वेस्ट पेज लोड नहीं, स्क्रिप्ट फ़ेच है, इसलिए वहां पहले दिखाए पेज-लोड वाली वैल्यू की जगह <code>accept: */*</code> और <code>sec-fetch-mode: cors</code> की उम्मीद रखें। चेकर high-entropy हिंट नहीं मांगता।</li>
+  <li><strong>DevTools कंसोल में:</strong> <code>navigator.userAgent</code> स्ट्रिंग लौटाता है। Chromium ब्राउज़र में <code>await navigator.userAgentData.getHighEntropyValues(['platformVersion', 'architecture'])</code> विस्तृत हिंट लौटाता है। Firefox और Safari में <code>navigator.userAgentData</code> नहीं है।</li>
+  <li><strong>स्क्रिप्ट से:</strong> पहले सेक्शन की तरह <code>curl -v</code> या Python में <code>r.request.headers</code> ठीक वही दिखाते हैं जो आपका कोड भेजता है। उन्हें httpbin.org/headers जैसे तटस्थ इको पर लगाएं और देखें कि क्या पहुंचा।</li>
+</ul>
+
+<h2>बदलना, क्लाइंट के हिसाब से</h2>
+<h3>Chrome</h3>
+<p>DevTools खोलें, Mac पर <code>Cmd+Shift+P</code> या बाकी जगह <code>Ctrl+Shift+P</code> दबाएं, “Show Network conditions” चलाएं, User agent के नीचे “Use browser default” का निशान हटाएं, फिर कोई स्ट्रिंग चुनें या लिखें और रीलोड करें। नीचे का “User agent client hints” सेक्शन मेल खाते ब्रांड और प्लेटफ़ॉर्म सेट करता है, इसलिए उसे भरें। Google की <a href="https://developer.chrome.com/docs/devtools/device-mode/override-user-agent" target="_blank" rel="noopener noreferrer">DevTools में यूजर एजेंट ओवरराइड करने की गाइड</a> यह चरण-दर-चरण बताती है। इसे टेस्टिंग का औज़ार मानें, ब्राउज़र की सेटिंग नहीं।</p>
+<h3>Safari</h3>
+<p>Safari &gt; Settings &gt; Advanced &gt; “Show features for web developers” चालू करें। फिर मेन्यू बार में Develop मेन्यू आता है, और Develop &gt; User Agent स्ट्रिंग बदलता है। Safari कोई Client Hints नहीं भेजता, इसलिए मिलाने को कुछ नहीं है।</p>
+<h3>Firefox</h3>
+<p>Responsive Design Mode में कोई डिवाइस चुनने पर उस डिवाइस का यूजर एजेंट लगता है, और Add Custom Device से आप अपना दे सकते हैं। पूरे ब्राउज़र के लिए <code>about:config</code> में <code>general.useragent.override</code> नाम की स्ट्रिंग प्रेफ़रेंस बनाएं; डिफ़ॉल्ट पर लौटने के लिए उसे हटा दें।</p>
+<h3>curl</h3>
+<pre><code>curl -v -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36" https://httpbin.org/headers</code></pre>
+<p><code>-A ""</code> हेडर को पूरी तरह हटा देता है (हमने जांचा: तब httpbin को सिर्फ़ Host और Accept मिले), और <code>-A " "</code> उसे खाली भेजता है। हैंडशेक फिर भी curl का रहता है।</p>
+<h3>Python requests</h3>
+<pre><code>import requests
+
+s = requests.Session()
+s.headers.update({
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "Accept-Language": "en-US,en;q=0.9",
+})
+r = s.get("https://httpbin.org/headers", timeout=10)
+print(r.request.headers["User-Agent"])</code></pre>
+<p>इससे हेडर ठीक होता है, HTTP वर्शन या TLS फ़िंगरप्रिंट नहीं। जो टारगेट इन्हें जांचते हैं उनके लिए असली ब्राउज़र चलाएं।</p>
+<h3>Puppeteer और Chrome फ़्लैग</h3>
+<p>Puppeteer का मौजूदा <code>page.setUserAgent()</code> ऑप्शन ऑब्जेक्ट लेता है, और उसका <code>userAgentMetadata</code> फ़ील्ड स्ट्रिंग के साथ Client Hints भी सेट करता है:</p>
+<pre><code>await page.setUserAgent({
+  userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36',
+  userAgentMetadata: {
+    brands: [
+      { brand: 'Chromium', version: '158' },
+      { brand: 'Google Chrome', version: '158' },
+    ],
+    platform: 'Windows',
+    platformVersion: '13.0.0',
+    architecture: 'x86',
+    model: '',
+    mobile: false,
+  },
+});</code></pre>
+<p>Chrome का अपना <code>--user-agent</code> लॉन्च फ़्लैग सिर्फ़ स्ट्रिंग बदलता है, जैसा ऊपर का कैप्चर दिखाता है। Playwright का <code>userAgent</code> कॉन्टेक्स्ट विकल्प स्ट्रिंग ओवरराइड के रूप में लिखा है और हिंट के बारे में कुछ नहीं कहता, इसलिए जो भी इस्तेमाल करें, उस ब्राउज़र में हेडर इको लोड करें और पढ़ें कि असल में क्या जाता है।</p>
+
+<h2>प्रॉक्सी आपका IP बदलती है, यूजर एजेंट नहीं</h2>
+<p><code>http://</code> URL के लिए HTTP प्रॉक्सी आपका User-Agent जैसा है वैसा आगे भेजती है, जब तक उसे उसे बदलने के लिए कॉन्फ़िगर न किया गया हो। <code>https://</code> URL के लिए वह एन्क्रिप्टेड टनल आगे भेजती है और अंदर के हेडर कभी नहीं देखती। एक विचित्रता: curl अपना User-Agent प्रॉक्सी को भेजी जाने वाली <code>CONNECT</code> रिक्वेस्ट पर भी रखता है, इसलिए साइट के हेडर एन्क्रिप्टेड होने पर भी प्रॉक्सी चलाने वाले को <code>curl/8.7.1</code> दिखता है। प्रॉक्सी आपकी रिक्वेस्ट में क्या जोड़ सकती है और क्या नहीं, यह <a href="/blog/proxy-headers-x-forwarded-for-via-forwarded">प्रॉक्सी हेडर: X-Forwarded-For, Via और Forwarded</a> में है।</p>
+
+<h2>IP को ब्राउज़र प्रोफ़ाइल से मिलाना</h2>
+<p>ब्राउज़र की तरफ़ का हिस्सा एकरूप हो जाए, तो IP को उससे मेल खाना चाहिए: आम ब्राउज़र प्रोफ़ाइल के लिए रेसिडेंशियल या मोबाइल एड्रेस, ऐसे देश में जो टाइम ज़ोन और भाषा से मेल खाए, और पूरे सेशन तक टिका हुआ। BuyProxy (buyproxy.org) <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-what-is-a-user-agent-string" target="_blank" rel="noopener">रेसिडेंशियल प्रॉक्सी</a> $0.99/GB से 195+ देशों में देश के हिसाब से चुनाव के साथ बेचता है, रोटेटिंग या ऐसे स्टिकी सेशन के साथ जो करीब 10 मिनट एक IP पर टिकते हैं। <a href="https://www.buyproxy.org/premium-residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-what-is-a-user-agent-string" target="_blank" rel="noopener">प्रीमियम रेसिडेंशियल</a> ($1.99/GB) राज्य, शहर और ASN के हिसाब से चुनाव जोड़ता है, और स्टिकी सेशन की अवधि आप 3 मिनट से 24 घंटे के बीच तय करते हैं; ये असली घरेलू कनेक्शन हैं, इसलिए डिवाइस ऑफ़लाइन हो जाए तो IP जल्दी बदल सकता है। मोबाइल यूजर एजेंट के लिए <a href="https://www.buyproxy.org/mobile-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-what-is-a-user-agent-string" target="_blank" rel="noopener">मोबाइल प्रॉक्सी</a> $3.99/GB से हैं। सभी यूजरनेम और पासवर्ड ऑथेंटिकेशन के साथ HTTP, HTTPS और SOCKS5 पर चलती हैं, टॉप-अप $5 से कार्ड या क्रिप्टो से शुरू होते हैं, और क्रेडिट कभी एक्सपायर नहीं होते। किसी भी प्रोवाइडर के साथ, स्केल करने से पहले <a href="/tools/my-ip">मेरा IP एड्रेस</a> में एग्ज़िट IP और हेडर इको में बाहर जाने वाले हेडर जांच लें।</p>

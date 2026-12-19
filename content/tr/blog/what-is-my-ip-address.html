@@ -1,0 +1,62 @@
+<!--
+title: IP Adresim Nedir? Genel, Özel, IPv4 ve IPv6 Açıklaması
+description: IP adresi nedir, genel ve özel IP'nizi Windows, Mac, Linux, iPhone ve Android'de nasıl bulursunuz, adresiniz sizin hakkınızda ne ele verir ve nasıl değiştirilir.
+tags: ip adresim, ipv4, ipv6, ağ temelleri
+date: 2026-12-19
+-->
+<p>Genel IP adresiniz web sitelerinin gördüğü adrestir ve <a href="/tools/my-ip">IP Adresim Nedir</a> sayfamız yüklenir yüklenmez onu gösterir. Cihazınızın bir ikincisi daha vardır: kendi ağınızın içindeki özel adres. IP adresleri konusundaki kafa karışıklığının çoğu bu ikisini karıştırmaktan gelir.</p>
+
+<h2>Genel ve özel IP adresi</h2>
+<p>İnternet sağlayıcınız bağlantınıza bir <strong>genel adres</strong> verir. Evdeki tüm cihazlar onu paylaşır: aynı Wi-Fi'daki telefonunuz ve dizüstü bilgisayarınız bir web sitesine tek ziyaretçi gibi görünür. Ağın içinde router, cihazları ayırt edebilmek için her birine bir <strong>özel adres</strong> verir. Özel adresler ayrılmış üç aralıktan gelir:</p>
+<ul>
+  <li><code>10.0.0.0 – 10.255.255.255</code></li>
+  <li><code>172.16.0.0 – 172.31.255.255</code></li>
+  <li><code>192.168.0.0 – 192.168.255.255</code></li>
+</ul>
+<p>Bir adres 192.168 ile başlıyorsa, web sitelerinin gördüğü adres değildir; milyonlarca başka ev de aynısını kullanır.</p>
+
+<h2>IP adresinizi nasıl bulursunuz?</h2>
+<h3>Genel adres</h3>
+<p><a href="/tools/my-ip">IP Adresim Nedir</a> sayfasını açın. Sağlayıcınızı, yaklaşık konumu ve adresin proxy veya VPN olarak listelenip listelenmediğini de gösterir. Komut satırında şu aynı işi yapar:</p>
+<pre><code>curl https://api.ipify.org</code></pre>
+<h3>Özel adres</h3>
+<table>
+  <thead>
+    <tr><th>Sistem</th><th>Nereye bakılır</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Windows</td><td>Komut istemini açıp <code>ipconfig</code> yazın; “IPv4 Adresi” satırına bakın</td></tr>
+    <tr><td>Mac</td><td>Sistem Ayarları → Ağ → bağlantınız → Ayrıntılar; ya da Terminal'de <code>ipconfig getifaddr en0</code></td></tr>
+    <tr><td>Linux</td><td><code>ip addr</code> veya <code>hostname -I</code></td></tr>
+    <tr><td>iPhone</td><td>Ayarlar → Wi-Fi → ağınızın yanındaki (i)</td></tr>
+    <tr><td>Android</td><td>Ayarlar → Wi-Fi → ağınız → ayrıntılar; adlar üreticiye göre değişir</td></tr>
+  </tbody>
+</table>
+
+<h2>IPv4 ve IPv6</h2>
+<p><strong>IPv4</strong> adresi, 0 ile 255 arasında dört sayıdan oluşur, örneğin <code>203.0.113.45</code>. Bu yaklaşık 4,3 milyar adres eder; cihaz sayısından azdır. Son boş bloklar 2011'de bölgesel kayıt kuruluşlarına verildi.</p>
+<p><strong>IPv6</strong> adresi çok daha uzundur ve harf içerir, örneğin <code>2001:db8:85a3::8a2e:370:7334</code>. O kadar çoktur ki her cihaz kendine ait bir adres alabilir. Birçok bağlantıda artık ikisi de vardır ve tarayıcı her web sitesi için birini seçer. Bu yüzden iki “IP adresim nedir” sayfası size iki farklı adres gösterebilir ve ikisi de doğrudur.</p>
+
+<h2>Neden birçok kişi tek adresi paylaşır?</h2>
+<p>IPv4 adresleri kıt olduğu için birçok sağlayıcı birden fazla müşteriyi tek bir genel adresin arkasına koyar. Buna carrier-grade NAT denir ve mobil ağlarda olağandır. Dışarıdan evdeki bir cihaza ulaşmak istediğinizde port yönlendirme çalışmadığında ya da bir web sitesi, yabancı birinin yaptığı bir şey yüzünden size captcha gösterdiğinde bunu fark edersiniz.</p>
+
+<h2>Dinamik ve statik adresler</h2>
+<p>Çoğu ev bağlantısında <strong>dinamik</strong> adres bulunur. Router yeniden başladığında değişebilir ya da aylarca aynı kalabilir. <strong>Statik</strong> adres hiç değişmez. Şirketlerin ve sunucuların buna ihtiyacı vardır ve birçok sağlayıcı bunun için ek ücret alır.</p>
+
+<h2>IP adresiniz neleri ele verir?</h2>
+<ul>
+  <li><strong>Ülke</strong>: neredeyse her zaman doğru.</li>
+  <li><strong>Şehir</strong>: çoğu zaman yanlış olan bir tahmin, özellikle mobil ağlarda. <a href="/blog/why-does-my-ip-show-the-wrong-location">IP adresim neden yanlış konumu gösteriyor?</a> yazısı bunun nedenini açıklar.</li>
+  <li><strong>Sağlayıcı</strong>: evet, çünkü adres ona kayıtlıdır.</li>
+  <li><strong>Bağlantı türü</strong>: ev, mobil ağ, veri merkezi veya bilinen bir proxy.</li>
+</ul>
+<p>Adınızı ya da ev adresinizi ele vermez. Adresi bir sözleşmeyle yalnızca sağlayıcınız ilişkilendirebilir ve bu bilgiyi ülkenizin yasasına göre yetkili makamlara verir.</p>
+
+<h2>IP adresiniz nasıl değiştirilir?</h2>
+<ol>
+  <li><strong>Router'ı yeniden başlatın.</strong> Dinamik adreste yenisini alabilirsiniz. Bazı sağlayıcılar router'ın bir süre kapalı kalmasını ister.</li>
+  <li><strong>Ağ değiştirin.</strong> Wi-Fi kapalıyken telefonunuz mobil ağın adresini kullanır.</li>
+  <li><strong>VPN kullanın.</strong> Cihazın tüm trafiği başka bir sunucudan geçer ve onun adresini alır.</li>
+  <li><strong>Proxy kullanın.</strong> Bu, adresi yalnızca tek bir tarayıcı veya program için değiştirir ve ülkeyi seçebilirsiniz. <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-what-is-my-ip" target="_blank" rel="noopener">BuyProxy</a>, 195'ten fazla ülkede GB başına $0.99'dan ev adresleri sunar.</li>
+</ol>
+<p>Sonra sonucu kontrol edin. <a href="/tools/my-ip">IP Adresim Nedir</a> sayfasını yeniden açın ve <a href="/tools/dns-leak">leak testini</a> çalıştırın: sayfanın kendisi proxy üzerinden yüklense bile tarayıcı gerçek adresinizi WebRTC ile ele verebilir.</p>

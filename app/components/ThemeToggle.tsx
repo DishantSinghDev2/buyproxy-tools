@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 
-/** localStorage key for the visitor's pick. The inline script in layout.tsx reads the same key before first paint. */
+/** localStorage key for the visitor's pick. The inline script in lib/theme-script.ts reads the same key before first paint. */
 const STORAGE_KEY = 'theme'
 
 function systemTheme(): 'light' | 'dark' {
@@ -20,7 +20,7 @@ function applyChoice(choice: string | null) {
  * Header button that switches between light and dark. Both icons are rendered and CSS shows the right one, so the
  * server markup never depends on the theme and nothing flashes or mismatches on hydration.
  */
-export default function ThemeToggle() {
+export default function ThemeToggle({ label, title }: { label: string; title: string }) {
   // Keep other open tabs in step when the pick changes in one of them.
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
@@ -49,8 +49,8 @@ export default function ThemeToggle() {
     <button
       type="button"
       onClick={toggle}
-      aria-label="Switch between light and dark theme"
-      title="Switch light / dark theme"
+      aria-label={label}
+      title={title}
       className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-ink-2 hover:text-ink hover:bg-subtle transition-colors"
     >
       {/* Moon in light mode (switches to dark), sun in dark mode (switches to light). */}

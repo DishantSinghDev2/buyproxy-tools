@@ -1,0 +1,188 @@
+<!--
+title: Заголовки прокси X-Forwarded-For, Via, Forwarded
+description: Что раскрывают заголовки прокси X-Forwarded-For, Via и Forwarded. Проверка на локальном прокси: что утекает по HTTP, почему HTTPS это скрывает и как проверить.
+tags: заголовки прокси, x-forwarded-for, анонимность прокси
+date: 2026-12-19
+-->
+<p>Заголовки прокси — это заголовки запроса, которые прокси добавляет, пересылая ваш запрос. <code>X-Forwarded-For</code> содержит IP-адрес, с которого прокси получил запрос, а для прямого прокси это вы. <code>Via</code> сообщает, что запрос обработал прокси, а <code>Forwarded</code> — стандартизированный заголовок, который может нести и то, и другое. Добавить их прокси может только в обычные запросы <code>http://</code>, которые он пересылает; внутри туннеля HTTPS он заголовков не касается.</p>
+<p>Чтобы увидеть, как это выглядит в передаваемых данных, мы написали прямой прокси на 45 строк, отправили через него запросы и записали, что именно дошло до другого конца. Всё выполнялось в macOS с curl 8.7.1 и Python 3.9 в декабре 2026 года. Вывод сокращён, метки времени убраны, а везде, где появлялся публичный IP этого Mac, он заменён адресом из документации 203.0.113.7.</p>
+
+<h2>Прокси на 45 строк, который течёт намеренно</h2>
+<p>Прокси ниже обрабатывает обычный HTTP, пересобирая каждый запрос, а HTTPS обрабатывает, открывая туннель <code>CONNECT</code>. Единственная его настройка — сколько он раскрывает: <code>transparent</code> добавляет <code>Via</code> и <code>X-Forwarded-For</code>, <code>anonymous</code> добавляет только <code>Via</code>, а <code>elite</code> не добавляет ничего.</p>
+<pre><code># mini_proxy.py: учебный прокси, который показывает, что может добавить прокси
+import http.client, select, socket, sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlsplit
+
+MODE = sys.argv[1]  # transparent | anonymous | elite
+HOP_BY_HOP = {"proxy-connection", "proxy-authorization", "connection", "keep-alive"}
+
+class Proxy(BaseHTTPRequestHandler):
+    def do_GET(self):  # обычные адреса http:// приходят в абсолютной форме
+        url = urlsplit(self.path)
+        headers = {k: v for k, v in self.headers.items() if k.lower() not in HOP_BY_HOP}
+        if MODE in ("transparent", "anonymous"):
+            headers["Via"] = "1.1 mini-proxy"
+        if MODE == "transparent":
+            headers["X-Forwarded-For"] = self.client_address[0]
+        up = http.client.HTTPConnection(url.hostname, url.port or 80, timeout=10)
+        up.request("GET", url.path + ("?" + url.query if url.query else ""), headers=headers)
+        resp = up.getresponse()
+        body = resp.read()
+        self.send_response(resp.status)
+        for k, v in resp.getheaders():
+            if k.lower() not in HOP_BY_HOP | {"transfer-encoding", "content-length"}:
+                self.send_header(k, v)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_CONNECT(self):  # адреса https://: открываем туннель и вслепую пересылаем байты
+        host, port = self.path.rsplit(":", 1)
+        remote = socket.create_connection((host, int(port)), timeout=10)
+        self.send_response(200, "Connection established")
+        self.end_headers()
+        pair = {self.connection: remote, remote: self.connection}
+        while True:
+            ready, _, _ = select.select(list(pair), [], [], 10)
+            if not ready:
+                return
+            for s in ready:
+                data = s.recv(65536)
+                if not data:
+                    return
+                pair[s].sendall(data)
+
+ThreadingHTTPServer(("127.0.0.1", 18888), Proxy).serve_forever()</code></pre>
+<p>Он привязан к 127.0.0.1 намеренно. Никогда не запускайте такую игрушку на публичном интерфейсе: открытые прокси постоянно сканируют и после обнаружения используют для злоупотреблений.</p>
+<p>При запущенном <code>python3 mini_proxy.py transparent</code> мы запустили <code>nc -l 127.0.0.1 18080</code> как глупый сервер, который печатает всё, что получает, и отправили запрос через прокси:</p>
+<pre><code>$ curl -x http://127.0.0.1:18888 http://127.0.0.1:18080/
+
+GET / HTTP/1.1
+Accept-Encoding: identity
+Host: 127.0.0.1:18080
+User-Agent: curl/8.7.1
+Accept: */*
+Via: 1.1 mini-proxy
+X-Forwarded-For: 127.0.0.1</code></pre>
+<p>Утечка — две последние строки. <code>127.0.0.1</code> — это просто место, где запускался curl; если бы прокси стоял на удалённом сервере, в этом поле был бы ваш домашний IP. В режиме <code>elite</code> тот же запрос приходит без этих двух строк. Обратите внимание и на первый заголовок: curl никогда не отправлял <code>Accept-Encoding: identity</code>. Его добавил http.client в Python при пересылке. Настоящие прокси тоже меняют запросы такими мелочами (где-то добавляют заголовок по умолчанию, где-то меняют порядок заголовков), и эти различия — ещё одна вещь, которую сервер может сравнить.</p>
+
+<h2>Что говорит каждый заголовок и кто его добавляет</h2>
+<table>
+  <thead>
+    <tr><th>Заголовок</th><th>Обычно добавляют</th><th>Что раскрывает</th><th>Стандарт</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>X-Forwarded-For</code></td><td>Прямые прокси, балансировщики нагрузки, CDN</td><td>IP клиента, а затем каждый прокси по порядку</td><td>Нет; де-факто</td></tr>
+    <tr><td><code>X-Real-IP</code></td><td>В основном обратные прокси nginx</td><td>Один IP клиента</td><td>Нет</td></tr>
+    <tr><td><code>Forwarded</code></td><td>Некоторые прокси и шлюзы</td><td>Клиент (<code>for</code>), прокси (<code>by</code>), хост и протокол</td><td>RFC 7239</td></tr>
+    <tr><td><code>Via</code></td><td>Любой HTTP-прокси, по спецификации</td><td>Что запрос обработал прокси, часто с его именем и программой</td><td>RFC 9110</td></tr>
+    <tr><td><code>Proxy-Connection</code></td><td>Клиент, адресуя его своему прокси</td><td>Использование прокси, если прокси пересылает его дальше</td><td>Нет; RFC 9110 велит его удалять</td></tr>
+    <tr><td><code>CF-Connecting-IP</code>, <code>True-Client-IP</code></td><td>CDN перед сайтом назначения</td><td>IP посетителя, который увидел CDN</td><td>Зависит от поставщика</td></tr>
+  </tbody>
+</table>
+
+<h3>X-Forwarded-For</h3>
+<p>Каждый прокси дописывает адрес, с которого получил запрос, поэтому список читается слева направо от заявленного клиента к самому последнему прокси. Адрес последнего звена, того, которое реально подключено к серверу, в списке отсутствует; сервер видит его как TCP-партнёра. Если в запросе несколько строк <code>X-Forwarded-For</code>, они считаются одним списком по порядку, и <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-For" target="_blank" rel="noopener noreferrer">справочник MDN по X-Forwarded-For</a> прямо говорит, что читать только одну из них недостаточно. Ни один RFC этот заголовок не определяет, поэтому реализации отличаются в пробелах после запятых, портах и формате IPv6.</p>
+
+<h3>Forwarded</h3>
+<p><a href="https://www.rfc-editor.org/rfc/rfc7239.html" target="_blank" rel="noopener noreferrer">RFC 7239</a> (2014) заменил заголовки с X- одним структурированным полем:</p>
+<pre><code>Forwarded: for=192.0.2.43, for=198.51.100.17;by=203.0.113.60;proto=http;host=example.com
+Forwarded: for="[2001:db8:cafe::17]:4711"
+Forwarded: for=_hidden, for=unknown</code></pre>
+<p>Адреса IPv6 нужно брать в кавычки и скобки. Интересно то, что RFC говорит о приватности: заголовок «should be turned off by default», а если прокси всё же использует <code>for</code> или <code>by</code>, то значением по умолчанию SHOULD быть обфусцированный идентификатор (токен, начинающийся с подчёркивания и создаваемый заново для каждого запроса), а не настоящий адрес. Прокси, следующий этим умолчаниям, терял бы гораздо меньше, чем тот, что копирует привычки X-Forwarded-For. На практике так делают немногие, а серверы, для которых это важно, проверяют оба заголовка.</p>
+
+<h3>Via</h3>
+<p>Via — единственный заголовок в этом списке, который требует основная спецификация HTTP. <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-7.6.3" target="_blank" rel="noopener noreferrer">RFC 9110, раздел 7.6.3</a> говорит, что прокси MUST отправлять подходящий Via в каждом пересылаемом сообщении, например <code>Via: 1.0 fred, 1.1 p.example.net</code>. Он допускает псевдоним вместо настоящего имени хоста, а комментарий с названием программы делает необязательным. Так что Via обычно не раскрывает IP, но всегда раскрывает, что прокси есть. Прокси, продаваемые как «элитные», нарушают это правило сознательно.</p>
+
+<h3>Proxy-Connection</h3>
+<p>Этот заголовок приходит от вашего собственного клиента. curl отправляет <code>Proxy-Connection: Keep-Alive</code> прокси с каждым запросом, обычным или <code>CONNECT</code> (см. перехваты ниже). Он никогда не предназначался для передачи дальше прокси, и RFC 9110 включает его в поля, которые посредник SHOULD удалять перед пересылкой. Прокси, который его пропускает, сообщает сайту, что был прокси. Наш игрушечный прокси его убирает, вместе с <code>Proxy-Authorization</code>.</p>
+
+<p>Разные сочетания этих заголовков и описывают метки «прозрачный», «анонимный» и «элитный»; о них рассказано в материале <a href="/blog/proxy-anonymity-levels-explained">уровни анонимности прокси</a>. Остальная часть этой статьи о том, как увидеть заголовки самому.</p>
+
+<h2>Что видит ваш прокси для адресов http:// и https://</h2>
+<p>Чтобы увидеть сторону прокси, мы направили curl на <code>nc</code>, изображающий прокси, с фиктивными учётными данными. Для адреса <code>http://</code> прокси получает запрос целиком:</p>
+<pre><code>$ curl -x http://user:pass@127.0.0.1:18081 http://example.com/
+
+GET http://example.com/ HTTP/1.1
+Host: example.com
+Proxy-Authorization: Basic dXNlcjpwYXNz
+User-Agent: curl/8.7.1
+Accept: */*
+Proxy-Connection: Keep-Alive</code></pre>
+<p>Для адреса <code>https://</code> он получает только просьбу открыть туннель:</p>
+<pre><code>$ curl -x http://user:pass@127.0.0.1:18082 https://example.com/
+
+CONNECT example.com:443 HTTP/1.1
+Host: example.com:443
+Proxy-Authorization: Basic dXNlcjpwYXNz
+User-Agent: curl/8.7.1
+Proxy-Connection: Keep-Alive</code></pre>
+<p>После <code>CONNECT</code> прокси отвечает 200 и, по формулировке RFC 9110, ограничивается «слепой пересылкой» данных в обе стороны. Когда мы запросили <code>https://httpbin.org/headers</code> через прозрачный прокси, в его журнале была одна строка, <code>"CONNECT httpbin.org:443 HTTP/1.1" 200 -</code>, а httpbin получил только <code>Host</code>, <code>User-Agent</code> и <code>Accept</code>. Тот же прокси, тот же режим, утечки нет, потому что заголовки были внутри TLS.</p>
+<p>Отсюда четыре вывода:</p>
+<ul>
+  <li><strong>Проверяйте поведение заголовков по обычному HTTP.</strong> Чистый результат по HTTPS ничего не доказывает о том, что прокси делает с HTTP-трафиком.</li>
+  <li><strong>Прокси с перехватом TLS — исключение.</strong> Корпоративный шлюз, корневой сертификат которого установлен на вашей машине, расшифровывает туннель и может добавить любой заголовок.</li>
+  <li><strong>SOCKS5 передаёт TCP, не разбирая HTTP</strong>, поэтому стандартные серверы SOCKS5 не добавляют этих заголовков ни в одном из протоколов. Компромиссы разобраны в материале <a href="/blog/socks5-vs-http-proxy">SOCKS5 или HTTP прокси</a>.</li>
+  <li><strong>Basic-аутентификация — это кодирование, а не шифрование.</strong> <code>dXNlcjpwYXNz</code> — это base64 от <code>user:pass</code>. При обычном HTTP-соединении с прокси любой на пути между вами и прокси может это прочитать.</li>
+</ul>
+
+<h2>Почему онлайн-проверка может назвать текущий прокси элитным</h2>
+<p>Любая проверка заголовков зависит от эхо-сервера, который сообщает, что пришло, а публичные эхо-сервисы показывают не всё. Вот тот же прозрачный прокси против трёх адресов эхо-сервисов по обычному HTTP:</p>
+<pre><code>$ curl -x http://127.0.0.1:18888 http://httpbin.org/headers
+{
+  "headers": {
+    "Accept": "*/*",
+    "Accept-Encoding": "identity",
+    "Host": "httpbin.org",
+    "User-Agent": "curl/8.7.1"
+  }
+}
+
+$ curl -x http://127.0.0.1:18888 "http://httpbin.org/headers?show_env=1"
+{
+  "headers": {
+    "Accept": "*/*",
+    "Accept-Encoding": "identity",
+    "Host": "httpbin.org",
+    "User-Agent": "curl/8.7.1",
+    "Via": "1.1 mini-proxy",
+    "X-Forwarded-For": "127.0.0.1,203.0.113.7",
+    "X-Forwarded-Proto": "http"
+  }
+}
+
+$ curl -x http://127.0.0.1:18888 http://postman-echo.com/headers
+{"headers":{"host":"postman-echo.com","x-forwarded-proto":"https","via":"1.1 mini-proxy","accept":"*/*","user-agent":"curl/8.7.1","accept-encoding":"gzip"}}</code></pre>
+<p>httpbin.org убрал и <code>Via</code>, и <code>X-Forwarded-For</code> из <code>/headers</code> и показал их только с <code>?show_env=1</code>. postman-echo.com показал <code>Via</code>, но отбросил <code>X-Forwarded-For</code>. А вывод с <code>show_env</code> показывает обратную проблему: балансировщик нагрузки самого httpbin дописал адрес, который увидел (203.0.113.7), поэтому <code>X-Forwarded-For</code> был бы там и при совершенно чистом прокси. Проверка одного лишь наличия имени заголовка на эхо-сервисе за CDN ненадёжна в обе стороны.</p>
+<p>Это важно для того, как читать наши собственные инструменты:</p>
+<ul>
+  <li><strong><a href="/tools/proxy-tester">Проверка прокси</a>:</strong> она проверяет HTTP-, SOCKS4- и SOCKS5-прокси, запрашивая через них <code>http://ip-api.com/json</code>, и показывает выходной IP, страну, город, провайдера и время ответа. Эта часть говорит, работает ли прокси и с какого IP он выходит. HTTP-прокси получают обычные запросы прямого прокси (<code>GET http://...</code>, как их отправляет браузер), так что у прокси есть все возможности добавить заголовки. Метка анонимности определяется ещё двумя запросами через прокси, к <code>http://httpbin.org/headers</code> и <code>http://postman-echo.com/headers</code>; проверка объединяет имена заголовков, которые вернули оба, и ждёт второй ответ до 1,5 секунды после первого. <code>X-Forwarded-For</code>, <code>X-Real-IP</code> или <code>Forwarded</code> означают «прозрачный»; <code>Via</code>, <code>X-Proxy-ID</code> или любой заголовок <code>Proxy-*</code> означают «анонимный»; отсутствие всех означает «элитный»; если не ответил ни один, результат «неизвестно». Оцениваются имена заголовков, а не значения. Читайте метку с оглядкой на результаты эхо-сервисов выше: оба сервиса убирают <code>X-Forwarded-For</code> и <code>X-Real-IP</code> перед ответом, поэтому прокси, который добавляет только <code>X-Forwarded-For</code>, получит «элитный». Когда мы запустили код проверки против игрушечного прокси в прозрачном режиме, он оценил его как «анонимный» по <code>Via</code>, который пропустил postman-echo. «Элитный» означает, что на этих двух эхо-сервисах ничего не появилось, а не что прокси доказанно чист; доказательство — тест в следующем разделе.</li>
+  <li><strong><a href="/tools/headers">HTTP-заголовки</a>:</strong> инструмент перечисляет все заголовки запроса, дошедшие до нашего сервера из вашего браузера, и выделяет двенадцать имён, связанных с прокси, включая <code>X-Forwarded-For</code>, <code>X-Real-IP</code>, <code>Forwarded</code>, <code>Via</code>, <code>Proxy-Connection</code>, <code>X-Proxy-ID</code>, <code>CF-Connecting-IP</code> и <code>True-Client-IP</code>. Этот сайт работает за CDN и балансировщиком нагрузки, которые добавляют <code>X-Forwarded-For</code>, <code>CF-Connecting-IP</code> и <code>True-Client-IP</code> к каждому запросу, поэтому инструмент насчитывает эти три и без прокси. Важны их значения: при включённом прокси в них должны быть выходной IP прокси и адреса нашей границы, но никогда ваш домашний IP. Кроме того, браузер обращается к инструменту по HTTPS, поэтому он проверяет, что отправляют ваш браузер и расширения и какой IP пришёл, а не то, что HTTP-прокси внедрил бы в обычный HTTP-трафик.</li>
+</ul>
+
+<h2>Окончательный тест: эхо-сервер под вашим контролем</h2>
+<p>Чтобы получить настоящий ответ о конкретном прокси, посмотрите исходный запрос на машине, которая принадлежит вам. Подойдёт любой небольшой VPS:</p>
+<ol>
+  <li>При выключенном прокси запомните свой настоящий IP на странице <a href="/tools/my-ip">Мой IP-адрес</a>, чтобы его узнать.</li>
+  <li>На сервере откройте порт в фаерволе и выполните <code>nc -l 8080</code>. BSD netcat, как в macOS, принимает такую форму; традиционному netcat в некоторых дистрибутивах Linux нужно <code>nc -l -p 8080</code>.</li>
+  <li>С вашей машины отправьте обычный HTTP-запрос через прокси: <code>curl -x http://user:pass@proxy-host:port http://your-server-ip:8080/</code></li>
+  <li>Прочитайте, что напечатал netcat, затем нажмите Ctrl+C на обоих концах (netcat никогда не отвечает, поэтому curl ждёт).</li>
+</ol>
+<p>Ищите свой настоящий IP где угодно в выводе, в любом заголовке. Затем ищите <code>Via</code>, <code>Forwarded</code>, <code>X-Forwarded-For</code>, <code>X-Real-IP</code>, <code>Proxy-Connection</code>, <code>X-Proxy-ID</code> и более редкие имена адреса клиента, такие как <code>Client-IP</code> или <code>X-Originating-IP</code>. Значение-заглушка тоже считается: <code>X-Forwarded-For: unknown</code> скрывает ваш адрес, но сообщает сайту, что прокси был. Если провайдер ротирует выходные IP, повторите тест несколько раз, потому что каждый запрос может пойти другим путём. О проблемах с доступностью, аутентификацией и таймаутами читайте в материале <a href="/blog/how-to-test-if-your-proxy-is-working">как проверить прокси на работоспособность</a>.</p>
+<p>Если прокси — ваш собственный Squid, умолчания объясняет его документация: <a href="https://www.squid-cache.org/Doc/config/forwarded_for/" target="_blank" rel="noopener noreferrer"><code>forwarded_for</code></a> по умолчанию <code>on</code> и добавляет IP клиента; <code>off</code> заменяет его на <code>unknown</code>; <code>delete</code> удаляет заголовок; <code>truncate</code> оставляет только IP клиента. Директива <code>via</code> тоже включена по умолчанию. Поэтому свежеустановленный Squid остаётся прозрачным прокси, пока вы не зададите <code>forwarded_for delete</code> и <code>via off</code>.</p>
+
+<h2>Как читать X-Forwarded-For на своём сервере, чтобы вас не обманули</h2>
+<p>Взглянем с другой стороны: если вы управляете сайтом, любой клиент может отправить любой заголовок. Посмотрим, что происходит от одного запроса с выдуманным значением:</p>
+<pre><code>$ curl -H "X-Forwarded-For: 192.0.2.55" "https://httpbin.org/headers?show_env=1"
+    "X-Forwarded-For": "192.0.2.55,203.0.113.7",</code></pre>
+<p>Балансировщик нагрузки httpbin дописал настоящий адрес клиента, а не заменил заголовок, и это распространённое поведение; Cloudflare описывает то же дописывание для запросов, которые приходят с уже заданным X-Forwarded-For. Приложение, которое доверяет самой левой записи, запишет в журнал, ограничит по частоте или внесёт в список разрешённых <code>192.0.2.55</code>, адрес, который клиент просто напечатал. Так обходят ограничения по IP и списки разрешённых для админки.</p>
+<p>Решение — читать список справа и доверять только записям, добавленным прокси под вашим контролем. MDN описывает два способа: считать свои прокси (при одном балансировщике нагрузки самая правая запись — клиент) или вести список доверенных диапазонов прокси и идти справа, пропуская их, до первого адреса, которому вы не доверяете. Второе делает <a href="https://nginx.org/en/docs/http/ngx_http_realip_module.html" target="_blank" rel="noopener noreferrer">модуль realip</a> в nginx:</p>
+<pre><code>set_real_ip_from 10.0.0.0/8;     # ваши балансировщики нагрузки
+real_ip_header   X-Forwarded-For;
+real_ip_recursive on;            # пропускать доверенные адреса справа</code></pre>
+<p>В Express <code>app.set('trust proxy', 1)</code> доверяет ровно одному звену перед приложением. За CDN принимайте <code>CF-Connecting-IP</code> или <code>True-Client-IP</code> только для соединений из опубликованных диапазонов этого CDN и позаботьтесь, чтобы до исходного сервера нельзя было добраться иначе.</p>
+<p>Для пользователей прокси отсюда два урока. Самому добавить поддельный <code>X-Forwarded-For</code> редко удаётся обмануть сайт с такой настройкой. А прозрачный прокси вредит даже на хорошо настроенном сайте: сайт считает клиентом прокси, но ваш настоящий IP всё равно лежит в заголовке для его журналов и антифрод-систем.</p>
+
+<h2>Проверка точки доступа BuyProxy тем же способом</h2>
+<p>Поведение заголовков зависит от шлюза, к которому вы подключаетесь, поэтому у любого провайдера, включая BuyProxy, запускайте тест с эхо-сервером, прежде чем ему доверять. BuyProxy (buyproxy.org) продаёт по ГБ <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-proxy-headers-x-forwarded-for-via-forwarded" target="_blank" rel="noopener">резидентные прокси</a> от $0.99/GB, <a href="https://www.buyproxy.org/datacenter-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-proxy-headers-x-forwarded-for-via-forwarded" target="_blank" rel="noopener">серверные прокси</a> от $0.99/GB, ротируемые ISP-прокси от $1.49/GB и IPv6-прокси от $0.29/GB (полный список на <a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-proxy-headers-x-forwarded-for-via-forwarded" target="_blank" rel="noopener">странице с ценами</a>). Они поддерживают HTTP, HTTPS и SOCKS5 с аутентификацией по логину и паролю, поэтому обработку HTTP-заголовков можно полностью исключить, используя SOCKS5 или цели <code>https://</code>. Пополнение от $5, картой или криптовалютой, кредиты не сгорают.</p>

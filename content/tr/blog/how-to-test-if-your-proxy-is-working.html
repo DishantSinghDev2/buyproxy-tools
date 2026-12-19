@@ -1,0 +1,67 @@
+<!--
+title: Proxy Test: Proxy'nizin Çalıştığını Anlamanın 3 Yolu
+description: Proxy'yi online, curl ile veya tarayıcıda kontrol edin: çalışıyor mu, trafik üzerinden geçiyor mu, IP'nizi gizliyor mu? Her hata mesajının anlamı da burada.
+tags: proxy test, proxy kontrol, nasıl yapılır
+date: 2026-12-19
+-->
+<p>Bir proxy üç farklı şekilde bozulabilir. Ölü olabilir, çalışıyor olup programınızın onu sessizce yok saymasına yol açabilir ya da çalışıp yine de gerçek IP adresinizi iletebilir. İyi bir proxy testi üç soruya da yanıt verir ve yaklaşık bir dakika sürer.</p>
+
+<h2>Yöntem 1: online proxy kontrol aracı</h2>
+<p>En hızlı yol budur ve kendi bilgisayarınızın ayarlarına bağlı değildir. <a href="/tools/proxy-tester">Proxy test aracımız</a> bir sunucudan bağlanır, proxy üzerinden istek gönderir ve karşı tarafa ne çıktığını gösterir.</p>
+<ol>
+  <li><a href="/tools/proxy-tester">Proxy test aracını</a> açın ve host ile portu girin.</li>
+  <li>Proxy'nin kullanıcı adı ve şifresi varsa ekleyin, protokolü seçin.</li>
+  <li><strong>Proxy'yi Test Et</strong> düğmesine tıklayın.</li>
+  <li>Çıkış IP'sini, gecikmeyi ve anonimlik seviyesini okuyun.</li>
+</ol>
+<p>Çıkış IP'si ödediğiniz ülkeye ve ağa aitse proxy işini yapıyordur. Bilmeniz gereken tek sınır şu: sağlayıcınız yalnızca kendi panelinde izin verdiğiniz IP adreslerinden bağlantı kabul ediyorsa, proxy sağlam olsa bile online araç reddedilir. Bu durumda yöntem 2'yi kullanın.</p>
+
+<h2>Yöntem 2: curl</h2>
+<p>curl, kendi makinenizde ne olduğunu gösterir. Önce normal adresinize, sonra proxy üzerinden görünen adrese bakın:</p>
+<pre><code>curl https://api.ipify.org
+curl -x http://username:password@proxy-host:8080 https://api.ipify.org</code></pre>
+<p>İki yanıt farklı olmalıdır. SOCKS5 için <code>socks5h</code> yazın (sonunda h var); böylece alan adını sizin bilgisayarınız değil proxy sorgular:</p>
+<pre><code>curl -x socks5h://username:password@proxy-host:1080 https://api.ipify.org</code></pre>
+<p>Bir şey ters giderse <code>-v</code> ekleyin. Çıktı, proxy'ye bağlantının mı yoksa onun ardındaki isteğin mi başarısız olduğunu gösterir. <code>@</code> veya <code>:</code> gibi özel karakterler içeren bir şifrenin URL kodlamasıyla yazılması gerekir, yoksa curl adresi yanlış yerden böler.</p>
+
+<h2>Yöntem 3: tarayıcıda</h2>
+<p>Proxy'yi tarayıcı veya sistem ayarlarına girin ve <a href="/tools/my-ip">IP Adresim Nedir</a> sayfamızı açın. Proxy'nin adresini ve sağlayıcısını göstermelidir. Sonra <a href="/tools/dns-leak">leak testini</a> açın: tüm sayfalar proxy üzerinden yüklense bile tarayıcı gerçek adresinizi WebRTC ile ele verebilir.</p>
+
+<h2>Proxy anonim mi?</h2>
+<p>Proxy isteğinize header ekleyebilir. Hangilerini eklediği seviyesini belirler:</p>
+<ul>
+  <li><strong>Elite</strong>: hiçbir header proxy'den söz etmez.</li>
+  <li><strong>Anonim</strong>: <code>Via</code> gibi bir header proxy kullanıldığını gösterir ama IP adresiniz iletilmez.</li>
+  <li><strong>Şeffaf</strong>: gerçek IP adresiniz <code>X-Forwarded-For</code> içinde iletilir.</li>
+</ul>
+<p>Bu yalnızca düz HTTP istekleri için geçerlidir. HTTPS sayfalarında proxy şifreli bir tünel geçirir ve hiçbir şey ekleyemez. Ayrıntılar <a href="/blog/proxy-anonymity-levels-explained">proxy anonimlik seviyeleri</a> rehberimizde.</p>
+
+<h2>Hata mesajları ne anlama gelir?</h2>
+<h3>Connection refused</h3>
+<p>Bir şey yanıt verdi ve hayır dedi: port kapalı ya da proxy programı çalışmıyor. Portu sağlayıcınızın panelindekiyle karşılaştırın, sonra <a href="/tools/port-scanner">port tarama aracıyla</a> kontrol edin.</p>
+<h3>Timeout</h3>
+<p>Hiç yanıt gelmedi. Ya host yanlıştır, ya bir güvenlik duvarı paketleri düşürüyordur, ya da proxy sizin süre sınırınız için fazla yavaştır. Residential ve mobil proxy'lerde birini bırakmadan önce 30 saniye deneyin.</p>
+<h3>407 Proxy Authentication Required</h3>
+<p>Proxy çalışıyor ama girişinizi kabul etmiyor. Kullanıcı adını ve şifreyi yeniden kopyalayın; sağlayıcınızın bunun yerine IP izin listesiyle çalışıp çalışmadığını da kontrol edin.</p>
+<h3>Çıkış IP'si sizin kendi IP'niz</h3>
+<p>Programınız proxy'yi kullanmıyor. Bu, sistem ayarını yok sayan uygulamalarda ve ortam değişkenleri yalnızca <code>http</code> için ayarlanıp <code>https</code> için ayarlanmadığında sık görülür. Aynı proxy'yi curl ile test edin: curl farklı bir IP gösteriyorsa hata programın ayarlarındadır.</p>
+<h3>Çıkış IP'si sürekli değişiyor</h3>
+<p>Rotating proxy böyle çalışır. Aynı adrese birkaç dakika ihtiyacınız varsa sticky oturum kullanın; bkz. <a href="/blog/rotating-vs-sticky-proxy-sessions">rotating ve sticky oturumlar</a>.</p>
+
+<h2>Bütün bir listeyi test etmek</h2>
+<p><a href="/tools/proxy-tester">Proxy test aracını</a> <strong>Toplu</strong> moduna alın ve satır başına bir tane olacak şekilde en fazla 100 proxy yapıştırın. On ila yirmi thread iyi bir başlangıçtır. Residential proxy'ler için zaman aşımını 15 ila 30 saniyeye ayarlayın. Rotating havuzda 1 ila 2 saniyelik bekleme ekleyin; böylece havuz farklı adresler verebilir. Sonra çalışan proxy'lere göre süzün ve TXT veya CSV olarak dışa aktarın.</p>
+<p>Bir proxy'yi tek bir hatadan sonra silmeyin. Residential havuzda tek bir başarısız istek çoğunlukla o çıkışın çevrimdışı olduğu anlamına gelir; bir sonraki denemede başka bir çıkış alırsınız.</p>
+
+<h2>Sonuç nasıl okunur?</h2>
+<table>
+  <thead>
+    <tr><th>Alan</th><th>Görmek istediğiniz</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Çıkış IP'si</td><td>Kendi adresiniz değil ve sipariş ettiğiniz ülkede</td></tr>
+    <tr><td>Gecikme</td><td>Test aracı her seferinde yeni bir bağlantı açar; bu yüzden birkaç yüz milisaniye normaldir, residential proxy'lerde 1 ila 2 saniye de sık görülür</td></tr>
+    <tr><td>ISP</td><td>Residential proxy'lerde veri merkezi değil, bir ev internet sağlayıcısı</td></tr>
+    <tr><td>Anonimlik</td><td>Elite</td></tr>
+  </tbody>
+</table>
+<p>Bir liste ikinci ve üçüncü çalıştırmada da tekrar tekrar başarısız oluyorsa sorun listededir. Özellikle ücretsiz proxy listeleri çoğunlukla ölü kayıtlardan oluşur. <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-how-to-test" target="_blank" rel="noopener">BuyProxy</a>, HTTP, HTTPS ve SOCKS5 üzerinden GB başına $0.99'dan residential proxy satar ve kredilerin süresi dolmaz; bu yüzden daha fazlasını almadan önce küçük bir miktarı bu rehberle kontrol edebilirsiniz.</p>

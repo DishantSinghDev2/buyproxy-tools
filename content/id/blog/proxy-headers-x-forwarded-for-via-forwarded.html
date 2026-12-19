@@ -1,0 +1,188 @@
+<!--
+title: Header Proxy X-Forwarded-For, Via, Forwarded: Diuji
+description: Apa yang dibuka header proxy X-Forwarded-For, Via, dan Forwarded, diuji dengan proxy lokal: yang bocor lewat HTTP, mengapa HTTPS menyembunyikannya.
+tags: header proxy, x-forwarded-for, anonimitas proxy
+date: 2026-12-19
+-->
+<p>Header proxy adalah header permintaan yang ditambahkan proxy saat meneruskan permintaan Anda. <code>X-Forwarded-For</code> membawa alamat IP asal permintaan yang diterima proxy, yang pada forward proxy berarti Anda. <code>Via</code> mengumumkan bahwa sebuah proxy menangani permintaan, dan <code>Forwarded</code> adalah header standar yang bisa membawa keduanya. Proxy hanya bisa menambahkannya pada permintaan <code>http://</code> biasa yang diteruskannya; di dalam terowongan HTTPS ia tidak pernah menyentuh header.</p>
+<p>Untuk melihat tampilannya di kabel, kami menulis forward proxy 45 baris, mengirim permintaan lewatnya, dan mencatat persis apa yang tiba di ujung lain. Semuanya dijalankan di macOS dengan curl 8.7.1 dan Python 3.9 pada Desember 2026. Keluarannya dipangkas, stempel waktu dihapus, dan di mana pun IP publik Mac ini muncul, diganti dengan alamat dokumentasi 203.0.113.7.</p>
+
+<h2>Proxy 45 baris yang sengaja bocor</h2>
+<p>Proxy di bawah ini menangani HTTP biasa dengan menyusun ulang setiap permintaan dan menangani HTTPS dengan membuka terowongan <code>CONNECT</code>. Satu-satunya pengaturannya adalah seberapa banyak yang dibukanya: <code>transparent</code> menambahkan <code>Via</code> dan <code>X-Forwarded-For</code>, <code>anonymous</code> hanya menambahkan <code>Via</code>, dan <code>elite</code> tidak menambahkan apa pun.</p>
+<pre><code># mini_proxy.py: proxy mainan yang menunjukkan apa yang bisa ditambahkan proxy
+import http.client, select, socket, sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlsplit
+
+MODE = sys.argv[1]  # transparent | anonymous | elite
+HOP_BY_HOP = {"proxy-connection", "proxy-authorization", "connection", "keep-alive"}
+
+class Proxy(BaseHTTPRequestHandler):
+    def do_GET(self):  # URL http:// biasa datang dalam bentuk absolut
+        url = urlsplit(self.path)
+        headers = {k: v for k, v in self.headers.items() if k.lower() not in HOP_BY_HOP}
+        if MODE in ("transparent", "anonymous"):
+            headers["Via"] = "1.1 mini-proxy"
+        if MODE == "transparent":
+            headers["X-Forwarded-For"] = self.client_address[0]
+        up = http.client.HTTPConnection(url.hostname, url.port or 80, timeout=10)
+        up.request("GET", url.path + ("?" + url.query if url.query else ""), headers=headers)
+        resp = up.getresponse()
+        body = resp.read()
+        self.send_response(resp.status)
+        for k, v in resp.getheaders():
+            if k.lower() not in HOP_BY_HOP | {"transfer-encoding", "content-length"}:
+                self.send_header(k, v)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_CONNECT(self):  # URL https://: buka terowongan dan teruskan byte apa adanya
+        host, port = self.path.rsplit(":", 1)
+        remote = socket.create_connection((host, int(port)), timeout=10)
+        self.send_response(200, "Connection established")
+        self.end_headers()
+        pair = {self.connection: remote, remote: self.connection}
+        while True:
+            ready, _, _ = select.select(list(pair), [], [], 10)
+            if not ready:
+                return
+            for s in ready:
+                data = s.recv(65536)
+                if not data:
+                    return
+                pair[s].sendall(data)
+
+ThreadingHTTPServer(("127.0.0.1", 18888), Proxy).serve_forever()</code></pre>
+<p>Proxy ini sengaja terikat ke 127.0.0.1. Jangan pernah menjalankan mainan seperti ini di antarmuka publik: proxy terbuka dipindai terus-menerus dan disalahgunakan begitu ditemukan.</p>
+<p>Dengan <code>python3 mini_proxy.py transparent</code> berjalan, kami memulai <code>nc -l 127.0.0.1 18080</code> sebagai server bodoh yang mencetak apa pun yang diterimanya, lalu mengirim permintaan lewat proxy:</p>
+<pre><code>$ curl -x http://127.0.0.1:18888 http://127.0.0.1:18080/
+
+GET / HTTP/1.1
+Accept-Encoding: identity
+Host: 127.0.0.1:18080
+User-Agent: curl/8.7.1
+Accept: */*
+Via: 1.1 mini-proxy
+X-Forwarded-For: 127.0.0.1</code></pre>
+<p>Dua baris terakhir adalah kebocorannya. <code>127.0.0.1</code> hanyalah tempat curl dijalankan; dengan proxy di server jauh, kolom itu akan berisi IP rumah Anda. Pada mode <code>elite</code>, permintaan yang sama tiba tanpa dua baris itu. Perhatikan juga header pertama: curl tidak pernah mengirim <code>Accept-Encoding: identity</code>. http.client milik Python yang menambahkannya saat meneruskan. Software proxy sungguhan juga mengubah permintaan dengan cara kecil seperti ini (header bawaan di sini, urutan header yang berbeda di sana), dan perbedaan itu satu hal lagi yang bisa dibandingkan server.</p>
+
+<h2>Apa yang dikatakan tiap header dan siapa yang menambahkannya</h2>
+<table>
+  <thead>
+    <tr><th>Header</th><th>Biasanya ditambahkan oleh</th><th>Yang diungkapkannya</th><th>Standar</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>X-Forwarded-For</code></td><td>Forward proxy, load balancer, CDN</td><td>IP klien, lalu setiap proxy secara berurutan</td><td>Tidak ada; de facto</td></tr>
+    <tr><td><code>X-Real-IP</code></td><td>Terutama reverse proxy nginx</td><td>Satu IP klien</td><td>Tidak ada</td></tr>
+    <tr><td><code>Forwarded</code></td><td>Sebagian proxy dan gateway</td><td>Klien (<code>for</code>), proxy (<code>by</code>), host, dan protokol</td><td>RFC 7239</td></tr>
+    <tr><td><code>Via</code></td><td>Proxy HTTP mana pun, menurut spesifikasi</td><td>Bahwa sebuah proxy menangani permintaan, sering beserta nama dan software-nya</td><td>RFC 9110</td></tr>
+    <tr><td><code>Proxy-Connection</code></td><td>Klien, ditujukan ke proxy-nya</td><td>Pemakaian proxy, jika proxy meneruskannya</td><td>Tidak ada; RFC 9110 menyuruh menghapusnya</td></tr>
+    <tr><td><code>CF-Connecting-IP</code>, <code>True-Client-IP</code></td><td>CDN di depan situs tujuan</td><td>IP pengunjung yang dilihat CDN</td><td>Khusus vendor</td></tr>
+  </tbody>
+</table>
+
+<h3>X-Forwarded-For</h3>
+<p>Setiap proxy menambahkan alamat asal permintaan yang diterimanya, jadi daftarnya terbaca dari kiri ke kanan, dari klien yang diklaim sampai proxy terbaru. Alamat hop terakhir, yang benar-benar tersambung ke server, tidak ada di daftar; server melihatnya sebagai peer TCP. Jika sebuah permintaan membawa beberapa baris <code>X-Forwarded-For</code>, semuanya dihitung sebagai satu daftar berurutan, dan <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-For" target="_blank" rel="noopener noreferrer">referensi X-Forwarded-For di MDN</a> menegaskan bahwa membaca hanya salah satunya tidak cukup. Tidak ada RFC yang mendefinisikan header ini, itulah sebabnya implementasi berbeda soal spasi setelah koma, port, dan format IPv6.</p>
+
+<h3>Forwarded</h3>
+<p><a href="https://www.rfc-editor.org/rfc/rfc7239.html" target="_blank" rel="noopener noreferrer">RFC 7239</a> (2014) menggantikan header X- dengan satu field terstruktur:</p>
+<pre><code>Forwarded: for=192.0.2.43, for=198.51.100.17;by=203.0.113.60;proto=http;host=example.com
+Forwarded: for="[2001:db8:cafe::17]:4711"
+Forwarded: for=_hidden, for=unknown</code></pre>
+<p>Alamat IPv6 harus diberi tanda kutip dan kurung siku. Bagian yang menarik adalah apa yang dikatakan RFC itu tentang privasi: header ini "should be turned off by default", dan ketika proxy memakai <code>for</code> atau <code>by</code>, nilai bawaannya SHOULD berupa pengenal yang disamarkan (token berawalan garis bawah, dibuat baru untuk setiap permintaan), bukan alamat asli. Proxy yang mengikuti bawaan itu akan membocorkan jauh lebih sedikit daripada yang meniru kebiasaan X-Forwarded-For. Dalam praktik, sedikit yang melakukannya, dan server yang peduli memeriksa kedua header.</p>
+
+<h3>Via</h3>
+<p>Via adalah satu-satunya header di daftar ini yang diwajibkan spesifikasi HTTP inti. <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-7.6.3" target="_blank" rel="noopener noreferrer">RFC 9110, bagian 7.6.3</a> menyatakan proxy MUST mengirim Via yang sesuai pada setiap pesan yang diteruskannya, misalnya <code>Via: 1.0 fred, 1.1 p.example.net</code>. RFC itu mengizinkan nama samaran sebagai pengganti nama host asli, dan menjadikan komentar software opsional. Jadi Via biasanya tidak mengungkap IP, tetapi selalu mengungkap bahwa ada proxy. Proxy yang dijual sebagai "elite" melanggar aturan ini dengan sengaja.</p>
+
+<h3>Proxy-Connection</h3>
+<p>Yang satu ini berasal dari klien Anda sendiri. curl mengirim <code>Proxy-Connection: Keep-Alive</code> ke proxy pada setiap permintaan, biasa maupun <code>CONNECT</code> (lihat tangkapan di bawah). Header ini tidak pernah dimaksudkan keluar dari proxy, dan RFC 9110 mencantumkannya di antara field yang SHOULD dihapus perantara sebelum meneruskan. Proxy yang meneruskannya memberi tahu situs bahwa ada proxy yang terlibat. Proxy mainan kami menghapusnya, bersama <code>Proxy-Authorization</code>.</p>
+
+<p>Kombinasi header-header ini yang digambarkan label transparent, anonymous, dan elite; <a href="/blog/proxy-anonymity-levels-explained">penjelasan tingkat anonimitas proxy</a> membahas label itu. Sisa tulisan ini tentang melihat header itu sendiri.</p>
+
+<h2>Apa yang dilihat proxy Anda untuk URL http:// dan https://</h2>
+<p>Untuk melihat sisi proxy, kami mengarahkan curl ke <code>nc</code> yang berpura-pura menjadi proxy, dengan kredensial tiruan. Untuk URL <code>http://</code>, proxy menerima permintaan lengkap:</p>
+<pre><code>$ curl -x http://user:pass@127.0.0.1:18081 http://example.com/
+
+GET http://example.com/ HTTP/1.1
+Host: example.com
+Proxy-Authorization: Basic dXNlcjpwYXNz
+User-Agent: curl/8.7.1
+Accept: */*
+Proxy-Connection: Keep-Alive</code></pre>
+<p>Untuk URL <code>https://</code>, ia hanya menerima permintaan membuka terowongan:</p>
+<pre><code>$ curl -x http://user:pass@127.0.0.1:18082 https://example.com/
+
+CONNECT example.com:443 HTTP/1.1
+Host: example.com:443
+Proxy-Authorization: Basic dXNlcjpwYXNz
+User-Agent: curl/8.7.1
+Proxy-Connection: Keep-Alive</code></pre>
+<p>Setelah <code>CONNECT</code>, proxy menjawab 200 dan, dalam kata-kata RFC 9110, membatasi diri pada "blind forwarding" data ke dua arah. Saat kami mengambil <code>https://httpbin.org/headers</code> lewat proxy transparent, lognya menampilkan satu baris, <code>"CONNECT httpbin.org:443 HTTP/1.1" 200 -</code>, dan httpbin hanya menerima <code>Host</code>, <code>User-Agent</code> dan <code>Accept</code>. Proxy yang sama, mode yang sama, tidak ada kebocoran, karena header-nya berada di dalam TLS.</p>
+<p>Empat konsekuensi menyusul:</p>
+<ul>
+  <li><strong>Uji perilaku header lewat HTTP biasa.</strong> Hasil bersih lewat HTTPS tidak membuktikan apa pun tentang apa yang dilakukan proxy pada lalu lintas HTTP.</li>
+  <li><strong>Proxy yang mencegat TLS adalah pengecualian.</strong> Gateway perusahaan yang sertifikat root-nya terpasang di mesin Anda mendekripsi terowongan dan bisa menambahkan header apa pun yang disukainya.</li>
+  <li><strong>SOCKS5 merelai TCP tanpa mengurai HTTP</strong>, jadi server SOCKS5 standar tidak menambahkan header-header ini pada kedua protokol. <a href="/blog/socks5-vs-http-proxy">SOCKS5 vs proxy HTTP</a> membahas untung ruginya.</li>
+  <li><strong>Basic auth itu encoding, bukan enkripsi.</strong> <code>dXNlcjpwYXNz</code> adalah base64 untuk <code>user:pass</code>. Pada koneksi HTTP biasa ke proxy, siapa pun di jalur antara Anda dan proxy bisa membacanya.</li>
+</ul>
+
+<h2>Mengapa checker online bisa menyebut proxy yang bocor sebagai elite</h2>
+<p>Setiap pengecekan header bergantung pada server echo yang melaporkan apa yang tiba, dan layanan echo publik tidak menampilkan semuanya. Berikut proxy transparent yang sama terhadap tiga URL echo HTTP biasa:</p>
+<pre><code>$ curl -x http://127.0.0.1:18888 http://httpbin.org/headers
+{
+  "headers": {
+    "Accept": "*/*",
+    "Accept-Encoding": "identity",
+    "Host": "httpbin.org",
+    "User-Agent": "curl/8.7.1"
+  }
+}
+
+$ curl -x http://127.0.0.1:18888 "http://httpbin.org/headers?show_env=1"
+{
+  "headers": {
+    "Accept": "*/*",
+    "Accept-Encoding": "identity",
+    "Host": "httpbin.org",
+    "User-Agent": "curl/8.7.1",
+    "Via": "1.1 mini-proxy",
+    "X-Forwarded-For": "127.0.0.1,203.0.113.7",
+    "X-Forwarded-Proto": "http"
+  }
+}
+
+$ curl -x http://127.0.0.1:18888 http://postman-echo.com/headers
+{"headers":{"host":"postman-echo.com","x-forwarded-proto":"https","via":"1.1 mini-proxy","accept":"*/*","user-agent":"curl/8.7.1","accept-encoding":"gzip"}}</code></pre>
+<p>httpbin.org menyaring <code>Via</code> dan <code>X-Forwarded-For</code> dari <code>/headers</code> dan hanya menampilkannya dengan <code>?show_env=1</code>. postman-echo.com menampilkan <code>Via</code> tetapi membuang <code>X-Forwarded-For</code>. Dan keluaran <code>show_env</code> menunjukkan masalah sebaliknya: load balancer httpbin sendiri menambahkan alamat yang dilihatnya (203.0.113.7), jadi <code>X-Forwarded-For</code> akan ada walaupun proxy-nya sepenuhnya bersih. Mengecek hanya apakah nama sebuah header ada pada echo di balik CDN itu tidak andal ke dua arah.</p>
+<p>Itu penting untuk cara Anda membaca alat kami sendiri:</p>
+<ul>
+  <li><strong><a href="/tools/proxy-tester">Cek Proxy</a>:</strong> alat ini menguji proxy HTTP, SOCKS4 dan SOCKS5 dengan meminta <code>http://ip-api.com/json</code> lewat proxy itu dan melaporkan IP keluar, negara, kota, ISP, dan waktu respons. Bagian itu memberi tahu apakah proxy berfungsi dan dari IP mana ia keluar. Proxy HTTP menerima permintaan forward-proxy biasa (<code>GET http://...</code>, seperti cara browser mengirimnya), jadi proxy punya setiap kesempatan untuk menambahkan header. Label anonimitas berasal dari dua permintaan lagi lewat proxy, ke <code>http://httpbin.org/headers</code> dan <code>http://postman-echo.com/headers</code>; alat ini menggabungkan nama header yang dipantulkan keduanya, menunggu sampai 1,5 detik untuk yang kedua setelah yang pertama menjawab. <code>X-Forwarded-For</code>, <code>X-Real-IP</code> atau <code>Forwarded</code> berarti Transparent; <code>Via</code>, <code>X-Proxy-ID</code> atau header <code>Proxy-*</code> apa pun berarti Anonymous; tidak ada satu pun berarti Elite; tidak ada jawaban dari keduanya berarti Unknown. Alat ini menilai nama header, bukan nilainya. Baca labelnya dengan hasil echo di atas dalam benak: kedua layanan membuang <code>X-Forwarded-For</code> dan <code>X-Real-IP</code> sebelum memantulkan, sehingga proxy yang hanya menambahkan <code>X-Forwarded-For</code> kembali sebagai Elite. Saat kami menjalankan kode alat ini terhadap proxy mainan dalam mode transparent, ia menilainya Anonymous, dari <code>Via</code> yang diloloskan postman-echo. Elite berarti tidak ada yang muncul pada kedua echo itu, bukan bahwa proxy terbukti bersih; tes di bagian berikutnya adalah buktinya.</li>
+  <li><strong><a href="/tools/headers">Cek HTTP Header</a>:</strong> alat ini mendaftar setiap header permintaan yang sampai ke server kami dari browser Anda dan menyorot dua belas nama terkait proxy, termasuk <code>X-Forwarded-For</code>, <code>X-Real-IP</code>, <code>Forwarded</code>, <code>Via</code>, <code>Proxy-Connection</code>, <code>X-Proxy-ID</code>, <code>CF-Connecting-IP</code> dan <code>True-Client-IP</code>. Situs ini berjalan di belakang CDN dan load balancer yang menambahkan <code>X-Forwarded-For</code>, <code>CF-Connecting-IP</code> dan <code>True-Client-IP</code> ke setiap permintaan, sehingga alat ini menghitung ketiganya walaupun Anda tidak memakai proxy. Yang penting adalah nilainya: dengan proxy aktif, nilainya seharusnya berisi IP keluar proxy dan alamat edge kami, tidak pernah IP rumah Anda. Browser Anda juga menjangkau alat ini lewat HTTPS, jadi ia memeriksa apa yang dikirim browser dan ekstensi Anda serta IP mana yang tiba, bukan apa yang akan disisipkan proxy HTTP pada lalu lintas HTTP biasa.</li>
+</ul>
+
+<h2>Tes yang menentukan: server echo yang Anda kendalikan</h2>
+<p>Untuk jawaban nyata tentang sebuah proxy tertentu, lihat permintaan mentah di mesin milik Anda. VPS kecil mana pun cukup:</p>
+<ol>
+  <li>Dengan proxy mati, catat IP asli Anda di <a href="/tools/my-ip">Cek IP Saya</a> supaya Anda bisa mengenalinya.</li>
+  <li>Di server, buka sebuah port di firewall-nya dan jalankan <code>nc -l 8080</code>. BSD netcat, seperti di macOS, memakai bentuk itu; netcat tradisional di sebagian distribusi Linux membutuhkan <code>nc -l -p 8080</code>.</li>
+  <li>Dari mesin Anda, kirim permintaan HTTP biasa lewat proxy: <code>curl -x http://user:pass@proxy-host:port http://your-server-ip:8080/</code></li>
+  <li>Baca apa yang dicetak netcat, lalu tekan Ctrl+C di kedua ujung (netcat tidak pernah membalas, jadi curl menunggu).</li>
+</ol>
+<p>Cari IP asli Anda di mana pun dalam keluaran, di header mana pun. Lalu cari <code>Via</code>, <code>Forwarded</code>, <code>X-Forwarded-For</code>, <code>X-Real-IP</code>, <code>Proxy-Connection</code>, <code>X-Proxy-ID</code> dan nama alamat klien yang lebih jarang seperti <code>Client-IP</code> atau <code>X-Originating-IP</code>. Nilai pengganti tetap dihitung: <code>X-Forwarded-For: unknown</code> menyembunyikan alamat Anda tetapi memberi tahu situs bahwa ada proxy. Jika penyedia merotasi IP keluar, ulangi tes beberapa kali, karena setiap permintaan bisa mengambil jalur berbeda. Untuk masalah aktif-tidaknya, autentikasi, dan timeout, lihat <a href="/blog/how-to-test-if-your-proxy-is-working">cara cek proxy aktif atau tidak</a>.</p>
+<p>Jika proxy-nya Squid milik Anda sendiri, dokumentasinya menjelaskan bawaannya: <a href="https://www.squid-cache.org/Doc/config/forwarded_for/" target="_blank" rel="noopener noreferrer"><code>forwarded_for</code></a> bernilai <code>on</code> secara bawaan dan menambahkan IP klien; <code>off</code> menggantinya dengan <code>unknown</code>; <code>delete</code> menghapus header; <code>truncate</code> hanya menyisakan IP klien. Direktif <code>via</code>-nya juga aktif secara bawaan. Squid standar karena itu adalah proxy transparent sampai Anda mengatur <code>forwarded_for delete</code> dan <code>via off</code>.</p>
+
+<h2>Membaca X-Forwarded-For di server Anda sendiri tanpa tertipu</h2>
+<p>Balikkan masalahnya: jika Anda menjalankan situs web, klien mana pun bisa mengirim header apa pun. Satu permintaan dengan nilai karangan menunjukkan apa yang terjadi:</p>
+<pre><code>$ curl -H "X-Forwarded-For: 192.0.2.55" "https://httpbin.org/headers?show_env=1"
+    "X-Forwarded-For": "192.0.2.55,203.0.113.7",</code></pre>
+<p>Load balancer httpbin menambahkan alamat klien yang sebenarnya, bukan mengganti header, yang merupakan perilaku umum; Cloudflare mendokumentasikan penambahan yang sama untuk permintaan yang tiba dengan X-Forwarded-For yang sudah terisi. Aplikasi yang memercayai entri paling kiri akan mencatat, membatasi laju, atau meng-allowlist <code>192.0.2.55</code>, alamat yang sekadar diketik klien. Begitulah batas laju IP dan allowlist admin dilewati.</p>
+<p>Perbaikannya adalah membaca daftar dari kanan dan hanya memercayai entri yang ditambahkan proxy yang Anda kendalikan. MDN menjelaskan dua cara: hitung proxy Anda (dengan satu load balancer, entri paling kanan adalah klien), atau simpan daftar rentang proxy tepercaya dan telusuri dari kanan, melewatinya, sampai alamat pertama yang tidak Anda percayai. <a href="https://nginx.org/en/docs/http/ngx_http_realip_module.html" target="_blank" rel="noopener noreferrer">Modul realip</a> nginx melakukan cara kedua:</p>
+<pre><code>set_real_ip_from 10.0.0.0/8;     # load balancer Anda
+real_ip_header   X-Forwarded-For;
+real_ip_recursive on;            # lewati alamat tepercaya dari kanan</code></pre>
+<p>Di Express, <code>app.set('trust proxy', 1)</code> memercayai tepat satu hop di depan aplikasi. Di belakang CDN, terima <code>CF-Connecting-IP</code> atau <code>True-Client-IP</code> hanya pada koneksi yang datang dari rentang yang dipublikasikan CDN itu, dan pastikan origin tidak bisa dijangkau dengan cara lain.</p>
+<p>Bagi pengguna proxy ada dua pelajaran. Menambahkan <code>X-Forwarded-For</code> palsu sendiri jarang menipu situs yang dikonfigurasi seperti ini. Dan proxy transparent merugikan bahkan pada situs yang dikonfigurasi dengan baik: situs memperlakukan proxy sebagai klien, tetapi IP asli Anda tetap ada di header untuk dibaca log dan sistem penipuannya.</p>
+
+<h2>Mengecek endpoint BuyProxy dengan cara yang sama</h2>
+<p>Perilaku header adalah milik gateway yang Anda sambungi, jadi jalankan tes server echo pada penyedia mana pun sebelum memercayainya, BuyProxy termasuk. BuyProxy (buyproxy.org) menjual <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-proxy-headers-x-forwarded-for-via-forwarded" target="_blank" rel="noopener">proxy residential</a> per GB mulai $0.99/GB, <a href="https://www.buyproxy.org/datacenter-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-proxy-headers-x-forwarded-for-via-forwarded" target="_blank" rel="noopener">proxy datacenter</a> mulai $0.99/GB, proxy ISP rotating mulai $1.49/GB dan proxy IPv6 mulai $0.29/GB (daftar lengkap di <a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-proxy-headers-x-forwarded-for-via-forwarded" target="_blank" rel="noopener">halaman harga</a>). Semuanya mendukung HTTP, HTTPS dan SOCKS5 dengan autentikasi username dan password, jadi Anda bisa menjauhkan penanganan header HTTP dari jalur sepenuhnya dengan memakai SOCKS5 atau target <code>https://</code>. Top-up mulai $5, dengan kartu atau kripto, dan kredit tidak kedaluwarsa.</p>

@@ -1,0 +1,62 @@
+<!--
+title: Qual è il mio IP: pubblico, privato, IPv4 e IPv6
+description: Che cos'è un indirizzo IP, come scoprire il tuo IP pubblico e privato su Windows, Mac, Linux, iPhone e Android, cosa rivela di te e come cambiarlo.
+tags: indirizzo ip, ipv4, ipv6, basi di rete
+date: 2026-12-19
+-->
+<p>Il tuo indirizzo IP pubblico è quello che vedono i siti, e la nostra pagina <a href="/tools/my-ip">Qual è il mio IP</a> lo mostra appena si carica. Il tuo dispositivo ne ha anche un secondo, l'indirizzo privato all'interno della tua rete. Gran parte della confusione sugli indirizzi IP nasce dallo scambiare i due.</p>
+
+<h2>Indirizzo IP pubblico e privato</h2>
+<p>Il tuo provider internet assegna alla connessione un <strong>indirizzo pubblico</strong>. Tutti i dispositivi di casa lo condividono: per un sito, il telefono e il portatile sulla stessa rete Wi-Fi sono un unico visitatore. All'interno della rete, il router dà a ogni dispositivo un <strong>indirizzo privato</strong> per distinguerli. Gli indirizzi privati vengono da tre intervalli riservati:</p>
+<ul>
+  <li><code>10.0.0.0 – 10.255.255.255</code></li>
+  <li><code>172.16.0.0 – 172.31.255.255</code></li>
+  <li><code>192.168.0.0 – 192.168.255.255</code></li>
+</ul>
+<p>Se un indirizzo inizia con 192.168, non è quello che vedono i siti, e milioni di altre case usano lo stesso.</p>
+
+<h2>Come scoprire il tuo indirizzo IP</h2>
+<h3>Indirizzo pubblico</h3>
+<p>Apri <a href="/tools/my-ip">Qual è il mio IP</a>. Mostra anche il tuo provider, la posizione approssimativa e se l'indirizzo è elencato come proxy o VPN. Dalla riga di comando fa la stessa cosa questo comando:</p>
+<pre><code>curl https://api.ipify.org</code></pre>
+<h3>Indirizzo privato</h3>
+<table>
+  <thead>
+    <tr><th>Sistema</th><th>Dove guardare</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Windows</td><td>Apri il prompt dei comandi e digita <code>ipconfig</code>; cerca «Indirizzo IPv4»</td></tr>
+    <tr><td>Mac</td><td>Impostazioni di Sistema → Rete → la tua connessione → Dettagli; oppure <code>ipconfig getifaddr en0</code> nel Terminale</td></tr>
+    <tr><td>Linux</td><td><code>ip addr</code> oppure <code>hostname -I</code></td></tr>
+    <tr><td>iPhone</td><td>Impostazioni → Wi-Fi → la (i) accanto alla tua rete</td></tr>
+    <tr><td>Android</td><td>Impostazioni → Wi-Fi → la tua rete → dettagli; i nomi cambiano da un produttore all'altro</td></tr>
+  </tbody>
+</table>
+
+<h2>IPv4 e IPv6</h2>
+<p>Un indirizzo <strong>IPv4</strong> è formato da quattro numeri da 0 a 255, per esempio <code>203.0.113.45</code>. Sono circa 4,3 miliardi di indirizzi, meno dei dispositivi esistenti. Gli ultimi blocchi liberi sono stati assegnati ai registri regionali nel 2011.</p>
+<p>Un indirizzo <strong>IPv6</strong> è molto più lungo e contiene lettere, per esempio <code>2001:db8:85a3::8a2e:370:7334</code>. Ce ne sono così tanti che ogni dispositivo può averne uno proprio. Oggi molte connessioni hanno entrambi i tipi, e il browser ne sceglie uno per ogni sito. Per questo due pagine «qual è il mio IP» possono mostrarti due indirizzi diversi, e tutti e due sono giusti.</p>
+
+<h2>Perché in molti condividono un solo indirizzo</h2>
+<p>Poiché gli indirizzi IPv4 sono scarsi, molti provider mettono più clienti dietro un solo indirizzo pubblico. Si chiama carrier-grade NAT ed è normale sulle reti mobili. Te ne accorgi quando vuoi raggiungere da fuori un dispositivo di casa e il port forwarding non funziona, o quando un sito ti mostra un captcha per qualcosa che ha fatto un estraneo.</p>
+
+<h2>Indirizzi dinamici e statici</h2>
+<p>La maggior parte delle connessioni domestiche ha un indirizzo <strong>dinamico</strong>. Può cambiare al riavvio del router, oppure restare uguale per mesi. Un indirizzo <strong>statico</strong> non cambia mai. Le aziende e i server ne hanno bisogno, e molti provider lo fanno pagare a parte.</p>
+
+<h2>Cosa rivela il tuo indirizzo IP</h2>
+<ul>
+  <li><strong>Paese</strong>: quasi sempre giusto.</li>
+  <li><strong>Città</strong>: una stima, spesso sbagliata, soprattutto sulle reti mobili. <a href="/blog/why-does-my-ip-show-the-wrong-location">Perché il mio IP mostra la posizione sbagliata?</a> ne spiega il motivo.</li>
+  <li><strong>Provider</strong>: sì, perché l'indirizzo è registrato a suo nome.</li>
+  <li><strong>Tipo di connessione</strong>: domestica, rete mobile, data center o proxy noto.</li>
+</ul>
+<p>Non rivela il tuo nome né il tuo indirizzo di casa. Solo il tuo provider può collegare l'indirizzo a un contratto, e passa queste informazioni alle autorità secondo la legge del tuo paese.</p>
+
+<h2>Come cambiare il tuo indirizzo IP</h2>
+<ol>
+  <li><strong>Riavvia il router.</strong> Con un indirizzo dinamico potresti riceverne uno nuovo. Alcuni provider richiedono che il router resti spento per un po'.</li>
+  <li><strong>Cambia rete.</strong> Con il Wi-Fi disattivato, il telefono usa l'indirizzo della rete mobile.</li>
+  <li><strong>Usa una VPN.</strong> Tutto il traffico del dispositivo passa da un altro server e prende il suo indirizzo.</li>
+  <li><strong>Usa un proxy.</strong> Cambia l'indirizzo per un solo browser o programma e puoi scegliere il paese. <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-what-is-my-ip" target="_blank" rel="noopener">BuyProxy</a> offre indirizzi domestici in oltre 195 paesi a partire da $0.99/GB.</li>
+</ol>
+<p>Poi controlla il risultato. Apri di nuovo <a href="/tools/my-ip">Qual è il mio IP</a> ed esegui il <a href="/tools/dns-leak">test delle perdite</a>: un browser può rivelare il tuo vero indirizzo tramite WebRTC anche se la pagina si carica attraverso il proxy.</p>

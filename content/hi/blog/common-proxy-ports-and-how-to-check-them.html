@@ -1,0 +1,160 @@
+<!--
+title: प्रॉक्सी पोर्ट 3128, 8080, 1080 क्या हैं और जांचें कैसे
+description: आम प्रॉक्सी पोर्ट IANA रजिस्ट्री से मिलाकर, और nc तथा curl के असली आउटपुट जो खुला, refused और filtered पोर्ट दिखाते हैं, साथ में यह कि खुला पोर्ट क्यों भटका सकता है।
+tags: प्रॉक्सी पोर्ट, पोर्ट स्कैनर, ट्रबलशूटिंग
+date: 2026-12-19
+-->
+<p>जो प्रॉक्सी पोर्ट आपको सबसे ज़्यादा मिलेंगे वे 8080, 3128, 1080 और 8888 हैं, साथ में सामान्य वेब पोर्ट 80 और 443। इनमें से सिर्फ़ एक, SOCKS के लिए 1080, किसी प्रॉक्सी प्रोटोकॉल के लिए रजिस्टर्ड है; बाकी सॉफ़्टवेयर के डिफ़ॉल्ट से आई आदतें हैं, इसलिए सिर्फ़ नंबर से यह कम पता चलता है कि वहां क्या सुन रहा है। प्रोवाइडर जो होस्ट और पोर्ट दे, वही इस्तेमाल करें, <code>nc</code> से जांचें कि पोर्ट जवाब देता है, फिर <code>curl -x</code> से साबित करें कि प्रॉक्सी चलती है।</p>
+
+<h2>आम प्रॉक्सी पोर्ट, IANA रजिस्ट्री से मिलाकर</h2>
+<p>“आम प्रॉक्सी पोर्ट” की ज़्यादातर लिस्टें एक-दूसरे को दोहराती हैं। हमने दिसंबर 2026 में हर पोर्ट को <a href="https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml" target="_blank" rel="noopener noreferrer">IANA सर्विस नेम और पोर्ट नंबर रजिस्ट्री</a> में खोजा और आधिकारिक एंट्री की तुलना उससे की जहां से प्रॉक्सी वाली आदत असल में आती है।</p>
+<table>
+  <thead>
+    <tr><th>पोर्ट</th><th>प्रॉक्सी इसे क्यों इस्तेमाल करती हैं</th><th>IANA में क्या रजिस्टर्ड है</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>1080</td><td>SOCKS4 और SOCKS5। SOCKS5 स्पेसिफ़िकेशन, <a href="https://www.rfc-editor.org/rfc/rfc1928" target="_blank" rel="noopener noreferrer">RFC 1928</a>, कहता है कि सर्विस “conventionally located on TCP port 1080” होती है।</td><td>socks</td></tr>
+    <tr><td>3128</td><td>Squid का दस्तावेज़ कहता है कि Squid “normally listens to port 3128”, और कई दूसरी HTTP प्रॉक्सी ने इसकी नकल की।</td><td>ndl-aas, “Active API Server Port”। Squid से कोई संबंध नहीं।</td></tr>
+    <tr><td>8080</td><td>डिफ़ॉल्ट वैकल्पिक HTTP पोर्ट। mitmproxy का सामान्य HTTP प्रॉक्सी मोड डिफ़ॉल्ट रूप में इसी पर शुरू होता है।</td><td>http-alt, “HTTP Alternate (see port 80)”</td></tr>
+    <tr><td>8888</td><td>लोकप्रिय दूसरा चुनाव। Fiddler Classic के दस्तावेज़ कहते हैं कि उसकी प्रॉक्सी आमतौर पर 8888 पर होती है।</td><td>ddi-tcp-1, “NewsEDGE server TCP”। कोई संबंध नहीं।</td></tr>
+    <tr><td>8118</td><td>Privoxy, फ़िल्टर करने वाली HTTP प्रॉक्सी।</td><td>privoxy। उन गिने-चुने प्रॉक्सी उत्पादों में से एक जिनकी अपनी एंट्री है।</td></tr>
+    <tr><td>9050</td><td>Tor का डिफ़ॉल्ट SocksPort। यह localhost से बंधा रहता है, इसलिए दूसरी मशीनें इसे इस्तेमाल नहीं कर सकतीं।</td><td>versiera, “Versiera Agent Listener”। कोई संबंध नहीं।</td></tr>
+    <tr><td>80 और 443</td><td>सादे वेब पोर्ट। कुछ गेटवे यहां सुनते हैं क्योंकि पाबंदी वाले नेटवर्क आउटबाउंड में इन्हें कम ही रोकते हैं।</td><td>http और https</td></tr>
+  </tbody>
+</table>
+<p>इससे दो व्यावहारिक नतीजे निकलते हैं।</p>
+<p>पहला, जो भी चीज़ पोर्ट को उसके नंबर से नाम देती है वह अंदाज़ा लगा रही है। macOS का <code>nc</code> 8080 के आगे <code>[tcp/http-alt]</code> छापता है क्योंकि वह <code>/etc/services</code> पढ़ता है, जो IANA लिस्ट की लोकल कॉपी है। हमारा अपना पोर्ट स्कैनर 3128 को एक तय लुकअप टेबल से “Squid/HTTP Proxy” लिखता है। दोनों में से किसी ने सर्विस से बात नहीं की।</p>
+<p>दूसरा, प्रोटोकॉल वही है जो ऑपरेटर ने कॉन्फ़िगर किया। गेटवे 8080 पर SOCKS5 या 1080 पर HTTP चला सकता है, और व्यावसायिक गेटवे अक्सर ऐसे नंबर इस्तेमाल करते हैं जो किसी लिस्ट में नहीं होते, कभी हर प्रोटोकॉल या सेशन प्रकार के लिए अलग पोर्ट के साथ। अपने क्लाइंट में स्कीम साफ़ लिखें (curl में <code>http://</code> या <code>socks5h://</code>), नंबर से अंदाज़ा न लगाएं। कौन-सा प्रोटोकॉल चाहिए यह पक्का न हो तो <a href="/blog/socks5-vs-http-proxy">SOCKS5 बनाम HTTP प्रॉक्सी</a> में समझौते बताए गए हैं।</p>
+<p>प्रोटोकॉल का बेमेल अपने पहचानने लायक तरीके से फेल होता है। यहां हमने curl के SOCKS5 क्लाइंट को ऐसे लोकल पोर्ट पर लगाया जो HTTP में जवाब देता है (curl 8.7.1, macOS, दिसंबर 2026):</p>
+<pre><code>$ curl -sS -x socks5h://127.0.0.1:8898 https://example.com/ -o /dev/null
+curl: (97) Received invalid version in initial SOCKS5 response.</code></pre>
+<p>पोर्ट खुला था और कुछ ने जवाब दिया। बस उसने गलत प्रोटोकॉल बोला। एग्ज़िट कोड 97 curl का “proxy handshake error” है, और इसका मतलब है कि स्कीम बदलें, पोर्ट नहीं।</p>
+
+<h2>दूसरा पोर्ट: जहां प्रॉक्सी आपको कनेक्ट करने देगी</h2>
+<p>प्रॉक्सी से जाने वाले हर कनेक्शन में दो पोर्ट होते हैं: जिस पर प्रॉक्सी सुनती है और जो डेस्टिनेशन पर है। लोग पहला जांचते हैं और दूसरा भूल जाते हैं।</p>
+<p>HTTPS के लिए आपका क्लाइंट प्रॉक्सी से <code>CONNECT host:port</code> के ज़रिए टनल खोलने को कहता है। <a href="https://www.rfc-editor.org/rfc/rfc9110#section-9.3.6" target="_blank" rel="noopener noreferrer">RFC 9110</a> का सेक्शन 9.3.6 चेतावनी देता है कि किसी भी पोर्ट तक खुली टनल प्रॉक्सी को स्पैम रिले बना सकती है, और कहता है कि प्रॉक्सी को CONNECT जाने-माने पोर्ट के सीमित सेट तक रोकना SHOULD है। Squid के <a href="https://www.squid-cache.org/Doc/config/http_access/" target="_blank" rel="noopener noreferrer">सुझाए http_access नियम</a> ठीक यही करते हैं: <code>acl SSL_ports port 443</code> और <code>http_access deny CONNECT !SSL_ports</code>। एक अलग Safe_ports लिस्ट 1025 से नीचे के ज़्यादातर पोर्ट पर सादी रिक्वेस्ट भी मना करती है।</p>
+<p>नतीजा ऐसी प्रॉक्सी है जो हर सामान्य HTTPS साइट के लिए चलती है और <code>https://host:8443</code>, 993 पर TLS वाले IMAP, या CONNECT से जाने वाले SSH के लिए फेल होती है। यह दिखाने के लिए हमने 127.0.0.1 पर 40 लाइन की Python प्रॉक्सी चलाई, Squid की सुझाई कॉन्फ़िग वाले नियम के साथ:</p>
+<pre><code>$ curl -v -x http://127.0.0.1:8899 https://example.com:8443/
+* Establish HTTP proxy tunnel to example.com:8443
+&gt; CONNECT example.com:8443 HTTP/1.1
+&lt; HTTP/1.1 403 Forbidden
+* CONNECT tunnel failed, response 403
+$ echo $?
+56</code></pre>
+<p>प्रॉक्सी का पोर्ट ठीक है; डेस्टिनेशन का पोर्ट मना है। curl HTTPS URL को CONNECT से टनल करता है, पर <code>--proxytunnel</code> जोड़े बिना वह सादा <code>http://</code> URL HTTP प्रॉक्सी को ऐसी सामान्य रिक्वेस्ट की तरह भेजता है जिसमें पूरा URL होता है, इसलिए वही प्रॉक्सी सादे-HTTP टेस्ट में पास हो सकती है और फिर भी 8443 पर आपके ट्रैफ़िक को मना कर सकती है।</p>
+<p>हमारे <a href="/tools/proxy-tester">प्रॉक्सी टेस्टर</a> के नतीजे पढ़ते समय यह याद रखें। HTTP प्रॉक्सी के लिए वह <code>http://ip-api.com/json</code> को पूरे URL वाली सामान्य रिक्वेस्ट की तरह भेजता है, जैसे ब्राउज़र करता है, इसलिए वह ऐसी प्रॉक्सी पर भी पास हो जाता है जो सिर्फ़ 443 तक टनल की इजाज़त देती है। वहां पास होना बताता है कि प्रॉक्सी का पोर्ट जवाब देता है और सादा HTTP आगे भेजता है। इससे यह साबित नहीं होता कि प्रॉक्सी आपके ट्रैफ़िक के पोर्ट तक टनल खोलेगी, इसलिए उस डेस्टिनेशन को ऊपर की तरह curl से टेस्ट करें।</p>
+
+<h2>टर्मिनल से खुला, refused और filtered कैसे दिखते हैं</h2>
+<p>TCP कनेक्शन SYN से शुरू होता है। पोर्ट पर कुछ सुन रहा हो तो होस्ट SYN-ACK से जवाब देता है। कुछ न सुन रहा हो तो <a href="https://www.rfc-editor.org/rfc/rfc9293" target="_blank" rel="noopener noreferrer">RFC 9293</a> के अनुसार होस्ट रीसेट भेजता है, जिसे क्लाइंट “connection refused” बताते हैं। फ़ायरवॉल चुपचाप SYN गिरा दे तो कुछ वापस नहीं आता और क्लाइंट अपने टाइमआउट तक इंतज़ार करता है।</p>
+<p>ये macOS के साथ आने वाले <code>nc</code> से चले, टाइमर में लपेटकर। टारगेट scanme.nmap.org हैं, जिसे Nmap प्रोजेक्ट इसलिए चलाता है कि लोग स्कैनिंग का अभ्यास कर सकें (वे दिन में कुछ स्कैन मांगते हैं, लूप नहीं), और example.com।</p>
+<pre><code>$ nc -vz -G 5 scanme.nmap.org 22
+Connection to scanme.nmap.org port 22 [tcp/ssh] succeeded!
+  elapsed 0.35s
+
+$ nc -vz -G 5 scanme.nmap.org 3128
+nc: connectx to scanme.nmap.org port 3128 (tcp) failed: Connection refused
+  elapsed 0.34s
+
+$ nc -vz -G 5 example.com 8081
+nc: connectx to example.com port 8081 (tcp) failed: Operation timed out
+nc: connectx to example.com port 8081 (tcp) failed: Operation timed out
+  elapsed 10.06s</code></pre>
+<p>समय देखें। इनकार उतनी ही तेज़ी से आया जितनी सफलता, क्योंकि रीसेट एक राउंड ट्रिप में लौटता है, ठीक SYN-ACK की तरह। filtered पोर्ट को दस सेकंड लगे क्योंकि example.com के दो IPv4 एड्रेस हैं और nc ने हर एक को पूरे पांच सेकंड दिए। इसलिए तेज़ जवाब, हां या ना, का मतलब है कि आप होस्ट तक पहुंचे। आपके टाइमआउट जितना इंतज़ार बताता है कि किसी ने पैकेट गिरा दिए।</p>
+<p>अपवाद वह फ़ायरवॉल है जो गिराने के बजाय reject करने पर सेट हो। वह रीसेट या ICMP एरर लौटाता है, इसलिए ब्लॉक पोर्ट बंद जैसा दिख सकता है या “No route to host” दे सकता है।</p>
+<p>curl यही जांच अपनी telnet स्कीम से कर सकता है, और ज़्यादा ब्योरा बताता है:</p>
+<pre><code>$ curl -v --connect-timeout 5 telnet://scanme.nmap.org:3128
+*   Trying 45.33.32.156:3128...
+* connect to 45.33.32.156 port 3128 from 192.0.2.10 port 51685 failed: Connection refused
+* Failed to connect to scanme.nmap.org port 3128 after 292 ms: Couldn't connect to server
+(exit code 7)
+
+$ curl -v --connect-timeout 5 telnet://example.com:8081
+*   Trying 104.20.23.154:8081...
+* ipv4 connect timeout after 2498ms, move on!
+*   Trying 172.66.147.243:8081...
+* ipv4 connect timeout after 2495ms, move on!
+* Failed to connect to example.com port 8081 after 5005 ms: Timeout was reached
+(exit code 28)</code></pre>
+<p>वही पोर्ट, वही पांच सेकंड की सेटिंग, आधा इंतज़ार: curl ने अपना बजट दोनों एड्रेस में बांट दिया, जबकि nc ने हर एक पर पूरा बजट खर्च किया। (आउटपुट छोटा किया गया; सोर्स एड्रेस की जगह डॉक्यूमेंटेशन वाला एड्रेस रखा गया है।)</p>
+
+<h2>खुला पोर्ट हमेशा वही सर्वर नहीं होता जो आपने सोचा था</h2>
+<p>उसी रन में example.com का पोर्ट 8080 ठीक दिख रहा था:</p>
+<pre><code>$ nc -vz -G 5 example.com 8080
+Connection to example.com port 8080 [tcp/http-alt] succeeded!
+  elapsed 0.05s
+
+$ curl -v --max-time 8 http://example.com:8080/
+* Connected to example.com (104.20.23.154) port 8080
+&gt; GET / HTTP/1.1
+&gt; Host: example.com:8080
+* Operation timed out after 8004 milliseconds with 0 bytes received</code></pre>
+<p>हैंडशेक 50 ms में हो गया, फिर रिक्वेस्ट को आठ सेकंड तक कुछ वापस नहीं मिला। example.com Cloudflare से परोसा जाता है, और Cloudflare का <a href="https://developers.cloudflare.com/fundamentals/reference/network-ports/" target="_blank" rel="noopener noreferrer">नेटवर्क पोर्ट दस्तावेज़</a> 8080 को उन पोर्ट में गिनता है जिन्हें वह प्रॉक्सी करता है और चेताता है कि सिक्योरिटी स्कैनर 80 और 443 के अलावा पोर्ट को उसके नेटवर्क पर खुला बता सकते हैं। हैंडशेक CDN एज के साथ था, उससे नहीं जो साइट मालिक 8080 पर चलाता है।</p>
+<p>जो लोड बैलेंसर और DDoS सुरक्षा सर्वर की ओर से हैंडशेक पूरा करते हैं, वे भी यही करते हैं। “खुला” को ऐसे लें कि उस एड्रेस पर किसी ने TCP कनेक्शन स्वीकार किया, और उसके बाद असली प्रॉक्सी रिक्वेस्ट भेजें।</p>
+
+<h2>प्रॉक्सी पोर्ट जांचना, कदम-दर-कदम</h2>
+<h3>1. क्या आप जहां हैं वहां से पोर्ट पहुंच में है?</h3>
+<ul>
+  <li><strong>macOS:</strong> <code>nc -vz -G 5 HOST PORT</code>। macOS बिल्ड में <code>-G</code> कनेक्ट टाइमआउट है; उसका man पेज <code>-w</code> को idle टाइमआउट बताता है, इसलिए कनेक्शन की कोशिश सीमित करने के लिए <code>-G</code> इस्तेमाल करें।</li>
+  <li><strong>Linux (OpenBSD netcat):</strong> <code>nc -vz -w 5 HOST PORT</code>। संदेशों के शब्द macOS से थोड़े अलग हैं।</li>
+  <li><strong>Windows PowerShell:</strong> <code>Test-NetConnection -ComputerName HOST -Port PORT</code>, फिर <code>TcpTestSucceeded</code> वाली लाइन पढ़ें। यह refused और timed out को अलग नहीं करता, पर धीमा फ़ेल होना वही संकेत है जो ऊपर बताया।</li>
+  <li><strong>जहां भी curl हो:</strong> <code>curl -v --connect-timeout 5 telnet://HOST:PORT</code>।</li>
+</ul>
+<p>सिर्फ़ वे होस्ट स्कैन करें जो आपके हैं या जिन्हें टेस्ट करने की आपको अनुमति है, जैसे आपका अपना सर्वर या वह गेटवे जिसका आप पैसा देते हैं।</p>
+
+<h3>2. क्या उस पोर्ट की प्रॉक्सी चलती है?</h3>
+<pre><code>curl -v --connect-timeout 10 -x http://USER:PASS@HOST:PORT https://api.ipify.org
+curl -v --connect-timeout 10 -x socks5h://USER:PASS@HOST:PORT https://api.ipify.org</code></pre>
+<p>चलती प्रॉक्सी जवाब की बॉडी में अपना एग्ज़िट IP लौटाती है। न लौटाए तो curl का एग्ज़िट कोड और आखिरी लाइनें दायरा घटा देती हैं:</p>
+<table>
+  <thead>
+    <tr><th>curl क्या बताता है</th><th>इसका मतलब</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>कुछ सौ ms बाद एग्ज़िट 7, “Couldn't connect to server”</td><td>Refused या पहुंच से बाहर: गलत पोर्ट, सर्विस बंद, या सिर्फ़ localhost पर सुन रही</td></tr>
+    <tr><td>एग्ज़िट 28, “Timeout was reached”</td><td>Filtered: किसी भी तरफ़ फ़ायरवॉल, या होस्ट डाउन</td></tr>
+    <tr><td>“CONNECT tunnel failed, response 407” (एग्ज़िट 56)</td><td>पोर्ट और प्रोटोकॉल सही हैं; क्रेडेंशियल गलत हैं या नहीं दिए</td></tr>
+    <tr><td>“CONNECT tunnel failed, response 403” (एग्ज़िट 56)</td><td>प्रॉक्सी ने उस डेस्टिनेशन को मना किया, अक्सर 443 के अलावा पोर्ट</td></tr>
+    <tr><td>एग्ज़िट 97, SOCKS हैंडशेक एरर</td><td>उस पोर्ट के लिए गलत प्रोटोकॉल, जैसे ऊपर के उदाहरण में</td></tr>
+    <tr><td>एग्ज़िट 0 और बॉडी में एक IP</td><td>चल रही है। देखें कि वह IP आपका अपना न हो।</td></tr>
+  </tbody>
+</table>
+<p>एग्ज़िट कोड के मतलब <code>curl</code> के मैनुअल से लिए गए हैं। लोकेशन और लीक तक जाने वाली पूरी चेकलिस्ट के लिए <a href="/blog/how-to-test-if-your-proxy-is-working">प्रॉक्सी चल रही है या नहीं, कैसे जांचें</a> देखें।</p>
+
+<h2>हमारा पोर्ट स्कैनर सिर्फ़ खुला या बंद क्यों कहता है</h2>
+<p><a href="/tools/port-scanner">पोर्ट स्कैनर</a> हमारे सर्वर से हर पोर्ट पर TCP कनेक्शन खोलता है, इसलिए वह आपके लैपटॉप के <code>nc</code> से अलग सवाल का जवाब देता है: क्या यह पोर्ट पब्लिक इंटरनेट से पहुंच में है? वह ठीक-ठीक यह करता है:</p>
+<ul>
+  <li>वह एक स्कैन में 50 पोर्ट तक लेता है, अलग पोर्ट या 8080-8090 जैसी रेंज के रूप में, 1 से 10 सेकंड के टाइमआउट के साथ। प्रॉक्सी प्रीसेट 3128, 8080, 8888, 1080, 3129 और 9090 भर देता है।</li>
+  <li>वह होस्टनेम एक बार रिज़ॉल्व करता है और लौटे पहले एड्रेस को स्कैन करता है। कई एड्रेस वाले गेटवे को उनमें से एक पर टेस्ट किया जाता है।</li>
+  <li>पूरा हुआ हैंडशेक कनेक्ट समय ms में के साथ <strong>खुला</strong> दिखता है। बाकी सब कुछ (refused, गिराया गया, टाइमआउट या पहुंच से बाहर) <strong>बंद</strong> दिखता है, समय के बिना। वह नहीं बता सकता कि फ़ेल किस तरह का था।</li>
+  <li>वह सिर्फ़ TCP जांचता है, HTTP या SOCKS नहीं बोलता, और क्रेडेंशियल टेस्ट नहीं करता।</li>
+  <li>वह localhost, 10.x, 172.16-31.x और 192.168.x जैसी प्राइवेट रेंज, और दूसरी रिज़र्व्ड रेंज, जिनमें 203.0.113.10 जैसे उदाहरणों में इस्तेमाल हुए डॉक्यूमेंटेशन एड्रेस भी हैं, मना करता है।</li>
+</ul>
+<p>इसे अपनी मशीन की जांच के साथ मिलाएं, तो दोनों नतीजे मिलकर समस्या की जगह बताते हैं:</p>
+<table>
+  <thead>
+    <tr><th>पोर्ट स्कैनर</th><th>आपकी मशीन से nc</th><th>संभावित वजह</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>खुला</td><td>सफल</td><td>पोर्ट ठीक है। आगे प्रोटोकॉल और क्रेडेंशियल जांचें।</td></tr>
+    <tr><td>खुला</td><td>टाइमआउट</td><td>आपका नेटवर्क उस पोर्ट पर आउटबाउंड ट्रैफ़िक रोकता है।</td></tr>
+    <tr><td>बंद</td><td>Refused, तेज़</td><td>सर्विस बंद, गलत पोर्ट, या localhost से बंधी।</td></tr>
+    <tr><td>बंद</td><td>टाइमआउट</td><td>सर्वर के आगे फ़ायरवॉल, या होस्ट ऑफ़लाइन।</td></tr>
+    <tr><td>बंद</td><td>सफल</td><td>सर्वर सिर्फ़ कुछ सोर्स IP से कनेक्शन लेता है, जैसे आपका। अलाउलिस्ट लगाई हो तो अपेक्षित है।</td></tr>
+  </tbody>
+</table>
+
+<h2>Refused, टाइमआउट और ब्लॉक पोर्ट ठीक करना</h2>
+<h3>Refused: पोर्ट, सर्विस और बाइंड एड्रेस जांचें</h3>
+<p>आप होस्ट तक पहुंचे और उस पोर्ट पर कुछ नहीं सुन रहा। पहले पोर्ट नंबर दोबारा देखें; 8080 की जगह 8800 पुरानी टाइपो है। अपने सर्वर पर पक्का करें कि सर्विस चल रही है, फिर देखें कि वह किस एड्रेस से बंधी है। यह पहले वाली टेस्ट प्रॉक्सी है:</p>
+<pre><code>$ lsof -nP -iTCP:8899 -sTCP:LISTEN
+COMMAND  ...  NAME
+Python   ...  TCP 127.0.0.1:8899 (LISTEN)</code></pre>
+<p><code>127.0.0.1:8899</code> का मतलब है कि वह सिर्फ़ इसी मशीन से कनेक्शन लेती है, जो टेस्ट के लिए हमें चाहिए था और ऐसी प्रॉक्सी के लिए ठीक उलटा है जिसे दूसरी मशीनें इस्तेमाल करें। उसे <code>0.0.0.0</code> या पब्लिक एड्रेस पर सुनना चाहिए। Linux पर <code>sudo ss -tlnp</code> वही जानकारी दिखाता है।</p>
+<h3>टाइमआउट: वह फ़ायरवॉल खोजें जो इसे गिराता है</h3>
+<p>पैकेट गिराए जा रहे हैं। क्रम से जांचें कि होस्ट चालू है, कि क्लाउड फ़ायरवॉल (AWS security group, Google Cloud फ़ायरवॉल नियम, Azure network security group) उस पोर्ट पर इनबाउंड ट्रैफ़िक की इजाज़त देता है, बेहतर हो सिर्फ़ आपके IP से, और कि होस्ट का फ़ायरवॉल भी देता है: Ubuntu पर <code>sudo ufw allow 3128/tcp</code>, RHEL परिवार में <code>firewall-cmd</code>।</p>
+<h3>आपकी तरफ़ ब्लॉक: egress फ़िल्टरिंग</h3>
+<p>कॉर्पोरेट, स्कूल, होटल और पब्लिक Wi-Fi नेटवर्क अक्सर आउटबाउंड ट्रैफ़िक सिर्फ़ 80 और 443 जैसे कुछ पोर्ट तक देते हैं। संकेत यह है कि पोर्ट स्कैनर को खुला दिखने वाला पोर्ट आपके लैपटॉप से टाइमआउट हो। फ़ोन हॉटस्पॉट से पक्का करें, फिर ऐसा पोर्ट इस्तेमाल करें जो नेटवर्क देता हो या उसके एडमिन से पूछें।</p>
+
+<h2>BuyProxy गेटवे से कनेक्ट करना</h2>
+<p>BuyProxy प्रॉक्सी यूजरनेम और पासवर्ड ऑथेंटिकेशन के साथ HTTP, HTTPS और SOCKS5 बोलती हैं। SOCKS4 नहीं है, इसलिए दोनों वाले क्लाइंट में SOCKS5 चुनें, या curl में <code>socks5h://</code>। ऊपर की टेबल के डिफ़ॉल्ट की जगह वही होस्ट और पोर्ट इस्तेमाल करें जो BuyProxy देता है, फिर दो जांचें चलाएं: पोर्ट के लिए <code>nc</code>, प्रॉक्सी के लिए <code>curl -x</code>।</p>
+<p><a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-common-proxy-ports-and-how-to-check-them" target="_blank" rel="noopener">रेसिडेंशियल</a> और <a href="https://www.buyproxy.org/datacenter-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-common-proxy-ports-and-how-to-check-them" target="_blank" rel="noopener">डेटासेंटर</a> प्रॉक्सी $0.99/GB से शुरू होती हैं, रोटेटिंग ISP $1.49/GB से और IPv6 $0.29/GB से। न्यूनतम टॉप-अप $5 है, क्रेडिट कभी एक्सपायर नहीं होते, और भुगतान कार्ड या क्रिप्टो से हो सकता है। हर प्लान <a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-common-proxy-ports-and-how-to-check-them" target="_blank" rel="noopener">कीमतों वाले पेज</a> पर है।</p>

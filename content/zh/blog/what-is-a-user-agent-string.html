@@ -1,0 +1,167 @@
+<!--
+title: User Agent 是什么：如何查看、检测和修改
+description: User Agent 字符串会告诉网站你的浏览器和系统。看看 Chrome 158、curl 和 Python 实际发送了什么，Client Hints 带来了哪些变化，以及怎样修改它。
+tags: user agent, client hints, 浏览器指纹
+date: 2026-12-19
+-->
+<p>User Agent 字符串，就是 <code>User-Agent</code> 请求头的值：一行文本，你的浏览器、应用或脚本在每个 HTTP 请求里发送它，说明自己是什么软件。服务器用它来选择页面布局、统计浏览器，以及过滤机器人。在当前的 Chrome 里，这个字符串还被有意弄得很含糊，因为精确的细节（具体的系统版本、CPU 类型、完整的构建号）已经转移到了另一组叫作 User-Agent Client Hints 的请求头里。</p>
+<p>下面的一切都是 2026 年 12 月在同一台 Mac 上抓取的：搭载 Apple M1 Pro 和 macOS 27.0.1，用的是 Chrome 158、curl 8.7.1 和 Python 的 requests 2.32.5。输出已精简，其中没有任何能识别这台机器所在网络的内容。</p>
+
+<h2>同一台 Mac 上 curl、Python 和 Chrome 发送了什么</h2>
+<p>加上 <code>-v</code> 之后，curl 会打印它发送的每个请求头。以 <code>&gt;</code> 开头的行是发出去的：</p>
+<pre><code>$ curl -v https://httpbin.org/headers
+&gt; GET /headers HTTP/2
+&gt; Host: httpbin.org
+&gt; User-Agent: curl/8.7.1
+&gt; Accept: */*</code></pre>
+<p>Python 的 requests 库把它发送的请求头保存在响应对象上：</p>
+<pre><code>import requests
+r = requests.get("https://httpbin.org/headers", timeout=10)
+print(r.request.headers)
+
+{'User-Agent': 'python-requests/2.32.5', 'Accept-Encoding': 'gzip, deflate', 'Accept': '*/*', 'Connection': 'keep-alive'}</code></pre>
+<p>对于 Chrome，我们让已安装的 Chrome 158 以无头模式访问一个本地的小型 Python 服务器，它会打印收到的每个请求头。下面是完整的页面请求，只去掉了 <code>Accept-Language</code>：</p>
+<pre><code>GET / HTTP/1.1
+Host: 127.0.0.1:18766
+Connection: keep-alive
+sec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"
+sec-ch-ua-mobile: ?0
+sec-ch-ua-platform: "macOS"
+Upgrade-Insecure-Requests: 1
+User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36
+Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7
+Sec-Fetch-Site: none
+Sec-Fetch-Mode: navigate
+Sec-Fetch-User: ?1
+Sec-Fetch-Dest: document
+Accept-Encoding: gzip, deflate, br, zstd</code></pre>
+<p>有三点很突出。脚本把自己的身份说得明明白白，这就是为什么 <code>curl/</code> 和 <code>python-requests/</code> 是机器人过滤器最先查找的字符串。Chrome 把自己描述成 macOS 10.15.7 上的 Intel Mac，而实际运行在 macOS 27 的 Apple 芯片上。无头 Chrome 把 <code>HeadlessChrome</code> 写进了它的 User Agent，而它的 <code>sec-ch-ua</code> 请求头里仍然写着“Google Chrome”，这是它默认就带着的矛盾。普通的有窗口的 Chrome 发送同样的一行，只是那个位置上是 <code>Chrome/158.0.0.0</code>。</p>
+
+<h2>逐个 token 读懂这个字符串</h2>
+<p>它的语法来自 HTTP 规范 RFC 9110：形如 <code>name/version</code> 的产品标记，每个后面可以跟一个括号里的注释，最重要的排在前面。同一份 RFC 还要求各个实现不要借用其他产品的标记来声称兼容。浏览器做的恰恰就是这件事，持续了二十年，所以一个 Chrome 字符串里大部分都是借来的标记：</p>
+<table>
+  <thead>
+    <tr><th>标记</th><th>它真正的含义</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>Mozilla/5.0</code></td><td>历史遗留。在 1990 年代，服务器只会把框架和其他丰富的功能发给自称 Mozilla（Netscape）的浏览器，于是其他所有浏览器都开始自称 Mozilla，而且再也没有停下来。</td></tr>
+    <tr><td><code>(Macintosh; Intel Mac OS X 10_15_7)</code></td><td>平台注释。被 UA 精简冻结了，下文有说明。</td></tr>
+    <tr><td><code>AppleWebKit/537.36</code></td><td>引擎标记，自从 Chrome 的 Blink 引擎在 2013 年从 WebKit 分叉出来之后，就一直冻结在这个值上。</td></tr>
+    <tr><td><code>(KHTML, like Gecko)</code></td><td>WebKit 是从 KDE 的 KHTML 引擎发展出来的，而“like Gecko”让它能拿到为 Firefox 编写的页面。</td></tr>
+    <tr><td><code>Chrome/158.0.0.0</code></td><td>实际的浏览器和主版本号。次版本号、构建号和补丁号现在永远是零。</td></tr>
+    <tr><td><code>Safari/537.36</code></td><td>让那些查找“Safari”的网站把 Chrome 当作 WebKit 浏览器对待。</td></tr>
+  </tbody>
+</table>
+<p>其他 Chromium 内核浏览器保留这个基础，再附加自己的标记：Edge 是 <code>Edg/</code>，Opera 是 <code>OPR/</code>，iPhone 上的 Chrome 用 <code>CriOS/</code>。Firefox 有它自己的格式。在 Windows 上，当前的版本（Firefox 161）发送的是：</p>
+<pre><code>Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:161.0) Gecko/20100101 Firefox/161.0</code></pre>
+<p>希望被识别出来的爬虫，会把名称和联系用的 URL 放进注释里，就像 Googlebot 用 <code>Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)</code> 那样。较真的网站会通过反向 DNS 来验证这样的声明，而不是相信这个字符串。</p>
+<p>由于每个 Chromium 内核浏览器都含有 <code>Chrome/</code>，每个 WebKit 内核浏览器都含有 <code>Safari/</code>，解析器必须先检测最具体的标记。我们的 <a href="/tools/user-agent">User Agent 查询</a>先检查机器人和脚本的名称（curl、python-requests、wget、Scrapy，以及任何含有“bot”“crawl”或“spider”的名称），然后依次检查 <code>Edg/</code>、<code>OPR/</code>、<code>Chrome/</code>、<code>Chromium/</code> 和 <code>Firefox/</code>，只有当字符串同时带有 <code>Version/</code> 标记时才判为 Safari。如果你需要更多，MDN 的 <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/User-Agent" target="_blank" rel="noopener noreferrer">User-Agent 参考</a>保存着每种浏览器当前的示例字符串。</p>
+
+<h2>为什么 Apple 芯片的 Mac 上 Chrome 报告的是 Intel Mac OS X 10_15_7</h2>
+<p>这就是 User-Agent 精简（UA reduction），Chromium 在 2022 年和 2023 年，从 Chrome 101 到 Chrome 113 分阶段推出。<a href="https://www.chromium.org/updates/ua-reduction/" target="_blank" rel="noopener noreferrer">Chromium 的 UA 精简页面</a>列出了被冻结的内容：</p>
+<ul>
+  <li>次版本号、构建号和补丁版本永远是 <code>0.0.0</code>（从 Chrome 101 起）。</li>
+  <li>每个桌面系统都报告一个固定的平台（从 Chrome 107 起）：<code>Windows NT 10.0; Win64; x64</code>、<code>Macintosh; Intel Mac OS X 10_15_7</code>、<code>X11; Linux x86_64</code> 或 <code>X11; CrOS x86_64 14541.0.0</code>。</li>
+  <li>不论真实的版本和手机型号，Android 报告的都是 <code>Linux; Android 10; K</code>（从 Chrome 110 起）。</li>
+  <li>从 Chrome 113 起，每次页面加载拿到的都是精简后的字符串。网站的退出试用已经结束。</li>
+</ul>
+<p>由此带来两个实际的后果。你无法用这个字符串区分 Windows 11 和 Windows 10；微软明确表示不会更新它来区分两者。而且任何读取平台标记的解析器，报告的都是那个被冻结的值。我们的解析器会把每一台当前的 Mac 显示为 macOS 10.15.7，把每一台 Windows 上的 Chromium 显示为“Windows 10 / 11”。解析器读得没错，含糊其辞的是浏览器。</p>
+
+<h2>细节去了哪里：User-Agent Client Hints</h2>
+<p>从字符串里去掉的信息，现在放在 <code>Sec-CH-UA-*</code> 请求头里传递。Chromium 内核浏览器在安全连接上默认发送其中三个：<code>Sec-CH-UA</code>（品牌和主版本号）、<code>Sec-CH-UA-Mobile</code> 和 <code>Sec-CH-UA-Platform</code>，也就是你在上面的抓包里看到的那三个。任何更精确的信息，都必须由服务器通过 <code>Accept-CH</code> 响应头来请求，<a href="https://developer.chrome.com/docs/privacy-security/user-agent-client-hints" target="_blank" rel="noopener noreferrer">Chrome 的 Client Hints 文档</a>里有说明。</p>
+<p>为了观察这个往返过程，我们让本地服务器改为这样应答：</p>
+<pre><code>Accept-CH: Sec-CH-UA-Platform-Version, Sec-CH-UA-Full-Version-List, Sec-CH-UA-Arch, Sec-CH-UA-Bitness, Sec-CH-UA-Model
+Critical-CH: Sec-CH-UA-Platform-Version</code></pre>
+<p><code>Critical-CH</code> 告诉 Chrome，这个页面依赖那个提示，所以它没有等到下一次页面加载，而是立即重试。服务器连续记录了两个请求（已精简为 User Agent 和提示的行）：</p>
+<pre><code>---- GET / HTTP/1.1
+sec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"
+sec-ch-ua-mobile: ?0
+sec-ch-ua-platform: "macOS"
+User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36
+---- GET / HTTP/1.1
+User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36
+sec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"
+sec-ch-ua-mobile: ?0
+sec-ch-ua-arch: "arm"
+sec-ch-ua-platform: "macOS"
+sec-ch-ua-platform-version: "27.0.1"
+sec-ch-ua-model: ""
+sec-ch-ua-bitness: "64"
+sec-ch-ua-full-version-list: "Chromium";v="158.0.8127.91", "Not.A/Brand";v="24.0.0.0", "Google Chrome";v="158.0.8127.91"</code></pre>
+<p>这个自称是 10.15.7 上的 Intel Mac 的浏览器，在被询问时，报告的却是 64 位的 ARM CPU、macOS 27.0.1 和完整的构建号。该页面上的 JavaScript 通过 <code>navigator.userAgentData.getHighEntropyValues()</code> 得到了同样的答案：</p>
+<pre><code>{"architecture":"arm","bitness":"64","mobile":false,"model":"","platform":"macOS","platformVersion":"27.0.1", ...}</code></pre>
+<p>服务器用的是普通的 <code>http://127.0.0.1</code>；Chrome 发送了这些提示，因为它把 localhost 当作安全上下文。公网网站必须使用 HTTPS 才能收到它们。</p>
+<p>读这些请求头时，有三个细节会有帮助：</p>
+<ul>
+  <li><strong>那个假品牌是故意的。</strong>“Not.A/Brand”是 GREASE：Chrome 会混入一个编造的品牌，它的名称和版本会变化，这样服务器就无法把品牌列表写死，在它变化时出问题。</li>
+  <li><strong>Windows 11 藏在一个提示里。</strong>根据<a href="https://learn.microsoft.com/en-us/microsoft-edge/web-platform/how-to-detect-win11" target="_blank" rel="noopener noreferrer">微软的 Edge 文档</a>，<code>Sec-CH-UA-Platform-Version</code> 为 13.0.0 或更高表示 Windows 11，1.0.0 到 10.0.0 表示 Windows 10。</li>
+  <li><strong>只有 Chromium 会发送它们。</strong>Firefox 和 Safari 没有实现 User-Agent Client Hints；<a href="https://caniuse.com/wf-ua-client-hints" target="_blank" rel="noopener noreferrer">caniuse</a> 显示，截至 2026 年 12 月，Firefox 164 及以前和 Safari 27.3 及以前都不支持。Firefox 或 Safari 没有 <code>Sec-CH-UA</code> 是正常的。而自称是 Chrome 的东西在 HTTPS 上没有 <code>Sec-CH-UA</code>，这本身就是一个信号。</li>
+</ul>
+
+<h2>改了字符串，提示还留在原地</h2>
+<p>大多数 User Agent 伪装就是在这里露馅的。我们用 <code>--user-agent</code> 参数把同一个 Chrome 启动为一个 Windows Chrome 字符串，并再次抓取了请求：</p>
+<pre><code>sec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"
+sec-ch-ua-mobile: ?0
+sec-ch-ua-platform: "macOS"
+User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36</code></pre>
+<p>字符串说是 Windows，两行以上的提示说是 macOS。真正的 Chrome 绝不会发送这样的一对，所以这是机器人过滤器能做的最廉价的检查之一。它远不是唯一的检查：</p>
+<ul>
+  <li><strong>其余的请求头组合。</strong>对比 Chrome 和 curl 的请求：没有 <code>Sec-Fetch-*</code>，没有 <code>Upgrade-Insecure-Requests</code>，<code>Accept: */*</code>，而不是 Chrome 那一长串。把 Chrome 的 User Agent 抄进脚本，改变的只是十几行中的一行。</li>
+  <li><strong>协议。</strong>requests 说的是 HTTP/1.1（我们的测试里 <code>r.raw.version</code> 返回 11），而 curl 与同一台服务器协商出了 HTTP/2，就像浏览器通常做的那样。</li>
+  <li><strong>TLS 握手。</strong>ClientHello 在任何请求头之前发送，能识别出客户端背后的 TLS 库。机器人管理产品把它概括为 JA3 或 JA4 指纹。Python 或 curl 的握手上来了一个 Chrome 的 User Agent，在服务器读到任何请求头之前就自相矛盾了。</li>
+  <li><strong>位置和语言。</strong>JavaScript 可以读取浏览器的时区和语言，并与 IP 的定位做对比；在把不一致怪到代理头上之前，请先看<a href="/blog/why-does-my-ip-show-the-wrong-location">为什么 IP 会显示错误的位置</a>。</li>
+  <li><strong>IP 的类型。</strong>来自数据中心地址段的 iPhone User Agent 是个奇怪的组合。移动和住宅地址才与消费级浏览器的配置相符；<a href="/blog/residential-vs-datacenter-proxies">住宅代理还是数据中心代理</a>讲了它们的区别。</li>
+</ul>
+<p>我们的做法是：运行真正的浏览器，保留它自己的 User Agent，改变它周围的东西（IP、时区、语言区域）。如果你需要呈现为另一种浏览器，比如测试你自己的网站如何为 Android 用户提供服务，就要把提示和字符串一起改。DevTools 和 Puppeteer 都能做到，见下文。</p>
+
+<h2>如何检查你的 User Agent</h2>
+<ul>
+  <li><strong>在浏览器里：</strong>打开 User Agent 查询。它会显示你的原始字符串，并带有复制按钮，还有“解析结果”标签页（浏览器、版本、内核、操作系统、设备类型和一个“机器人 / 爬虫”标记）和“原始请求头”标签页。后者列出页面自己向我们服务器发出的后台请求中的十一个请求头：<code>user-agent</code>、<code>accept</code>、<code>accept-language</code>、<code>accept-encoding</code>、三个默认的 <code>sec-ch-ua</code> 提示、<code>dnt</code>、<code>upgrade-insecure-requests</code>、<code>sec-fetch-site</code> 和 <code>sec-fetch-mode</code>。由于这个请求是脚本获取，而不是页面加载，所以那里应该是 <code>accept: */*</code> 和 <code>sec-fetch-mode: cors</code>，而不是前面显示的页面加载时的值。这个查询工具不会请求高熵提示。</li>
+  <li><strong>在 DevTools 控制台里：</strong><code>navigator.userAgent</code> 返回这个字符串。在 Chromium 内核浏览器里，<code>await navigator.userAgentData.getHighEntropyValues(['platformVersion', 'architecture'])</code> 返回详细的提示。Firefox 和 Safari 没有 <code>navigator.userAgentData</code>。</li>
+  <li><strong>在脚本里：</strong>像第一节那样，<code>curl -v</code>，或 Python 里的 <code>r.request.headers</code>，会准确显示你的代码发送了什么。把它们指向 httpbin.org/headers 这样的中立回显服务，就能看到实际到达的内容。</li>
+</ul>
+
+<h2>如何修改，按客户端逐个说明</h2>
+<h3>Chrome</h3>
+<p>打开 DevTools，在 Mac 上按 <code>Cmd+Shift+P</code>，其他系统按 <code>Ctrl+Shift+P</code>，运行“Show Network conditions”，取消勾选 User agent 下的“Use browser default”，然后选择或输入一个字符串并刷新页面。下面的“User agent client hints”部分用来设置匹配的品牌和平台，所以请把它也填上。Google 的<a href="https://developer.chrome.com/docs/devtools/device-mode/override-user-agent" target="_blank" rel="noopener noreferrer">在 DevTools 里覆盖 User Agent</a> 指南有详细的步骤。请把它当作测试工具，而不是浏览器设置。</p>
+<h3>Safari</h3>
+<p>打开 Safari &gt; 设置 &gt; 高级 &gt; “Show features for web developers”。菜单栏里随后会出现“开发”菜单，用“开发 &gt; 用户代理”切换这个字符串。Safari 不发送 Client Hints，所以没有什么需要保持同步的。</p>
+<h3>Firefox</h3>
+<p>在响应式设计模式里，选择一台设备就会设置该设备的 User Agent，“Add Custom Device”可以让你输入自己的。要做全局覆盖，在 <code>about:config</code> 里新建一个名为 <code>general.useragent.override</code> 的字符串首选项；删除它就恢复默认。</p>
+<h3>curl</h3>
+<pre><code>curl -v -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36" https://httpbin.org/headers</code></pre>
+<p><code>-A ""</code> 会把这个请求头整个去掉（我们验证过：httpbin 这时只收到 Host 和 Accept），<code>-A " "</code> 则发送一个空白的值。握手仍然是 curl 的。</p>
+<h3>Python requests</h3>
+<pre><code>import requests
+
+s = requests.Session()
+s.headers.update({
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "Accept-Language": "en-US,en;q=0.9",
+})
+r = s.get("https://httpbin.org/headers", timeout=10)
+print(r.request.headers["User-Agent"])</code></pre>
+<p>这改的是请求头，不是 HTTP 版本，也不是 TLS 指纹。对于会检查这些的目标，请驱动真正的浏览器。</p>
+<h3>Puppeteer 和 Chrome 参数</h3>
+<p>Puppeteer 当前的 <code>page.setUserAgent()</code> 接受一个选项对象，它的 <code>userAgentMetadata</code> 字段会在设置字符串的同时设置 Client Hints：</p>
+<pre><code>await page.setUserAgent({
+  userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36',
+  userAgentMetadata: {
+    brands: [
+      { brand: 'Chromium', version: '158' },
+      { brand: 'Google Chrome', version: '158' },
+    ],
+    platform: 'Windows',
+    platformVersion: '13.0.0',
+    architecture: 'x86',
+    model: '',
+    mobile: false,
+  },
+});</code></pre>
+<p>Chrome 自己的 <code>--user-agent</code> 启动参数只替换字符串，上面的抓包已经说明了这一点。Playwright 的 <code>userAgent</code> 上下文选项，文档里写的是字符串覆盖，没有提到提示，所以不论你用什么，都请在那个浏览器里加载一个请求头回显，读一读实际发出去的是什么。</p>
+
+<h2>代理改变的是你的 IP，不是你的 User Agent</h2>
+<p>对于 <code>http://</code> URL，HTTP 代理会原样转发你的 User-Agent，除非它被配置为改写。对于 <code>https://</code> URL，它转发的是加密隧道，从来看不到里面的请求头。有一个小怪癖：curl 也会把它的 User-Agent 放在发给代理的 <code>CONNECT</code> 请求里，所以即使网站那边的请求头是加密的，代理运营者也能看到 <code>curl/8.7.1</code>。代理能给你的请求添加什么、不能添加什么，见<a href="/blog/proxy-headers-x-forwarded-for-via-forwarded">代理请求头：X-Forwarded-For、Via 与 Forwarded</a>。</p>
+
+<h2>让 IP 与浏览器配置相符</h2>
+<p>浏览器这边一致之后，IP 也必须与之相配：消费级浏览器配置，配一个住宅或移动地址，所在国家与时区和语言相符，并且整个会话期间保持不变。BuyProxy（buyproxy.org）出售<a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-what-is-a-user-agent-string" target="_blank" rel="noopener">住宅代理</a>，$0.99/GB 起，支持 195+ 个国家的国家定位，可以轮换，也可以用粘性会话让一个 IP 保持约 10 分钟。<a href="https://www.buyproxy.org/premium-residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-what-is-a-user-agent-string" target="_blank" rel="noopener">高级住宅代理</a>（$1.99/GB）增加按州、城市和 ASN 定位，粘性会话时长可在 3 分钟到 24 小时之间设置；这些都是真实的家庭宽带，所以设备下线时，IP 可能提前变化。对于移动 User Agent，有 $3.99/GB 起的<a href="https://www.buyproxy.org/mobile-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-what-is-a-user-agent-string" target="_blank" rel="noopener">移动代理</a>。它们都支持带用户名和密码认证的 HTTP、HTTPS 和 SOCKS5，充值 $5 起，可以用银行卡或加密货币，额度永不过期。不论用哪家服务商，在扩大规模之前，都要在<a href="/tools/my-ip">我的 IP 地址</a>里确认出口 IP，并在请求头回显里确认发出的请求头。</p>

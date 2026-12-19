@@ -1,0 +1,67 @@
+<!--
+title: 代理检测方法：如何测试代理能不能用
+description: 用在线工具、curl 或浏览器检测代理：它有没有存活，流量是否真的经过它，它能不能隐藏你的 IP。还有各种错误信息的含义，以及如何批量检测整个列表。
+tags: 代理检测, 使用教程, 代理测试
+date: 2026-12-19
+-->
+<p>代理可能以三种不同的方式出问题：它可能已经失效；它可能是好的，但你的程序悄悄地无视了它；也可能它能用，却把你的真实 IP 地址传了出去。一次好的检测要回答这三个问题，大约一分钟就够了。</p>
+
+<h2>方法一：在线代理检测工具</h2>
+<p>这是最快的方式，而且不依赖你自己电脑上的设置。我们的<a href="/tools/proxy-tester">代理检测</a>从服务器发起连接，通过代理发出一个请求，然后显示另一端出来的是什么。</p>
+<ol>
+  <li>打开<a href="/tools/proxy-tester">代理检测</a>，输入主机和端口。</li>
+  <li>代理有用户名和密码的话就填上，并选择协议。</li>
+  <li>点击<strong>测试代理</strong>。</li>
+  <li>查看出口 IP、延迟和匿名等级。</li>
+</ol>
+<p>如果出口 IP 属于你所购买的国家和网络，说明代理工作正常。有一个限制需要知道：如果你的服务商只接受在其后台加入白名单的 IP 地址发来的连接，那么即使代理没问题，在线检测工具也会被拒绝。这种情况请用方法二。</p>
+
+<h2>方法二：curl</h2>
+<p>curl 显示的是你自己这台机器上发生的事。先看你正常情况下的地址，再看通过代理的地址：</p>
+<pre><code>curl https://api.ipify.org
+curl -x http://username:password@proxy-host:8080 https://api.ipify.org</code></pre>
+<p>两次的结果应该不同。对于 SOCKS5，要写成带 h 的 <code>socks5h</code>，这样由代理来解析域名，而不是你自己的电脑：</p>
+<pre><code>curl -x socks5h://username:password@proxy-host:1080 https://api.ipify.org</code></pre>
+<p>出问题时，加上 <code>-v</code>。输出会显示是到代理的连接失败了，还是代理后面的请求失败了。密码里如果有 <code>@</code> 或 <code>:</code> 这样的特殊字符，必须做 URL 编码，否则 curl 会在错误的位置拆分地址。</p>
+
+<h2>方法三：在浏览器中</h2>
+<p>在浏览器或系统设置里设置好代理，然后打开我们的<a href="/tools/my-ip">我的 IP 地址</a>页面。它应该显示代理的地址和服务商。接着打开<a href="/tools/dns-leak">泄漏测试</a>：即使每个页面都是通过代理加载的，浏览器也可能通过 WebRTC 暴露你的真实地址。</p>
+
+<h2>代理够匿名吗？</h2>
+<p>代理可以给你的请求添加请求头。它添加哪些，决定了它的等级：</p>
+<ul>
+  <li><strong>高匿</strong>：没有任何请求头提到代理。</li>
+  <li><strong>匿名</strong>：<code>Via</code> 之类的请求头表明正在使用代理，但你的 IP 地址没有被传出去。</li>
+  <li><strong>透明</strong>：你的真实 IP 地址通过 <code>X-Forwarded-For</code> 传了出去。</li>
+</ul>
+<p>这只涉及普通的 HTTP 请求。对 HTTPS 页面，代理转发的是加密隧道，什么也加不了。详情见我们的<a href="/blog/proxy-anonymity-levels-explained">代理匿名等级</a>指南。</p>
+
+<h2>错误信息是什么意思</h2>
+<h3>Connection refused（连接被拒绝）</h3>
+<p>有东西应答了，而且说了不：端口是关闭的，或者代理程序没有运行。把端口和服务商后台里的端口对一下，再用<a href="/tools/port-scanner">端口扫描</a>检查。</p>
+<h3>Timeout（超时）</h3>
+<p>完全没有回应。可能是主机填错了、防火墙丢弃了数据包，或者代理太慢，超出了你设的时间限制。对住宅代理和移动代理，放弃之前先试试 30 秒。</p>
+<h3>407 Proxy Authentication Required</h3>
+<p>代理在运行，但不接受你的登录信息。重新复制一遍用户名和密码，并检查你的服务商是不是改用了 IP 白名单。</p>
+<h3>出口 IP 是你自己的</h3>
+<p>你的程序没有使用代理。这在无视系统设置的应用里很常见，也常见于环境变量只设了 <code>http</code> 而没设 <code>https</code> 的情况。用 curl 测同一个代理：如果 curl 显示的是另一个 IP，问题就出在这个程序的设置里。</p>
+<h3>出口 IP 总在变</h3>
+<p>轮换代理就是这样工作的。如果你需要同一个地址保持几分钟，就用粘性会话，见<a href="/blog/rotating-vs-sticky-proxy-sessions">轮换与粘性会话</a>。</p>
+
+<h2>检测整个列表</h2>
+<p>把<a href="/tools/proxy-tester">代理检测</a>切换到<strong>批量</strong>，粘贴最多 100 个代理，每行一个。线程数设 10 到 20 是个不错的起点。检测住宅代理时，把超时设为 15 到 30 秒。检测轮换代理池时，加上 1 到 2 秒的延迟，让代理池有时间分配不同的地址。结束后，筛选出可用的代理，导出为 TXT 或 CSV。</p>
+<p>不要因为一次失败就删掉代理。在住宅代理池里，一次失败的请求往往只是说明这一个出口下线了，下一次尝试会换到另一个出口。</p>
+
+<h2>如何解读结果</h2>
+<table>
+  <thead>
+    <tr><th>字段</th><th>理想的结果</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>出口 IP</td><td>不是你自己的地址，并且在你订购的国家</td></tr>
+    <tr><td>延迟</td><td>检测工具每次都新建连接，所以几百毫秒是正常的，住宅代理常见 1 到 2 秒</td></tr>
+    <tr><td>ISP</td><td>住宅代理应该显示家庭网络服务商，而不是数据中心</td></tr>
+    <tr><td>匿名等级</td><td>高匿</td></tr>
+  </tbody>
+</table>
+<p>如果一份列表在第二次、第三次运行中仍然反复失败，那问题就出在列表上。尤其是免费代理列表，里面大多数条目都是失效的。<a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-how-to-test" target="_blank" rel="noopener">BuyProxy</a> 出售的住宅代理 $0.99/GB 起，支持 HTTP、HTTPS 和 SOCKS5，额度永不过期，所以你可以先按本文的方法检查一小部分流量，再决定要不要多买。</p>

@@ -1,0 +1,192 @@
+<!--
+title: DNS लीक टेस्ट: रिज़ॉल्वर जांचें और लीक ठीक करें
+description: DNS लीक टेस्ट बताता है कि आपके लुकअप कौन-सा रिज़ॉल्वर संभालता है। curl, Chrome और dig के असली टेस्ट से देखें कि SOCKS5 कैसे लीक करता है और socks5h क्या ठीक करता है।
+tags: dns लीक, socks5, प्रॉक्सी प्राइवेसी
+date: 2026-12-19
+-->
+<p>DNS लीक टेस्ट बताता है कि कौन-सा DNS रिज़ॉल्वर आपके लिए होस्टनेम को IP एड्रेस में बदल रहा है। इसे प्रॉक्सी या VPN चालू रखकर चलाएं। अगर फिर भी लिस्ट में आपके ISP का रिज़ॉल्वर आता है, या वह पब्लिक रिज़ॉल्वर जो आपका राउटर आमतौर पर इस्तेमाल करता है, तो आप जिन साइटों पर जाते हैं उनके नाम टनल के बाहर खोजे जा रहे हैं, भले कनेक्शन प्रॉक्सी के IP से निकल रहे हों। प्रॉक्सी के मामले में वजह लगभग हमेशा क्लाइंट की एक ही सेटिंग होती है: SOCKS5 क्लाइंट होस्टनेम प्रॉक्सी को देने के बजाय (<code>socks5h://</code>) नाम खुद रिज़ॉल्व कर लेता है (<code>socks5://</code>)। HTTP प्रॉक्सी में, जिन साइटों को आप खोलते हैं उनके लिए यह दिक्कत नहीं होती।</p>
+<p>नीचे सब कुछ 2 दिसंबर 2026 को एक Mac (macOS 27.0.1) पर चलाया गया, curl 8.7.1, dig 9.10.6 और Google Chrome 158 के साथ, 127.0.0.1 पर चल रही एक छोटी लॉगिंग प्रॉक्सी के सामने। आउटपुट छोटे किए गए हैं, और इस मशीन और इसके ISP के पब्लिक एड्रेस की जगह डॉक्यूमेंटेशन वाली रेंज (192.0.2.x, 198.51.100.x, 203.0.113.x, 2001:db8::) रखी गई हैं।</p>
+<p>पहले अपने टूल के बारे में एक बात: हमारा <a href="/tools/dns-leak">DNS लीक टेस्ट</a> पेज आपके रिज़ॉल्वर की पहचान नहीं करता। वह तुलना करता है कि हमारे सर्वर को HTTP पर कौन-सा IP दिखा और आपका ब्राउज़र WebRTC से कौन-से एड्रेस बाहर देता है। खुद रिज़ॉल्वर टेस्ट करने वाला सेक्शन बताता है कि पेज असल में क्या जांचता है और जो नहीं जांचता वह रिज़ॉल्वर टेस्ट कैसे चलाएं।</p>
+
+<h2>प्रॉक्सी आपका IP छिपाती है, फिर भी रिज़ॉल्वर को क्या पता चलता है</h2>
+<p>लुकअप एक छोटा पैकेट होता है जो किसी नाम का एड्रेस पूछता है, और वह आपके IP से आता है। रिज़ॉल्वर चलाने वाला वह नाम आपके एड्रेस और समय के साथ लॉग कर सकता है। ज़्यादातर घरेलू कनेक्शन पर यह ISP होता है: राउटर खुद को DNS सर्वर के रूप में देता है और आगे ISP को भेजता है। इस Mac पर <code>scutil --dns</code> वही आम तस्वीर दिखाता है, राउटर पर एक रिज़ॉल्वर और .local नामों के लिए macOS की रखी मल्टीकास्ट DNS एंट्री:</p>
+<pre><code>$ scutil --dns
+resolver #1
+  nameserver[0] : 192.168.1.1
+  if_index : 15 (en0)
+  flags    : Request A records
+  reach    : 0x00020002 (Reachable,Directly Reachable Address)
+resolver #2
+  domain   : local
+  options  : mdns
+...</code></pre>
+<p>प्रॉक्सी वह एड्रेस बदलती है जो वेबसाइट को दिखता है। अगर लुकअप प्रॉक्सी से गुज़रा ही नहीं, तो रिज़ॉल्वर के लॉग पर उसका कोई असर नहीं पड़ता।</p>
+<p>पब्लिक रिज़ॉल्वर उम्मीद से ज़्यादा जानकारी आगे भेज सकते हैं। EDNS Client Subnet (ECS) रिज़ॉल्वर को आपके एड्रेस का एक हिस्सा authoritative नेमसर्वर को भेजने देता है, ताकि CDN पास का सर्वर चुन सके। इसे परिभाषित करने वाला <a href="https://www.rfc-editor.org/rfc/rfc7871" target="_blank" rel="noopener noreferrer">RFC 7871</a> IPv4 एड्रेस को 24 बिट तक काटने की सलाह देता है, जिससे भी आप अपने ISP के 256 एड्रेस वाले एक ब्लॉक तक सीमित हो जाते हैं। Google एक टेस्ट नेम चलाता है जिसका जवाब वही बताता है जो उसके नेमसर्वर को मिला, इसलिए आप यह होता देख सकते हैं:</p>
+<pre><code>$ dig +short TXT o-o.myaddr.l.google.com @8.8.8.8
+"192.0.2.21"
+"edns0-client-subnet 203.0.113.0/24"
+
+$ dig +short TXT o-o.myaddr.l.google.com @1.1.1.1
+"2001:db8:cf::6"
+
+$ dig +short TXT o-o.myaddr.l.google.com @9.9.9.9
+"192.0.2.30"</code></pre>
+<p>8.8.8.8 से जाने पर Google के नेमसर्वर को दो चीज़ें दिखीं: Google के रिज़ॉल्वर का एड्रेस, और वह /24 जिसमें हमारा Mac है। Cloudflare के 1.1.1.1 और Quad9 के 9.9.9.9 से जाने पर उसे सिर्फ़ रिज़ॉल्वर दिखा। अब ऐसी स्क्रिप्ट सोचिए जो नाम Google Public DNS से लोकल रूप में रिज़ॉल्व करती है और फिर दूसरे देश की प्रॉक्सी से कनेक्ट होती है। अगर टारगेट का DNS प्रोवाइडर ECS मानता है, तो प्रॉक्सी की तरफ़ से कनेक्शन आने से ज़रा पहले उसे आपका घर का सबनेट पता चल जाता है, और CDN आपके एग्ज़िट के पास की बजाय आपके घर के पास का एज सर्वर लौटा सकता है। इससे रास्ता धीमा होता है और लोकेशन में बेमेल बनता है, वैसा ही टकराव जो <a href="/blog/why-does-my-ip-show-the-wrong-location">आपका IP गलत लोकेशन क्यों दिखाता है</a> में समझाया गया है। जब लुकअप प्रॉक्सी करती है, तो साथ जाने वाला सबनेट प्रॉक्सी का होता है।</p>
+
+<h2>एक सवाल सब तय करता है: नाम को एड्रेस में कौन बदलता है</h2>
+<p>हर प्रॉक्सी प्रोटोकॉल में एक पल आता है जब क्लाइंट प्रॉक्सी को बताता है कि कहां कनेक्ट करना है। उस संदेश में जो भी रखा जाता है, उससे पता चलता है कि पहले लोकल लुकअप हुआ या नहीं।</p>
+<table>
+  <thead>
+    <tr><th>क्लाइंट की सेटिंग</th><th>प्रॉक्सी को क्या मिलता है</th><th>टारगेट कौन रिज़ॉल्व करता है</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>HTTP प्रॉक्सी, https:// URL</td><td><code>CONNECT example.com:443</code></td><td>प्रॉक्सी</td></tr>
+    <tr><td>HTTP प्रॉक्सी, http:// URL</td><td>रिक्वेस्ट लाइन में पूरा URL</td><td>प्रॉक्सी</td></tr>
+    <tr><td>SOCKS4</td><td>4 बाइट का IPv4 एड्रेस</td><td>आपकी मशीन</td></tr>
+    <tr><td>SOCKS4a</td><td>एक होस्टनेम</td><td>प्रॉक्सी</td></tr>
+    <tr><td>SOCKS5, एड्रेस टाइप 0x01 या 0x04</td><td>एक IPv4 या IPv6 एड्रेस</td><td>आपकी मशीन</td></tr>
+    <tr><td>SOCKS5, एड्रेस टाइप 0x03</td><td>एक होस्टनेम</td><td>प्रॉक्सी</td></tr>
+  </tbody>
+</table>
+<p>SOCKS5 दोनों की इजाज़त देता है। <a href="https://www.rfc-editor.org/rfc/rfc1928" target="_blank" rel="noopener noreferrer">RFC 1928</a> कनेक्ट रिक्वेस्ट में एक एड्रेस टाइप बाइट (ATYP) तय करता है: IPv4 के लिए X'01', डोमेन नेम के लिए X'03', IPv6 के लिए X'04'। प्रोटोकॉल को इसकी परवाह नहीं कि कौन-सा हो; क्लाइंट चुनता है। curl का नियम है कि <code>socks5://</code> का मतलब है “लोकल रिज़ॉल्व करो और एड्रेस भेजो” और <code>socks5h://</code> का मतलब है “होस्टनेम भेजो”, और <a href="https://everything.curl.dev/usingcurl/proxies/socks.html" target="_blank" rel="noopener noreferrer">Everything curl का SOCKS चैप्टर</a> बताता है कि हर स्कीम में कौन-सा पक्ष रिज़ॉल्व करता है, SOCKS4 और SOCKS4a समेत। <a href="https://requests.readthedocs.io/en/latest/user/advanced/#socks" target="_blank" rel="noopener noreferrer">Python requests भी यही नियम बताता है</a> और कहता है कि वह जान-बूझकर curl के पीछे चलता है।</p>
+
+<h3>curl से SOCKS5 प्रॉक्सी को असल में क्या मिलता है</h3>
+<p>दस्तावेज़ों पर भरोसा करने की बजाय फ़र्क तार पर देखने के लिए हमने करीब 100 लाइन की एक Python प्रॉक्सी लिखी जो 127.0.0.1:1080 पर सुनती है, SOCKS5 और HTTP CONNECT दोनों समझती है, हर रिक्वेस्ट लॉग करती है और ट्रैफ़िक आगे भेजती है। फिर एक ही URL पर तीन curl रिक्वेस्ट भेजीं:</p>
+<pre><code>$ curl -sv -o /dev/null -x socks5://127.0.0.1:1080 https://example.com
+* Host example.com:443 was resolved.
+* SOCKS5 connect to 104.20.23.154:443 (locally resolved)
+
+$ curl -sv -o /dev/null -x socks5h://127.0.0.1:1080 https://example.com
+* SOCKS5 connect to example.com:443 (remotely resolved)
+
+$ curl -sv -o /dev/null -x http://127.0.0.1:1080 https://example.com
+&gt; CONNECT example.com:443 HTTP/1.1
+
+# प्रॉक्सी ने क्या लॉग किया
+SOCKS5 CMD=1 ATYP=0x01 (IPv4) target=104.20.23.154:443
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=example.com:443
+HTTP  CONNECT example.com:443 HTTP/1.1</code></pre>
+<p><code>socks5://</code> के साथ curl ने example.com के लिए सिस्टम रिज़ॉल्वर से पूछा और फिर प्रॉक्सी को सिर्फ़ एड्रेस दिया। असली प्रॉक्सी सही सर्वर से कनेक्ट कर लेती, इसलिए कुछ टूटा हुआ नहीं दिखता। यही इस लीक को पकड़ना मुश्किल बनाता है: सब कुछ चलता रहता है। बाकी दो रिक्वेस्ट ने नाम सौंप दिया और उसे लोकल रूप में कभी रिज़ॉल्व नहीं किया।</p>
+<p>हर हाल में curl प्रॉक्सी का अपना होस्टनेम लोकल रूप में रिज़ॉल्व करता है। वह लुकअप आपके रिज़ॉल्वर को बताता है कि आप कौन-सी प्रॉक्सी सर्विस इस्तेमाल करते हैं, यह नहीं कि किन साइटों पर जाते हैं, और इससे बचने का एक ही तरीका है कि प्रॉक्सी IP एड्रेस से कॉन्फ़िगर करें।</p>
+
+<h3>ब्राउज़र: Chrome हमेशा नाम भेजता है, Firefox 128 से डिफ़ॉल्ट रूप में</h3>
+<p><a href="https://chromium.googlesource.com/chromium/src/+/main/net/docs/proxy.md" target="_blank" rel="noopener noreferrer">Chromium का प्रॉक्सी डॉक्यूमेंट</a> कहता है कि SOCKS5 प्रॉक्सी के साथ Chrome नाम रिज़ॉल्व करने का काम हमेशा प्रॉक्सी पर छोड़ता है और इसे बदलने का कोई विकल्प नहीं है, SOCKS4 के साथ वह हमेशा लोकल रिज़ॉल्व करता है क्योंकि वह SOCKS4a इस्तेमाल नहीं करता, और SOCKS5 का कोई ऑथेंटिकेशन तरीका वह सपोर्ट ही नहीं करता। हमने एकदम नई headless Chrome 158 प्रोफ़ाइल को लॉगिंग प्रॉक्सी पर लगाया और example.com खोला। प्रॉक्सी को करीब एक सेकंड में 12 SOCKS5 कनेक्शन दिखे, सब ATYP 0x03 के साथ:</p>
+<pre><code>SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=clients2.google.com:80
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=www.gstatic.com:443
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=accounts.google.com:443
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=update.googleapis.com:443
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=example.com:443
+...</code></pre>
+<p>बारह में से दस Chrome की Google को जाने वाली अपनी बैकग्राउंड रिक्वेस्ट थीं, यानी प्रॉक्सी पर बैठा ब्राउज़र सिर्फ़ आपका पेज नहीं खींच रहा होता।</p>
+<p>Firefox पहले तब तक लोकल रिज़ॉल्व करता था जब तक आप “Proxy DNS when using SOCKS v5” पर निशान न लगाएं। <a href="https://bugzilla.mozilla.org/show_bug.cgi?id=1741375" target="_blank" rel="noopener noreferrer">Mozilla bug 1741375</a> ने Firefox 128 में यह प्रेफ़रेंस दो हिस्सों में बांटकर बदला: <code>network.proxy.socks5_remote_dns</code> अब डिफ़ॉल्ट रूप में true है, जबकि <code>network.proxy.socks_remote_dns</code>, जो अब सिर्फ़ SOCKS4 के लिए है, बंद रहता है। 128 से पुराने किसी भी Firefox में यह बॉक्स खुद चुनें।</p>
+<p>ब्राउज़र फिर भी अपने कुछ लुकअप खुद करते हैं। SOCKS5 सेट होने पर भी Chrome WebRTC का STUN सर्वर आपके लोकल रिज़ॉल्वर से रिज़ॉल्व करता है: जब हमने <code>--host-resolver-rules</code> से लोकल DNS रोका तो STUN वाला कदम फेल हो गया। STUN से ही कोई पेज प्रॉक्सी के पीछे आपका असली IP खोज लेता है, जो अलग लीक है और उसके अपने हल हैं, जिन्हें <a href="/blog/webrtc-leak-real-ip-behind-proxy">WebRTC प्रॉक्सी के पीछे आपका IP कैसे उजागर करता है</a> में बताया गया है।</p>
+
+<h2>अपना रिज़ॉल्वर खुद टेस्ट करें, क्योंकि हमारा पेज नहीं करता</h2>
+<p>हमारा DNS लीक टेस्ट पेज ठीक-ठीक यह जांचता है: आपकी HTTP रिक्वेस्ट पर हमारे सर्वर को दिखा IP, उसके देश, ISP और रिवर्स DNS नाम के साथ; वे IPv4 एड्रेस जो आपका ब्राउज़र WebRTC से बताता है; और दोनों अलग हैं या नहीं। DNS-over-HTTPS वाली दो पंक्तियां example.com के वे लुकअप हैं जो हमारा सर्वर Cloudflare और Google से करता है। वे सिर्फ़ यह दिखाती हैं कि वे सर्विसें जवाब देती हैं, आपकी मशीन के बारे में कुछ नहीं। इसलिए वहां हरा नतीजा मतलब है “WebRTC में कोई बेमेल नहीं”, “कोई DNS लीक नहीं” नहीं। ये तीन तरीके खुद रिज़ॉल्वर को टेस्ट करते हैं।</p>
+
+<h3>ब्राउज़र में: उससे ऐसा नाम खुलवाएं जो पहले किसी ने नहीं पूछा</h3>
+<p>रिज़ॉल्वर टेस्ट आपके ब्राउज़र से टेस्ट साइट के डोमेन के नीचे कुछ रैंडम सबडोमेन खुलवाते हैं, जैसे k3x9q2.test.example। किसी रिज़ॉल्वर के पास ये नाम कैश में नहीं होते, इसलिए हर लुकअप साइट के authoritative नेमसर्वर तक पूरा रास्ता तय करता है, जो पूछने वाले रिज़ॉल्वर का एड्रेस दर्ज करके आपको दिखा देता है। dnsleaktest.com (एक्सटेंडेड टेस्ट चलाएं), browserleaks.com/dns और ipleak.net सब इसी तरह काम करते हैं।</p>
+<ol>
+  <li>टेस्ट प्रॉक्सी बंद करके चलाएं और रिज़ॉल्वर और उनके ISP नोट कर लें।</li>
+  <li>उसी ब्राउज़र में प्रॉक्सी चालू करें, ब्राउज़र रीस्टार्ट करें ताकि कैश हुए लुकअप और खुले कनेक्शन हट जाएं, और टेस्ट फिर चलाएं।</li>
+  <li>HTTP प्रॉक्सी या रिमोट DNS वाले SOCKS5 में लिस्ट बदलकर प्रॉक्सी के नेटवर्क या उसके एग्ज़िट के पास के रिज़ॉल्वर वाली हो जानी चाहिए। अगर आपका ISP या आपका सामान्य पब्लिक रिज़ॉल्वर अब भी दिखे, तो ब्राउज़र लोकल रिज़ॉल्व कर रहा है।</li>
+</ol>
+<p>दो बातें लोगों को उलझाती हैं। बड़ा पब्लिक रिज़ॉल्वर आप जहां भी हों, अपने ही नेटवर्क के एड्रेस के रूप में दिखता है, इसलिए सिर्फ़ ऑपरेटर के नाम से नहीं, देश से और इस बात से परखें कि लिस्ट बदली या नहीं। और ब्राउज़र टेस्ट सिर्फ़ उसी ब्राउज़र को कवर करता है। आपकी स्क्रिप्ट, मेल क्लाइंट और OS अपडेटर की अपनी प्रॉक्सी सेटिंग होती है, या होती ही नहीं।</p>
+
+<h3>टर्मिनल में: रिज़ॉल्वर से पूछें कि वह कौन है</h3>
+<p>Akamai एक ऐसा नाम चलाता है जो उस रिज़ॉल्वर का एड्रेस लौटाता है जिसने उसे पूछा। उसे डिफ़ॉल्ट रिज़ॉल्वर से और फिर दो-तीन पब्लिक रिज़ॉल्वर से पूछें:</p>
+<pre><code>$ dig +short whoami.akamai.net
+198.51.100.53        # हमारे राउटर के आगे जाने वाला ISP रिज़ॉल्वर
+$ dig +short whoami.akamai.net @1.1.1.1
+192.0.2.10           # Cloudflare के नेटवर्क का एक एड्रेस
+$ dig +short whoami.akamai.net @8.8.8.8
+192.0.2.20           # Google के नेटवर्क का एक एड्रेस</code></pre>
+<p>Mac पर पहले नतीजे को सावधानी से लें। dig अपना सर्वर /etc/resolv.conf से पढ़ता है, और macOS पर वह फ़ाइल Apple की अपनी सूचना से शुरू होती है कि ज़्यादातर प्रोसेस नाम रिज़ॉल्यूशन के लिए उसे “not consulted” करते हैं। असली कॉन्फ़िगरेशन, VPN क्लाइंट के जोड़े प्रति-डोमेन रिज़ॉल्वर समेत, <code>scutil --dns</code> छापता है। किसी नाम को वैसे रिज़ॉल्व करने के लिए जैसे Safari या curl करेंगे, <code>dscacheutil -q host -a name example.com</code> इस्तेमाल करें। Windows पर <code>Resolve-DnsName</code> सिस्टम रिज़ॉल्वर से जाता है, और systemd-resolved वाले Linux पर <code>resolvectl query</code>।</p>
+<p>पहले वाली <code>o-o.myaddr.l.google.com</code> क्वेरी इस जांच का दूसरा हिस्सा है: उसे अपने रिज़ॉल्वर पर चलाएं और देखें कि आपका सबनेट आपके लुकअप के साथ जाता है या नहीं।</p>
+
+<h3>स्क्रिप्ट या ऐप के लिए: जो वह भेजता है उसे पकड़ें</h3>
+<p>कोड के लिए सबसे भरोसेमंद जांच यह है कि उसे ऐसे नकली SOCKS5 सर्वर पर लगाएं जो कनेक्ट रिक्वेस्ट लॉग करे और फिर मना कर दे। पूरा कोड यह है (Python 3.8 या नया, सिर्फ़ स्टैंडर्ड लाइब्रेरी):</p>
+<pre><code># socks5-sniff.py: SOCKS5 क्लाइंट क्या मांगता है यह लॉग करता है, फिर मना कर देता है
+import socket
+
+srv = socket.create_server(("127.0.0.1", 1081))
+print("listening on 127.0.0.1:1081", flush=True)
+while True:
+    c, _ = srv.accept()
+    c.recv(262)                        # शुरुआती संदेश: वर्शन, ऑथ के तरीके
+    c.sendall(bytes([5, 0]))           # "बिना ऑथेंटिकेशन" चुनें
+    req = c.recv(262)                  # VER CMD RSV ATYP ADDR PORT
+    atyp, port = req[3], int.from_bytes(req[-2:], "big")
+    if atyp == 1:
+        print("IPv4", socket.inet_ntoa(req[4:8]), port, "&lt;- client resolved it", flush=True)
+    elif atyp == 3:
+        print("NAME", req[5:5 + req[4]].decode(), port, "&lt;- proxy would resolve it", flush=True)
+    elif atyp == 4:
+        print("IPv6", socket.inet_ntop(socket.AF_INET6, req[4:20]), port, "&lt;- client resolved it", flush=True)
+    c.sendall(bytes([5, 2, 0, 1, 0, 0, 0, 0, 0, 0]))  # "not allowed by ruleset"
+    c.close()</code></pre>
+<p>इसे चलाएं, फिर अपने क्लाइंट को बिना यूजरनेम या पासवर्ड के 127.0.0.1:1081 पर लगाएं, क्योंकि स्निफ़र सिर्फ़ बिना-ऑथेंटिकेशन वाला तरीका देता है। ये चार curl कमांड हैं, जिनमें ALL_PROXY वेरिएबल भी है जिसे curl और कई दूसरे टूल पढ़ते हैं:</p>
+<pre><code>$ curl -s -x socks5://127.0.0.1:1081 https://example.org
+$ curl -s -x socks5h://127.0.0.1:1081 https://example.org
+$ ALL_PROXY=socks5://127.0.0.1:1081 curl -s https://www.wikipedia.org
+$ curl -s --socks5-hostname 127.0.0.1:1081 https://www.wikipedia.org
+
+listening on 127.0.0.1:1081
+IPv4 104.20.26.136 443 &lt;- client resolved it
+NAME example.org 443 &lt;- proxy would resolve it
+IPv4 103.102.166.224 443 &lt;- client resolved it
+NAME www.wikipedia.org 443 &lt;- proxy would resolve it</code></pre>
+<p>NAME वाली लाइन का मतलब है कि क्लाइंट आपकी असली प्रॉक्सी को भी होस्टनेम ही देगा। IPv4 या IPv6 वाली लाइन का मतलब है कि उसने पहले नाम खुद खोजा। हर curl कॉल एरर के साथ खत्म होती है, जो अपेक्षित है क्योंकि स्निफ़र लॉग करने के बाद कनेक्शन से मना कर देता है। अगर आपके पास root है, तो पैकेट कैप्चर दूसरी भरोसेमंद जांच है: Mac पर <code>sudo tcpdump -n -i en0 port 53</code> (Linux पर <code>-i any</code>) सादे DNS क्वेरी को निकलते हुए दिखाता है। वह DNS over HTTPS या TLS नहीं देख सकता।</p>
+
+<h2>हर क्लाइंट के हिसाब से हल</h2>
+<table>
+  <thead>
+    <tr><th>क्लाइंट</th><th>डिफ़ॉल्ट</th><th>हल</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>curl, <code>socks5://</code> या <code>ALL_PROXY=socks5://</code> के साथ</td><td>लोकल रिज़ॉल्व करता है</td><td><code>socks5h://</code> या <code>--socks5-hostname</code> इस्तेमाल करें</td></tr>
+    <tr><td>curl, <code>http://</code> प्रॉक्सी के साथ</td><td>प्रॉक्सी रिज़ॉल्व करती है</td><td>कुछ बदलना नहीं</td></tr>
+    <tr><td>Python requests, <code>socks5://</code> के साथ</td><td>लोकल रिज़ॉल्व करता है</td><td><code>socks5h://</code> इस्तेमाल करें</td></tr>
+    <tr><td>Firefox 128 या नया, SOCKS v5</td><td>प्रॉक्सी रिज़ॉल्व करती है</td><td>“Proxy DNS when using SOCKS v5” चुना रहने दें</td></tr>
+    <tr><td>Firefox 128 से पहले, SOCKS v5</td><td>लोकल रिज़ॉल्व करता है</td><td>“Proxy DNS when using SOCKS v5” चुनें</td></tr>
+    <tr><td>Chrome और दूसरे Chromium ब्राउज़र, SOCKS5</td><td>प्रॉक्सी रिज़ॉल्व करती है</td><td>बाकी लुकअप के लिए <code>--host-resolver-rules</code> जोड़ें; SOCKS5 ऑथ नहीं है, इसलिए लॉगिन वाली प्रॉक्सी के लिए HTTP एंडपॉइंट इस्तेमाल करें</td></tr>
+    <tr><td>SOCKS4 पर कुछ भी</td><td>लोकल रिज़ॉल्व करता है, सिर्फ़ IPv4</td><td>रिमोट DNS वाले SOCKS5 या HTTP प्रॉक्सी पर जाएं</td></tr>
+  </tbody>
+</table>
+
+<h3>curl और Python</h3>
+<pre><code># एक रिक्वेस्ट
+curl -x socks5h://USER:PASS@proxy.example.com:1080 https://example.com
+
+# इस शेल की हर curl कमांड
+export ALL_PROXY=socks5h://USER:PASS@proxy.example.com:1080</code></pre>
+<p>requests के लिए SOCKS सपोर्ट <code>pip install "requests[socks]"</code> से इंस्टॉल करें, फिर दोनों कुंजियों के लिए h वाली स्कीम इस्तेमाल करें:</p>
+<pre><code>import requests
+
+proxy = "socks5h://USER:PASS@proxy.example.com:1080"
+r = requests.get("https://example.com",
+                 proxies={"http": proxy, "https": proxy},
+                 timeout=30)
+print(r.status_code)</code></pre>
+<p>h हटाया तो requests कनेक्ट करने से पहले नाम आपकी मशीन पर रिज़ॉल्व करेगा। किसी दूसरी लाइब्रेरी के लिए उसके डॉक्यूमेंट से अंदाज़ा न लगाएं: ऊपर वाला स्निफ़र चलाकर लॉग पढ़ें।</p>
+
+<h3>Chrome, Puppeteer और Playwright</h3>
+<pre><code>google-chrome --proxy-server="http://proxy.example.com:8080" --host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE proxy.example.com"</code></pre>
+<p>दूसरा फ़्लैग हर उस लुकअप को फेल कर देता है जो Chrome खुद करता, सिर्फ़ प्रॉक्सी के अपने होस्टनेम को छोड़कर। पेज फिर भी लोड होते हैं क्योंकि प्रॉक्सी उन्हें रिज़ॉल्व करती है: HTTP प्रॉक्सी के साथ और इस तरह लोकल DNS रोकने पर हमारे टेस्ट में Chrome 158 ने example.com आराम से लोड किया, और प्रॉक्सी को नाम के साथ <code>CONNECT example.com:443</code> मिला। जिस भी चीज़ को लोकल लुकअप चाहिए, जैसे WebRTC का STUN कदम, वह रुक जाती है, और यही मकसद है। macOS पर बाइनरी /Applications/Google Chrome.app/Contents/MacOS/Google Chrome है। Puppeteer और Playwright यही फ़्लैग अपने लॉन्च आर्ग्युमेंट से आगे देते हैं:</p>
+<pre><code>const browser = await chromium.launch({
+  proxy: { server: 'http://proxy.example.com:8080', username: 'USER', password: 'PASS' },
+  args: ['--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE proxy.example.com'],
+});</code></pre>
+
+<h2>जब लीक VPN से हो रहा हो</h2>
+<p>DNS लीक टेस्ट खोजने वाले ज़्यादातर लोग VPN पर होते हैं, और वहां वजहें अलग हैं, क्योंकि VPN प्रॉक्सी को नाम सौंपने के बजाय रूट बदलता है।</p>
+<ul>
+  <li><strong>Windows हर नेटवर्क से पूछता है।</strong> “Turn off smart multi-homed name resolution” पॉलिसी (Network, DNS Client) का Microsoft का विवरण कहता है कि उसे चालू करने पर भी DNS क्वेरी पहले सभी नेटवर्क पर जाती हैं; पॉलिसी सिर्फ़ साथ चलने वाली LLMNR और NetBIOS क्वेरी रोकती है। इसलिए वह पॉलिसी बदलना, जो आम सलाह है, छेद बंद नहीं करता। VPN क्लाइंट को टनल के बाहर DNS रोकना पड़ता है, जिसे ज़्यादातर “DNS leak protection” कहते हैं।</li>
+  <li><strong>सिर्फ़ IPv4 वाली टनल के बाहर IPv6।</strong> अगर आपका राउटर IPv6 DNS सर्वर बताता है और VPN सिर्फ़ IPv4 ले जाता है, तो उस सर्वर के लुकअप सीधे बाहर निकल जाते हैं। ऐसा VPN इस्तेमाल करें जो IPv6 को टनल करे या रोके।</li>
+  <li><strong>ब्राउज़र का DNS over HTTPS।</strong> Chrome, Edge और Firefox लुकअप सीधे DoH प्रोवाइडर को भेज सकते हैं। एन्क्रिप्शन से आपका ISP उन्हें नहीं पढ़ पाता, लेकिन वह फिर भी ऐसा रिज़ॉल्वर है जो आपने इस सेशन के लिए नहीं चुना, और वह प्रोवाइडर ECS भेजे तो नेमसर्वर को आपका सबनेट अब भी मिलता है। सिक्योर DNS को VPN के रिज़ॉल्वर पर लगाएं या कनेक्ट रहते समय बंद कर दें।</li>
+  <li><strong>स्प्लिट टनलिंग।</strong> टनल से बाहर रखे गए ऐप डिज़ाइन के हिसाब से सामान्य रिज़ॉल्वर इस्तेमाल करते हैं।</li>
+</ul>
+<p>री-कनेक्ट, नेटवर्क बदलने और OS अपडेट के बाद ब्राउज़र टेस्ट फिर चलाएं; DNS सेटिंग चुपचाप पुरानी हालत में लौट जाने वाली चीज़ें हैं। फिर <a href="/blog/how-to-test-if-your-proxy-is-working">प्रॉक्सी चल रही है या नहीं, कैसे जांचें</a> की जांचों से एग्ज़िट की भी पुष्टि करें।</p>
+
+<h2>BuyProxy एंडपॉइंट का इस्तेमाल, बिना लुकअप लीक किए</h2>
+<p>प्रॉक्सी वही नाम रिज़ॉल्व कर सकती है जो उसे मिले, इसलिए प्रोवाइडर कोई भी हो, हल आपके क्लाइंट में है। <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-dns-leak-test-what-it-is-and-how-to-fix-it" target="_blank" rel="noopener">BuyProxy</a> यूजरनेम और पासवर्ड ऑथेंटिकेशन के साथ HTTP, HTTPS और SOCKS5 सपोर्ट करता है, SOCKS4 नहीं देता, इसलिए ऊपर की टेबल का लोकल-लुकअप वाला जाल टालना इतना ही है कि स्क्रिप्ट में <code>socks5h://</code> लिखें और ब्राउज़र में HTTP एंडपॉइंट इस्तेमाल करें, जहां Chrome SOCKS5 में लॉगिन कर ही नहीं पाता। रेसिडेंशियल प्रॉक्सी 195+ देशों में देश के हिसाब से चुनाव के साथ $0.99/GB से शुरू होती है। जब देश काफ़ी खास नहीं होता, तब <a href="https://www.buyproxy.org/premium-residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-dns-leak-test-what-it-is-and-how-to-fix-it" target="_blank" rel="noopener">प्रीमियम रेसिडेंशियल</a>, $1.99/GB से, राज्य, शहर और ASN के हिसाब से चुनाव जोड़ती है। न्यूनतम टॉप-अप $5 है, क्रेडिट कभी एक्सपायर नहीं होते, और भुगतान कार्ड या क्रिप्टो से हो सकता है। सभी दरें <a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-dns-leak-test-what-it-is-and-how-to-fix-it" target="_blank" rel="noopener">कीमतों वाले पेज</a> पर हैं।</p>

@@ -1,0 +1,188 @@
+<!--
+title: X-Forwarded-For・Via・Forwarded: プロキシヘッダーの検証
+description: X-Forwarded-For、Via、Forwardedなどのプロキシヘッダーが何を明かすかを、ローカルのプロキシで検証。HTTPで漏れる内容、HTTPSで隠れる理由、確認方法を示します。
+tags: プロキシ ヘッダー, x-forwarded-for, プロキシ 匿名性
+date: 2026-12-19
+-->
+<p>プロキシヘッダーとは、プロキシがリクエストを転送するときに付け足すリクエストヘッダーです。<code>X-Forwarded-For</code>には、プロキシがリクエストを受け取った相手のIPアドレスが入ります。フォワードプロキシでは、それが自分のIPです。<code>Via</code>は、プロキシがリクエストを処理したことを知らせます。<code>Forwarded</code>は、その両方を運べる標準化されたヘッダーです。プロキシがこれらを付け足せるのは、転送するふつうの<code>http://</code>のリクエストだけです。HTTPSのトンネルの中では、ヘッダーに触れることはありません。</p>
+<p>通信上でどう見えるかを確かめるため、45行のフォワードプロキシを書き、リクエストを送って、相手側に届いたものをそのまま記録しました。すべて2026年12月に、macOS、curl 8.7.1、Python 3.9で実行しています。出力は一部を省略し、タイムスタンプは取り除き、このMacのグローバルIPが出る箇所は、ドキュメント用のアドレス203.0.113.7に置き換えています。</p>
+
+<h2>わざと漏らす45行のプロキシ</h2>
+<p>下のプロキシは、通常のHTTPではリクエストを組み立て直して転送し、HTTPSでは<code>CONNECT</code>のトンネルを開きます。設定は、どこまで明かすかの1つだけです。<code>transparent</code>は<code>Via</code>と<code>X-Forwarded-For</code>を追加し、<code>anonymous</code>は<code>Via</code>だけを追加し、<code>elite</code>は何も追加しません。</p>
+<pre><code># mini_proxy.py: プロキシが何を追加できるかを示す簡易プロキシ
+import http.client, select, socket, sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlsplit
+
+MODE = sys.argv[1]  # transparent | anonymous | elite
+HOP_BY_HOP = {"proxy-connection", "proxy-authorization", "connection", "keep-alive"}
+
+class Proxy(BaseHTTPRequestHandler):
+    def do_GET(self):  # 通常のhttp://のURLは絶対形式で届く
+        url = urlsplit(self.path)
+        headers = {k: v for k, v in self.headers.items() if k.lower() not in HOP_BY_HOP}
+        if MODE in ("transparent", "anonymous"):
+            headers["Via"] = "1.1 mini-proxy"
+        if MODE == "transparent":
+            headers["X-Forwarded-For"] = self.client_address[0]
+        up = http.client.HTTPConnection(url.hostname, url.port or 80, timeout=10)
+        up.request("GET", url.path + ("?" + url.query if url.query else ""), headers=headers)
+        resp = up.getresponse()
+        body = resp.read()
+        self.send_response(resp.status)
+        for k, v in resp.getheaders():
+            if k.lower() not in HOP_BY_HOP | {"transfer-encoding", "content-length"}:
+                self.send_header(k, v)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_CONNECT(self):  # https://のURL: トンネルを開き、中身を見ずに中継する
+        host, port = self.path.rsplit(":", 1)
+        remote = socket.create_connection((host, int(port)), timeout=10)
+        self.send_response(200, "Connection established")
+        self.end_headers()
+        pair = {self.connection: remote, remote: self.connection}
+        while True:
+            ready, _, _ = select.select(list(pair), [], [], 10)
+            if not ready:
+                return
+            for s in ready:
+                data = s.recv(65536)
+                if not data:
+                    return
+                pair[s].sendall(data)
+
+ThreadingHTTPServer(("127.0.0.1", 18888), Proxy).serve_forever()</code></pre>
+<p>バインド先を127.0.0.1にしているのは意図的です。この種のおもちゃのプロキシを、公開されたインターフェースで動かしてはいけません。オープンプロキシは常にスキャンされ、見つかれば悪用されます。</p>
+<p><code>python3 mini_proxy.py transparent</code>を動かした状態で、受け取ったものをそのまま表示するだけの簡易サーバーとして<code>nc -l 127.0.0.1 18080</code>を起動し、プロキシ経由でリクエストを送りました。</p>
+<pre><code>$ curl -x http://127.0.0.1:18888 http://127.0.0.1:18080/
+
+GET / HTTP/1.1
+Accept-Encoding: identity
+Host: 127.0.0.1:18080
+User-Agent: curl/8.7.1
+Accept: */*
+Via: 1.1 mini-proxy
+X-Forwarded-For: 127.0.0.1</code></pre>
+<p>最後の2行が漏れている部分です。<code>127.0.0.1</code>は、たまたまcurlを実行した場所です。プロキシが遠隔のサーバーにあれば、この欄には自宅のIPが入ります。<code>elite</code>モードでは、同じリクエストがこの2行なしで届きます。最初のヘッダーにも注目してください。curlは<code>Accept-Encoding: identity</code>を送っていません。転送のときにPythonのhttp.clientが加えたものです。本物のプロキシソフトも、このように細かくリクエストを変えます。既定のヘッダーが1つ増える、ヘッダーの順序が変わる、といった具合で、こうした違いも、サーバーが比較できる材料の1つです。</p>
+
+<h2>各ヘッダーが示すものと、付ける側</h2>
+<table>
+  <thead>
+    <tr><th>ヘッダー</th><th>主に付ける側</th><th>明かす内容</th><th>標準</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>X-Forwarded-For</code></td><td>フォワードプロキシ、ロードバランサー、CDN</td><td>クライアントのIPと、そこから通った順の各プロキシ</td><td>なし。事実上の標準</td></tr>
+    <tr><td><code>X-Real-IP</code></td><td>主にnginxのリバースプロキシ</td><td>クライアントのIP1つ</td><td>なし</td></tr>
+    <tr><td><code>Forwarded</code></td><td>一部のプロキシとゲートウェイ</td><td>クライアント（<code>for</code>）、プロキシ（<code>by</code>）、ホスト、プロトコル</td><td>RFC 7239</td></tr>
+    <tr><td><code>Via</code></td><td>仕様上は、すべてのHTTPプロキシ</td><td>プロキシが処理したこと。名前やソフトウェアも多い</td><td>RFC 9110</td></tr>
+    <tr><td><code>Proxy-Connection</code></td><td>クライアントが、自分のプロキシ宛てに</td><td>プロキシが転送した場合に限り、プロキシの利用</td><td>なし。RFC 9110は削除するよう求める</td></tr>
+    <tr><td><code>CF-Connecting-IP</code>、<code>True-Client-IP</code></td><td>接続先サイトの前段にあるCDN</td><td>CDNが見た訪問者のIP</td><td>ベンダー独自</td></tr>
+  </tbody>
+</table>
+
+<h3>X-Forwarded-For</h3>
+<p>各プロキシは、リクエストを受け取った相手のアドレスを末尾に足すので、リストは左から右へ、名乗っているクライアントから直近のプロキシの順になります。最後の中継点、つまり実際にサーバーに接続しているものはリストに入らず、サーバーにはTCPの相手として見えます。1つのリクエストに<code>X-Forwarded-For</code>の行が複数あるときは、順番どおりに1つのリストとして扱います。<a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-For" target="_blank" rel="noopener noreferrer">MDNのX-Forwarded-Forの解説</a>は、どれか1行だけを読むのでは足りないと、はっきり述べています。このヘッダーを定めたRFCはなく、そのためスペースの扱い、ポート、IPv6の表記は実装ごとに違います。</p>
+
+<h3>Forwarded</h3>
+<p><a href="https://www.rfc-editor.org/rfc/rfc7239.html" target="_blank" rel="noopener noreferrer">RFC 7239</a>（2014年）は、X-で始まるヘッダー群を、構造化された1つのフィールドに置き換えました。</p>
+<pre><code>Forwarded: for=192.0.2.43, for=198.51.100.17;by=203.0.113.60;proto=http;host=example.com
+Forwarded: for="[2001:db8:cafe::17]:4711"
+Forwarded: for=_hidden, for=unknown</code></pre>
+<p>IPv6アドレスは、引用符と角括弧で囲む必要があります。注目すべきは、プライバシーについてRFCが述べていることです。このヘッダーは「should be turned off by default」とされ、プロキシが<code>for</code>や<code>by</code>を使う場合の既定値は、実際のアドレスではなく、難読化された識別子（リクエストごとに新しく作る、アンダースコアで始まるトークン）であるべき（SHOULD）とされています。この既定に従うプロキシは、X-Forwarded-Forの習慣をそのまま写すプロキシよりずっと漏らしません。実際にそうしているものは少なく、気にするサーバーは両方のヘッダーを確認します。</p>
+
+<h3>Via</h3>
+<p>この一覧の中で、HTTPの中核仕様が義務づけているのはViaだけです。<a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-7.6.3" target="_blank" rel="noopener noreferrer">RFC 9110の7.6.3節</a>は、プロキシは転送するすべてのメッセージに適切なViaを付けなければならない（MUST）とし、例として<code>Via: 1.0 fred, 1.1 p.example.net</code>を挙げています。本当のホスト名の代わりに仮名を使うことも、ソフトウェアのコメントを省くことも認めています。そのためViaは、通常はIPを明かしませんが、プロキシがあることは必ず明かします。「エリート」として売られるプロキシは、この規則をわざと破っています。</p>
+
+<h3>Proxy-Connection</h3>
+<p>これは、自分のクライアントから来るものです。curlは、通常のリクエストでも<code>CONNECT</code>でも、リクエストのたびに<code>Proxy-Connection: Keep-Alive</code>をプロキシに送ります（下のキャプチャを参照）。プロキシの外へ出ることは想定されておらず、RFC 9110は、中継者が転送前に削除すべき（SHOULD）フィールドの1つに挙げています。これを通してしまうプロキシは、プロキシが関わったことをサイトに知らせます。今回のおもちゃのプロキシは、<code>Proxy-Authorization</code>とともに削除しています。</p>
+
+<p>これらのヘッダーの組み合わせの違いが、透過、匿名、エリートというラベルの中身です。ラベルについては<a href="/blog/proxy-anonymity-levels-explained">プロキシの匿名性レベルの解説</a>で扱っています。この記事の残りは、ヘッダーを自分の目で確かめる方法です。</p>
+
+<h2>http://とhttps://のURLで、プロキシに見えるもの</h2>
+<p>プロキシ側から見える内容を確かめるため、プロキシのふりをした<code>nc</code>にcurlを向け、ダミーのログイン情報を使いました。<code>http://</code>のURLでは、プロキシはリクエスト全体を受け取ります。</p>
+<pre><code>$ curl -x http://user:pass@127.0.0.1:18081 http://example.com/
+
+GET http://example.com/ HTTP/1.1
+Host: example.com
+Proxy-Authorization: Basic dXNlcjpwYXNz
+User-Agent: curl/8.7.1
+Accept: */*
+Proxy-Connection: Keep-Alive</code></pre>
+<p><code>https://</code>のURLでは、トンネルを開くリクエストしか受け取りません。</p>
+<pre><code>$ curl -x http://user:pass@127.0.0.1:18082 https://example.com/
+
+CONNECT example.com:443 HTTP/1.1
+Host: example.com:443
+Proxy-Authorization: Basic dXNlcjpwYXNz
+User-Agent: curl/8.7.1
+Proxy-Connection: Keep-Alive</code></pre>
+<p><code>CONNECT</code>のあと、プロキシは200を返し、RFC 9110の言う「blind forwarding」、つまり両方向のデータの盲目的な転送だけを行います。透過モードのプロキシ経由で<code>https://httpbin.org/headers</code>を取得したとき、プロキシのログには<code>"CONNECT httpbin.org:443 HTTP/1.1" 200 -</code>の1行しかなく、httpbinに届いたのは<code>Host</code>、<code>User-Agent</code>、<code>Accept</code>だけでした。同じプロキシ、同じモードなのに漏れなかったのは、ヘッダーがTLSの中にあったからです。</p>
+<p>ここから、4つのことが言えます。</p>
+<ul>
+  <li><strong>ヘッダーの挙動は、通常のHTTPで確かめる。</strong>HTTPSで問題がなくても、プロキシがHTTPの通信に何をするかは何も分かりません。</li>
+  <li><strong>TLSを傍受するプロキシは例外。</strong>ルート証明書が自分のマシンに入っている社内ゲートウェイは、トンネルを復号して、好きなヘッダーを加えられます。</li>
+  <li><strong>SOCKS5はHTTPを解析せずにTCPを中継する</strong>ので、標準的なSOCKS5サーバーは、どちらのプロトコルでもこれらのヘッダーを追加しません。両者の比較は<a href="/blog/socks5-vs-http-proxy">SOCKS5とHTTPプロキシの違い</a>にあります。</li>
+  <li><strong>Basic認証は暗号化ではなく符号化。</strong><code>dXNlcjpwYXNz</code>は、<code>user:pass</code>をbase64にしたものです。プロキシへの接続が平文のHTTPなら、自分とプロキシの間にいる誰でも読めます。</li>
+</ul>
+
+<h2>オンラインのチェッカーが、漏らすプロキシをエリートと判定する理由</h2>
+<p>ヘッダーの確認は、届いたものを返すエコーサーバーに頼っていますが、公開のエコーサービスは、すべてを見せるわけではありません。同じ透過プロキシで、通常のHTTPのエコーURLを3つ試しました。</p>
+<pre><code>$ curl -x http://127.0.0.1:18888 http://httpbin.org/headers
+{
+  "headers": {
+    "Accept": "*/*",
+    "Accept-Encoding": "identity",
+    "Host": "httpbin.org",
+    "User-Agent": "curl/8.7.1"
+  }
+}
+
+$ curl -x http://127.0.0.1:18888 "http://httpbin.org/headers?show_env=1"
+{
+  "headers": {
+    "Accept": "*/*",
+    "Accept-Encoding": "identity",
+    "Host": "httpbin.org",
+    "User-Agent": "curl/8.7.1",
+    "Via": "1.1 mini-proxy",
+    "X-Forwarded-For": "127.0.0.1,203.0.113.7",
+    "X-Forwarded-Proto": "http"
+  }
+}
+
+$ curl -x http://127.0.0.1:18888 http://postman-echo.com/headers
+{"headers":{"host":"postman-echo.com","x-forwarded-proto":"https","via":"1.1 mini-proxy","accept":"*/*","user-agent":"curl/8.7.1","accept-encoding":"gzip"}}</code></pre>
+<p>httpbin.orgは、<code>/headers</code>の出力から<code>Via</code>と<code>X-Forwarded-For</code>の両方を除き、<code>?show_env=1</code>を付けたときにだけ表示しました。postman-echo.comは<code>Via</code>を表示し、<code>X-Forwarded-For</code>は落としました。さらに<code>show_env</code>の出力は、逆の問題も示しています。httpbin自身のロードバランサーが、見えたアドレス（203.0.113.7）を足しているので、完全にきれいなプロキシでも<code>X-Forwarded-For</code>は出ます。CDNの背後にあるエコーサーバーで、ヘッダー名があるかどうかだけを見る方法は、どちらの方向にもあてになりません。</p>
+<p>この点は、当社のツールの結果を読むときにも関わります。</p>
+<ul>
+  <li><strong><a href="/tools/proxy-tester">プロキシチェッカー</a>:</strong> HTTP、SOCKS4、SOCKS5のプロキシを、<code>http://ip-api.com/json</code>へのリクエストでテストし、出口IP、国、市、ISP、応答時間を報告します。ここまでで、プロキシが動くか、どのIPから出ていくかが分かります。HTTPプロキシには、ブラウザが送るのと同じ形の通常のフォワードプロキシ向けリクエスト（<code>GET http://...</code>）を送るので、プロキシがヘッダーを足す機会は十分にあります。匿名性のラベルは、プロキシ経由の別の2つのリクエスト、<code>http://httpbin.org/headers</code>と<code>http://postman-echo.com/headers</code>から決まります。チェッカーは、両方が返したヘッダー名をまとめます。2つ目は、1つ目の応答後、最大1.5秒待ちます。<code>X-Forwarded-For</code>、<code>X-Real-IP</code>、<code>Forwarded</code>があれば透過、<code>Via</code>、<code>X-Proxy-ID</code>、<code>Proxy-*</code>のいずれかがあれば匿名、どれもなければエリート、どちらからも応答がなければ不明です。判定するのはヘッダー名で、値は見ません。ラベルは、上のエコーの結果を踏まえて読んでください。どちらのサービスも、<code>X-Forwarded-For</code>と<code>X-Real-IP</code>はエコーの前に取り除くので、<code>X-Forwarded-For</code>だけを足すプロキシはエリートになります。チェッカーのコードを、透過モードのおもちゃのプロキシに対して動かしたところ、postman-echoが通した<code>Via</code>により、匿名と判定されました。エリートは、この2つのエコーに何も現れなかったという意味で、プロキシがきれいだと証明されたわけではありません。証明になるのは、次の節のテストです。</li>
+  <li><strong><a href="/tools/headers">HTTPヘッダー確認</a>:</strong> ブラウザから当社のサーバーに届いたリクエストヘッダーをすべて並べ、<code>X-Forwarded-For</code>、<code>X-Real-IP</code>、<code>Forwarded</code>、<code>Via</code>、<code>Proxy-Connection</code>、<code>X-Proxy-ID</code>、<code>CF-Connecting-IP</code>、<code>True-Client-IP</code>など、プロキシに関する12の名前に印を付けます。このサイトはCDNとロードバランサーの背後にあり、どちらも全リクエストに<code>X-Forwarded-For</code>、<code>CF-Connecting-IP</code>、<code>True-Client-IP</code>を足すので、プロキシを使っていなくても、この3つは数えられます。大事なのは値です。プロキシを使っているなら、プロキシの出口IPと当社のエッジのアドレスが入っているはずで、自宅のIPがあってはいけません。ブラウザからこのページへはHTTPSで届くので、確かめられるのは、ブラウザと拡張機能が送る内容と、どのIPで届いたかです。通常のHTTPの通信にHTTPプロキシが差し込むものは、確かめられません。</li>
+</ul>
+
+<h2>決定的なテスト: 自分で管理するエコーサーバー</h2>
+<p>特定のプロキシについて確かな答えを得るには、自分が所有するマシンで、届いた生のリクエストを見ます。小さなVPSで十分です。</p>
+<ol>
+  <li>プロキシをオフにして、<a href="/tools/my-ip">グローバルIP確認</a>で本当のIPを控えておき、見分けがつくようにします。</li>
+  <li>サーバーでファイアウォールのポートを開け、<code>nc -l 8080</code>を実行します。macOSのようなBSD版のnetcatはこの形で、一部のLinuxディストリビューションの従来のnetcatでは<code>nc -l -p 8080</code>が必要です。</li>
+  <li>自分のマシンから、プロキシ経由で通常のHTTPのリクエストを送ります: <code>curl -x http://user:pass@proxy-host:port http://your-server-ip:8080/</code></li>
+  <li>netcatが表示した内容を読み、両側でCtrl+Cを押して止めます（netcatは応答しないので、curlは待ち続けます）。</li>
+</ol>
+<p>出力のどこかに、どのヘッダーであれ、自分の本当のIPがないかを探します。続けて、<code>Via</code>、<code>Forwarded</code>、<code>X-Forwarded-For</code>、<code>X-Real-IP</code>、<code>Proxy-Connection</code>、<code>X-Proxy-ID</code>、そして<code>Client-IP</code>や<code>X-Originating-IP</code>のようなあまり見かけないクライアントアドレスの名前を探します。仮の値も数えます。<code>X-Forwarded-For: unknown</code>はアドレスを隠しますが、プロキシがあったことはサイトに伝えます。提供元が出口IPをローテーションしているなら、リクエストごとに経路が違うかもしれないので、テストを何度か繰り返してください。生存確認、認証、タイムアウトの問題は、<a href="/blog/how-to-test-if-your-proxy-is-working">プロキシが動いているか確認する方法</a>をご覧ください。</p>
+<p>プロキシが自分で運用するSquidなら、そのドキュメントに既定値の説明があります。<a href="https://www.squid-cache.org/Doc/config/forwarded_for/" target="_blank" rel="noopener noreferrer"><code>forwarded_for</code></a>は初期値が<code>on</code>で、クライアントIPを追加します。<code>off</code>にすると<code>unknown</code>に置き換わり、<code>delete</code>にするとヘッダーが消え、<code>truncate</code>にするとクライアントIPだけが残ります。<code>via</code>ディレクティブも、初期値はonです。つまり、素のSquidは、<code>forwarded_for delete</code>と<code>via off</code>を設定するまでは、透過プロキシです。</p>
+
+<h2>自分のサーバーでX-Forwarded-Forをだまされずに読む</h2>
+<p>立場を逆にしてみます。自分がWebサイトを運用しているなら、どのクライアントも好きなヘッダーを送れます。でたらめな値を入れた1つのリクエストで、何が起きるかが分かります。</p>
+<pre><code>$ curl -H "X-Forwarded-For: 192.0.2.55" "https://httpbin.org/headers?show_env=1"
+    "X-Forwarded-For": "192.0.2.55,203.0.113.7",</code></pre>
+<p>httpbinのロードバランサーは、ヘッダーを置き換えるのではなく、実際のクライアントのアドレスを後ろに足しました。これはよくある動作で、Cloudflareも、すでにX-Forwarded-Forが付いたリクエストに対して同じ追記をすると文書化しています。一番左のエントリを信じるアプリケーションは、クライアントがただ打ち込んだだけのアドレス<code>192.0.2.55</code>を、ログに残し、レート制限の対象にし、許可リストに入れてしまいます。IPごとのレート制限や管理画面の許可リストが回避されるのは、これが原因です。</p>
+<p>対策は、リストを右から読み、自分が管理するプロキシが足したエントリだけを信じることです。MDNは2つの方法を挙げています。プロキシの数を数える方法（ロードバランサーが1台なら、一番右のエントリがクライアント）と、信頼するプロキシの範囲のリストを持ち、右から順にそれらを飛ばして、最初に信頼できないアドレスに当たるまで進む方法です。nginxの<a href="https://nginx.org/en/docs/http/ngx_http_realip_module.html" target="_blank" rel="noopener noreferrer">realipモジュール</a>は、後者を行います。</p>
+<pre><code>set_real_ip_from 10.0.0.0/8;     # ロードバランサーのアドレス範囲
+real_ip_header   X-Forwarded-For;
+real_ip_recursive on;            # 右から、信頼するアドレスを飛ばす</code></pre>
+<p>Expressでは、<code>app.set('trust proxy', 1)</code>が、アプリの前にある1段だけを信頼します。CDNの背後では、<code>CF-Connecting-IP</code>や<code>True-Client-IP</code>は、そのCDNが公開している範囲から来た接続でだけ受け入れ、オリジンにほかの経路から届かないようにします。</p>
+<p>プロキシを使う側には、2つの教訓があります。偽の<code>X-Forwarded-For</code>を自分で付けても、この設定のサイトはまずだまされません。そして、きちんと設定されたサイトでも、透過プロキシは不利です。サイトはプロキシをクライアントとして扱いますが、自分の本当のIPはヘッダーに残り、サイトのログと不正検知システムに読み取られます。</p>
+
+<h2>BuyProxyのエンドポイントも同じ方法で確認する</h2>
+<p>ヘッダーの挙動は、接続するゲートウェイ次第です。BuyProxyを含め、どの提供元でも、信用する前にエコーサーバーのテストを実行してください。BuyProxy（buyproxy.org）は、GB単位課金の<a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-proxy-headers-x-forwarded-for-via-forwarded" target="_blank" rel="noopener">レジデンシャルプロキシ</a>を$0.99/GBから、<a href="https://www.buyproxy.org/datacenter-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-proxy-headers-x-forwarded-for-via-forwarded" target="_blank" rel="noopener">データセンタープロキシ</a>を$0.99/GBから、ローテーションISPプロキシを$1.49/GBから、IPv6プロキシを$0.29/GBから販売しています（全一覧は<a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-proxy-headers-x-forwarded-for-via-forwarded" target="_blank" rel="noopener">料金ページ</a>）。HTTP、HTTPS、SOCKS5に、ユーザー名とパスワードによる認証付きで対応しているので、SOCKS5か<code>https://</code>の接続先を使えば、HTTPのヘッダー処理を経路から完全に外せます。チャージは$5から、カードか暗号資産で、クレジットは失効しません。</p>

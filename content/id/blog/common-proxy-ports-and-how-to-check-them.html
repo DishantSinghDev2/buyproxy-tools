@@ -1,0 +1,160 @@
+<!--
+title: Port Proxy Umum (3128, 8080, 1080) dan Cara Cek
+description: Port proxy umum dicocokkan dengan registri IANA, plus keluaran nc dan curl asli untuk port terbuka, ditolak, dan terfilter, serta jebakan port terbuka.
+tags: port proxy, cek port, pemecahan masalah
+date: 2026-12-19
+-->
+<p>Port proxy yang paling sering Anda temui adalah 8080, 3128, 1080, dan 8888, ditambah port web biasa 80 dan 443. Hanya satu di antaranya, 1080 untuk SOCKS, yang terdaftar untuk protokol proxy; sisanya adalah kebiasaan warisan dari bawaan software, jadi nomor port saja tidak banyak memberi tahu apa yang sedang mendengarkan. Pakai host dan port persis seperti yang diberikan penyedia Anda, cek bahwa port menjawab dengan <code>nc</code>, lalu buktikan proxy berfungsi dengan <code>curl -x</code>.</p>
+
+<h2>Port proxy yang lazim, dicocokkan dengan registri IANA</h2>
+<p>Kebanyakan daftar "port proxy umum" saling mengulang satu sama lain. Kami mencari setiap port di <a href="https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml" target="_blank" rel="noopener noreferrer">registri nama layanan dan nomor port IANA</a> pada Desember 2026, lalu membandingkan entri resminya dengan asal kebiasaan memakai proxy di port itu.</p>
+<table>
+  <thead>
+    <tr><th>Port</th><th>Mengapa proxy memakainya</th><th>Yang didaftarkan IANA</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>1080</td><td>SOCKS4 dan SOCKS5. Spesifikasi SOCKS5, <a href="https://www.rfc-editor.org/rfc/rfc1928" target="_blank" rel="noopener noreferrer">RFC 1928</a>, menyebut layanan ini "conventionally located on TCP port 1080".</td><td>socks</td></tr>
+    <tr><td>3128</td><td>Dokumentasi Squid menyebut Squid "normally listens to port 3128", dan banyak proxy HTTP lain menirunya.</td><td>ndl-aas, "Active API Server Port". Tidak berkaitan dengan Squid.</td></tr>
+    <tr><td>8080</td><td>Port HTTP alternatif bawaan. Mode proxy HTTP biasa milik mitmproxy memulai di port ini secara bawaan.</td><td>http-alt, "HTTP Alternate (see port 80)"</td></tr>
+    <tr><td>8888</td><td>Pilihan kedua yang populer. Dokumen Fiddler Classic menyebut proxy-nya biasanya ada di 8888.</td><td>ddi-tcp-1, "NewsEDGE server TCP". Tidak berkaitan.</td></tr>
+    <tr><td>8118</td><td>Privoxy, proxy HTTP penyaring.</td><td>privoxy. Salah satu dari sedikit produk proxy yang punya entri sendiri.</td></tr>
+    <tr><td>9050</td><td>SocksPort bawaan Tor. Port ini terikat ke localhost, jadi mesin lain tidak bisa memakainya.</td><td>versiera, "Versiera Agent Listener". Tidak berkaitan.</td></tr>
+    <tr><td>80 dan 443</td><td>Port web biasa. Sebagian gateway mendengarkan di sini karena jaringan yang ketat jarang memblokirnya ke arah keluar.</td><td>http dan https</td></tr>
+  </tbody>
+</table>
+<p>Dua konsekuensi praktis menyusul.</p>
+<p>Pertama, apa pun yang menamai port dari nomornya hanya menebak. <code>nc</code> di macOS mencetak <code>[tcp/http-alt]</code> di samping 8080 karena ia membaca <code>/etc/services</code>, salinan lokal daftar IANA. Port Scanner kami sendiri melabeli 3128 sebagai "Squid/HTTP Proxy" dari tabel pencarian yang tetap. Keduanya tidak pernah berbicara dengan layanannya.</p>
+<p>Kedua, protokolnya adalah apa pun yang dikonfigurasi operator. Sebuah gateway bisa menjalankan SOCKS5 di 8080 atau HTTP di 1080, dan gateway komersial sering memakai nomor yang tidak ada di daftar mana pun, kadang dengan port berbeda untuk tiap protokol atau jenis sesi. Tentukan skema secara eksplisit di klien Anda (<code>http://</code> atau <code>socks5h://</code> di curl), jangan menyimpulkannya dari nomor. Jika Anda ragu protokol mana yang dibutuhkan, <a href="/blog/socks5-vs-http-proxy">SOCKS5 vs proxy HTTP</a> membahas untung ruginya.</p>
+<p>Ketidakcocokan protokol gagal dengan cara yang khas. Di sini klien SOCKS5 curl diarahkan ke port lokal yang menjawab dengan HTTP (curl 8.7.1, macOS, Desember 2026):</p>
+<pre><code>$ curl -sS -x socks5h://127.0.0.1:8898 https://example.com/ -o /dev/null
+curl: (97) Received invalid version in initial SOCKS5 response.</code></pre>
+<p>Port-nya terbuka dan ada yang menjawab. Hanya saja ia berbicara dengan protokol yang salah. Kode keluar 97 adalah "proxy handshake error" milik curl, dan artinya Anda harus mengganti skema, bukan port.</p>
+
+<h2>Port kedua: ke mana proxy mengizinkan Anda terhubung</h2>
+<p>Setiap koneksi lewat proxy melibatkan dua port: yang didengarkan proxy dan yang ada di tujuan. Orang mengecek yang pertama dan lupa yang kedua.</p>
+<p>Untuk HTTPS, klien Anda meminta proxy membuka terowongan dengan <code>CONNECT host:port</code>. Bagian 9.3.6 dari <a href="https://www.rfc-editor.org/rfc/rfc9110#section-9.3.6" target="_blank" rel="noopener noreferrer">RFC 9110</a> memperingatkan bahwa terowongan terbuka ke port mana pun bisa mengubah proxy menjadi relay spam, dan menyatakan proxy SHOULD membatasi CONNECT ke sekumpulan kecil port yang dikenal. <a href="https://www.squid-cache.org/Doc/config/http_access/" target="_blank" rel="noopener noreferrer">Aturan http_access yang disarankan Squid</a> melakukan persis itu: <code>acl SSL_ports port 443</code> ditambah <code>http_access deny CONNECT !SSL_ports</code>. Daftar Safe_ports terpisah juga menolak permintaan biasa ke sebagian besar port di bawah 1025.</p>
+<p>Hasilnya adalah proxy yang berfungsi untuk setiap situs HTTPS biasa dan gagal untuk <code>https://host:8443</code>, IMAP over TLS di 993, atau SSH yang dilewatkan lewat CONNECT. Untuk menunjukkan tampilannya, kami menjalankan proxy Python 40 baris di 127.0.0.1 dengan aturan yang sama seperti konfigurasi yang disarankan Squid:</p>
+<pre><code>$ curl -v -x http://127.0.0.1:8899 https://example.com:8443/
+* Establish HTTP proxy tunnel to example.com:8443
+&gt; CONNECT example.com:8443 HTTP/1.1
+&lt; HTTP/1.1 403 Forbidden
+* CONNECT tunnel failed, response 403
+$ echo $?
+56</code></pre>
+<p>Port proxy-nya baik-baik saja; port tujuannya yang ditolak. curl membuat terowongan untuk URL HTTPS dengan CONNECT, tetapi kecuali Anda menambahkan <code>--proxytunnel</code>, ia mengirim URL <code>http://</code> biasa ke proxy HTTP sebagai permintaan biasa yang membawa URL lengkap, sehingga proxy yang sama bisa lolos dalam tes HTTP biasa namun tetap menolak lalu lintas Anda ke 8443.</p>
+<p>Ingat hal ini saat membaca hasil <a href="/tools/proxy-tester">Cek Proxy</a> kami. Untuk proxy HTTP, alat ini mengirim <code>http://ip-api.com/json</code> sebagai permintaan biasa yang membawa URL lengkap, seperti yang dilakukan browser, sehingga ia lolos pada proxy yang hanya mengizinkan terowongan ke 443. Lolos di sana memberi tahu bahwa port proxy menjawab dan meneruskan HTTP biasa. Itu tidak membuktikan proxy akan membuka terowongan ke port yang dibutuhkan lalu lintas Anda sendiri, jadi uji tujuan itu dengan curl seperti di atas.</p>
+
+<h2>Seperti apa port terbuka, ditolak, dan terfilter di terminal</h2>
+<p>Koneksi TCP dimulai dengan SYN. Jika ada yang mendengarkan di port itu, host membalas dengan SYN-ACK. Jika tidak ada, <a href="https://www.rfc-editor.org/rfc/rfc9293" target="_blank" rel="noopener noreferrer">RFC 9293</a> mengatur agar host mengirim reset, yang dilaporkan klien sebagai "connection refused". Jika firewall diam-diam membuang SYN, tidak ada yang kembali dan klien menunggu sampai timeout.</p>
+<p>Ini dijalankan dengan <code>nc</code> bawaan macOS, dibungkus dengan penghitung waktu. Targetnya adalah scanme.nmap.org, yang dijalankan proyek Nmap supaya orang bisa berlatih memindai (mereka meminta beberapa pemindaian per hari, bukan loop), dan example.com.</p>
+<pre><code>$ nc -vz -G 5 scanme.nmap.org 22
+Connection to scanme.nmap.org port 22 [tcp/ssh] succeeded!
+  elapsed 0.35s
+
+$ nc -vz -G 5 scanme.nmap.org 3128
+nc: connectx to scanme.nmap.org port 3128 (tcp) failed: Connection refused
+  elapsed 0.34s
+
+$ nc -vz -G 5 example.com 8081
+nc: connectx to example.com port 8081 (tcp) failed: Operation timed out
+nc: connectx to example.com port 8081 (tcp) failed: Operation timed out
+  elapsed 10.06s</code></pre>
+<p>Perhatikan waktunya. Penolakan datang secepat keberhasilan, karena reset kembali dalam satu round trip, sama seperti SYN-ACK. Port terfilter memakan sepuluh detik karena example.com punya dua alamat IPv4 dan nc memberi masing-masing lima detik penuh. Jadi jawaban cepat, ya atau tidak, berarti Anda sampai ke host. Penantian yang sama dengan timeout Anda berarti ada yang membuang paket.</p>
+<p>Pengecualiannya adalah firewall yang diatur untuk menolak, bukan membuang. Firewall itu mengirim balik reset atau galat ICMP, sehingga port yang diblokir bisa tampak tertutup atau menghasilkan "No route to host".</p>
+<p>curl bisa melakukan pengecekan yang sama dengan skema telnet-nya, dan melaporkan lebih banyak detail:</p>
+<pre><code>$ curl -v --connect-timeout 5 telnet://scanme.nmap.org:3128
+*   Trying 45.33.32.156:3128...
+* connect to 45.33.32.156 port 3128 from 192.0.2.10 port 51685 failed: Connection refused
+* Failed to connect to scanme.nmap.org port 3128 after 292 ms: Couldn't connect to server
+(exit code 7)
+
+$ curl -v --connect-timeout 5 telnet://example.com:8081
+*   Trying 104.20.23.154:8081...
+* ipv4 connect timeout after 2498ms, move on!
+*   Trying 172.66.147.243:8081...
+* ipv4 connect timeout after 2495ms, move on!
+* Failed to connect to example.com port 8081 after 5005 ms: Timeout was reached
+(exit code 28)</code></pre>
+<p>Port yang sama, pengaturan lima detik yang sama, waktu tunggu separuhnya: curl membagi jatahnya ke kedua alamat, sedangkan nc menghabiskan seluruh jatah pada masing-masing. (Keluaran dipangkas; alamat sumber diganti dengan alamat dokumentasi.)</p>
+
+<h2>Port terbuka belum tentu server yang Anda maksud</h2>
+<p>Pada putaran yang sama, port 8080 di example.com tampak sehat:</p>
+<pre><code>$ nc -vz -G 5 example.com 8080
+Connection to example.com port 8080 [tcp/http-alt] succeeded!
+  elapsed 0.05s
+
+$ curl -v --max-time 8 http://example.com:8080/
+* Connected to example.com (104.20.23.154) port 8080
+&gt; GET / HTTP/1.1
+&gt; Host: example.com:8080
+* Operation timed out after 8004 milliseconds with 0 bytes received</code></pre>
+<p>Handshake berhasil dalam 50 ms, lalu permintaan tidak mendapat balasan apa pun selama delapan detik. example.com dilayani lewat Cloudflare, dan <a href="https://developers.cloudflare.com/fundamentals/reference/network-ports/" target="_blank" rel="noopener noreferrer">dokumentasi port jaringan</a> Cloudflare mencantumkan 8080 di antara port yang diproksikannya dan memperingatkan bahwa pemindai keamanan mungkin melaporkan port selain 80 dan 443 sebagai terbuka di jaringannya. Handshake itu terjadi dengan edge CDN, bukan dengan sesuatu yang dijalankan pemilik situs di 8080.</p>
+<p>Load balancer dan perlindungan DDoS yang menyelesaikan handshake atas nama server melakukan hal yang sama. Anggap "terbuka" sebagai "ada yang menerima koneksi TCP di alamat itu", lalu susul dengan permintaan proxy sungguhan.</p>
+
+<h2>Mengecek port proxy, langkah demi langkah</h2>
+<h3>1. Apakah port bisa dijangkau dari tempat Anda berada?</h3>
+<ul>
+  <li><strong>macOS:</strong> <code>nc -vz -G 5 HOST PORT</code>. Pada build macOS, <code>-G</code> adalah timeout connect; halaman manualnya mendokumentasikan <code>-w</code> sebagai timeout idle, jadi pakai <code>-G</code> untuk membatasi percobaan koneksi.</li>
+  <li><strong>Linux (OpenBSD netcat):</strong> <code>nc -vz -w 5 HOST PORT</code>. Redaksi pesannya sedikit berbeda dari macOS.</li>
+  <li><strong>Windows PowerShell:</strong> <code>Test-NetConnection -ComputerName HOST -Port PORT</code>, lalu baca baris <code>TcpTestSucceeded</code>. Perintah ini tidak membedakan ditolak dari timeout, tetapi kegagalan yang lambat memberi petunjuk yang sama seperti di atas.</li>
+  <li><strong>Di mana pun dengan curl:</strong> <code>curl -v --connect-timeout 5 telnet://HOST:PORT</code>.</li>
+</ul>
+<p>Pindai hanya host milik Anda atau yang boleh Anda uji, seperti server Anda sendiri atau gateway yang Anda bayar.</p>
+
+<h3>2. Apakah proxy di port itu berfungsi?</h3>
+<pre><code>curl -v --connect-timeout 10 -x http://USER:PASS@HOST:PORT https://api.ipify.org
+curl -v --connect-timeout 10 -x socks5h://USER:PASS@HOST:PORT https://api.ipify.org</code></pre>
+<p>Proxy yang berfungsi mengembalikan IP keluarnya sebagai isi respons. Jika tidak, kode keluar curl dan baris-baris terakhirnya mempersempit kemungkinan:</p>
+<table>
+  <thead>
+    <tr><th>Yang dilaporkan curl</th><th>Artinya</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Keluar 7, "Couldn't connect to server" setelah beberapa ratus ms</td><td>Ditolak atau tidak terjangkau: port salah, layanan mati, atau hanya mendengarkan di localhost</td></tr>
+    <tr><td>Keluar 28, "Timeout was reached"</td><td>Terfilter: firewall di salah satu sisi, atau host mati</td></tr>
+    <tr><td>"CONNECT tunnel failed, response 407" (keluar 56)</td><td>Port dan protokol sudah benar; kredensial salah atau tidak ada</td></tr>
+    <tr><td>"CONNECT tunnel failed, response 403" (keluar 56)</td><td>Proxy menolak tujuan itu, sering kali port selain 443</td></tr>
+    <tr><td>Keluar 97, galat handshake SOCKS</td><td>Protokol salah untuk port itu, seperti pada contoh di atas</td></tr>
+    <tr><td>Keluar 0 dan sebuah IP di isi respons</td><td>Berfungsi. Pastikan IP itu bukan milik Anda.</td></tr>
+  </tbody>
+</table>
+<p>Arti kode keluar berasal dari manual <code>curl</code>. Untuk daftar periksa lengkap yang berlanjut ke lokasi dan kebocoran, lihat <a href="/blog/how-to-test-if-your-proxy-is-working">cara cek proxy aktif atau tidak</a>.</p>
+
+<h2>Mengapa Port Scanner kami hanya menjawab Terbuka atau Tertutup</h2>
+<p><a href="/tools/port-scanner">Port Scanner</a> membuka koneksi TCP ke setiap port dari server kami, jadi ia menjawab pertanyaan yang berbeda dari <code>nc</code> di laptop Anda: apakah port ini bisa dijangkau dari internet publik? Beginilah persisnya cara kerjanya:</p>
+<ul>
+  <li>Alat ini menerima sampai 50 port per pemindaian, sebagai port tunggal atau rentang seperti 8080-8090, dengan timeout 1 sampai 10 detik. Preset Proxy mengisi 3128, 8080, 8888, 1080, 3129 dan 9090.</li>
+  <li>Ia me-resolve nama host sekali dan memindai alamat pertama yang kembali. Gateway dengan beberapa alamat hanya diuji pada salah satunya.</li>
+  <li>Handshake yang selesai tampil sebagai <strong>Terbuka</strong> dengan waktu koneksi dalam milidetik. Semua yang lain (ditolak, dibuang, timeout, atau tak terjangkau) tampil sebagai <strong>Tertutup</strong>, tanpa waktu. Ia tidak bisa memberi tahu jenis kegagalan yang terjadi.</li>
+  <li>Ia hanya memeriksa TCP, tidak berbicara HTTP atau SOCKS, dan tidak menguji kredensial.</li>
+  <li>Ia menolak localhost, rentang privat seperti 10.x, 172.16-31.x dan 192.168.x, serta rentang khusus lain, termasuk alamat dokumentasi yang dipakai di contoh seperti 203.0.113.10.</li>
+</ul>
+<p>Gabungkan dengan pengecekan dari komputer Anda sendiri, dan kedua hasil itu bersama-sama menunjukkan letak masalahnya:</p>
+<table>
+  <thead>
+    <tr><th>Port Scanner</th><th>nc dari komputer Anda</th><th>Kemungkinan penyebab</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Terbuka</td><td>Berhasil</td><td>Port-nya baik. Periksa protokol dan kredensial berikutnya.</td></tr>
+    <tr><td>Terbuka</td><td>Timeout</td><td>Jaringan Anda memblokir lalu lintas keluar ke port itu.</td></tr>
+    <tr><td>Tertutup</td><td>Ditolak, cepat</td><td>Layanan mati, port salah, atau terikat ke localhost.</td></tr>
+    <tr><td>Tertutup</td><td>Timeout</td><td>Firewall di depan server, atau host offline.</td></tr>
+    <tr><td>Tertutup</td><td>Berhasil</td><td>Server hanya menerima IP sumber tertentu, seperti milik Anda. Wajar jika Anda memasang allowlist.</td></tr>
+  </tbody>
+</table>
+
+<h2>Memperbaiki port yang ditolak, timeout, dan diblokir</h2>
+<h3>Ditolak: periksa port, layanan, dan alamat bind</h3>
+<p>Anda sampai ke host dan tidak ada yang mendengarkan di port itu. Periksa dulu nomor port-nya; 8800 alih-alih 8080 adalah salah ketik klasik. Di server Anda sendiri, pastikan layanan berjalan, lalu periksa alamat mana yang menjadi tempat ia terikat. Ini proxy uji dari contoh sebelumnya:</p>
+<pre><code>$ lsof -nP -iTCP:8899 -sTCP:LISTEN
+COMMAND  ...  NAME
+Python   ...  TCP 127.0.0.1:8899 (LISTEN)</code></pre>
+<p><code>127.0.0.1:8899</code> berarti ia hanya menerima koneksi dari mesin ini, yang memang diinginkan untuk uji coba dan justru salah untuk proxy yang harus dipakai mesin lain. Ia harus mendengarkan di <code>0.0.0.0</code> atau alamat publik. Di Linux, <code>sudo ss -tlnp</code> menampilkan informasi yang sama.</p>
+<h3>Timeout: cari firewall yang membuangnya</h3>
+<p>Paket dibuang. Periksa berurutan bahwa host menyala, bahwa firewall cloud (security group AWS, aturan firewall Google Cloud, network security group Azure) mengizinkan lalu lintas masuk di port itu, sebaiknya hanya dari IP Anda, dan bahwa firewall host juga mengizinkannya: <code>sudo ufw allow 3128/tcp</code> di Ubuntu, <code>firewall-cmd</code> di keluarga RHEL.</p>
+<h3>Diblokir di sisi Anda: egress filtering</h3>
+<p>Jaringan kantor, sekolah, hotel, dan Wi-Fi publik sering hanya mengizinkan lalu lintas keluar ke beberapa port seperti 80 dan 443. Tandanya adalah port yang terlihat terbuka oleh Port Scanner tetapi timeout dari laptop Anda. Pastikan dari hotspot ponsel, lalu pakai port yang diizinkan jaringan itu atau tanyakan kepada administratornya.</p>
+
+<h2>Terhubung ke gateway BuyProxy</h2>
+<p>Proxy BuyProxy berbicara HTTP, HTTPS dan SOCKS5 dengan autentikasi username dan password. Tidak ada SOCKS4, jadi pilih SOCKS5 di klien yang menawarkan keduanya, atau <code>socks5h://</code> di curl. Pakai host dan port yang diberikan BuyProxy, bukan bawaan dari tabel di atas, lalu jalankan dua pengecekan: <code>nc</code> untuk port, <code>curl -x</code> untuk proxy.</p>
+<p>Proxy <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-common-proxy-ports-and-how-to-check-them" target="_blank" rel="noopener">residential</a> dan <a href="https://www.buyproxy.org/datacenter-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-common-proxy-ports-and-how-to-check-them" target="_blank" rel="noopener">datacenter</a> mulai $0.99/GB, ISP rotating mulai $1.49/GB dan IPv6 mulai $0.29/GB. Top-up minimum $5, kredit tidak kedaluwarsa, dan Anda bisa membayar dengan kartu atau kripto. Semua paket ada di <a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-common-proxy-ports-and-how-to-check-them" target="_blank" rel="noopener">halaman harga</a>.</p>

@@ -1,0 +1,61 @@
+<!--
+title: Residential mi Datacenter mi: Hangi Proxy Gerekli
+description: Residential mi datacenter proxy mi? Tespit edilme, hız, fiyat ve kullanım alanlarının pratik karşılaştırması ve hedef sitenizin hangi türü istediğini bulmanın yolu.
+tags: residential proxy, datacenter proxy, proxy türleri
+date: 2026-12-19
+-->
+<p>Ucuz olanla başlayın, bir üst türe yalnızca site sizi mecbur bıraktığında geçin. Bu tek kural çoğu kişiye para tasarrufu sağlar; çünkü iki tür arasındaki fark yalnızca bir IP adresinin sahibine bakan sitelerde önem taşır.</p>
+
+<h2>Fark, adresin sahibidir</h2>
+<p>Her IP adresi bir bloğa aittir ve her blok birine kayıtlıdır. <strong>Datacenter proxy</strong>, bir hosting şirketine kayıtlı adresleri kullanır. <strong>Residential proxy</strong> ise bir internet sağlayıcısının bir ev bağlantısına verdiği adresleri kullanır. Proxy yazılımı aynı olabilir. Web sitesinin gördüğü aynı değildir.</p>
+<p>Bunu kendiniz görebilirsiniz. <a href="/tools/ip-lookup">IP sorgulamayı</a> açın ve proxy'nizin çıkış IP'sini girin. Datacenter proxy'de ISP alanında bir hosting şirketi yazar ve hosting işareti konmuştur. Residential proxy'de ise evlere hizmet veren bir internet sağlayıcısı yazar.</p>
+
+<h2>Web siteleri proxy'yi nasıl fark eder?</h2>
+<p>En basit kontrol bir listedir: hangi adresler hosting şirketlerine ait? Cloudflare, Akamai ve DataDome gibi bot koruma servisleri bu bilgiyi başka birçok sinyalle birlikte kullanır. Bir veri merkezinden gelen istek her yerde engellenmez, ama daha az güvenle başlar.</p>
+<p>Residential adres bu sinyalin yalnızca birini ortadan kaldırır. Betiğiniz yanlış header gönderiyorsa, bir Python kütüphanesinin TLS parmak izini taşıyorsa ya da dakikada 200 sayfa açıyorsa, hangi adresten gelirse gelsin göze çarpar. Yeterince çok kişi kötü kullanırsa residential IP'ler de proxy olarak listelenebilir.</p>
+
+<h2>Hız</h2>
+<p>Datacenter proxy'ler hızlı hatlarda durur ve düzenli yanıt verir. Residential proxy'lerde istek birinin ev bağlantısı üzerinden dolaşır; bu yüzden gecikme daha yüksektir ve çıkıştan çıkışa değişir. Yaklaşık kılavuz değerler:</p>
+<table>
+  <thead>
+    <tr><th>Tür</th><th>Bant genişliği</th><th>Ek gecikme</th><th>Tutarlılık</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Datacenter</td><td>100 Mbps ve üzeri</td><td>Düşük, çoğunlukla mesafe</td><td>Düzenli</td></tr>
+    <tr><td>Residential</td><td>5 ila 50 Mbps</td><td>Çoğunlukla birkaç yüz ms</td><td>Çıkışa göre değişir</td></tr>
+    <tr><td>Mobil (4G/5G)</td><td>10 ila 100 Mbps</td><td>Sinyale göre değişir</td><td>Değişken</td></tr>
+  </tbody>
+</table>
+<p>Çoğu betik için bant genişliğinden çok gidiş-dönüş sayısı önemlidir. <a href="/blog/why-is-my-proxy-slow">Proxy'm neden yavaş?</a> yazısı, zamanın nereye gittiğini nasıl ölçeceğinizi gösterir.</p>
+
+<h2>Fiyat</h2>
+<p>İki tür de gigabayt başına satılır; datacenter proxy'ler ayrıca IP adresi başına da satılır. Piyasa genelinde residential trafik çoğunlukla datacenter trafiğinin birkaç katına mal olur, mobil trafik ise en pahalısıdır. BuyProxy'de ikisi aynı fiyattan başlar: 195'ten fazla ülkede <a href="https://www.buyproxy.org/datacenter-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-residential-vs-datacenter" target="_blank" rel="noopener">datacenter GB başına $0.99'dan</a> ve <a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-residential-vs-datacenter" target="_blank" rel="noopener">residential GB başına $0.99'dan</a>. <a href="https://www.buyproxy.org/mobile-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-residential-vs-datacenter" target="_blank" rel="noopener">Mobil proxy'ler</a> GB başına $3.99'dan başlar.</p>
+<p>GB başına planlarda faturayı sayfa ağırlığı belirler. Betiğinizde görselleri, yazı tiplerini ve videoyu engellemek çoğu zaman daha ucuz bir tarifeden fazla tasarruf sağlar.</p>
+
+<h2>Datacenter proxy ne zaman yeter?</h2>
+<ul>
+  <li>Sıkı bot koruması olmayan sitelerdeki herkese açık veriler</li>
+  <li>İstekleri IP adresi başına sayan API'ler</li>
+  <li>Kendi sitenizi başka ülkelerden test etmek</li>
+  <li>Hızın adres türünden daha önemli olduğu büyük indirmeler</li>
+</ul>
+
+<h2>Ne zaman residential proxy gerekir?</h2>
+<ul>
+  <li>Hosting şirketlerinin adreslerini reddeden ya da onlara captcha ile karşılık veren siteler</li>
+  <li>Fiyatları, reklamları veya arama sonuçlarını yerel bir ziyaretçinin gördüğü gibi kontrol etmek</li>
+  <li>Veri merkezlerine evlerden farklı içerik gösteren web siteleri</li>
+</ul>
+
+<h2>Mobil proxy'ler ne zaman parasını hak eder?</h2>
+<p>Mobil operatörler birçok müşteriyi tek bir genel adresin arkasına koyar. Böyle bir adresi engelleyen web sitesi gerçek müşterileri de dışarıda bırakır; bu yüzden iki kez düşünür. Mobil proxy'ler uygulama testleri ve ağırlıklı olarak telefon bekleyen siteler için anlamlıdır. Diğer her şey için çoğunlukla ihtiyacınızdan fazladır.</p>
+
+<h2>On dakikada öğrenin</h2>
+<ol>
+  <li>Hedef sitenizden 20 tipik sayfa alın.</li>
+  <li>Bunları, projenizin gerçekten ihtiyaç duyduğu hızda bir datacenter proxy üzerinden açın.</li>
+  <li>Sonuçları sayın: tam sayfa, captcha, 403 veya 429 hatası, boş sayfa.</li>
+  <li>Aynı listeyi bir residential proxy ile tekrarlayın.</li>
+</ol>
+<p>İki çalıştırma da aynı görünüyorsa datacenter proxy'yi alın. Yalnızca residential çalıştırma geçiyorsa yüksek fiyatın neyi satın aldığını bilirsiniz. İkisi de başarısızsa sorun adres değildir; önce header'larınıza, hızınıza ve tarayıcı parmak izinize bakmalısınız.</p>
+<p>Başlamadan önce iki proxy'yi de <a href="/tools/proxy-tester">proxy test aracıyla</a> kontrol edin ki ölü bir proxy karşılaştırmayı bozmasın. Ayrıca sitenin kurallarına uyun: proxy adresinizi değiştirir, sitenin şartlarının izin verdiğini değil.</p>

@@ -1,0 +1,146 @@
+<!--
+title: WebRTCリーク: プロキシ経由でも本当のIPが見える理由
+description: WebRTCリークは、プロキシ経由でもSTUNで本当のIPが漏れる現象です。Chrome 158の検証で、防げるポリシーと起動フラグ、確認方法を示します。
+tags: webrtcリーク, ブラウザ プライバシー, プロキシ 設定
+date: 2026-12-19
+-->
+<p>WebRTCリークは、Webページがブラウザにピアツーピア接続の準備を求め、ブラウザが通常の接続から、プロキシを迂回してUDPでSTUNリクエストを直接送ることで起きます。STUNサーバーは見えたグローバルIPを返し、ブラウザはそのアドレスを「server reflexive」（srflx）候補として一覧に載せ、ページのJavaScriptがそれを読み取ります。許可を求めるダイアログは出ません。ブラウザのプロキシ設定が対象とするのはHTTPとHTTPSなので、ヘッダーの面では非の打ちどころがないプロキシでも、この経路でサイトに自宅のIPを渡してしまうことがあります。</p>
+<p>対策は、プロキシを通らないUDPをブラウザに拒否させることです。ChromeとBraveでは<code>disable_non_proxied_udp</code>ポリシー、Firefoxでは<code>media.peerconnection.ice.proxy_only_if_behind_proxy</code>です。多くの解説が勧める緩めの設定は、ブラウザが標準で有効にしているmDNS保護も含め、LANのアドレスは隠しますが、グローバルなアドレスは露出したままです。これらを2026年12月2日に1つずつ検証しました。結果は以下のとおりです。</p>
+
+<h2>プロキシ経由のChrome 158: 使わないときと同じ候補が出る</h2>
+<p>環境は、macOS 27.0.1、Google Chrome 158.0.8127.91（新しいプロファイルでヘッドレス実行）です。localhost上のページが、GoogleのパブリックSTUNサーバー（stun.l.google.com:19302）でRTCPeerConnectionを作り、データチャネルを開いて、6秒間すべての候補を記録します。ChromeのプロキシはSOCKS5とHTTPの両方を話す、127.0.0.1上のログ記録用プロキシに向けました。本当のグローバルアドレスは203.0.113.45に置き換え、各行の末尾にある世代とネットワークのフィールドは省いています。</p>
+<pre><code># プロキシなし
+candidate:1211038799 1 udp 2113937151 d2a9cdd8-beaf-45c3-acb0-7a59aacd04c2.local 49388 typ host
+candidate:2373996918 1 udp 1677729535 203.0.113.45 18156 typ srflx raddr 0.0.0.0 rport 0
+
+# --proxy-server=socks5://127.0.0.1:1080
+candidate:2235577810 1 udp 2113937151 520dc979-4746-4408-836d-52a226963eae.local 57885 typ host
+candidate:2936849866 1 udp 1677729535 203.0.113.45 18589 typ srflx raddr 0.0.0.0 rport 0
+
+# --proxy-server=http://127.0.0.1:1080
+candidate:1227959509 1 udp 2113937151 847df70d-9f0b-4cb6-a7cd-e795b974779b.local 49336 typ host
+candidate:4233478700 1 udp 1677729535 203.0.113.45 18104 typ srflx raddr 0.0.0.0 rport 0</code></pre>
+<p>3回とも、自宅のIPが出ています。これらの実行中、プロキシのログにはWebRTCのものは何もなく、Chrome自身のコンポーネント更新のダウンロードだけでした。Chromiumのプロキシのドキュメントに、ChromeはSOCKS5をTCPベースのURLリクエストにしか使わず、UDPを中継できないとあるのと一致します。この候補を、HTTPリクエストが届いたIPと比べるサイトには、2つの違うアドレスが見え、2つ目は自分のものです。この不一致はプロキシ検出の標準的な手がかりで、怪しいヘッダーを一切追加しないエリートのプロキシでも反応します（ヘッダー側の話は<a href="/blog/proxy-anonymity-levels-explained">プロキシの匿名性レベルの解説</a>にあります）。</p>
+
+<h2>候補の行の読み方</h2>
+<p>各行は、ICE候補です。ブラウザに到達できるアドレスとポートを表します。重要なのは、<code>typ</code>の後ろの単語です。</p>
+<table>
+  <thead>
+    <tr><th>種類</th><th>アドレスの正体</th><th>ブラウザのプロキシ経由の場合</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>host</code></td><td>自分のネットワークインターフェースのアドレス</td><td>ChromeとFirefoxでは、標準でランダムな.localの名前に置き換わる</td></tr>
+    <tr><td><code>srflx</code>（server reflexive）</td><td>STUNサーバーから見えた、自分のグローバルIPとポート</td><td>本当のIP。これがリーク</td></tr>
+    <tr><td><code>prflx</code>（peer reflexive）</td><td>接続性チェックの間に、相手のピアから知ったアドレス</td><td>実際の通話の準備が始まってから初めて現れる</td></tr>
+    <tr><td><code>relay</code></td><td>TURNリレーサーバーのアドレス</td><td>ページがTURNを設定した場合だけ。自分のIPではなく、リレーのIP</td></tr>
+  </tbody>
+</table>
+<p>.localの名前は、ブラウザがホストのIPをバージョン4のランダムなUUIDに置き換え、末尾に.localを付けて、その名前への問い合わせにはLAN上のマルチキャストDNSでだけ答える方式によるものです。<a href="https://datatracker.ietf.org/doc/html/draft-ietf-mmusic-mdns-ice-candidates-03" target="_blank" rel="noopener noreferrer">mDNS ICE候補に関するIETFドラフト</a>は、srflx候補の関連アドレス（raddr）を0.0.0.0にすることも定めており、上でこのフィールドが何の情報も持たないのはそのためです。Firefoxには同じ保護があり、<code>media.peerconnection.ice.obfuscate_host_addresses</code>が標準でオンです。これは、サイトがLANのアドレスでフィンガープリントを取るのを防ぐためのものです。グローバルなアドレスを隠す目的ではありません。ドラフトは、すでにインターネットに露出しているアドレスは保護の対象外としています。</p>
+<p>この保護は、サイトにカメラやマイクのアクセスを許可すると、オフになります。同じChromeと同じSOCKS5プロキシで、候補を集める前にページにマイクを許可した結果です。</p>
+<pre><code>candidate:2029392119 1 udp 2122260223 192.168.1.23 50964 typ host
+candidate:3066039664 1 udp 1686052607 203.0.113.45 17716 typ srflx raddr 192.168.1.23 rport 50964
+candidate:225793953 1 tcp 1518280447 192.168.1.23 9 typ host tcptype active</code></pre>
+<p>ページは、グローバルアドレスに加えて、LANのアドレス（192.168.1.23は、実際の値の代わりです）も受け取ります。カメラやマイクの使用を許可したサイトには、どれも両方が渡ります。</p>
+<p>1つだけ、確かめられなかったことがあります。この回線にはIPv6がありません。デュアルスタックのネットワークでは、ブラウザはIPv6の候補も集めます。IPv6のアドレスは通常、グローバルに到達できるため、IPv6のsrflx候補や、ブラウザが隠さないIPv6のhost候補が本当のアドレスで、IPv4はきれいに見える、ということがあり得ます。プロキシがIPv4しか運ばないなら、IPv6の行は別に読んでください。</p>
+
+<h2>2分でできる、自分のブラウザの確認</h2>
+<h3>当社のリークテストで</h3>
+<p>プロキシをオンにして、<a href="/tools/dns-leak">DNSリークテスト</a>を開きます。名前とは違い、実行されるのはWebRTCの確認です。当社のテストページと同じことを、stun.l.google.com:19302に対して最大4秒間行い、候補の中のIPv4アドレスを一覧にします。10.0.0.0/8、172.16.0.0/12、192.168.0.0/16、127.0.0.0/8、169.254.0.0/16のアドレスには「ローカル」と表示されます。それ以外のアドレスは、当社のサーバーがHTTPリクエストで見たIPと比べて、「一致」または「異なるIP」と表示されます。</p>
+<ul>
+  <li><strong>グローバルアドレスの横に「異なるIP」:</strong> WebRTCが、プロキシの外でインターネットに届いています。プロキシをオフにして<a href="/tools/my-ip">グローバルIP確認</a>と比べてください。多くの場合は、自宅のアドレスです。</li>
+  <li><strong>「一致」:</strong> STUNリクエストが、HTTP通信と同じIPから出ています。全トラフィックを通すVPNなら、こうなるはずです。</li>
+  <li><strong>「検出なし」:</strong> IPv4アドレスを持つ候補がありませんでした。WebRTCが制限されているか（プロキシ経由ではそれが望ましい）、ネットワークがGoogleのSTUNサーバーへのUDPをブロックしているかのどちらかです。</li>
+  <li><strong>ローカルアドレスが表示される:</strong> このページで、ブラウザがLANのアドレスを隠していません。多くは標準でないポリシーが原因です（下の表を参照）。</li>
+</ul>
+<p>きれいな結果を信じる前に、この限界を知っておいてください。読み取るのはIPv4だけで、IPv6の候補は無視されます。.localの名前はアドレスではないので、飛ばされます。ブラウザが当社のサーバーにIPv6で届く場合、HTTP側はIPv6のアドレスで、IPv4の候補とは一致しえないため、プロキシがなくても「異なるIP」と出ることがあります。100.64.0.0/10のアドレス（キャリアグレードNATと、一部のオーバーレイVPN）はローカルの一覧にないので、これも「異なるIP」と表示されます。使うSTUNサーバーは1つ、ポートも1つなので、443番ポートで独自のSTUNやTURNサーバーを運用するサイトには、当社のテストで止まったものが通ることがあります。最後に、黄色の「VPN/プロキシを検出」のバナーは別の手がかりです。HTTPリクエストの送信元のアドレスが、IPデータでプロキシやホスティングのアドレスと判定されたという意味で、何かが漏れたという意味ではありません。</p>
+
+<h3>ブラウザのコンソールで</h3>
+<pre><code>const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+pc.createDataChannel('');
+pc.onicecandidate = (e) =&gt; { if (e.candidate) console.log(e.candidate.candidate); };
+pc.createOffer().then((o) =&gt; pc.setLocalDescription(o));</code></pre>
+<p><code>typ srflx</code>を探してください。IPv6の行も表示されます。ページの実行中、すべての接続のすべての候補を見るには、<code>chrome://webrtc-internals</code>（Edgeでは<code>edge://webrtc-internals</code>）か、Firefoxの<code>about:webrtc</code>を開きます。</p>
+
+<h2>ChromeのIP処理ポリシー4種の検証</h2>
+<p>Chromium系のブラウザは、WebRTCのIP処理ポリシーという1つの設定でこれを制御します。4つの値は、<a href="https://www.rfc-editor.org/rfc/rfc8828" target="_blank" rel="noopener noreferrer">RFC 8828（WebRTC IP Address Handling Requirements）</a>の4つのモードに対応しています。新しいプロファイルでそれぞれの値を設定し、同じページをSOCKS5プロキシ経由で実行しました。</p>
+<table>
+  <thead>
+    <tr><th>ポリシー</th><th>RFC 8828のモード</th><th>host候補</th><th>srflx候補</th><th>プロキシ経由でリークを止めるか</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>default</code></td><td>1: すべてのインターフェース</td><td>.localの名前</td><td>本当のグローバルIP</td><td>止めない</td></tr>
+    <tr><td><code>default_public_and_private_interfaces</code></td><td>2: デフォルト経路と、そのプライベートアドレス</td><td>生のLAN IP</td><td>本当のグローバルIP。raddrにLAN IP</td><td>止めず、むしろ多く明かす</td></tr>
+    <tr><td><code>default_public_interface_only</code></td><td>3: デフォルト経路のみ</td><td>なし</td><td>本当のグローバルIP</td><td>止めない</td></tr>
+    <tr><td><code>disable_non_proxied_udp</code></td><td>4: プロキシを強制</td><td>なし</td><td>なし</td><td>止める</td></tr>
+  </tbody>
+</table>
+<p>2つの行は、見直す価値があります。2行目は、LANのアドレスを平文で出しました。host候補にも、srflxの関連アドレスのフィールドにも出ています。このテストでChromeが.localへの置き換えを行ったのは、defaultポリシーのときだけだったからです。そのため、プライバシーのために「public and private interfaces」を選ぶ拡張機能や解説は、標準よりも多くのものをページに見せることになります。3行目は、インターフェースは隠しますが、グローバルアドレスは報告します。ブラウザ単位のプロキシの背後では、デフォルト経路が本物の接続だからです。モード2と3が役立つのは、デフォルト経路がトンネルになる、全トラフィックを通すVPNの背後です。プロキシの背後で効くのは、モード4だけです。</p>
+<p><code>disable_non_proxied_udp</code>では、Chromeは候補をまったく出しませんでした。RFC 8828は、プロキシがUDPを運べないとき、モード4はプロキシ経由のTCPにフォールバックするとしています。実際にはその場合、ページがTCPかTLSで届くTURNサーバーを必要とし、その経路の通話は品質がいくらか落ちます。プロキシ経由のブラウジングでは、それが正しい取捨選択です。</p>
+
+<h2>ブラウザごとのポリシー設定</h2>
+<h3>Chrome</h3>
+<p>Chromeの設定画面には、このためのスイッチがありません。設定方法は3つあり、効果が長く続く順に並べます。</p>
+<ul>
+  <li><strong>エンタープライズポリシー。</strong><a href="https://chromeenterprise.google/policies/#WebRtcIPHandling" target="_blank" rel="noopener noreferrer">WebRtcIPHandling</a>は同じ4つの値を取り、デスクトップ版ChromeではChrome 91からサポートされています。Chrome 133で加わったWebRtcIPHandlingUrlは、サイトごとにポリシーを決めるので、ビデオ通話のドメインだけdefaultにして、それ以外ではプロキシを強制できます。ほかのChromeのポリシーと同様に設定します。Windowsではレジストリ、macOSでは構成プロファイル、Linuxでは/etc/opt/chrome/policies/managedのJSONファイルです。</li>
+  <li><strong>拡張機能。</strong>Chromeのchrome.privacy APIを使うもので、同じ設定を<code>network.webRTCIPHandlingPolicy</code>として公開しています。「Disable non-proxied UDP」を明示していて、いまも保守されているものを選んでください。</li>
+  <li><strong>起動フラグ。</strong>テストや自動化用です。フラグの名前は、使うChromeのビルドによって違います。次の節で説明します。</li>
+</ul>
+<p>Edgeなど、ほかのChromium系ブラウザもエンジンは同じです。使われる名前はそれぞれのポリシー一覧で確認し、リークテストで検証してください。</p>
+
+<h3>Brave</h3>
+<p>Braveは、設定の「WebRTC IP handling policy」に4つの値を用意しています（設定でWebRTCを検索）。「Disable non-proxied UDP」を選びます。</p>
+
+<h3>Firefox</h3>
+<p>Firefoxでは、<code>about:config</code>に設定項目があります。</p>
+<ul>
+  <li><code>media.peerconnection.ice.proxy_only_if_behind_proxy</code>をtrueに: プロキシが設定されているとき、WebRTCは必ずそれを使います。プロキシ経由のブラウジングでは、これを設定してください。プロキシが設定されていないときは、通話も通常どおり動きます。</li>
+  <li><code>media.peerconnection.ice.proxy_only</code>をtrueに: 常にプロキシのみ。<code>media.peerconnection.ice.proxy_only_if_pbmode</code>は、同じことをプライベートウィンドウだけに行います。</li>
+  <li><code>media.peerconnection.ice.default_address_only</code>と<code>media.peerconnection.ice.no_host</code>: 候補をデフォルト経路に限る、host候補を除く、というFirefoxなりのモード2と3です。プロキシの背後では、Chromeの中間の行と同じ弱点があります。</li>
+  <li><code>media.peerconnection.enabled</code>をfalseに: WebRTCをオフにします。効果はありますが、ブラウザ内の通話はすべて壊れ、RTCPeerConnectionがまったくないブラウザは、それだけで目立ちます。</li>
+</ul>
+<p>Mozillaは今年、自社製品でまさにこのリークに遭遇しました。<a href="https://bugzilla.mozilla.org/show_bug.cgi?id=2026571" target="_blank" rel="noopener noreferrer">Mozillaのバグ2026571</a>（CVE-2026-6782）は、Firefox 149で組み込みVPN「IP Protection」をオンにしても、ページがSTUNで本当のグローバルIPを知り得ると報告しました。修正はFirefox 151に入り、150にも反映されて、VPNセッションが有効なあいだはプロキシのみのWebRTC設定をオンにします。ブラウザの開発元自身のプロキシにこの設定が必要だったなら、自分のプロキシにも必要です。</p>
+
+<h3>Safari</h3>
+<p>Safariには、WebRTCにプロキシを強制するユーザー設定がありません。WebKitの<a href="https://webkit.org/blog/7763/a-closer-look-into-webrtc/" target="_blank" rel="noopener noreferrer">ICE候補のフィルタリングの説明</a>によると、カメラやマイクのアクセスがないページには、server-reflexiveとrelayの候補だけが渡されます。LANのアドレスは隠れますが、漏れる候補はそのまま残ります。SafariのWebRTCのアドレスをプロキシの出口に合わせる必要があるなら、マシン全体の経路を変えてください（全トラフィックを通すVPN、またはルーター側のVPN）。そうすれば、STUNリクエストも同じIPから出ます。それ以外なら、プロキシ用の作業には、制限をかけられるブラウザを使ってください。</p>
+
+<h3>コンテンツブロッカー</h3>
+<p>uBlock Originにあった、WebRTCがローカルIPアドレスを漏らすのを止めるオプションは、デスクトップのブラウザには、もうありません。ブラウザ自身がLANのアドレスを隠すようになったため、バージョン1.38で削除されました。<a href="https://github.com/gorhill/uBlock/wiki/Prevent-WebRTC-from-leaking-local-IP-address" target="_blank" rel="noopener noreferrer">uBlock Originのwiki</a>は、インターネット側のIPを隠すためのものではなかったと説明しています。プロキシの背後で、コンテンツブロッカーをWebRTCの保護に数えてはいけません。</p>
+
+<h2>黙って何もしない自動化フラグ</h2>
+<p>多くの解説は、ヘッドレスブラウザの起動フラグとして<code>--force-webrtc-ip-handling-policy=disable_non_proxied_udp</code>を挙げています。検証では、効くかどうかはビルドによって違いました。</p>
+<table>
+  <thead>
+    <tr><th>ビルド</th><th><code>--webrtc-ip-handling-policy</code></th><th><code>--force-webrtc-ip-handling-policy</code></th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Google Chrome 158.0.8127.91</td><td>適用された: 候補なし</td><td>無視された: srflxに本当のIP</td></tr>
+    <tr><td>Chrome for Testing 159.0.8154.6</td><td>適用された</td><td>無視された</td></tr>
+    <tr><td>chrome-headless-shell 159.0.8154.6</td><td>無視された</td><td>適用された</td></tr>
+  </tbody>
+</table>
+<p>理由は、Chromiumのソースにあります。通常のChromeは、このポリシーをプロファイルの設定として保持し、その設定に対応するコマンドラインのスイッチが<code>--webrtc-ip-handling-policy</code>です。force-付きのほうは、より低レベルのスイッチで、別物の簡略版ビルドであるchrome-headless-shellは、こちらを読みます。どのビルドで動くかは、使うツール次第です。Puppeteerの既定のヘッドレスモードは、完全なChrome for Testingで動き、Playwrightもヘッドありの場合や<code>channel: 'chromium'</code>で起動した場合は同じです。Playwrightの既定のヘッドレスChromiumと、<code>headless: 'shell'</code>のPuppeteerは、chrome-headless-shellで動きます。どちらのビルドも、使わないスイッチを指摘してくれないので、両方を渡します。</p>
+<pre><code>const browser = await chromium.launch({
+  proxy: { server: 'http://proxy.example.com:8080', username: 'USER', password: 'PASS' },
+  args: [
+    '--webrtc-ip-handling-policy=disable_non_proxied_udp',
+    '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
+  ],
+});</code></pre>
+<p>両方のフラグを付けると、Chrome 158とchrome-headless-shellは、どちらも候補がゼロになりました。フラグが効かなくなってもエラーは出ないので、ブラウザをアップグレードするたびに、自動化されたブラウザの中でリークの確認をやり直してください。PlaywrightのFirefoxでは、<code>firefoxUserPrefs: { 'media.peerconnection.ice.proxy_only_if_behind_proxy': true }</code>で設定を渡します。</p>
+
+<h2>DNSをブロックしても止まらない</h2>
+<p>手軽な近道として、Chromiumの<code>--host-resolver-rules</code>フラグで、ブラウザにローカルでの名前解決を一切させない方法があります。当社の<a href="/blog/dns-leak-test-what-it-is-and-how-to-fix-it">DNSリークテストの解説</a>が、残る名前解決の対策に使っているものです。これでSTUNの手順は壊れますが、STUNサーバーがホスト名で指定されている場合だけです。</p>
+<pre><code># --host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE localhost"
+# STUNの指定: stun:stun.l.google.com:19302
+candidate:1968809625 1 udp 2113937151 7cf9eeb5-4e16-46c1-961a-05ae3ff23031.local 57392 typ host
+
+# 同じフラグ、STUNの指定: stun:74.125.250.129:19302
+candidate:3558043903 1 udp 2113937151 25c2bf56-9acf-4fd4-ad6e-69a5ae6d8ddc.local 52136 typ host
+candidate:1357309069 1 udp 1677729535 203.0.113.45 18888 typ srflx raddr 0.0.0.0 rport 0</code></pre>
+<p>検出用のスクリプトは、STUNサーバーにIPアドレスを使うだけで済みます。直すべきなのは、WebRTCのポリシーそのものです。</p>
+
+<h2>隠すのではなく、アドレスを置き換える</h2>
+<p>QAや広告の検証に使うブラウザのプロファイルには、WebRTCをブロックしないものがあります。候補をまったく返さないブラウザは、それだけで珍しいため、グローバル候補としてプロキシの出口IPを報告します。それが成り立つのは、出口が変わらない間だけです。プロファイルが起動時に1回だけ出口を調べ、その後プロキシがローテーションすると、WebRTCのアドレスとHTTPのアドレスがずれていき、避けたかった不一致を自分で作ることになります。ブラウジングのセッションより長く続くスティッキーセッションを使い（トレードオフは<a href="/blog/rotating-vs-sticky-proxy-sessions">ローテーションとスティッキーセッションの違い</a>にあります）、本番の作業の前に、プロファイルの中でリークテストを実行してください。</p>
+
+<h2>BuyProxyにできること、できないこと</h2>
+<p>WebRTCリークは、どのプロキシにも、当社のものにも直せません。直すのはブラウザのポリシーです。プロキシが管理するのは、出口IPがどれだけ持続するかで、プロファイルが出口をWebRTCのアドレスとして報告する場合に関わってきます。<a href="https://www.buyproxy.org/premium-residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-webrtc-leak-real-ip-behind-proxy" target="_blank" rel="noopener">プレミアム・レジデンシャル</a>プロキシ（$1.99/GBから）は、スティッキーの長さを3分から24時間の間で設定でき、州、市、ASNの指定もできます。実際の家庭回線なので、端末がオフラインになると、セッションの終了前にIPが変わることがあります。長い待機のあとは、リークテストをやり直してください。標準の<a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-webrtc-leak-real-ip-behind-proxy" target="_blank" rel="noopener">レジデンシャルプロキシ</a>（195以上の国と地域で$0.99/GBから）は、ローテーションするか、1つのIPを約10分保持します。BuyProxyは、ユーザー名とパスワードによる認証付きで、HTTP、HTTPS、SOCKS5に対応しています。最低チャージ額は$5で、クレジットは失効せず、支払いはカードか暗号資産です。全料金は<a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-webrtc-leak-real-ip-behind-proxy" target="_blank" rel="noopener">料金ページ</a>にあります。</p>

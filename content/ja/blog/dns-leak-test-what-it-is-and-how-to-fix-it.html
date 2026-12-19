@@ -1,0 +1,192 @@
+<!--
+title: DNSリークテスト: リゾルバーの確認方法と対処法
+description: DNSリークテストは、名前解決をどのリゾルバーが担当しているかを調べます。curl、Chrome、digの実測で、SOCKS5の漏れ方、socks5hで何が直るか、確認方法を示します。
+tags: dnsリーク, socks5, プロキシ, プライバシー
+date: 2026-12-19
+-->
+<p>DNSリークテストは、ホスト名をIPアドレスに変換しているDNSリゾルバーがどれかを調べます。プロキシやVPNをオンにした状態で実行してください。それでもISPのリゾルバーや、ルーターが普段使っている公開リゾルバーが表示されるなら、接続自体はプロキシのIPから出ていても、開いたサイトの名前はトンネルの外で問い合わせされています。プロキシの場合、原因はほぼ必ずクライアントの設定1つです。ホスト名をプロキシに渡す<code>socks5h://</code>ではなく、自分で名前解決をする<code>socks5://</code>のSOCKS5クライアントを使っていることです。HTTPプロキシでは、開くサイトについてこの問題は起きません。</p>
+<p>以下はすべて、2026年12月2日にMac（macOS 27.0.1）で、curl 8.7.1、dig 9.10.6、Google Chrome 158を使い、127.0.0.1上の小さなログ記録用プロキシに対して実行した結果です。出力は一部を省略し、この端末とそのISPに割り当てられたグローバルアドレスは、ドキュメント用の範囲（192.0.2.x、198.51.100.x、203.0.113.x、2001:db8::）に置き換えています。</p>
+<p>先に、当社のツールについて断っておきます。<a href="/tools/dns-leak">DNSリークテスト</a>のページは、リゾルバーを特定しません。サーバーがHTTPで受け取ったIPと、ブラウザがWebRTCで出すアドレスを比べるだけです。このページが何を調べ、調べないリゾルバーのテストをどう行うかは、「自分でリゾルバーをテストする」の節で説明します。</p>
+
+<h2>プロキシがIPを隠していても、リゾルバーには分かること</h2>
+<p>名前解決の問い合わせは、名前のアドレスを尋ねる小さなパケットで、自分のIPから送られます。リゾルバーを運用する側は、その名前を、アドレスと時刻とともに記録できます。多くの家庭回線ではISPがそれにあたります。ルーターが自分自身をDNSサーバーとして配り、上流に転送しているためです。このMacで<code>scutil --dns</code>を実行すると、よくある構成が出ます。ルーターを指すリゾルバーが1つと、macOSが.localの名前のために持つマルチキャストDNSのエントリです。</p>
+<pre><code>$ scutil --dns
+resolver #1
+  nameserver[0] : 192.168.1.1
+  if_index : 15 (en0)
+  flags    : Request A records
+  reach    : 0x00020002 (Reachable,Directly Reachable Address)
+resolver #2
+  domain   : local
+  options  : mdns
+...</code></pre>
+<p>プロキシが変えるのは、サイトに見えるアドレスです。名前解決の問い合わせがプロキシを通らなければ、リゾルバーのログには何の影響もありません。</p>
+<p>公開リゾルバーは、思われているより多くの情報を渡すことがあります。EDNS Client Subnet（ECS）は、CDNが近いサーバーを選べるように、リゾルバーがアドレスの一部を権威ネームサーバーに転送する仕組みです。これを定めた<a href="https://www.rfc-editor.org/rfc/rfc7871" target="_blank" rel="noopener noreferrer">RFC 7871</a>は、IPv4アドレスを24ビットに切り詰めることを勧めていますが、それでもISP内の256アドレスのブロック1つまで絞り込まれます。Googleには、ネームサーバーが受け取った内容をそのまま返すテスト用の名前があり、これを見れば様子が分かります。</p>
+<pre><code>$ dig +short TXT o-o.myaddr.l.google.com @8.8.8.8
+"192.0.2.21"
+"edns0-client-subnet 203.0.113.0/24"
+
+$ dig +short TXT o-o.myaddr.l.google.com @1.1.1.1
+"2001:db8:cf::6"
+
+$ dig +short TXT o-o.myaddr.l.google.com @9.9.9.9
+"192.0.2.30"</code></pre>
+<p>8.8.8.8を通すと、Googleのネームサーバーには2つのことが見えました。Googleのリゾルバーのアドレスと、このMacが属する/24です。CloudflareのDNS 1.1.1.1とQuad9の9.9.9.9では、リゾルバーのアドレスだけでした。ここで、Google Public DNSで名前をローカルに解決してから、別の国のプロキシ経由で接続するスクリプトを考えてみてください。接続先のDNSプロバイダーがECSを受け付けるなら、プロキシからの接続が届く少し前に、自宅のサブネットが相手に伝わります。CDNは出口の近くではなく、自宅の近くのエッジサーバーを返すかもしれません。その結果、経路は遅くなり、場所もずれます。<a href="/blog/why-does-my-ip-show-the-wrong-location">IPの場所がずれる理由</a>で説明している食い違いと同じ種類のものです。プロキシが名前解決をする場合、送られるサブネットはプロキシのものです。</p>
+
+<h2>決め手は1つ: 名前をアドレスに変えるのは誰か</h2>
+<p>どのプロキシプロトコルにも、クライアントが接続先をプロキシに伝える瞬間があります。そのメッセージに何を入れるかで、先にローカルで名前解決をしたかどうかが分かります。</p>
+<table>
+  <thead>
+    <tr><th>クライアントの設定</th><th>プロキシが受け取るもの</th><th>接続先の名前解決をする側</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>HTTPプロキシ、https:// のURL</td><td><code>CONNECT example.com:443</code></td><td>プロキシ</td></tr>
+    <tr><td>HTTPプロキシ、http:// のURL</td><td>リクエスト行にあるURL全体</td><td>プロキシ</td></tr>
+    <tr><td>SOCKS4</td><td>4バイトのIPv4アドレス</td><td>自分のマシン</td></tr>
+    <tr><td>SOCKS4a</td><td>ホスト名</td><td>プロキシ</td></tr>
+    <tr><td>SOCKS5、アドレスタイプ 0x01 または 0x04</td><td>IPv4またはIPv6のアドレス</td><td>自分のマシン</td></tr>
+    <tr><td>SOCKS5、アドレスタイプ 0x03</td><td>ホスト名</td><td>プロキシ</td></tr>
+  </tbody>
+</table>
+<p>SOCKS5は、どちらも許します。<a href="https://www.rfc-editor.org/rfc/rfc1928" target="_blank" rel="noopener noreferrer">RFC 1928</a>は、接続要求にアドレスタイプのバイト（ATYP）を定めています。X'01'がIPv4、X'03'がドメイン名、X'04'がIPv6です。プロトコルはどれでも構わず、選ぶのはクライアントです。curlでは、<code>socks5://</code>は「ローカルで名前解決をしてアドレスを送る」、<code>socks5h://</code>は「ホスト名を送る」という決まりで、<a href="https://everything.curl.dev/usingcurl/proxies/socks.html" target="_blank" rel="noopener noreferrer">Everything curlのSOCKSの章</a>に、SOCKS4とSOCKS4aを含め、各スキームでどちらが名前解決をするかの一覧があります。<a href="https://requests.readthedocs.io/en/latest/user/advanced/#socks" target="_blank" rel="noopener noreferrer">Python requestsも同じ規則を文書化</a>しており、意図的にcurlに合わせたと書いています。</p>
+
+<h3>SOCKS5プロキシがcurlから実際に受け取るもの</h3>
+<p>ドキュメントを信じるのではなく、実際の通信で違いを確かめるため、約100行のPythonプロキシを書きました。127.0.0.1:1080で待ち受け、SOCKS5とHTTP CONNECTの両方を話し、各リクエストを記録して通信を中継します。同じURLに、curlで3回リクエストを送りました。</p>
+<pre><code>$ curl -sv -o /dev/null -x socks5://127.0.0.1:1080 https://example.com
+* Host example.com:443 was resolved.
+* SOCKS5 connect to 104.20.23.154:443 (locally resolved)
+
+$ curl -sv -o /dev/null -x socks5h://127.0.0.1:1080 https://example.com
+* SOCKS5 connect to example.com:443 (remotely resolved)
+
+$ curl -sv -o /dev/null -x http://127.0.0.1:1080 https://example.com
+&gt; CONNECT example.com:443 HTTP/1.1
+
+# プロキシが記録した内容
+SOCKS5 CMD=1 ATYP=0x01 (IPv4) target=104.20.23.154:443
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=example.com:443
+HTTP  CONNECT example.com:443 HTTP/1.1</code></pre>
+<p><code>socks5://</code>では、curlはシステムのリゾルバーにexample.comを尋ね、プロキシにはアドレスだけを渡しました。本物のプロキシなら正しいサーバーに接続するので、何も壊れて見えません。だからこのリークは見逃されやすいのです。すべてが普通に動きます。ほかの2つのリクエストは、名前を渡しただけで、ローカルでは一度も名前解決をしていません。</p>
+<p>どの場合でも、curlはプロキシ自身のホスト名をローカルで名前解決します。この問い合わせで自分のリゾルバーに分かるのは、どのプロキシサービスを使っているかであって、どのサイトを開いたかではありません。避ける方法は、プロキシをIPアドレスで設定することだけです。</p>
+
+<h3>ブラウザ: Chromeは常に名前を送り、Firefoxは128から標準で送る</h3>
+<p><a href="https://chromium.googlesource.com/chromium/src/+/main/net/docs/proxy.md" target="_blank" rel="noopener noreferrer">Chromiumのプロキシのドキュメント</a>によると、SOCKS5プロキシではChromeは常に名前解決をプロキシに任せ、これを変える設定はありません。SOCKS4ではSOCKS4aを使わないため常にローカルで名前解決をします。SOCKS5の認証方式は、どれもサポートしていません。新しいヘッドレスのChrome 158のプロファイルでログ記録用プロキシを指定し、example.comを読み込みました。プロキシには、約1秒で12件のSOCKS5接続が届き、すべてATYPが0x03でした。</p>
+<pre><code>SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=clients2.google.com:80
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=www.gstatic.com:443
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=accounts.google.com:443
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=update.googleapis.com:443
+SOCKS5 CMD=1 ATYP=0x03 (DOMAIN) target=example.com:443
+...</code></pre>
+<p>12件のうち10件は、ChromeがGoogleに送るバックグラウンドのリクエストでした。プロキシ経由のブラウザは、開いたページだけを取得しているわけではありません。</p>
+<p>Firefoxは以前、「Proxy DNS when using SOCKS v5」にチェックを入れない限り、ローカルで名前解決をしていました。<a href="https://bugzilla.mozilla.org/show_bug.cgi?id=1741375" target="_blank" rel="noopener noreferrer">Mozillaのバグ1741375</a>により、Firefox 128で設定が2つに分かれました。<code>network.proxy.socks5_remote_dns</code>は標準でtrueになり、SOCKS4だけを対象とする<code>network.proxy.socks_remote_dns</code>はオフのままです。128より古いFirefoxでは、自分でチェックを入れてください。</p>
+<p>ブラウザは、それでも独自に名前解決をいくつか行います。ChromeはSOCKS5を設定していても、WebRTCが使うSTUNサーバーをローカルのリゾルバーで名前解決します。<code>--host-resolver-rules</code>でローカルのDNSを塞ぐと、STUNの手順が失敗しました。STUNは、プロキシ越しのページが本当のIPを知る手段でもあり、これは別のリークで、対策も別です。<a href="/blog/webrtc-leak-real-ip-behind-proxy">WebRTCがプロキシ越しにIPを明かす仕組み</a>で扱っています。</p>
+
+<h2>自分でリゾルバーをテストする（当社のページでは調べないため）</h2>
+<p>当社のDNSリークテストのページが調べるのは、次のとおりです。サーバーがHTTPリクエストで受け取ったIPとその国、ISP、逆引きDNSの名前。ブラウザがWebRTCで出すIPv4アドレス。そして両者が違うかどうか。2行あるDNS-over-HTTPSの行は、当社のサーバーがCloudflareとGoogleにexample.comを問い合わせた結果です。これらのサービスが応答することは分かりますが、自分のマシンについては何も分かりません。つまり、そこが緑でも意味するのは「WebRTCの不一致なし」であって、「DNSリークなし」ではありません。リゾルバーそのものを調べるには、次の3つの方法があります。</p>
+
+<h3>ブラウザで: 誰も尋ねていない名前を引かせる</h3>
+<p>リゾルバーのテストは、テスト用サイトが管理するドメインの下で、k3x9q2.test.example のようなランダムなサブドメインを、ブラウザにいくつか取得させます。この名前をキャッシュしているリゾルバーはないので、問い合わせはサイトの権威ネームサーバーまで届きます。ネームサーバーは、問い合わせたリゾルバーのアドレスを記録し、画面に表示します。dnsleaktest.com（拡張テストを実行）、browserleaks.com/dns、ipleak.netは、どれもこの方式です。</p>
+<ol>
+  <li>プロキシをオフにしてテストし、表示されたリゾルバーとそのISPを控えます。</li>
+  <li>同じブラウザでプロキシをオンにし、ブラウザを再起動してキャッシュされた名前解決と開いている接続を捨ててから、もう一度テストします。</li>
+  <li>HTTPプロキシ、またはリモートDNSのSOCKS5なら、一覧はプロキシのネットワークや出口の近くのリゾルバーに変わるはずです。ISPや普段使っている公開リゾルバーが残っていれば、ブラウザはローカルで名前解決をしています。</li>
+</ol>
+<p>つまずきやすい点が2つあります。大手の公開リゾルバーは、どこにいても自分のネットワーク内のアドレスで表示されます。運営会社の名前だけでなく、国と、一覧が変わったかどうかで判断してください。もう1つは、ブラウザのテストはそのブラウザしか調べないことです。スクリプト、メールクライアント、OSのアップデーターは、それぞれ別のプロキシ設定を持つか、持っていません。</p>
+
+<h3>ターミナルで: リゾルバー自身に名乗らせる</h3>
+<p>Akamaiには、問い合わせたリゾルバーのアドレスをそのまま返す名前があります。既定のリゾルバーで引き、続けていくつかの公開リゾルバーで引きます。</p>
+<pre><code>$ dig +short whoami.akamai.net
+198.51.100.53        # ルーターの転送先であるISPのリゾルバー
+$ dig +short whoami.akamai.net @1.1.1.1
+192.0.2.10           # Cloudflareのネットワーク内のアドレス
+$ dig +short whoami.akamai.net @8.8.8.8
+192.0.2.20           # Googleのネットワーク内のアドレス</code></pre>
+<p>Macでは、最初の結果の扱いに注意してください。digはサーバーを/etc/resolv.confから読みますが、macOSではこのファイルの冒頭に、ほとんどのプロセスが名前解決でこれを「参照しない」というAppleの注意書きがあります。実際の設定は、VPNクライアントがドメインごとに加えるリゾルバーも含めて、<code>scutil --dns</code>が表示します。Safariやcurlがするのと同じように名前解決をするには、<code>dscacheutil -q host -a name example.com</code>を使います。Windowsでは<code>Resolve-DnsName</code>、systemd-resolvedを使うLinuxでは<code>resolvectl query</code>が、システムのリゾルバーを通ります。</p>
+<p>先ほどの<code>o-o.myaddr.l.google.com</code>への問い合わせは、この確認の後半です。使っているリゾルバーに対して実行し、サブネットが名前解決と一緒に送られているかを見てください。</p>
+
+<h3>スクリプトやアプリで: 送られる内容を捕まえる</h3>
+<p>コードの場合、最も確実な確認方法は、接続要求を記録してから拒否する偽のSOCKS5サーバーに向けることです。全体は次のとおりです（Python 3.8以降、標準ライブラリのみ）。</p>
+<pre><code># socks5-sniff.py: SOCKS5クライアントの要求を記録してから拒否する
+import socket
+
+srv = socket.create_server(("127.0.0.1", 1081))
+print("listening on 127.0.0.1:1081", flush=True)
+while True:
+    c, _ = srv.accept()
+    c.recv(262)                        # 挨拶: バージョン、認証方式
+    c.sendall(bytes([5, 0]))           # 「認証なし」を選ぶ
+    req = c.recv(262)                  # VER CMD RSV ATYP ADDR PORT
+    atyp, port = req[3], int.from_bytes(req[-2:], "big")
+    if atyp == 1:
+        print("IPv4", socket.inet_ntoa(req[4:8]), port, "&lt;- client resolved it", flush=True)
+    elif atyp == 3:
+        print("NAME", req[5:5 + req[4]].decode(), port, "&lt;- proxy would resolve it", flush=True)
+    elif atyp == 4:
+        print("IPv6", socket.inet_ntop(socket.AF_INET6, req[4:20]), port, "&lt;- client resolved it", flush=True)
+    c.sendall(bytes([5, 2, 0, 1, 0, 0, 0, 0, 0, 0]))  # "not allowed by ruleset"
+    c.close()</code></pre>
+<p>これを起動し、クライアントを127.0.0.1:1081に向けます。ユーザー名とパスワードは付けないでください。スニファーが提示するのは「認証なし」の方式だけだからです。次の4つのcurlは、curlや多くのツールが読む環境変数ALL_PROXYを使うものを含みます。</p>
+<pre><code>$ curl -s -x socks5://127.0.0.1:1081 https://example.org
+$ curl -s -x socks5h://127.0.0.1:1081 https://example.org
+$ ALL_PROXY=socks5://127.0.0.1:1081 curl -s https://www.wikipedia.org
+$ curl -s --socks5-hostname 127.0.0.1:1081 https://www.wikipedia.org
+
+listening on 127.0.0.1:1081
+IPv4 104.20.26.136 443 &lt;- client resolved it
+NAME example.org 443 &lt;- proxy would resolve it
+IPv4 103.102.166.224 443 &lt;- client resolved it
+NAME www.wikipedia.org 443 &lt;- proxy would resolve it</code></pre>
+<p>NAMEの行は、そのクライアントが本物のプロキシにもホスト名を渡すという意味です。IPv4またはIPv6の行は、先に名前解決をしたという意味です。curlはどの呼び出しもエラーで終わりますが、これは想定どおりです。スニファーが記録した後に接続を拒否するからです。root権限があれば、パケットキャプチャも確実な確認方法です。Macなら<code>sudo tcpdump -n -i en0 port 53</code>（Linuxでは<code>-i any</code>）で、平文のDNS問い合わせが出ていくところが見えます。DNS over HTTPSやTLSは見えません。</p>
+
+<h2>クライアント別の対処</h2>
+<table>
+  <thead>
+    <tr><th>クライアント</th><th>既定の動作</th><th>対処</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>socks5://</code> または <code>ALL_PROXY=socks5://</code> を使うcurl</td><td>ローカルで名前解決</td><td><code>socks5h://</code> または <code>--socks5-hostname</code> を使う</td></tr>
+    <tr><td><code>http://</code> のプロキシを使うcurl</td><td>プロキシが名前解決</td><td>変更は不要</td></tr>
+    <tr><td><code>socks5://</code> を使うPython requests</td><td>ローカルで名前解決</td><td><code>socks5h://</code> を使う</td></tr>
+    <tr><td>Firefox 128以降、SOCKS v5</td><td>プロキシが名前解決</td><td>「Proxy DNS when using SOCKS v5」のチェックを入れたままにする</td></tr>
+    <tr><td>Firefox 128より前、SOCKS v5</td><td>ローカルで名前解決</td><td>「Proxy DNS when using SOCKS v5」にチェックを入れる</td></tr>
+    <tr><td>ChromeなどのChromium系ブラウザ、SOCKS5</td><td>プロキシが名前解決</td><td>残る名前解決は <code>--host-resolver-rules</code> で防ぐ。SOCKS5の認証は使えないので、ログインが必要なプロキシにはHTTPのエンドポイントを使う</td></tr>
+    <tr><td>SOCKS4を使うもの全般</td><td>ローカルで名前解決、IPv4のみ</td><td>リモートDNSのSOCKS5か、HTTPプロキシに移る</td></tr>
+  </tbody>
+</table>
+
+<h3>curlとPython</h3>
+<pre><code># 1リクエストのみ
+curl -x socks5h://USER:PASS@proxy.example.com:1080 https://example.com
+
+# このシェルのすべてのcurl
+export ALL_PROXY=socks5h://USER:PASS@proxy.example.com:1080</code></pre>
+<p>requestsでは、<code>pip install "requests[socks]"</code>でSOCKSのサポートを入れ、2つのキーの両方でhの付いたスキームを使います。</p>
+<pre><code>import requests
+
+proxy = "socks5h://USER:PASS@proxy.example.com:1080"
+r = requests.get("https://example.com",
+                 proxies={"http": proxy, "https": proxy},
+                 timeout=30)
+print(r.status_code)</code></pre>
+<p>hを外すと、requestsは接続の前に自分のマシンで名前解決をします。ほかのライブラリは、ドキュメントから推測せず、上のスニファーを動かしてログを読んでください。</p>
+
+<h3>Chrome、Puppeteer、Playwright</h3>
+<pre><code>google-chrome --proxy-server="http://proxy.example.com:8080" --host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE proxy.example.com"</code></pre>
+<p>2つ目のフラグは、プロキシ自身のホスト名を除いて、Chromeが自分で行う名前解決をすべて失敗させます。ページは、プロキシが名前解決をするので、そのまま読み込めます。HTTPプロキシでローカルのDNSをこのように塞いだ状態で、Chrome 158はexample.comを普通に読み込み、プロキシには名前がそのまま入った<code>CONNECT example.com:443</code>が届きました。WebRTCのSTUNの手順のように、ローカルでの名前解決が必要なものは動かなくなります。それが狙いです。macOSでは、実行ファイルは /Applications/Google Chrome.app/Contents/MacOS/Google Chrome です。PuppeteerとPlaywrightは、起動引数で同じフラグを渡せます。</p>
+<pre><code>const browser = await chromium.launch({
+  proxy: { server: 'http://proxy.example.com:8080', username: 'USER', password: 'PASS' },
+  args: ['--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE proxy.example.com'],
+});</code></pre>
+
+<h2>VPNが漏らしている場合</h2>
+<p>DNSリークテストを探す人の多くはVPNを使っています。VPNは、プロキシに名前を渡すのではなく経路を変えるので、原因は別です。</p>
+<ul>
+  <li><strong>Windowsはすべてのネットワークに問い合わせる。</strong>Microsoftによるグループポリシー「Turn off smart multi-homed name resolution」（ネットワーク、DNSクライアント）の説明では、有効にしても、DNSの問い合わせはまずすべてのネットワークに出されます。このポリシーが止めるのは、並行して行われるLLMNRとNetBIOSの問い合わせだけです。つまり、よく聞くこのポリシーの切り替えでは、穴はふさがりません。VPNクライアントが、トンネルの外へのDNSをブロックする必要があります。多くのクライアントで「DNSリーク保護」と呼ばれる機能です。</li>
+  <li><strong>IPv4専用のトンネルの外にあるIPv6。</strong>ルーターがIPv6のDNSサーバーを通知し、VPNがIPv4しか運ばない場合、そのサーバーへの問い合わせはそのまま外に出ます。IPv6もトンネルに通すか、ブロックするVPNを使ってください。</li>
+  <li><strong>ブラウザのDNS over HTTPS。</strong>Chrome、Edge、Firefoxは、名前解決をDoHプロバイダーに直接送れます。暗号化でISPには読まれませんが、このセッション用に選んだわけではないリゾルバーであることに変わりはなく、そのプロバイダーがECSを送るなら、ネームサーバーにはサブネットが伝わります。セキュアDNSの宛先をVPNのリゾルバーにするか、接続中はオフにしてください。</li>
+  <li><strong>スプリットトンネリング。</strong>トンネルから除外したアプリは、設計どおり通常のリゾルバーを使います。</li>
+</ul>
+<p>再接続、ネットワークの変更、OSのアップデートの後には、ブラウザのテストをやり直してください。DNSの設定は、知らないうちに元に戻りやすいものです。そのうえで、出口そのものを、<a href="/blog/how-to-test-if-your-proxy-is-working">プロキシが動いているか確認する方法</a>の手順で確かめます。</p>
+
+<h2>BuyProxyのエンドポイントで名前解決を漏らさない</h2>
+<p>プロキシが名前解決できるのは、受け取った名前だけです。どのプロバイダーを使っても、対処はクライアント側にあります。<a href="https://www.buyproxy.org/residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-dns-leak-test-what-it-is-and-how-to-fix-it" target="_blank" rel="noopener">BuyProxy</a>は、ユーザー名とパスワードによる認証付きでHTTP、HTTPS、SOCKS5に対応し、SOCKS4は提供していません。そのため、上の表にあるローカルでの名前解決の落とし穴を避けるには、スクリプトでは<code>socks5h://</code>と書き、ブラウザではHTTPのエンドポイントを使います。ChromeはSOCKS5にそもそもログインできないからです。レジデンシャルプロキシは$0.99/GBからで、195以上の国と地域を指定できます。国では足りないときは、<a href="https://www.buyproxy.org/premium-residential-proxies?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-dns-leak-test-what-it-is-and-how-to-fix-it" target="_blank" rel="noopener">プレミアム・レジデンシャル</a>（$1.99/GBから）で、州、市、ASNまで指定できます。最低チャージ額は$5で、クレジットは失効せず、支払いはカードか暗号資産です。料金はすべて<a href="https://www.buyproxy.org/pricing?utm_source=buyproxy-tools&utm_medium=referral&utm_campaign=free-tools&utm_content=blog-dns-leak-test-what-it-is-and-how-to-fix-it" target="_blank" rel="noopener">料金ページ</a>にあります。</p>
