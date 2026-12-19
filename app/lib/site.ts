@@ -14,7 +14,7 @@ export function siteUrl(path = '/'): string {
 }
 
 export const BUYPROXY_URL = 'https://www.buyproxy.org'
-export const GITHUB_URL = 'https://github.com/DishantSinghDev2/v-proxies-tools'
+export const GITHUB_URL = 'https://github.com/DishantSinghDev2/buyproxy-tools'
 export const EXTENSION_URL =
   'https://chromewebstore.google.com/detail/buyproxy-extension-for-pr/fjaojhapmoiodbcmpbiphefjkmjmjpaf'
 

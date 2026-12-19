@@ -12,7 +12,7 @@
   <a href="https://www.buyproxy.org/?utm_source=github&utm_medium=readme&utm_campaign=free-tools">
     <img src="https://img.shields.io/badge/Powered%20by-BuyProxy-2563eb?style=flat-square" alt="BuyProxy" />
   </a>
-  <a href="https://github.com/DishantSinghDev2/v-proxies-tools">
+  <a href="https://github.com/DishantSinghDev2/buyproxy-tools">
     <img src="https://img.shields.io/badge/open%20source-MIT-2563eb?style=flat-square" alt="Open Source" />
   </a>
   <img src="https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js" alt="Next.js" />
@@ -23,7 +23,7 @@
 
 ## ✦ What is this?
 
-**BuyProxy Tools** is an open-source collection of free, server-side network and proxy utilities. Every test runs on the server — your real IP is never exposed during testing.
+**BuyProxy Tools** is an open-source collection of free proxy and network utilities: eight tools and a blog, in English and 15 other languages. Proxy tests and port scans run on the server, so the target never sees your own IP.
 
 Built to complement **[BuyProxy](https://www.buyproxy.org/?utm_source=github&utm_medium=readme&utm_campaign=free-tools)** — residential and datacenter proxies from **$0.99/GB**, IPv6 from $0.29/GB, ISP from $1.49/GB and mobile from $3.99/GB. Credits never expire.
 
@@ -33,16 +33,26 @@ Also check out the **[BuyProxy extension](https://chromewebstore.google.com/deta
 
 ## Tools
 
-| Tool | Status | Description |
-|---|---|---|
-| **Proxy Tester** | ✅ Live | Test HTTP proxies in bulk — exit IP, latency, geo, ISP, anonymity level |
-| **What Is My IP** | 🔜 Soon | See your public IP, ISP, and location |
-| **DNS Leak Test** | 🔜 Soon | Check if DNS requests leak outside your proxy or VPN |
-| **IP Lookup** | 🔜 Soon | Detailed info on any IP — location, ASN, abuse records |
-| **User Agent Checker** | 🔜 Soon | Inspect your browser's user agent string |
-| **Port Scanner** | 🔜 Soon | Scan open ports on any host or proxy server |
-| **HTTP Headers Inspector** | 🔜 Soon | See exact headers your proxy or browser sends |
-| **Proxy Speed Test** | 🔜 Soon | Measure throughput through your proxy |
+| Tool | Description |
+|---|---|
+| **[Proxy Tester](https://tools.v-proxies.com/tools/proxy-tester)** | Test HTTP, SOCKS4 and SOCKS5 proxies one at a time or in bulk: exit IP, latency, location, ISP, anonymity level |
+| **[What Is My IP](https://tools.v-proxies.com/tools/my-ip)** | Your public IP, ISP, location, ASN and whether it is flagged as a proxy, hosting or mobile address |
+| **[DNS Leak Test](https://tools.v-proxies.com/tools/dns-leak)** | Check what DNS and WebRTC reveal while you use a proxy or VPN |
+| **[IP Lookup](https://tools.v-proxies.com/tools/ip-lookup)** | Location, ISP, ASN and proxy/hosting flags for any IP or hostname |
+| **[User Agent Checker](https://tools.v-proxies.com/tools/user-agent)** | Read your browser's user agent, or parse any string you paste |
+| **[Port Scanner](https://tools.v-proxies.com/tools/port-scanner)** | Check up to 50 ports on a public host |
+| **[HTTP Headers Inspector](https://tools.v-proxies.com/tools/headers)** | See the exact headers your browser or proxy sends |
+| **[Proxy Speed Test](https://tools.v-proxies.com/tools/speed-test)** | Latency, download and upload speed of your current connection |
+
+---
+
+## Languages
+
+English lives at the root (`/tools/my-ip`); every other language has the same pages under its own prefix (`/es/tools/my-ip`):
+
+`es` `pt` `fr` `de` `it` `pl` `ru` `tr` `ar` `hi` `id` `vi` `ja` `ko` `zh`
+
+The text is in `content/<lang>/ui.json` and `content/<lang>/blog/*.html`. A missing string fails the build, so no language can ship half translated.
 
 ---
 
@@ -50,26 +60,28 @@ Also check out the **[BuyProxy extension](https://chromewebstore.google.com/deta
 
 - **End-to-end encrypted credentials** — proxy usernames and passwords are encrypted in the browser before leaving your device; nothing is ever logged in plaintext
 - **Server-side testing** — proxy requests never touch your machine; your real IP stays private
+- **Private networks are off limits** — the proxy tester and port scanner refuse loopback, private and reserved addresses
 - **Bulk proxy tester** — paste any number of proxies, configure threads (1–50), timeout, and delay
 - **All common formats** — `host:port`, `host:port:user:pass`, `user:pass@host:port`, `http://`, `socks4://`, `socks5://`
 - **Anonymity detection** — Elite / Anonymous / Transparent classification via header inspection
 - **Live results** — results stream in as tests complete, with per-proxy status indicators
 - **Export** — download alive proxies as TXT or CSV
+- **Light and dark** — follows your system, with a switch in the header
 - **No sign-up, no limits** — completely free, open source
 
 ---
 
 ## Proxy Tester — How It Works
 
-The proxy tester connects to your proxy using raw TCP via **Cloudflare Workers' `cloudflare:sockets` API**, sends an HTTP/1.1 request through the proxy to an IP lookup service, and measures:
+The server sends plain HTTP requests through your proxy, to an IP lookup service and to two header-echo services, and reports:
 
 - **Exit IP** — the IP the destination server sees
 - **Latency** — round-trip time through the proxy
 - **Geolocation** — country, city, region
 - **ISP** — the internet service provider of the exit node
-- **Anonymity** — whether the proxy leaks your real IP or proxy-identifying headers
+- **Anonymity** — whether the proxy adds headers that reveal your real IP or that a proxy is in use
 
-Because tests run on Cloudflare's edge network, results are consistent regardless of where you are.
+Because tests run on the server, results don't depend on your own connection.
 
 ---
 
@@ -78,23 +90,20 @@ Because tests run on Cloudflare's edge network, results are consistent regardles
 Proxy credentials (username + password) are encrypted **in the browser** before the request leaves your device, using **ECDH P-256 + AES-256-GCM**.
 
 ```
-Browser                          Cloudflare Worker              Node.js Backend
-───────                          ─────────────────              ───────────────
+Browser                                   Next.js server (Render)
+───────                                   ───────────────────────
 Generate ephemeral ECDH keypair
 Derive shared secret (ECDH)
-Encrypt {host,port,user,pass}
-  → AES-256-GCM ciphertext  ──►  Forward encrypted blob  ──►  Decrypt in memory
-                                  (never sees plaintext)        Run proxy test
-                             ◄──  Return test result      ◄──  Discard credentials
+Encrypt {host, port, user, pass}
+  → AES-256-GCM ciphertext   ──HTTPS──►   Decrypt in memory
+                                          Run the proxy test
+                             ◄─────────   Return the result, discard the credentials
 ```
 
-**Guarantees:**
-- Cloudflare edge only ever handles the encrypted envelope — credentials are unreadable even in CF request logs
-- The Node.js backend decrypts in memory for the duration of the test, then discards — no writes to disk or logs
-- A fresh ephemeral keypair is generated per request, so no two requests share a key
-- If the backend is unreachable, the Cloudflare Worker decrypts and falls back to `cloudflare:sockets` using its own Wrangler secret — credentials never travel in plaintext at any hop
+- The server decrypts in memory for the duration of the test, with no writes to disk or logs
+- A fresh ephemeral key pair is generated for every request, so no two requests share a key
 
-The key pair is generated once by the operator (`npm run generate-keys` in `proxy-backend/`) and stored as a Wrangler secret + backend `.env`. See [`proxy-backend/README.md`](proxy-backend/README.md) for setup instructions.
+The server's key pair is generated once; see [Generate encryption keys](#generate-encryption-keys).
 
 ---
 
@@ -122,11 +131,11 @@ Everything runs in a single Next.js app deployed on Render. No separate services
 
 ### Run locally
 
-**Prerequisites:** Node.js 18+, npm
+**Prerequisites:** Node.js 20.9+, npm
 
 ```bash
-git clone https://github.com/DishantSinghDev2/v-proxies-tools.git
-cd v-proxies-tools
+git clone https://github.com/DishantSinghDev2/buyproxy-tools.git
+cd buyproxy-tools
 npm install
 npm run dev
 ```
@@ -135,23 +144,10 @@ Open [http://localhost:3000](http://localhost:3000).
 
 > **Note:** Encryption is disabled in local dev unless you add keys to `.env.local`. The tool falls back to plaintext automatically — fine for development.
 
-### Deploy to Cloudflare Workers
-
-```bash
-npm run build:worker   # Next.js build + OpenNext bundle
-wrangler deploy        # deploy to Cloudflare Workers
-```
-
-Or use the combined command:
-
-```bash
-npm run deploy
-```
-
 ### Deploy to Render
 
 1. Create a new **Web Service** on [render.com](https://render.com), connect this repo
-2. Set **Root Directory** to ` ` (repo root)
+2. Leave **Root Directory** empty
 3. **Build command:** `npm install && npm run build`
 4. **Start command:** `npm run start`
 5. Add environment variables:
@@ -182,7 +178,7 @@ Add both values to Render's environment variables.
 | | |
 |---|---|
 | Framework | [Next.js 16](https://nextjs.org) (App Router) |
-| Runtime | Node.js 18+ on [Render](https://render.com) |
+| Runtime | Node.js 20.9+ on [Render](https://render.com) |
 | Proxy testing | [undici](https://undici.nodejs.org) `ProxyAgent` + [socks](https://github.com/JoshGlazebrook/socks) |
 | Encryption | ECDH P-256 + AES-256-GCM (Web Crypto API) |
 | Styling | Tailwind CSS v4 |
@@ -195,22 +191,18 @@ Add both values to Render's environment variables.
 
 ```
 app/
-  page.tsx                        # tools home / grid
-  layout.tsx                      # nav, footer, metadata
-  globals.css
-  lib/
-    crypto.ts                     # ECDH + AES-256-GCM decryption
-    tester.ts                     # proxy testing (undici ProxyAgent + SOCKS)
-  api/
-    public-key/route.ts           # serves the ECDH public key to the browser
-    proxy-test/route.ts           # proxy test endpoint
-    proxy-judge/route.ts          # header mirror for anonymity detection
-  tools/
-    proxy-tester/
-      page.tsx                    # SEO page wrapper + FAQ
-      ProxyTesterTool.tsx         # bulk + single tester UI (client-side encryption)
-public/
-  logo.png
+  (en)/                    # English pages: home, tools, blog
+  [lang]/                  # the same pages in the other 15 languages
+  components/              # header, footer, language menu, theme switch
+    tools/                 # the eight tools (client components)
+  api/                     # server routes behind the tools
+  i18n/                    # languages, UI strings, localized prices
+  lib/                     # proxy testing, encryption, private-network guard, site facts
+  sitemap.ts               # every page with its language alternates
+content/
+  <lang>/ui.json           # interface and page text
+  <lang>/blog/*.html       # blog posts
+public/                    # logos
 next.config.ts
 ```
 
@@ -236,7 +228,7 @@ BuyProxy Tools is designed to work with **[BuyProxy](https://www.buyproxy.org/?u
 | Datacenter | $0.99/GB |
 | IPv6 | $0.29/GB |
 | ISP | $1.49/GB |
-| Premium Residential (state, city, ASN targeting) | $2.99/GB |
+| Premium Residential (state, city, ASN targeting) | $1.99/GB |
 | Mobile (100+ countries) | $3.99/GB |
 
 - HTTP, HTTPS and SOCKS5 · pay per GB, credits never expire · $5 minimum top-up
