@@ -23,7 +23,7 @@
 
 ## ✦ What is this?
 
-**BuyProxy Tools** is an open-source collection of free proxy and network utilities: eight tools and a blog, in English and 15 other languages. Proxy tests and port scans run on the server, so the target never sees your own IP.
+**BuyProxy Tools** is an open-source collection of free proxy and network utilities: fifteen tools and a blog, in English and 15 other languages. Proxy tests and port scans run on the server, so the target never sees your own IP.
 
 Built to complement **[BuyProxy](https://www.buyproxy.org/?utm_source=github&utm_medium=readme&utm_campaign=free-tools)** — residential and datacenter proxies from **$0.99/GB**, IPv6 from $0.29/GB, ISP from $1.49/GB and mobile from $3.99/GB. Credits never expire.
 
@@ -43,6 +43,13 @@ Also check out the **[BuyProxy extension](https://chromewebstore.google.com/deta
 | **[Port Scanner](https://tools.buyproxy.org/tools/port-scanner)** | Check up to 50 ports on a public host |
 | **[HTTP Headers Inspector](https://tools.buyproxy.org/tools/headers)** | See the exact headers your browser or proxy sends |
 | **[Proxy Speed Test](https://tools.buyproxy.org/tools/speed-test)** | Latency, download and upload speed of your current connection |
+| **[SOCKS5 Config Generator](https://tools.buyproxy.org/tools/socks5-generator)** | Turn one proxy line into ready-made SOCKS5 settings for curl, Python, Node.js, Go, Git, proxychains and the shell |
+| **[IP Blacklist Checker](https://tools.buyproxy.org/tools/blacklist-checker)** | Look an IPv4 address or hostname up on 17 public DNS blocklists at once |
+| **[Browser Fingerprint Test](https://tools.buyproxy.org/tools/browser-fingerprint)** | Check whether your time zone, languages, WebRTC, user agent and GPU fit the IP you browse from |
+| **[Proxy Bandwidth Calculator](https://tools.buyproxy.org/tools/bandwidth-calculator)** | Work out how many GB a scraping or automation job uses, and what it costs on each plan |
+| **[DNS Lookup](https://tools.buyproxy.org/tools/dns-lookup)** | A, AAAA, CNAME, MX, NS, TXT, SOA, CAA and HTTPS records from Cloudflare or Google, side by side; PTR for IPs |
+| **[Proxy Format Converter](https://tools.buyproxy.org/tools/proxy-format-converter)** | Convert proxy lists between host:port:user:pass, user:pass@host:port, URLs, CSV and JSON |
+| **[Subnet Calculator](https://tools.buyproxy.org/tools/subnet-calculator)** | IPv4 and IPv6 CIDR ranges, masks, splits and range-to-CIDR |
 
 ---
 
@@ -194,13 +201,14 @@ app/
   (en)/                    # English pages: home, tools, blog
   [lang]/                  # the same pages in the other 15 languages
   components/              # header, footer, language menu, theme switch
-    tools/                 # the eight tools (client components)
+    tools/                 # the fifteen tools (client components)
   api/                     # server routes behind the tools
   i18n/                    # languages, UI strings, localized prices
   lib/                     # proxy testing, encryption, private-network guard, site facts
   sitemap.ts               # every page with its language alternates
 content/
   <lang>/ui.json           # interface and page text
+  <lang>/tools-more.json   # text of the seven newer tools, and the longer guides on the first eight
   <lang>/blog/*.html       # blog posts
 public/                    # logos
 next.config.ts

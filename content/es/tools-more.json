@@ -1,0 +1,2466 @@
+{
+ "toolLinks": {
+  "socks5-generator": "Generador SOCKS5",
+  "blacklist-checker": "Comprobador de blacklist",
+  "browser-fingerprint": "Huella del navegador",
+  "bandwidth-calculator": "Calculadora de ancho de banda",
+  "dns-lookup": "Consulta DNS",
+  "proxy-format-converter": "Convertidor de formato de proxy",
+  "subnet-calculator": "Calculadora de subredes"
+ },
+ "home": {
+  "socks5-generator": {
+   "name": "Generador de configuración SOCKS5",
+   "description": "Convierte un proxy SOCKS5 en ajustes listos para curl, Python, Node.js, Go, Git y proxychains, con el DNS resuelto en la salida.",
+   "keywords": [
+    "curl",
+    "Python",
+    "socks5h"
+   ]
+  },
+  "blacklist-checker": {
+   "name": "Comprobador de IP en listas negras",
+   "description": "Comprueba una IP o un servidor de correo en 17 listas negras DNS, entre ellas Spamhaus, SpamCop, Barracuda y UCEPROTECT.",
+   "keywords": [
+    "DNSBL",
+    "spam",
+    "correo"
+   ]
+  },
+  "browser-fingerprint": {
+   "name": "Test de huella del navegador",
+   "description": "Mira si tu zona horaria, idiomas, WebRTC y user agent concuerdan con tu IP: las incoherencias que delatan a un proxy.",
+   "keywords": [
+    "zona horaria",
+    "WebRTC",
+    "antibots"
+   ]
+  },
+  "bandwidth-calculator": {
+   "name": "Calculadora de ancho de banda de proxy",
+   "description": "Calcula los GB que consume un trabajo de scraping al día y al mes, y cuánto cuesta con cada tipo de proxy.",
+   "keywords": [
+    "GB",
+    "coste",
+    "scraping"
+   ]
+  },
+  "dns-lookup": {
+   "name": "Consulta DNS",
+   "description": "Lee los registros A, AAAA, CNAME, MX, NS, TXT, SOA, CAA y HTTPS de un dominio con sus TTL, o el nombre que hay detrás de una IP.",
+   "keywords": [
+    "MX",
+    "TXT",
+    "PTR"
+   ]
+  },
+  "proxy-format-converter": {
+   "name": "Convertidor de formato de proxy",
+   "description": "Convierte listas de proxies entre host:port:user:pass, user:pass@host:port, URL, CSV y JSON; admite formatos mezclados.",
+   "keywords": [
+    "lista",
+    "formato",
+    "en lote"
+   ]
+  },
+  "subnet-calculator": {
+   "name": "Calculadora de subredes",
+   "description": "Red, broadcast, máscara, rango de hosts y tamaño de cualquier bloque IPv4 o IPv6. Divide subredes o convierte un rango en CIDR.",
+   "keywords": [
+    "CIDR",
+    "IPv6",
+    "máscara"
+   ]
+  }
+ },
+ "toolPages": {
+  "socks5-generator": {
+   "title": "Generador de config SOCKS5: curl, Python, Node.js y Go",
+   "description": "Pega un proxy SOCKS5 o rellena sus datos y obtén la configuración para curl, Python, Node.js, Go, Git, proxychains y tu shell. Todo en tu navegador.",
+   "keywords": [
+    "generador proxy socks5",
+    "configurar proxy socks5",
+    "curl proxy socks5",
+    "socks5h",
+    "python requests socks5",
+    "proxychains configuración",
+    "git proxy socks5",
+    "all_proxy socks5"
+   ],
+   "ogTitle": "Generador de configuración SOCKS5 — BuyProxy Tools",
+   "ogDescription": "Ajustes SOCKS5 listos para pegar en curl, Python, Node.js, Go, Git y proxychains, con el DNS resuelto en el proxy.",
+   "crumb": "Generador de configuración SOCKS5",
+   "h1": "Generador de configuración SOCKS5",
+   "intro": "Pega una línea de proxy en cualquier formato habitual, o rellena los campos, y copia los ajustes SOCKS5 ya preparados para curl, Python, Node.js, Go, Git, proxychains y tu shell. Todo se genera en tu navegador: las credenciales que escribes nunca salen de esta página.",
+   "cta": {
+    "title": "Proxies residenciales con SOCKS5",
+    "detail": "IP domésticas reales en más de 195 países · IP nueva por petición o sesiones sticky · HTTP y SOCKS5",
+    "label": "Comprar residenciales"
+   },
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Qué te da el generador"
+    },
+    {
+     "type": "p",
+     "html": "El generador lee el host, el puerto, el usuario y la contraseña de lo que pegues — <code>host:port:user:pass</code>, <code>user:pass@host:port</code> o una URL <code>socks5://</code> completa — y escribe ese mismo proxy para las herramientas en las que de verdad se configuran los proxies: una cadena de conexión, <strong>curl</strong>, <strong>Python requests</strong>, <strong>Node.js</strong>, <strong>Go</strong>, <strong>Git</strong>, <strong>proxychains</strong> y la variable de entorno <code>ALL_PROXY</code>. Cada fragmento envía las consultas DNS a través del proxy y funciona con cualquier carácter en la contraseña, las dos cosas que más fallan en las configuraciones escritas a mano."
+    },
+    {
+     "type": "h2",
+     "text": "socks5:// o socks5h://: dónde se resuelve el DNS"
+    },
+    {
+     "type": "p",
+     "html": "Con <code>socks5://</code>, muchos clientes resuelven el nombre de host en <strong>tu</strong> equipo y solo le pasan al proxy una dirección IP. Esa consulta va al resolvedor de tu propio ISP, así que deja ver qué sitios visitas, y una CDN puede responder con un servidor cercano a ti en lugar de cercano a la IP de salida: la página se carga entonces desde el país equivocado. Con <code>socks5h://</code> (el <code>--socks5-hostname</code> de curl), el cliente pasa el nombre de host al proxy y la consulta se hace en la salida. Usa la forma con DNS remoto siempre que tu cliente la admita."
+    },
+    {
+     "type": "table",
+     "head": [
+      "Cliente",
+      "Para resolver el DNS en el proxy"
+     ],
+     "rows": [
+      [
+       "curl",
+       "<code>--socks5-hostname host:port</code> o <code>-x socks5h://…</code>"
+      ],
+      [
+       "Python requests",
+       "<code>socks5h://</code> en <code>proxies</code> (requiere <code>pip install \"requests[socks]\"</code>)"
+      ],
+      [
+       "Node.js (socks-proxy-agent)",
+       "<code>socks5h://</code> en la URL del agente"
+      ],
+      [
+       "Git",
+       "<code>socks5h://</code> en <code>http.proxy</code>"
+      ],
+      [
+       "Go (net/http)",
+       "<code>socks5://</code>: Go pasa el nombre de host al proxy"
+      ],
+      [
+       "proxychains-ng",
+       "la línea <code>proxy_dns</code> en <code>proxychains.conf</code>"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Por qué una contraseña puede romper la cadena de conexión"
+    },
+    {
+     "type": "p",
+     "html": "Las contraseñas de los proxies suelen ser cadenas aleatorias, y las cadenas aleatorias contienen caracteres que significan algo en una URL. En <code>user:pass@host:port</code>, un <code>@</code> o un <code>:</code> dentro de la contraseña hace que el cliente parta la línea por donde no debe, y el proxy responde con un error de autenticación a unas credenciales que en realidad son correctas. El generador codifica con percent-encoding el usuario y la contraseña en todas las URL y los entrecomilla para la shell, así que funciona cualquier carácter. Si copias la cadena a otro sitio, conserva la forma codificada."
+    },
+    {
+     "type": "table",
+     "head": [
+      "Carácter",
+      "En una URL se convierte en"
+     ],
+     "rows": [
+      [
+       "<code>@</code>",
+       "<code>%40</code>"
+      ],
+      [
+       "<code>:</code>",
+       "<code>%3A</code>"
+      ],
+      [
+       "<code>/</code>",
+       "<code>%2F</code>"
+      ],
+      [
+       "<code>#</code>",
+       "<code>%23</code>"
+      ],
+      [
+       "<code>?</code>",
+       "<code>%3F</code>"
+      ],
+      [
+       "<code>%</code>",
+       "<code>%25</code>"
+      ],
+      [
+       "espacio",
+       "<code>%20</code>"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "¿Proxy SOCKS5 o HTTP?"
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "SOCKS5",
+      "Proxy HTTP(S)"
+     ],
+     "rows": [
+      [
+       "Tráfico que transporta",
+       "Cualquier conexión TCP: web, SMTP, SSH, bases de datos; UDP solo si el proveedor lo admite",
+       "HTTP, y HTTPS a través de un túnel <code>CONNECT</code>"
+      ],
+      [
+       "Lee o modifica tus cabeceras",
+       "Nunca: solo reenvía bytes",
+       "Puede hacerlo en HTTP sin cifrar; en HTTPS solo ve la línea <code>CONNECT</code>"
+      ],
+      [
+       "Añade Via o X-Forwarded-For",
+       "No",
+       "Algunos proxies lo hacen en HTTP sin cifrar"
+      ],
+      [
+       "Autenticación",
+       "Usuario y contraseña (RFC 1929)",
+       "Cabecera <code>Proxy-Authorization</code>"
+      ],
+      [
+       "Credenciales en los ajustes del navegador",
+       "Los ajustes de Chrome y Firefox no pueden guardar credenciales SOCKS5",
+       "El navegador las pide"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "html": "SOCKS5 encaja mejor para todo lo que no sea HTTP y para las herramientas en las que no quieres que el proxy toque la petición. Para navegadores, un puerto HTTP suele ser más cómodo, porque el navegador pide las credenciales. Antes de meter un proxy en un script, pásalo por <a href=\"/tools/proxy-tester\">Probar proxy</a> para confirmar que funciona y ver su IP de salida."
+    },
+    {
+     "type": "h2",
+     "text": "Solución de problemas de una conexión SOCKS5"
+    },
+    {
+     "type": "list",
+     "items": [
+      "<strong>Conexión rechazada o cortada al instante</strong>: normalmente el puerto es incorrecto. Muchos proveedores usan para SOCKS5 un puerto distinto del de HTTP, y un puerto HTTP cierra un handshake SOCKS que no entiende. Comprueba el puerto con el <a href=\"/tools/port-scanner\">escáner de puertos</a>.",
+      "<strong>«No acceptable authentication methods»</strong>: el servidor quiere unas credenciales que no has enviado, o solo acepta IP autorizadas y la tuya no está en la lista.",
+      "<strong>curl dice que el usuario fue rechazado</strong>: el usuario o la contraseña son incorrectos, o todavía contienen un <code>@</code> o un <code>:</code> sin codificar.",
+      "<strong>«Missing dependencies for SOCKS support»</strong> en Python: instala el extra con <code>pip install \"requests[socks]\"</code>.",
+      "<strong>Host unreachable</strong>: el proxy se conectó, pero no pudo llegar al sitio. Con <code>socks5h</code> también puede ser un fallo de DNS en la salida; prueba otra salida o ubicación.",
+      "<strong>Funciona en curl, pero no en el navegador</strong>: el navegador no puede enviar las credenciales SOCKS5. Usa un puerto HTTP, una lista de IP autorizadas o una extensión que gestione las credenciales del proxy."
+     ]
+    },
+    {
+     "type": "h3",
+     "text": "Códigos de respuesta SOCKS5 (RFC 1928)"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Código",
+      "Significado"
+     ],
+     "rows": [
+      [
+       "<code>0x00</code>",
+       "Correcto"
+      ],
+      [
+       "<code>0x01</code>",
+       "Fallo general del servidor SOCKS"
+      ],
+      [
+       "<code>0x02</code>",
+       "Conexión no permitida por las reglas"
+      ],
+      [
+       "<code>0x03</code>",
+       "Red inaccesible"
+      ],
+      [
+       "<code>0x04</code>",
+       "Host inaccesible"
+      ],
+      [
+       "<code>0x05</code>",
+       "Conexión rechazada por el destino"
+      ],
+      [
+       "<code>0x06</code>",
+       "TTL caducado"
+      ],
+      [
+       "<code>0x07</code>",
+       "Comando no admitido (a menudo UDP o BIND)"
+      ],
+      [
+       "<code>0x08</code>",
+       "Tipo de dirección no admitido"
+      ]
+     ]
+    }
+   ],
+   "faq": [
+    {
+     "q": "¿Qué es un proxy SOCKS5?",
+     "a": "SOCKS5 es un protocolo de proxy (RFC 1928) que reenvía cualquier conexión TCP, y opcionalmente UDP, entre tu dispositivo y un servidor. A diferencia de un proxy HTTP, no lee ni reescribe el tráfico: abre la conexión que le pides y pasa bytes en ambos sentidos."
+    },
+    {
+     "q": "¿Qué diferencia hay entre socks5 y socks5h?",
+     "a": "Ambos usan el mismo protocolo SOCKS5. Con socks5h, el cliente envía el nombre de host al proxy, que lo resuelve en la salida; con socks5, muchos clientes resuelven primero el nombre en local. socks5h evita las fugas DNS y obtiene la respuesta DNS que corresponde a la ubicación de la salida."
+    },
+    {
+     "q": "¿Se envían mis credenciales del proxy a algún sitio?",
+     "a": "No. Los fragmentos se generan en tu navegador con JavaScript; esta página no hace ninguna petición con tu host, usuario o contraseña. Puedes desconectarte de internet cuando la página haya cargado y seguirá funcionando."
+    },
+    {
+     "q": "¿SOCKS5 cifra mi tráfico?",
+     "a": "No. SOCKS5 transporta tus datos tal cual, y su usuario y contraseña se envían sin cifrar (RFC 1929). Tu tráfico solo es privado cuando la conexión que va dentro está cifrada, como HTTPS o SSH."
+    },
+    {
+     "q": "¿Qué puerto usa SOCKS5?",
+     "a": "1080 es el puerto registrado para SOCKS, pero cada proveedor elige el suyo. Usa el puerto que tu proveedor indique para SOCKS5: a menudo es distinto del puerto HTTP de la misma pasarela."
+    },
+    {
+     "q": "¿Puedo usar en Chrome un proxy SOCKS5 con usuario y contraseña?",
+     "a": "No desde los ajustes: Chrome y Firefox no pueden guardar un usuario y una contraseña SOCKS5. Usa el puerto HTTP del proveedor, autoriza tu IP para que no hagan falta credenciales, o usa una extensión o un reenviador local que las gestione."
+    }
+   ]
+  },
+  "blacklist-checker": {
+   "title": "Comprobar IP en listas negras: 17 blacklists DNS",
+   "description": "Comprueba si una IP o un servidor de correo está en Spamhaus, SpamCop, Barracuda, UCEPROTECT y otras 13 listas negras DNS, y cómo salir de ellas.",
+   "keywords": [
+    "comprobar ip en lista negra",
+    "blacklist checker",
+    "ip en blacklist",
+    "consulta dnsbl",
+    "spamhaus check",
+    "mi ip está en lista negra",
+    "lista negra de correo",
+    "rbl check"
+   ],
+   "ogTitle": "Comprobar IP en listas negras — BuyProxy Tools",
+   "ogDescription": "Comprueba una IP o un servidor de correo en 17 listas negras DNS, qué significa cada inclusión y cómo salir.",
+   "crumb": "Comprobador de blacklist",
+   "h1": "Comprobador de IP en listas negras",
+   "intro": "Introduce una dirección IPv4 o un nombre de host para ver si aparece en 17 listas negras DNS (DNSBL) públicas: fuentes de spam, dispositivos infectados, atacantes de fuerza bruta y salidas de Tor. Comprueba un servidor de correo, un VPS nuevo o la IP de un proxy antes de ponerlos a trabajar.",
+   "cta": {
+    "title": "¿Necesitas IP que no estén ya quemadas?",
+    "detail": "IP residenciales de conexiones domésticas reales · IP nueva por petición o sesiones sticky · más de 195 países",
+    "label": "Comprar residenciales"
+   },
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Cómo funciona una consulta a una lista negra DNS"
+    },
+    {
+     "type": "p",
+     "html": "Una DNSBL publica su lista a través de DNS. Para preguntar si <code>203.0.113.7</code> está en SpamCop, un servidor de correo invierte la dirección y consulta <code>7.113.0.203.bl.spamcop.net</code>. Si ese nombre no existe (NXDOMAIN), la dirección no está en la lista. Una respuesta dentro de <code>127.0.0.0/8</code> significa que sí está, y el último número suele indicar por qué. Este comprobador lanza las mismas consultas desde nuestro servidor, una por lista y todas a la vez: exactamente lo que hace un servidor de correo receptor cuando llega tu mensaje (la convención está descrita en el RFC 5782)."
+    },
+    {
+     "type": "code",
+     "label": "La misma comprobación a mano",
+     "code": "$ dig +short 7.113.0.203.bl.spamcop.net\n(empty: not listed)\n\n$ dig +short 2.0.0.127.bl.spamcop.net\n127.0.0.2   (127.0.0.2 is the test address every list must flag)"
+    },
+    {
+     "type": "h2",
+     "text": "Las listas negras que consultamos"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Lista",
+      "Por qué incluye una dirección"
+     ],
+     "rows": [
+      [
+       "Spamhaus ZEN",
+       "Una sola consulta para cuatro listas: SBL (fuentes de spam conocidas), CSS (remitentes de baja reputación), XBL (dispositivos secuestrados e infectados) y PBL (rangos que no deberían enviar correo directamente, como las conexiones domésticas)"
+      ],
+      [
+       "SpamCop",
+       "Spam denunciado por quienes lo recibieron; la inclusión caduca sola unas 24 horas después de que cesen las denuncias"
+      ],
+      [
+       "Barracuda (BRBL)",
+       "Correo visto como spam en la red de Barracuda; la usan las pasarelas de correo de Barracuda"
+      ],
+      [
+       "PSBL",
+       "Passive Spam Block List: direcciones que enviaron correo a sus trampas de spam"
+      ],
+      [
+       "Mailspike",
+       "Reputación construida a partir de una gran red de sensores de correo"
+      ],
+      [
+       "UCEPROTECT Level 1",
+       "Una dirección concreta que cayó en sus trampas de spam; caduca tras unos días sin nuevos impactos"
+      ],
+      [
+       "UCEPROTECT Level 2",
+       "Toda la asignación que la rodea, cuando varias de sus direcciones están listadas"
+      ],
+      [
+       "UCEPROTECT Level 3",
+       "Una red entera (ASN), cuando muchísimas de sus direcciones están listadas"
+      ],
+      [
+       "s5h.net",
+       "Impactos en trampas de spam y hosts abusivos"
+      ],
+      [
+       "DroneBL",
+       "Equipos de botnets, proxies abiertos y hosts abusados denunciados por redes de IRC"
+      ],
+      [
+       "0spam",
+       "Fuentes de spam denunciadas por su red"
+      ],
+      [
+       "GBUdb Truncate",
+       "Direcciones cuyo correo es casi siempre spam según las estadísticas compartidas de GBUdb"
+      ],
+      [
+       "blocklist.de",
+       "Atacantes denunciados por servidores: fuerza bruta contra SSH, correo, FTP e inicios de sesión web"
+      ],
+      [
+       "InterServer RBL",
+       "Ataques y spam detectados por la red de un proveedor de hosting"
+      ],
+      [
+       "JustSpam",
+       "Fuentes de correo que llega a sus trampas de spam"
+      ],
+      [
+       "anonmails.de",
+       "Impactos en trampas de spam"
+      ],
+      [
+       "Tor exit list (dan.me.uk)",
+       "La dirección es un repetidor de salida de Tor: es un hecho, no una inclusión por spam"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Cómo interpretar el resultado"
+    },
+    {
+     "type": "levels",
+     "items": [
+      {
+       "title": "No está en la lista",
+       "desc": "La lista respondió y la dirección no figura en ella.",
+       "color": "ok"
+      },
+      {
+       "title": "No se pudo comprobar",
+       "desc": "La lista no respondió a tiempo o rechazó nuestra consulta. No dice nada sobre la dirección.",
+       "color": "warn"
+      },
+      {
+       "title": "Listada",
+       "desc": "La dirección está en la lista. Los servidores de correo que la usen pueden rechazar tus mensajes o mandarlos a spam.",
+       "color": "bad"
+      }
+     ]
+    },
+    {
+     "type": "p",
+     "html": "<strong>Sobre Spamhaus:</strong> Spamhaus rechaza las consultas que llegan a través de resolvedores DNS públicos o en la nube y responde con un código de error (<code>127.255.255.254</code>) en lugar de un resultado. Nuestro servidor está en un centro de datos en la nube, así que Spamhaus ZEN puede aparecer como <em>No se pudo comprobar</em>: usa el enlace del resultado para consultar la dirección en la propia web de Spamhaus. Nunca contamos un código de error como una inclusión."
+    },
+    {
+     "type": "h2",
+     "text": "¿Estás en una lista? Qué hacer"
+    },
+    {
+     "type": "steps",
+     "items": [
+      {
+       "title": "Primero, encuentra la causa",
+       "desc": "Un buzón hackeado, una web comprometida que envía correo, malware en un dispositivo detrás de la IP, un open relay o una lista de correo llena de direcciones antiguas. Si pides la baja sin arreglarlo, volverán a incluirte."
+      },
+      {
+       "title": "Arréglalo",
+       "desc": "Cambia las contraseñas, elimina el malware, cierra el relay, añade SPF, DKIM y DMARC, y limpia la lista de correo. En una red compartida, avisa al propietario de la red."
+      },
+      {
+       "title": "Pide a la lista que te retire",
+       "desc": "Usa la página de baja de la propia lista. Muchas (SpamCop, UCEPROTECT Level 1, blocklist.de) retiran las inclusiones solas cuando el problema cesa. Nunca necesitas pagar a un tercero para salir de una lista."
+      },
+      {
+       "title": "Vuelve a comprobar",
+       "desc": "Repite esta comprobación pasadas unas horas. Los servidores de correo guardan en caché las respuestas DNS, así que la retirada puede tardar en verse en todas partes."
+      }
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Listas negras y proxies"
+    },
+    {
+     "type": "p",
+     "html": "Una IP de salida incluida en una lista anuncia problemas más allá del correo. Muchos sitios web y CDN alimentan sus defensas antibots con los mismos datos de reputación, así que una dirección listada se encuentra con más CAPTCHA, bloqueos y verificaciones de acceso. Los rangos de datacenter acumulan inclusiones con rapidez (UCEPROTECT Level 3 puede abarcar toda una red de hosting), mientras que las direcciones residenciales suelen aparecer solo en Spamhaus PBL, que únicamente indica que la dirección pertenece a usuarios domésticos y solo importa para enviar correo directamente. Para ver a quién pertenece una dirección, usa <a href=\"/tools/ip-lookup\">Consultar IP</a>; para comprobar la dirección desde la que te conectas ahora mismo, empieza por <a href=\"/tools/my-ip\">cuál es mi IP</a>."
+    }
+   ],
+   "faq": [
+    {
+     "q": "¿Qué es una lista negra de IP?",
+     "a": "Una lista de direcciones IP que han enviado spam, atacado servidores o cometido otros abusos, publicada para que los servidores de correo y los cortafuegos puedan rechazarlas. La mayoría son listas negras DNS (DNSBL) que cualquiera puede consultar por DNS."
+    },
+    {
+     "q": "¿Por qué mi IP de casa está en Spamhaus PBL?",
+     "a": "La Policy Block List recoge rangos de direcciones que, por política de su propietario, no deberían enviar correo directamente a otros servidores de correo: sobre todo conexiones domésticas y móviles. No es una acusación. Si envías el correo a través del servidor de tu proveedor, no tiene ningún efecto."
+    },
+    {
+     "q": "¿Por qué una lista aparece como «No se pudo comprobar»?",
+     "a": "La lista no respondió en unos segundos o rechazó la consulta. Spamhaus, en particular, rechaza las consultas que llegan a través de resolvedores DNS públicos y en la nube. No te dice nada sobre la dirección; consulta esa lista en su propia web."
+    },
+    {
+     "q": "¿Cuánto dura una inclusión en una blacklist?",
+     "a": "Depende de la lista. Las de SpamCop caducan alrededor de un día después de que cesen las denuncias, las de UCEPROTECT Level 1 tras unos días sin nuevos impactos, y las entradas de Spamhaus SBL permanecen hasta que se soluciona el problema y se solicita la retirada."
+    },
+    {
+     "q": "¿Puedo comprobar una dirección IPv6?",
+     "a": "Todavía no. La mayoría de las listas negras DNS solo cubren IPv4, así que este comprobador admite direcciones IPv4 y nombres de host que tengan una dirección IPv4."
+    },
+    {
+     "q": "¿Estar en una blacklist afecta a la navegación?",
+     "a": "Afecta sobre todo al correo, pero muchos sitios web y servicios antibots usan los mismos datos de reputación, así que una dirección listada también puede ver más CAPTCHA y bloqueos al navegar."
+    }
+   ]
+  },
+  "browser-fingerprint": {
+   "title": "Test de huella digital del navegador: ¿coincide con tu IP?",
+   "description": "Comprueba si tu zona horaria, idiomas, WebRTC, user agent y pantalla concuerdan con tu dirección IP: lo que delata a un proxy o una VPN.",
+   "keywords": [
+    "huella digital del navegador",
+    "test de fingerprint",
+    "browser fingerprint",
+    "zona horaria no coincide con ip",
+    "fuga webrtc",
+    "navigator.webdriver",
+    "detectar proxy",
+    "test antidetect"
+   ],
+   "ogTitle": "Test de huella digital del navegador — BuyProxy Tools",
+   "ogDescription": "Mira qué cuenta tu navegador a las webs y si concuerda con el país, la zona horaria y el idioma de tu IP.",
+   "crumb": "Huella del navegador",
+   "h1": "Test de huella digital del navegador",
+   "intro": "Mira lo que tu navegador le cuenta a cada web (zona horaria, idiomas, pantalla, tarjeta gráfica, user agent, client hints y WebRTC) y si encaja con la dirección IP desde la que te conectas. Estas incoherencias son lo que buscan los sistemas antibots cuando navegas a través de un proxy o una VPN.",
+   "cta": {
+    "title": "Proxies que encajan con un navegador real",
+    "detail": "IP residenciales de conexiones domésticas reales · elige país y ciudad · sesiones sticky",
+    "label": "Comprar residenciales"
+   },
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Qué compara este test"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Comprobación",
+      "Se compara con",
+      "Por qué importa"
+     ],
+     "rows": [
+      [
+       "Zona horaria (API <code>Intl</code>)",
+       "La zona horaria de la ubicación de tu IP",
+       "El delator más habitual: una IP de EE. UU. con el reloj del navegador en hora de India o Alemania"
+      ],
+      [
+       "Idiomas",
+       "El país de tu IP",
+       "Una IP de Brasil con solo idiomas en inglés es raro, aunque no demuestra nada"
+      ],
+      [
+       "WebRTC",
+       "La IP desde la que se cargó esta página",
+       "WebRTC puede revelar la dirección real que hay detrás de un proxy"
+      ],
+      [
+       "User agent y client hints",
+       "Entre sí",
+       "Si cambias solo la cadena del user agent, <code>Sec-CH-UA</code> sigue diciendo la verdad"
+      ],
+      [
+       "Sistema operativo",
+       "La plataforma que indica JavaScript",
+       "Un user agent de Windows en un navegador que declara Linux"
+      ],
+      [
+       "Indicador de automatización",
+       "—",
+       "<code>navigator.webdriver</code> es true en los navegadores controlados por Selenium, Puppeteer o Playwright"
+      ],
+      [
+       "Renderizador gráfico",
+       "—",
+       "SwiftShader o llvmpipe implican renderizado por software, típico de servidores y navegadores headless"
+      ],
+      [
+       "Pantalla y ventana",
+       "Entre sí",
+       "Una ventana más grande que la pantalla, o el antiguo valor por defecto de headless, 800 × 600"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Qué es la huella digital del navegador"
+    },
+    {
+     "type": "p",
+     "html": "Además de con cookies, las webs pueden reconocer un navegador combinando muchos datos pequeños sobre él: las fuentes y la tarjeta gráfica, el tamaño de pantalla, la zona horaria, los idiomas, las funciones instaladas y la forma exacta en que dibuja una imagen oculta. Ninguno te identifica por sí solo, pero juntos suelen ser únicos. En un conocido estudio de 2010 para la EFF, Peter Eckersley descubrió que el <strong>83,6 %</strong> de los navegadores que midió tenía una huella única. Como la huella está en el navegador, borrar las cookies o cambiar de IP no la modifica."
+    },
+    {
+     "type": "h2",
+     "text": "Con proxies, la coherencia pesa más que la unicidad"
+    },
+    {
+     "type": "p",
+     "html": "Cuando navegas a través de un proxy, el problema rara vez es ser único: es ser <strong>incoherente</strong>. Los sistemas antibots puntúan lo creíble que resulta un visitante: una IP residencial de Chicago cuyo navegador va en hora de Moscú, prefiere vietnamita, declara un user agent de Windows con una GPU de Linux y filtra otra IP por WebRTC no parece una persona real. Cada incoherencia por separado puede pasar; juntas provocan CAPTCHA y bloqueos. Este test muestra cada señal junto a lo que dice tu IP, para que puedas corregir las que no concuerdan."
+    },
+    {
+     "type": "h2",
+     "text": "Cómo corregir las incoherencias habituales"
+    },
+    {
+     "type": "list",
+     "items": [
+      "<strong>Zona horaria</strong>: ajusta la zona horaria del sistema operativo a la ubicación del proxy, o defínela por contexto de navegador: <code>timezoneId</code> en Playwright, <code>page.emulateTimezone()</code> en Puppeteer.",
+      "<strong>Idioma</strong>: configura los idiomas preferidos del navegador, o <code>locale</code> en Playwright y la opción <code>--lang</code> en Chrome, para que coincidan con el país en el que apareces.",
+      "<strong>WebRTC</strong>: en Firefox pon <code>media.peerconnection.enabled</code> en false; en Chrome o Edge usa la política <code>WebRtcIPHandling</code> (desactivar el UDP que no pasa por el proxy) o una extensión que haga lo mismo. Después compruébalo con el <a href=\"/tools/dns-leak\">test de fuga DNS y WebRTC</a>.",
+      "<strong>User agent</strong>: no cambies solo la cadena del user agent. Chromium también envía client hints, y estos siguen indicando el navegador real. Emula un dispositivo completo o conserva el user agent real. Compara ambos en el <a href=\"/tools/user-agent\">comprobador de user agent</a>.",
+      "<strong>Automatización</strong>: <code>navigator.webdriver</code> lo activa el propio protocolo de automatización. Si el sitio es estricto, usa un perfil de navegador real o herramientas diseñadas para evitar ese indicador.",
+      "<strong>Ubicación</strong>: elige salidas de proxy en la ciudad y el país a los que apuntan tus demás ajustes, en vez de forzar todos los ajustes para adaptarlos a una salida al azar."
+     ]
+    }
+   ],
+   "faq": [
+    {
+     "q": "¿Puede una web ver mi IP real mediante WebRTC?",
+     "a": "Sí, si WebRTC no pasa por tu proxy o VPN. Para establecer llamadas, WebRTC pide por UDP tu dirección pública a un servidor STUN, y muchos proxies no transportan UDP, así que la respuesta sale de tu conexión real. Este test muestra las direcciones que informa WebRTC junto a la que vio esta página."
+    },
+    {
+     "q": "¿Una VPN o un proxy cambian la huella de mi navegador?",
+     "a": "No. Cambian la dirección IP que ven las webs y nada del navegador. Tu zona horaria, idiomas, pantalla, fuentes y tarjeta gráfica siguen igual, y por eso pueden contradecir la ubicación de la nueva IP."
+    },
+    {
+     "q": "¿Se guarda algo?",
+     "a": "No. Las comprobaciones se ejecutan en tu navegador. Solo se consulta tu dirección IP, a través de nuestro servidor, para averiguar su ubicación y zona horaria, y no se guarda nada."
+    },
+    {
+     "q": "¿Por qué marca mi zona horaria si no uso proxy?",
+     "a": "La geolocalización por IP a veces falla, sobre todo en redes móviles y en algunos ISP que encaminan a sus clientes por otra región. Si la ubicación de la IP es errónea, su zona horaria también lo será; puedes confirmar la ubicación en la página Cuál es mi IP."
+    },
+    {
+     "q": "¿Qué es navigator.webdriver?",
+     "a": "Una propiedad del navegador que vale true mientras lo controla un software de automatización mediante WebDriver o el protocolo DevTools. Las webs la leen para detectar bots, así que es de lo primero que comprueban los scripts antibots."
+    },
+    {
+     "q": "¿Cómo puedo hacer que mi navegador sea más difícil de identificar?",
+     "a": "Usa un navegador que haga que todos sus usuarios se parezcan, como Tor Browser o Firefox con resistFingerprinting activado, y evita extensiones y fuentes poco comunes. Pasar desapercibido funciona mejor que aleatorizar cada valor."
+    }
+   ]
+  },
+  "bandwidth-calculator": {
+   "title": "Calculadora de ancho de banda proxy: ¿cuántos GB?",
+   "description": "Calcula cuántos GB consume un scraping según peticiones, peso de página y reintentos, y su coste en proxies residenciales, ISP, móviles y datacenter.",
+   "keywords": [
+    "calculadora de ancho de banda proxy",
+    "cuántos gb de proxy necesito",
+    "proxy residencial por gb",
+    "consumo de datos scraping",
+    "calculadora coste proxy",
+    "consumo de datos proxy",
+    "gb al mes proxy",
+    "coste de web scraping"
+   ],
+   "ogTitle": "Calculadora de ancho de banda de proxy — BuyProxy Tools",
+   "ogDescription": "Calcula los GB que consume un trabajo de scraping al día y al mes, y cuánto cuesta con cada tipo de proxy.",
+   "crumb": "Calculadora de ancho de banda",
+   "h1": "Calculadora de ancho de banda para proxies",
+   "intro": "Los proxies residenciales y móviles se facturan por GB, así que el peso de cada respuesta importa. Indica cuántas peticiones haces, cuánto pesa cada una y cuántas reintentas, y verás los GB por día y por mes, con el precio en cada plan de BuyProxy.",
+   "cta": {
+    "title": "Paga solo por los GB que usas",
+    "detail": "Proxies residenciales, ISP, móviles y de datacenter por GB · compara todos los planes",
+    "label": "Ver precios"
+   },
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Cómo se cuenta el tráfico de un proxy"
+    },
+    {
+     "type": "p",
+     "html": "Los proxies por GB miden cada byte que pasa por ellos, en ambos sentidos: la línea de petición, las cabeceras y las cookies, cualquier formulario o cuerpo JSON que envíes, la respuesta con sus cabeceras y los bytes de los intentos fallidos. En HTTPS, el proxy reenvía un túnel cifrado, así que también cuenta el handshake TLS (incluida la cadena de certificados del sitio, a menudo varios kilobytes), una vez por cada conexión nueva. Reutilizar conexiones con keep-alive ahorra esa sobrecarga en todas las peticiones siguientes."
+    },
+    {
+     "type": "p",
+     "html": "Las respuestas suelen viajar comprimidas con gzip o Brotli, y lo que pagas es el tamaño comprimido. Para medir una página real, abre las herramientas de desarrollo del navegador, ve a la pestaña Red, recarga y lee el total <strong>transferido</strong> en la parte inferior, no la cifra de <em>recursos</em>, más grande, que es el tamaño tras descomprimir."
+    },
+    {
+     "type": "h2",
+     "text": "Tamaños de transferencia habituales"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Lo que descargas",
+      "Transferencia habitual"
+     ],
+     "rows": [
+      [
+       "Una respuesta JSON de una API",
+       "2–50 KB"
+      ],
+      [
+       "El HTML de una página de búsqueda o de producto, sin recursos",
+       "30–250 KB"
+      ],
+      [
+       "Una página completa en un navegador headless, con todo cargado",
+       "1–5 MB (la página web mediana pesa unos 2,3 MB en móvil, según HTTP Archive)"
+      ],
+      [
+       "La misma página con imágenes, fuentes y vídeo bloqueados",
+       "0,3–1,5 MB"
+      ],
+      [
+       "Una página con un vídeo incrustado que se reproduce solo",
+       "10 MB o más"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "html": "Estos rangos salen de sitios reales, pero entre páginas puede haber diferencias de más de diez veces. Mide una vez dos o tres de tus páginas objetivo y mete esa cifra en la calculadora."
+    },
+    {
+     "type": "h2",
+     "text": "Un ejemplo práctico"
+    },
+    {
+     "type": "p",
+     "html": "Supón que descargas <strong>100.000 páginas de producto al día</strong> como HTML simple, de <strong>120 KB</strong> cada una, y que se reintenta el <strong>10 %</strong> de las peticiones. Son 100.000 × 1,10 × 120 KB = 13,2 millones de KB, es decir, unos <strong>13,2 GB al día</strong> y <strong>396 GB en 30 días</strong>. Si cargas las mismas páginas en un navegador headless a 2 MB cada una, pasan a ser 220 GB al día: más de 6,5 TB al mes. El gigabyte más barato es el que nunca descargas."
+    },
+    {
+     "type": "h2",
+     "text": "Ocho formas de gastar menos GB"
+    },
+    {
+     "type": "list",
+     "items": [
+      "<strong>Bloquea lo que no necesites.</strong> En Playwright o Puppeteer, cancela las peticiones de imágenes, fuentes, contenido multimedia y scripts de terceros. A menudo reduce una página a menos de la mitad.",
+      "<strong>Usa la API del propio sitio.</strong> El JSON del que la página carga sus datos suele pesar una fracción de la página renderizada.",
+      "<strong>Pide compresión.</strong> Envía <code>Accept-Encoding: gzip, br</code>; muchas librerías HTTP no lo hacen por defecto.",
+      "<strong>Mantén las conexiones abiertas.</strong> Keep-alive y HTTP/2 ahorran un handshake TLS en cada petición.",
+      "<strong>Usa caché.</strong> No descargues páginas que no han cambiado; usa sitemaps, <code>ETag</code> o <code>Last-Modified</code> donde el sitio los admita.",
+      "<strong>Reintenta con cabeza.</strong> Espera antes de repetir tras respuestas 429 y 403 en lugar de reintentar al momento: una petición bloqueada también cuesta bytes.",
+      "<strong>Adapta el proxy al objetivo.</strong> Usa proxies de datacenter o ISP, más baratos, en los sitios que no exigen IP residenciales, y reserva el tráfico residencial para los que sí.",
+      "<strong>Descarga menos.</strong> Filtra la lista de URL antes de rastrear; la paginación, la ordenación y los parámetros de seguimiento generan duplicados."
+     ]
+    },
+    {
+     "type": "p",
+     "html": "La calculadora usa 1 GB = 1.000 MB = 1.000.000 KB. Algunos paneles cuentan en unidades binarias (1 GB = 1.024 MB), con lo que el mismo tráfico parece un 7 % menor; la diferencia rara vez cambia qué plan comprar. Para ver a qué velocidad mueve tu conexión ese tráfico, prueba el <a href=\"/tools/speed-test\">speed test de proxy</a>."
+    }
+   ],
+   "faq": [
+    {
+     "q": "¿Los proveedores de proxies cuentan la subida y la bajada?",
+     "a": "Normalmente ambas. Se mide todo lo que pasa por el proxy: las peticiones que envías y las respuestas que recibes. En casi todo el scraping las respuestas son mucho mayores, así que la descarga domina el total."
+    },
+    {
+     "q": "¿Las peticiones fallidas consumen ancho de banda?",
+     "a": "Sí. Una página bloqueada, una página de error o un tiempo de espera agotado tras llegar parte de la respuesta mueven bytes a través del proxy. Por eso la calculadora suma tu tasa de reintentos."
+    },
+    {
+     "q": "¿Cuánto ancho de banda consume un navegador headless?",
+     "a": "Lo mismo que una visita normal: se cargan todas las imágenes, scripts, fuentes y rastreadores. Suele ser de 1 a 5 MB por página, frente a 30–250 KB del HTML solo. Bloquear imágenes, fuentes y contenido multimedia suele reducirlo a la mitad."
+    },
+    {
+     "q": "¿1 GB son 1.000 MB o 1.024 MB?",
+     "a": "Esta calculadora usa 1.000 MB, la definición decimal. Algunos proveedores cuentan 1.024 MB por GB. La diferencia es inferior al 7,5 % y rara vez cambia el plan que necesitas, pero revisa el panel de tu proveedor si estás cerca de un límite."
+    },
+    {
+     "q": "¿Sale más barato pagar por GB o por IP?",
+     "a": "El pago por GB gana cuando necesitas muchas IP distintas y rotas a menudo. Si envías mucho tráfico por unas pocas direcciones fijas, los proxies ISP estáticos o dedicados facturados por IP, a menudo con tráfico ilimitado, suelen costar menos."
+    },
+    {
+     "q": "¿HTTPS consume más ancho de banda que HTTP?",
+     "a": "Un poco. Cada conexión nueva añade un handshake TLS de unos pocos kilobytes. Con keep-alive, ese coste se paga una vez y se reparte entre todas las peticiones de la conexión."
+    }
+   ]
+  },
+  "dns-lookup": {
+   "title": "Consulta DNS: registros A, AAAA, MX, TXT, NS y CNAME",
+   "description": "Todos los registros DNS de un dominio a la vez (A, AAAA, CNAME, MX, NS, TXT, SOA, CAA, HTTPS) con sus TTL, vía Cloudflare o Google. Y DNS inverso.",
+   "keywords": [
+    "consulta dns",
+    "dns lookup",
+    "comprobar registros dns",
+    "consultar registro mx",
+    "consultar registro txt",
+    "nslookup online",
+    "dig online",
+    "dns inverso"
+   ],
+   "ogTitle": "Consulta DNS — BuyProxy Tools",
+   "ogDescription": "Todos los registros DNS habituales de un dominio con sus TTL, desde Cloudflare o Google DNS, o ambos en paralelo.",
+   "crumb": "Consulta DNS",
+   "h1": "Consulta DNS",
+   "intro": "Introduce un dominio para ver todos sus registros DNS habituales (A, AAAA, CNAME, MX, NS, TXT, SOA, CAA y HTTPS) con sus TTL, tal como los devuelve ahora mismo el resolvedor público de Cloudflare o de Google. Compara ambos resolvedores lado a lado, o introduce una dirección IP para obtener su nombre inverso (PTR).",
+   "cta": {
+    "title": "Mira un sitio como lo ven desde otro país",
+    "detail": "Proxies residenciales en más de 195 países · DNS resuelto en la salida con SOCKS5 · IP nueva por petición",
+    "label": "Comprar residenciales"
+   },
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Qué significa cada tipo de registro"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Tipo",
+      "Qué contiene",
+      "Ejemplo"
+     ],
+     "rows": [
+      [
+       "A",
+       "Una dirección IPv4 para el nombre",
+       "<code>192.0.2.10</code>"
+      ],
+      [
+       "AAAA",
+       "Una dirección IPv6 para el nombre",
+       "<code>2001:db8::10</code>"
+      ],
+      [
+       "CNAME",
+       "Un alias: el nombre es en realidad otro nombre",
+       "<code>shop.example.com → stores.example.net</code>"
+      ],
+      [
+       "MX",
+       "Servidores de correo; se prueba primero el número más bajo",
+       "<code>10 mx1.example.com</code>"
+      ],
+      [
+       "NS",
+       "Los servidores de nombres autoritativos del dominio",
+       "<code>ns1.example.com</code>"
+      ],
+      [
+       "TXT",
+       "Texto libre: SPF, DMARC, claves DKIM y tokens de verificación del sitio",
+       "<code>v=spf1 include:_spf.example.net ~all</code>"
+      ],
+      [
+       "SOA",
+       "El servidor primario de la zona, el buzón del administrador, el número de serie y los temporizadores",
+       "<code>ns1.example.com hostmaster.example.com 2027010101 …</code>"
+      ],
+      [
+       "CAA",
+       "Qué autoridades pueden emitir certificados",
+       "<code>0 issue \"letsencrypt.org\"</code>"
+      ],
+      [
+       "HTTPS",
+       "Pistas de conexión: soporte de HTTP/3, pistas de IP, ClientHello cifrado",
+       "<code>1 . alpn=\"h3,h2\"</code>"
+      ],
+      [
+       "PTR",
+       "DNS inverso: el nombre que hay detrás de una dirección IP",
+       "<code>10.2.0.192.in-addr.arpa → host.example.com</code>"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Por qué distintos resolvedores dan respuestas distintas"
+    },
+    {
+     "type": "p",
+     "html": "Los resolvedores guardan en caché cada respuesta durante el tiempo que indica su <strong>TTL</strong>. Cuando cambias un registro, los resolvedores que tenían el antiguo en caché siguen sirviéndolo hasta que ese tiempo se agota: es lo que se llama <em>propagación DNS</em>; nada viaja, las cachés simplemente caducan. Además, los sitios que están detrás de una CDN responden según la ubicación: Google Public DNS pasa parte de tu dirección de red a los servidores de nombres del dominio (EDNS Client Subnet), mientras que el 1.1.1.1 de Cloudflare no lo hace, por privacidad. Así que los dos pueden devolver IP distintas para el mismo nombre y ambos tener razón. La opción <strong>Comparar</strong> consulta los dos y resalta las diferencias."
+    },
+    {
+     "type": "p",
+     "html": "Los proxies también cambian dónde se hace esa consulta. Con un proxy SOCKS5 y DNS remoto (<code>socks5h</code>), el nombre se resuelve en la salida, así que una CDN te envía a servidores cercanos al país de la salida: consulta el <a href=\"/tools/socks5-generator\">generador de configuración SOCKS5</a>. Si en cambio se usa tu propio resolvedor, el <a href=\"/tools/dns-leak\">test de fuga DNS</a> lo mostrará."
+    },
+    {
+     "type": "h2",
+     "text": "Comprobar los registros de correo: SPF, DKIM y DMARC"
+    },
+    {
+     "type": "list",
+     "items": [
+      "<strong>SPF</strong> es un registro TXT en el propio dominio que empieza por <code>v=spf1</code>. Un dominio debe tener solo uno.",
+      "<strong>DMARC</strong> es un registro TXT en <code>_dmarc.</code> delante del dominio: consulta <code>_dmarc.example.com</code> para verlo.",
+      "Las claves <strong>DKIM</strong> están en <code>selector._domainkey.example.com</code>. El selector figura en la etiqueta <code>s=</code> de la cabecera DKIM-Signature de un mensaje enviado por el dominio.",
+      "Desde febrero de 2024, Gmail y Yahoo exigen a los remitentes masivos que publiquen SPF, DKIM y DMARC, así que ahora la falta de registros perjudica la entregabilidad."
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Cómo leer los TTL"
+    },
+    {
+     "type": "p",
+     "html": "Un TTL se expresa en segundos: <code>300</code> son cinco minutos y <code>86400</code>, un día. El TTL que ves aquí sale de la caché de un resolvedor, así que va bajando entre consultas y se reinicia cuando el resolvedor vuelve a pedir el registro. Antes de migrar un sitio o un servidor de correo, baja el TTL a unos pocos minutos <strong>con al menos un TTL antiguo de antelación</strong>: bajarlo solo sirve cuando ya han caducado las cachés que guardan el valor anterior, más largo."
+    }
+   ],
+   "faq": [
+    {
+     "q": "¿Qué es una consulta DNS?",
+     "a": "Preguntar al sistema de nombres de dominio qué tiene guardado para un nombre: direcciones IP, servidores de correo, registros de texto, etc. Los navegadores lo hacen antes de cada conexión; esta herramienta muestra la respuesta completa en lugar de ocultarla."
+    },
+    {
+     "q": "¿Por qué mi nuevo registro DNS todavía no aparece?",
+     "a": "Los resolvedores conservan la respuesta anterior hasta que caduca su TTL. Los nombres nuevos suelen aparecer al momento, pero un registro modificado puede tardar tanto como su antiguo TTL. Si necesitas confirmar el cambio en sí, consulta los servidores autoritativos (los registros NS)."
+    },
+    {
+     "q": "¿Qué significan NXDOMAIN y «sin registros»?",
+     "a": "NXDOMAIN significa que el nombre no existe. Una respuesta vacía sin error significa que el nombre existe pero no tiene ningún registro del tipo que has pedido; por ejemplo, un dominio con registros A pero sin AAAA."
+    },
+    {
+     "q": "¿Qué resolvedor debo usar, Cloudflare o Google?",
+     "a": "Ambos son rápidos y públicos. Google pasa parte de la dirección de la red a los servidores de nombres, así que las respuestas de las CDN se ajustan mejor a la ubicación; Cloudflare no lo hace, por privacidad. Usa Comparar para ver los dos a la vez."
+    },
+    {
+     "q": "¿Qué significa el indicador DNSSEC?",
+     "a": "El resolvedor comprobó las firmas DNSSEC de los registros y eran válidas (el indicador AD). Si un dominio usa DNSSEC y la comprobación falla, los resolvedores que validan devuelven un error en lugar de una respuesta."
+    },
+    {
+     "q": "¿Puedo averiguar el dominio que hay detrás de una dirección IP?",
+     "a": "Sí. Introduce la IP y la herramienta consulta su registro PTR. No todas las direcciones tienen uno, y el nombre lo define quien controla el rango de IP, así que puede no coincidir con los sitios alojados en ella."
+    }
+   ]
+  },
+  "proxy-format-converter": {
+   "title": "Convertidor de formato de proxy: host:port:user:pass",
+   "description": "Convierte listas de proxies entre host:port:user:pass, user:pass@host:port, URL, CSV y JSON. Admite formatos mezclados e IPv6; en tu navegador.",
+   "keywords": [
+    "convertidor de formato de proxy",
+    "host:port:user:pass",
+    "convertidor de lista de proxies",
+    "convertir formato de proxy",
+    "user:pass@ip:port",
+    "formato de proxy",
+    "lista de proxies a csv",
+    "formato url de proxy"
+   ],
+   "ogTitle": "Convertidor de formato de proxy — BuyProxy Tools",
+   "ogDescription": "Convierte una lista de proxies al formato que lee tu herramienta: host:port:user:pass, URL, CSV o JSON.",
+   "crumb": "Convertidor de formato de proxy",
+   "h1": "Convertidor de formato de proxy",
+   "intro": "Pega los proxies en el formato en que te los dio tu proveedor (puedes mezclar formatos), elige el que espera tu scraper, navegador o bot, y copia o descarga el resultado. La lista se convierte en tu navegador y nunca se sube a ningún sitio.",
+   "cta": {
+    "title": "Una pasarela, cualquier formato",
+    "detail": "Proxies residenciales con una sola pasarela · HTTP y SOCKS5 · IP nueva por petición o sesiones sticky",
+    "label": "Comprar residenciales"
+   },
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Formatos que el convertidor lee y escribe"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Formato",
+      "Aspecto",
+      "Lo usan"
+     ],
+     "rows": [
+      [
+       "host:port:user:pass",
+       "<code>gw.example.com:8000:alice:s3cret</code>",
+       "La mayoría de paneles de proveedores, muchos bots y herramientas SEO"
+      ],
+      [
+       "user:pass@host:port",
+       "<code>alice:s3cret@gw.example.com:8000</code>",
+       "El <code>-x</code> de curl, muchas librerías y comprobadores"
+      ],
+      [
+       "user:pass:host:port",
+       "<code>alice:s3cret:gw.example.com:8000</code>",
+       "Algunos bots y herramientas de cuentas"
+      ],
+      [
+       "host:port@user:pass",
+       "<code>gw.example.com:8000@alice:s3cret</code>",
+       "Unos pocos gestores de proxies"
+      ],
+      [
+       "URL",
+       "<code>http://alice:s3cret@gw.example.com:8000</code>",
+       "Python, Node.js, Go, Scrapy, variables de entorno"
+      ],
+      [
+       "host:port",
+       "<code>gw.example.com:8000</code>",
+       "Proxies que autorizan por tu IP (lista de IP autorizadas)"
+      ],
+      [
+       "CSV",
+       "<code>host,port,username,password</code>",
+       "Hojas de cálculo e importadores masivos"
+      ],
+      [
+       "JSON",
+       "<code>[{\"host\": …, \"port\": …}]</code>",
+       "Tu propio código y archivos de configuración"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Cómo se leen las líneas ambiguas"
+    },
+    {
+     "type": "p",
+     "html": "Una línea como <code>a:b:c:d</code> podría ser <code>host:port:user:pass</code> o <code>user:pass:host:port</code>. El convertidor busca la parte que es un puerto (un número entero de 1 a 65535) justo después de algo que parezca un host: una dirección IPv4 o IPv6, un nombre con un punto o <code>localhost</code>. Lo que queda son las credenciales. Cuando caben las dos lecturas, por ejemplo cuando el usuario es un número, elige <code>host:port:user:pass</code>, el orden que exportan la mayoría de paneles, y marca la línea para que la revises."
+    },
+    {
+     "type": "p",
+     "html": "Las direcciones IPv6 contienen dos puntos, así que escríbelas entre corchetes (<code>[2001:db8::1]:8080:user:pass</code>), como exigen las URL. El convertidor mantiene los corchetes siempre que el formato de salida los necesite."
+    },
+    {
+     "type": "h2",
+     "text": "Contraseñas con caracteres especiales"
+    },
+    {
+     "type": "p",
+     "html": "En los formatos URL, caracteres como <code>@</code>, <code>:</code>, <code>/</code>, <code>#</code>, <code>?</code> y <code>%</code> deben ir codificados con percent-encoding en el usuario y la contraseña, o el cliente parte la URL por donde no debe. El convertidor los decodifica al leer una URL y los codifica al escribirla. Los formatos separados por dos puntos no permiten escapar un <code>:</code> dentro de una contraseña; si una línea lo necesita, el convertidor te avisa y conviene usar URL o JSON."
+    },
+    {
+     "type": "h2",
+     "text": "Dónde espera el proxy cada herramienta"
+    },
+    {
+     "type": "list",
+     "items": [
+      "<strong>curl</strong>: <code>curl -x http://user:pass@host:port https://example.com</code>",
+      "<strong>Python requests</strong>: <code>proxies={\"http\": url, \"https\": url}</code> con la forma URL.",
+      "<strong>Scrapy</strong>: <code>request.meta[\"proxy\"] = \"http://user:pass@host:port\"</code>; el middleware integrado lee las credenciales de la URL.",
+      "<strong>Playwright</strong>: <code>proxy: { server: \"http://host:port\", username, password }</code>; son campos separados, así que usa JSON o CSV.",
+      "<strong>Puppeteer</strong>: inicia Chrome con <code>--proxy-server=host:port</code> y llama a <code>page.authenticate({ username, password })</code>.",
+      "<strong>Variables de entorno</strong>: <code>HTTPS_PROXY=http://user:pass@host:port</code>, que leen curl, pip, npm, Git y la mayoría de librerías HTTP."
+     ]
+    },
+    {
+     "type": "p",
+     "html": "Después de convertir, pega la lista en <a href=\"/tools/proxy-tester\">Probar proxy</a> para ver cuáles funcionan, o crea configuraciones completas de cliente con el <a href=\"/tools/socks5-generator\">generador de configuración SOCKS5</a>."
+    }
+   ],
+   "faq": [
+    {
+     "q": "¿Cuál es el formato de proxy estándar?",
+     "a": "No hay ninguno. La forma URL (scheme://user:pass@host:port) es lo más parecido a un estándar porque sigue la sintaxis de las URL, aunque el RFC 3986 desaconseja poner contraseñas en ellas. host:port:user:pass es simplemente lo que exportan la mayoría de paneles."
+    },
+    {
+     "q": "¿Se sube mi lista de proxies?",
+     "a": "No. La conversión se ejecuta en tu navegador con JavaScript; la lista y sus contraseñas nunca salen de esta página."
+    },
+    {
+     "q": "¿Puede eliminar proxies duplicados?",
+     "a": "Sí. Activa Eliminar duplicados y se descartan las líneas repetidas, comparando host, puerto y credenciales después de la conversión, de modo que un mismo proxy escrito en dos formatos cuenta una sola vez."
+    },
+    {
+     "q": "¿Y los proxies sin usuario ni contraseña?",
+     "a": "Elige host:port como salida, o cualquier otro formato: las líneas sin credenciales se escriben sin ellas. Esos proxies autorizan por la dirección IP desde la que te conectas."
+    },
+    {
+     "q": "¿Cuántos proxies puedo convertir de una vez?",
+     "a": "Las listas grandes no son problema: decenas de miles de líneas se convierten en uno o dos segundos en un ordenador normal, porque no se envía nada por la red."
+    },
+    {
+     "q": "¿Por qué hay una línea marcada?",
+     "a": "El convertidor no encontró un puerto junto a un host, o la línea se puede leer de dos formas. Revísala, corrige el orden o pon las direcciones IPv6 entre corchetes, y se convertirá con normalidad."
+    }
+   ]
+  },
+  "subnet-calculator": {
+   "title": "Calculadora de subredes IPv4 e IPv6: CIDR y máscara",
+   "description": "Red, broadcast, máscara, wildcard, rango de hosts y tamaño de cualquier bloque IPv4 o IPv6. Divide subredes o convierte un rango de IP en CIDR.",
+   "keywords": [
+    "calculadora de subredes",
+    "calculadora cidr",
+    "calculadora de subredes ipv6",
+    "rango de ip a cidr",
+    "calculadora máscara de subred",
+    "calculadora ip",
+    "wildcard mask",
+    "subnetting online"
+   ],
+   "ogTitle": "Calculadora de subredes — BuyProxy Tools",
+   "ogDescription": "Rango, máscara, tamaño y tipo de cualquier bloque IPv4 o IPv6, división en subredes y conversión de rango a CIDR.",
+   "crumb": "Calculadora de subredes",
+   "h1": "Calculadora de subredes",
+   "intro": "Introduce un bloque en notación CIDR (<code>10.0.0.0/8</code>, <code>2001:db8::/48</code>), una dirección con máscara o una sola IP para ver su rango, máscara, tamaño y tipo. Divídelo en subredes más pequeñas o convierte un rango inicio–fin en el menor número de bloques CIDR.",
+   "cta": {
+    "title": "Proxies IPv6 por bloques",
+    "detail": "Rota entre grandes rangos IPv6 en sitios que aceptan IPv6 · pago por GB",
+    "label": "Comprar proxies IPv6"
+   },
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Cómo interpretar el resultado"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Campo",
+      "Qué significa",
+      "Para 192.168.1.0/24"
+     ],
+     "rows": [
+      [
+       "Dirección de red",
+       "La primera dirección; da nombre a la subred",
+       "<code>192.168.1.0</code>"
+      ],
+      [
+       "Dirección de broadcast",
+       "La última dirección; un paquete enviado a ella llega a todos los hosts (solo IPv4)",
+       "<code>192.168.1.255</code>"
+      ],
+      [
+       "Máscara de subred",
+       "La longitud del prefijo escrita como cuatro números",
+       "<code>255.255.255.0</code>"
+      ],
+      [
+       "Máscara wildcard",
+       "La máscara invertida; se usa en las ACL de Cisco y en OSPF",
+       "<code>0.0.0.255</code>"
+      ],
+      [
+       "Hosts utilizables",
+       "Direcciones que puedes asignar a dispositivos",
+       "254 (de <code>.1</code> a <code>.254</code>)"
+      ],
+      [
+       "Direcciones totales",
+       "2 elevado a (32 − prefijo)",
+       "256"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Chuleta de prefijos IPv4"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Prefijo",
+      "Máscara",
+      "Direcciones",
+      "Hosts utilizables"
+     ],
+     "rows": [
+      [
+       "/8",
+       "255.0.0.0",
+       "16.777.216",
+       "16.777.214"
+      ],
+      [
+       "/16",
+       "255.255.0.0",
+       "65.536",
+       "65.534"
+      ],
+      [
+       "/20",
+       "255.255.240.0",
+       "4.096",
+       "4.094"
+      ],
+      [
+       "/22",
+       "255.255.252.0",
+       "1.024",
+       "1.022"
+      ],
+      [
+       "/24",
+       "255.255.255.0",
+       "256",
+       "254"
+      ],
+      [
+       "/25",
+       "255.255.255.128",
+       "128",
+       "126"
+      ],
+      [
+       "/26",
+       "255.255.255.192",
+       "64",
+       "62"
+      ],
+      [
+       "/27",
+       "255.255.255.224",
+       "32",
+       "30"
+      ],
+      [
+       "/28",
+       "255.255.255.240",
+       "16",
+       "14"
+      ],
+      [
+       "/29",
+       "255.255.255.248",
+       "8",
+       "6"
+      ],
+      [
+       "/30",
+       "255.255.255.252",
+       "4",
+       "2"
+      ],
+      [
+       "/31",
+       "255.255.255.254",
+       "2",
+       "2: enlaces punto a punto (RFC 3021)"
+      ],
+      [
+       "/32",
+       "255.255.255.255",
+       "1",
+       "1: un único host"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Las subredes IPv6 funcionan de otra manera"
+    },
+    {
+     "type": "p",
+     "html": "IPv6 no tiene dirección de broadcast, así que todas las direcciones de un bloque son utilizables. Un segmento de red es casi siempre un <strong>/64</strong>, porque la configuración automática de direcciones (SLAAC) necesita 64 bits para la parte del dispositivo. Las organizaciones suelen recibir un /48 y los hogares un /56 o un /64 de su ISP, así que un solo cliente puede tener miles de millones de direcciones. Eso importa en los proxies: los sistemas antibots suelen agrupar las direcciones IPv6 por /64 o bloques mayores, y bloquear un /64 bloquea a la vez todas las direcciones que contiene."
+    },
+    {
+     "type": "table",
+     "head": [
+      "Prefijo",
+      "Uso habitual",
+      "Redes /64 que contiene"
+     ],
+     "rows": [
+      [
+       "/32",
+       "La asignación de un ISP",
+       "4.294.967.296"
+      ],
+      [
+       "/48",
+       "Una organización o sede",
+       "65.536"
+      ],
+      [
+       "/56",
+       "Una conexión doméstica",
+       "256"
+      ],
+      [
+       "/64",
+       "Un segmento de red",
+       "1"
+      ],
+      [
+       "/128",
+       "Una sola dirección",
+       "—"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Rangos privados y de uso especial"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Rango",
+      "Para qué se usa"
+     ],
+     "rows": [
+      [
+       "<code>10.0.0.0/8</code>, <code>172.16.0.0/12</code>, <code>192.168.0.0/16</code>",
+       "Redes privadas (RFC 1918)"
+      ],
+      [
+       "<code>100.64.0.0/10</code>",
+       "Carrier-grade NAT (RFC 6598). Si la dirección WAN de tu router está aquí, compartes una IP pública con otros clientes"
+      ],
+      [
+       "<code>127.0.0.0/8</code>",
+       "Loopback: la propia máquina"
+      ],
+      [
+       "<code>169.254.0.0/16</code>",
+       "Link-local, autoasignada cuando falla DHCP"
+      ],
+      [
+       "<code>192.0.2.0/24</code>, <code>198.51.100.0/24</code>, <code>203.0.113.0/24</code>",
+       "Documentación y ejemplos (RFC 5737)"
+      ],
+      [
+       "<code>224.0.0.0/4</code>",
+       "Multicast"
+      ],
+      [
+       "<code>fc00::/7</code>",
+       "Direcciones locales únicas IPv6 (RFC 4193)"
+      ],
+      [
+       "<code>fe80::/10</code>",
+       "Link-local IPv6"
+      ],
+      [
+       "<code>2001:db8::/32</code>",
+       "Documentación IPv6 (RFC 3849)"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Dividir y resumir"
+    },
+    {
+     "type": "p",
+     "html": "Cada bit de prefijo adicional divide un bloque por la mitad: un <code>/24</code> se divide en dos <code>/25</code>, cuatro <code>/26</code> u ocho <code>/27</code>. En sentido contrario, un rango que no se alinea con una potencia de dos necesita varios bloques. Por ejemplo, de <code>10.0.0.5</code> a <code>10.0.0.20</code> queda <code>10.0.0.5/32</code>, <code>10.0.0.6/31</code>, <code>10.0.0.8/29</code>, <code>10.0.0.16/30</code> y <code>10.0.0.20/32</code>; la herramienta lo calcula para cualquier rango IPv4 o IPv6, algo útil al escribir reglas de cortafuegos o listas de IP autorizadas. Para ver a quién pertenece una dirección de un bloque, usa <a href=\"/tools/ip-lookup\">Consultar IP</a>."
+    }
+   ],
+   "faq": [
+    {
+     "q": "¿Qué significa /24?",
+     "a": "Es la longitud del prefijo: los primeros 24 de los 32 bits de una dirección IPv4 identifican la red, y los 8 bits restantes numeran los hosts que hay en ella. Eso da 2⁸ = 256 direcciones."
+    },
+    {
+     "q": "¿Por qué no puedo usar la primera y la última dirección de una subred?",
+     "a": "En IPv4 la primera dirección identifica la red y la última es la de broadcast, así que un /24 tiene 254 hosts utilizables. /31 y /32 son excepciones, e IPv6 no tiene dirección de broadcast."
+    },
+    {
+     "q": "¿Cuántas direcciones hay en un /64 IPv6?",
+     "a": "2⁶⁴, es decir, 18.446.744.073.709.551.616: más que todo el internet IPv4 al cuadrado. Un /64 está pensado para ser un único segmento de red."
+    },
+    {
+     "q": "¿Qué es una máscara wildcard?",
+     "a": "La máscara de subred con todos los bits invertidos: 255.255.255.0 se convierte en 0.0.0.255. Las listas de acceso de Cisco y OSPF la usan para indicar qué bits de una dirección deben coincidir."
+    },
+    {
+     "q": "¿Puedo usar una red /31?",
+     "a": "Sí, en enlaces punto a punto entre dos routers. El RFC 3021 permite usar las dos direcciones, ya que ese tipo de enlace no necesita dirección de red ni de broadcast."
+    },
+    {
+     "q": "¿Qué diferencia hay entre una máscara de subred y la longitud del prefijo?",
+     "a": "Dicen lo mismo de dos maneras. /24 y 255.255.255.0 significan que los primeros 24 bits son la parte de red. IPv6 usa solo la longitud del prefijo."
+    }
+   ]
+  }
+ },
+ "extra": {
+  "my-ip": {
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "IPv4 o IPv6: qué dirección ves"
+    },
+    {
+     "type": "p",
+     "html": "La etiqueta junto a tu dirección indica qué protocolo ha usado tu navegador para llegar a esta página. Cuando tu ISP ofrece IPv6, los navegadores lo prueban primero y, si va lento, recurren a IPv4 en una fracción de segundo (una técnica llamada Happy Eyeballs, RFC 8305), así que muchas personas ven aquí una dirección IPv6. Tus direcciones IPv4 e IPv6 son independientes y una web puede ver cualquiera de las dos; por eso una VPN o un proxy que solo cubra IPv4 puede dejar salir el tráfico IPv6. El 28 de marzo de 2026, más de la mitad de los usuarios que accedían a Google lo hicieron por primera vez a través de IPv6."
+    },
+    {
+     "type": "h2",
+     "text": "IP pública e IP privada"
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "IP pública",
+      "IP privada (local)"
+     ],
+     "rows": [
+      [
+       "Dónde se usa",
+       "En internet: es la que ven las webs",
+       "Dentro de la red de tu casa u oficina"
+      ],
+      [
+       "Quién la asigna",
+       "Tu proveedor de internet",
+       "Tu router, normalmente por DHCP"
+      ],
+      [
+       "Rangos habituales",
+       "Cualquiera fuera de los rangos privados",
+       "<code>10.x.x.x</code>, <code>172.16–31.x.x</code>, <code>192.168.x.x</code>"
+      ],
+      [
+       "¿Compartida?",
+       "Por todos los dispositivos detrás de tu router, y a veces por otros clientes (CGNAT)",
+       "Única solo dentro de tu red"
+      ],
+      [
+       "Cómo encontrarla",
+       "En esta página",
+       "En los ajustes de red de tu dispositivo"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Cómo ver tu IP local en cualquier dispositivo"
+    },
+    {
+     "type": "list",
+     "items": [
+      "<strong>Windows</strong>: abre el Símbolo del sistema y ejecuta <code>ipconfig</code>; busca Dirección IPv4.",
+      "<strong>macOS</strong>: Ajustes del Sistema → Red → tu conexión → Detalles, o ejecuta <code>ipconfig getifaddr en0</code> en Terminal.",
+      "<strong>Linux</strong>: ejecuta <code>ip addr</code> (o <code>hostname -I</code>).",
+      "<strong>iPhone y iPad</strong>: Ajustes → Wi-Fi → la ⓘ junto a tu red.",
+      "<strong>Android</strong>: Ajustes → Redes e Internet → Internet → tu red (los menús varían según el fabricante).",
+      "Así ves la dirección privada que tu router ha dado al dispositivo. La dirección pública (la que ven las webs) es la que aparece arriba en esta página."
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Por qué cambia tu dirección IP"
+    },
+    {
+     "type": "p",
+     "html": "La mayoría de las conexiones domésticas reciben una dirección <strong>dinámica</strong> que el proveedor puede cambiar cuando se reinicia el router o vence su concesión. Las redes móviles asignan direcciones nuevas mucho más a menudo, a veces cada vez que el teléfono se reconecta. Muchos proveedores usan además <strong>carrier-grade NAT</strong>: cientos de clientes comparten una misma dirección IPv4 pública, y el propio router recibe una dirección de <code>100.64.0.0/10</code>. Una dirección fija (estática) suele ser un extra que el proveedor cobra. Y, por supuesto, una VPN o un proxy sustituyen la dirección que ven las webs por la suya."
+    },
+    {
+     "type": "h2",
+     "text": "Qué revela tu IP y qué no"
+    },
+    {
+     "type": "leaks",
+     "items": [
+      {
+       "title": "Visible para cualquier web",
+       "color": "warn",
+       "points": [
+        "Tu país y, normalmente, tu región y la ciudad más cercana",
+        "Tu proveedor de internet u organización",
+        "La red (ASN) a la que pertenece la dirección",
+        "Si parece una dirección doméstica, móvil, de centro de datos o de VPN"
+       ]
+      },
+      {
+       "title": "No está en tu dirección IP",
+       "color": "ok",
+       "points": [
+        "Tu nombre ni tu dirección postal",
+        "Tu historial de navegación",
+        "Qué dispositivo usas (eso lo dice el navegador, no la IP)",
+        "Solo tu proveedor puede vincular una IP con un cliente, y normalmente solo ante requerimientos legales"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Cómo ocultar o cambiar tu dirección IP"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Método",
+      "Qué cubre",
+      "Sirve para"
+     ],
+     "rows": [
+      [
+       "Servidor proxy",
+       "Las aplicaciones en las que lo configuras",
+       "Scraping, probar sitios desde otros países, gestionar cuentas; los proxies residenciales parecen usuarios domésticos normales"
+      ],
+      [
+       "VPN",
+       "Todo el dispositivo",
+       "Privacidad en redes Wi-Fi públicas, sortear bloqueos locales"
+      ],
+      [
+       "Tor Browser",
+       "Solo Tor Browser",
+       "Anonimato fuerte; es lento y muchos sitios bloquean sus direcciones de salida"
+      ],
+      [
+       "Reiniciar el router o pasar a datos móviles",
+       "Todo",
+       "Una dirección nueva del mismo proveedor en la misma zona, no otra ubicación"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "html": "Uses lo que uses, vuelve a esta página para confirmar la nueva dirección, pasa después el <a href=\"/tools/dns-leak\">test de fuga DNS y WebRTC</a> para asegurarte de que nada sigue revelando la anterior, y el <a href=\"/tools/browser-fingerprint\">test de huella del navegador</a> para comprobar que tu zona horaria y tu idioma encajan con la nueva ubicación."
+    }
+   ],
+   "faq": [
+    {
+     "q": "¿Es seguro compartir mi dirección IP?",
+     "a": "En general sí: cada web que visitas la ve de todos modos. Muestra tu zona aproximada y tu proveedor, no tu identidad ni tu dirección postal. El riesgo realista es que alguien escanee o sature tu conexión, algo que suelen gestionar el cortafuegos de tu router y tu proveedor."
+    },
+    {
+     "q": "¿Por qué veo una dirección IPv6 en lugar de IPv4?",
+     "a": "Tu proveedor admite IPv6 y tu navegador lo prefiere. Sigues teniendo también una dirección IPv4; los sitios que no admiten IPv6 ven esa."
+    },
+    {
+     "q": "¿Pueden dos dispositivos tener la misma IP pública?",
+     "a": "Sí. Todos los dispositivos detrás de tu router comparten su dirección pública y, con carrier-grade NAT, muchos clientes del mismo proveedor también comparten una."
+    }
+   ]
+  },
+  "proxy-tester": {
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Los resultados del comprobador de proxy, explicados"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Campo",
+      "Qué te indica"
+     ],
+     "rows": [
+      [
+       "Estado",
+       "Si una petición real ha pasado por el proxy y ha vuelto"
+      ],
+      [
+       "IP de salida",
+       "La dirección que vio el sitio de destino. Si es tu propia IP, el proxy no se usó o es transparente"
+      ],
+      [
+       "Latencia",
+       "Cuánto tardó una petición completa a través del proxy. Compara proxies del mismo tipo: las salidas residenciales son por naturaleza más lentas que las de datacenter"
+      ],
+      [
+       "País, ciudad e ISP",
+       "Dónde está registrada la IP de salida, para confirmar que la segmentación geográfica ha funcionado"
+      ],
+      [
+       "Anonimato",
+       "Transparente, anónimo o elite, según las cabeceras que haya añadido el proxy"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Errores de proxy habituales y qué significan"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Lo que ves",
+      "Causa probable",
+      "Qué probar"
+     ],
+     "rows": [
+      [
+       "407 Proxy Authentication Required",
+       "Usuario o contraseña incorrectos, o las credenciales están en el orden equivocado",
+       "Revisa las credenciales; pon la lista en el orden correcto con el <a href=\"/tools/proxy-format-converter\">convertidor de formato de proxy</a>"
+      ],
+      [
+       "Conexión rechazada",
+       "Puerto incorrecto o proxy fuera de línea",
+       "Confirma el puerto con el <a href=\"/tools/port-scanner\">escáner de puertos</a>"
+      ],
+      [
+       "Tiempo de espera agotado",
+       "Tu IP no está autorizada por el proveedor, un cortafuegos descarta el tráfico o el proxy está sobrecargado",
+       "Añade la IP del servidor a las IP autorizadas o usa autenticación con usuario y contraseña"
+      ],
+      [
+       "502 o 503 del proxy",
+       "La salida no pudo llegar al sitio, o ninguna IP cumplía tu segmentación",
+       "Vuelve a intentarlo o relaja la segmentación por país o ciudad"
+      ],
+      [
+       "Fallo en el handshake SOCKS",
+       "Se probó un puerto HTTP como SOCKS, o al revés",
+       "Usa el puerto SOCKS5 del proveedor; consulta el <a href=\"/tools/socks5-generator\">generador de configuración SOCKS5</a>"
+      ],
+      [
+       "La IP de salida es la tuya",
+       "El proxy no se está usando o es transparente",
+       "Revisa el formato y el resultado de anonimato"
+      ]
+     ]
+    }
+   ],
+   "faq": [
+    {
+     "q": "¿Puedo probar proxies rotativos?",
+     "a": "Sí. Una pasarela rotativa puede dar una IP de salida nueva en cada petición, así que pruébala varias veces y deberías ver cambiar la IP. Para una sesión sticky, usa las credenciales de sesión que te dé tu proveedor y la IP de salida debería mantenerse."
+    }
+   ]
+  },
+  "dns-leak": {
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Cómo se produce una fuga DNS"
+    },
+    {
+     "type": "steps",
+     "items": [
+      {
+       "title": "Escribes el nombre de una web",
+       "desc": "Antes de conectarse, tu dispositivo tiene que convertir el nombre en una dirección IP preguntando a un resolvedor DNS."
+      },
+      {
+       "title": "La pregunta va al resolvedor equivocado",
+       "desc": "En lugar de pasar por tu VPN o proxy, la consulta va al resolvedor que fijó tu ISP o tu red Wi-Fi, a menudo en texto plano."
+      },
+      {
+       "title": "El resolvedor sabe adónde vas",
+       "desc": "Puede que tu tráfico esté oculto, pero quien gestiona el resolvedor ve cada sitio que consultas, con tu dirección IP real."
+      }
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Cómo solucionar una fuga DNS"
+    },
+    {
+     "type": "list",
+     "items": [
+      "<strong>Aplicaciones VPN</strong>: activa la protección contra fugas DNS y el kill switch de la aplicación, y usa los servidores DNS de la propia VPN.",
+      "<strong>Windows</strong>: Windows puede enviar consultas DNS por todos los adaptadores de red a la vez. Desactiva la <em>resolución de nombres inteligente de host múltiple</em> en la Directiva de grupo si las consultas se escapan del adaptador de la VPN.",
+      "<strong>IPv6</strong>: si tu VPN solo tuneliza IPv4, las consultas y el tráfico IPv6 pueden saltársela. Usa una VPN compatible con IPv6 o desactiva IPv6 en el adaptador.",
+      "<strong>DNS seguro del navegador</strong>: el ajuste DNS sobre HTTPS de Chrome y Firefox envía las consultas a su propio resolvedor, que puede saltarse el de la VPN. Configúralo para que coincida con tu VPN o desactívalo.",
+      "<strong>Proxies SOCKS5</strong>: usa DNS remoto: <code>socks5h://</code> en la mayoría de herramientas, o <em>Proxy DNS al usar SOCKS v5</em> en los ajustes de conexión de Firefox. El <a href=\"/tools/socks5-generator\">generador de configuración SOCKS5</a> crea configuraciones que lo hacen.",
+      "<strong>Proxies HTTP</strong>: el proxy resuelve el nombre por ti al abrir la conexión, así que los navegadores que usan un proxy HTTP no filtran de este modo las consultas de sitios web."
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Cómo detener las fugas WebRTC en cada navegador"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Navegador",
+      "Ajuste"
+     ],
+     "rows": [
+      [
+       "Firefox",
+       "En <code>about:config</code>, pon <code>media.peerconnection.enabled</code> en false (desactiva WebRTC) o <code>media.peerconnection.ice.default_address_only</code> en true"
+      ],
+      [
+       "Chrome y Edge",
+       "No hay interruptor integrado. Usa la política <code>WebRtcIPHandling</code> o una extensión que limite WebRTC a la ruta del proxy"
+      ],
+      [
+       "Brave",
+       "Configuración → Privacidad y seguridad → Política de gestión de IP de WebRTC → <em>Inhabilitar UDP que no use proxy</em>"
+      ],
+      [
+       "Safari",
+       "Oculta las direcciones locales por defecto; tu dirección pública aún puede aparecer cuando un sitio usa WebRTC, así que compruébalo aquí"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "html": "Los navegadores modernos sustituyen en WebRTC tu dirección de red local por un nombre <code>.local</code> aleatorio, así que hoy el riesgo es sobre todo que tu dirección <strong>pública</strong> se escape del proxy o la VPN. Tras cambiar un ajuste, repite este test y revisa después el <a href=\"/tools/browser-fingerprint\">test de huella del navegador</a> para ver otras señales que no encajen con tu nueva ubicación."
+    }
+   ],
+   "faq": [
+    {
+     "q": "¿DNS sobre HTTPS evita las fugas DNS?",
+     "a": "Cifra las consultas, así que las redes intermedias no pueden leerlas, pero el proveedor de DoH sigue viendo cada nombre junto a tu IP. Si ese proveedor no es el de tu VPN, tus consultas siguen saliendo del túnel, solo que cifradas."
+    },
+    {
+     "q": "¿Por qué el test muestra el DNS de mi ISP si uso una VPN?",
+     "a": "Las consultas se están saltando el túnel. Las causas habituales son una VPN sin protección contra fugas DNS, Windows enviando DNS por todos los adaptadores, IPv6 fuera del túnel o el ajuste de DNS seguro del propio navegador."
+    }
+   ]
+  },
+  "ip-lookup": {
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "De dónde sale la información"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Campo",
+      "Fuente",
+      "Fiabilidad"
+     ],
+     "rows": [
+      [
+       "País",
+       "Registros regionales y bases de datos de geolocalización",
+       "Alta: suele ser correcto"
+      ],
+      [
+       "Región y ciudad",
+       "Bases de datos de geolocalización construidas a partir de muchas señales",
+       "Una estimación; a menudo es el nodo más cercano del proveedor, no el pueblo del usuario"
+      ],
+      [
+       "ISP y organización",
+       "Datos de registro (WHOIS) y registros del propio proveedor",
+       "Alta"
+      ],
+      [
+       "ASN",
+       "Enrutamiento de internet (BGP): qué red anuncia la dirección",
+       "Exacta"
+      ],
+      [
+       "Marcas de proxy, hosting y móvil",
+       "La clasificación del proveedor de la base de datos",
+       "Buena para centros de datos; la detección de VPN y proxies nunca es completa"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Consulta de IP, WHOIS y DNS inverso"
+    },
+    {
+     "type": "list",
+     "items": [
+      "<strong>Consultar IP</strong> (esta herramienta): ubicación, proveedor, red y marcas: un perfil rápido de la dirección.",
+      "<strong>WHOIS</strong>: el registro del bloque al que pertenece la dirección: la organización titular, su contacto para abusos y la fecha de asignación.",
+      "<strong>DNS inverso</strong>: el nombre de host asignado a la dirección (su registro PTR), que a menudo nombra al proveedor o al servidor. Búscalo con la <a href=\"/tools/dns-lookup\">consulta DNS</a>."
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Los cinco registros regionales de internet"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Registro",
+      "Región"
+     ],
+     "rows": [
+      [
+       "ARIN",
+       "Estados Unidos, Canadá y parte del Caribe"
+      ],
+      [
+       "RIPE NCC",
+       "Europa, Oriente Medio y Asia Central"
+      ],
+      [
+       "APNIC",
+       "Asia y el Pacífico"
+      ],
+      [
+       "LACNIC",
+       "Latinoamérica y el Caribe"
+      ],
+      [
+       "AFRINIC",
+       "África"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "html": "Cada dirección IP pública la entrega uno de estos cinco registros a un proveedor u organización; por eso el país es el dato más fiable de una consulta, y por eso una dirección puede aparecer en la ciudad equivocada: el registro anota quién la tiene, no dónde está cada cliente."
+    },
+    {
+     "type": "h2",
+     "text": "Motivos habituales para consultar una IP"
+    },
+    {
+     "type": "list",
+     "items": [
+      "Una alerta de inicio de sesión desde una dirección o un país que no reconoces.",
+      "Entradas sospechosas en los registros del servidor, o una dirección que quieres bloquear en un cortafuegos.",
+      "Confirmar que la IP de salida de un proxy está en el país y la red por los que has pagado.",
+      "Rastrear un correo: abre el mensaje original, lee las líneas <code>Received:</code> de abajo arriba y consulta la primera dirección externa.",
+      "Comprobar si una dirección ya figura en listas de spam, con el <a href=\"/tools/blacklist-checker\">comprobador de blacklist</a>."
+     ]
+    }
+   ],
+   "faq": [
+    {
+     "q": "¿Se puede averiguar la dirección de casa de alguien con su IP?",
+     "a": "No. Da una zona aproximada y el proveedor. Solo el proveedor puede asociar una dirección con un cliente, y normalmente solo lo hace ante una orden judicial o una petición policial."
+    },
+    {
+     "q": "¿Qué diferencia hay entre una consulta de IP y una consulta inversa de IP?",
+     "a": "Una consulta de IP describe la dirección: ubicación, proveedor y red. Una consulta inversa de IP enumera los nombres de dominio alojados en ella o, en términos de DNS, encuentra el nombre de host definido en su registro PTR."
+    }
+   ]
+  },
+  "user-agent": {
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "User-Agent Client Hints"
+    },
+    {
+     "type": "p",
+     "html": "Los navegadores basados en Chromium (Chrome, Edge, Opera, Brave) envían ahora un pequeño conjunto de <strong>client hints</strong> junto al user agent, y más si se les piden. A la vez congelaron partes de la antigua cadena: desde Chrome 101 la versión menor aparece como <code>0.0.0</code>, y desde Chrome 107 en escritorio todas las versiones de Windows se declaran como <code>Windows NT 10.0</code>. Por eso Windows 11 parece Windows 10 en el user agent; el hint <code>Sec-CH-UA-Platform-Version</code> los distingue (13 o superior es Windows 11). Firefox y Safari no envían client hints."
+    },
+    {
+     "type": "table",
+     "head": [
+      "Cabecera",
+      "Ejemplo",
+      "Cuándo se envía"
+     ],
+     "rows": [
+      [
+       "<code>Sec-CH-UA</code>",
+       "<code>\"Google Chrome\";v=\"156\", \"Chromium\";v=\"156\", \"Not A(Brand\";v=\"24\"</code>",
+       "Siempre, por HTTPS"
+      ],
+      [
+       "<code>Sec-CH-UA-Mobile</code>",
+       "<code>?0</code>",
+       "Siempre"
+      ],
+      [
+       "<code>Sec-CH-UA-Platform</code>",
+       "<code>\"Windows\"</code>",
+       "Siempre"
+      ],
+      [
+       "<code>Sec-CH-UA-Platform-Version</code>",
+       "<code>\"15.0.0\"</code>",
+       "Cuando el sitio lo pide (Accept-CH)"
+      ],
+      [
+       "<code>Sec-CH-UA-Full-Version-List</code>",
+       "<code>\"Google Chrome\";v=\"156.0.7781.60\"</code>",
+       "Cuando el sitio lo pide"
+      ],
+      [
+       "<code>Sec-CH-UA-Model</code>",
+       "<code>\"Pixel 9\"</code>",
+       "Cuando el sitio lo pide, en Android"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "User agents en scraping y automatización"
+    },
+    {
+     "type": "p",
+     "html": "Las librerías HTTP se identifican a sí mismas si no lo cambias: <code>python-requests/2.32</code>, <code>curl/8.11</code>, <code>Go-http-client/1.1</code>, <code>axios/1.7</code>, y Chrome headless incluye <code>HeadlessChrome</code> en su cadena. La mayoría de las webs los bloquean o los desafían nada más verlos. Pero poner un user agent de navegador no basta: el handshake TLS, el orden de las cabeceras, los ajustes de HTTP/2 y los client hints también identifican al cliente real, y un user agent de Chrome que llega con una huella TLS de Python llama más la atención que uno sincero. Comprueba cómo se ve el conjunto de tus señales con el <a href=\"/tools/browser-fingerprint\">test de huella del navegador</a>."
+    },
+    {
+     "type": "h2",
+     "text": "Cómo cambiar tu user agent"
+    },
+    {
+     "type": "list",
+     "items": [
+      "<strong>Chrome y Edge</strong>: DevTools → ⋮ → Más herramientas → Condiciones de red → desmarca <em>Usar el predeterminado del navegador</em>.",
+      "<strong>Firefox</strong>: en <code>about:config</code>, crea <code>general.useragent.override</code> con la cadena que quieras.",
+      "<strong>Safari</strong>: activa el menú Desarrollo y ve a Desarrollo → Agente de usuario.",
+      "<strong>curl</strong>: <code>curl -A \"Mozilla/5.0 …\" https://example.com</code>",
+      "<strong>Python requests</strong>: <code>requests.get(url, headers={\"User-Agent\": \"…\"})</code>",
+      "<strong>Playwright</strong>: <code>browser.newContext({ userAgent: \"…\" })</code>; <strong>Puppeteer</strong>: <code>page.setUserAgent(\"…\")</code>"
+     ]
+    }
+   ],
+   "faq": [
+    {
+     "q": "¿Por qué mi user agent dice Windows NT 10.0 si tengo Windows 11?",
+     "a": "Los navegadores congelaron la versión de Windows en el user agent, así que Windows 10 y 11 envían la misma cadena. Los navegadores Chromium informan de la versión real en el client hint Sec-CH-UA-Platform-Version cuando un sitio lo pide."
+    },
+    {
+     "q": "¿Por qué la versión de Chrome siempre termina en .0.0.0?",
+     "a": "Chrome redujo su user agent para ocultar el número de compilación, lo que hizo la cadena menos útil para el fingerprinting. Solo la versión principal es real; la completa está disponible mediante client hints."
+    },
+    {
+     "q": "¿Mi user agent es un riesgo para la privacidad?",
+     "a": "Por sí solo dice poco: millones de personas comparten la misma cadena. Combinado con tu pantalla, tus fuentes, tu zona horaria y otros detalles, pasa a formar parte de una huella digital del navegador."
+    }
+   ]
+  },
+  "port-scanner": {
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Cómo funciona el escaneo"
+    },
+    {
+     "type": "p",
+     "html": "El escáner hace un <strong>escaneo TCP connect</strong> desde nuestro servidor: para cada puerto inicia un handshake TCP normal. Si el host responde y el handshake se completa, el puerto está <strong>abierto</strong> y la conexión se cierra de inmediato. Si el host responde con un reset, el puerto está <strong>cerrado</strong>. Si no llega nada antes de que venza el tiempo de espera, lo más probable es que un cortafuegos esté descartando el tráfico y el puerto está <strong>filtrado</strong>. Como el escaneo viene de internet, muestra lo que puede alcanzar el resto del mundo, no lo que funciona dentro de tu propia red."
+    },
+    {
+     "type": "h2",
+     "text": "Comprobar la redirección de puertos"
+    },
+    {
+     "type": "steps",
+     "items": [
+      {
+       "title": "Busca la IP local del dispositivo",
+       "desc": "La dirección del ordenador o la consola en tu red, como 192.168.1.20."
+      },
+      {
+       "title": "Añade una regla de redirección en el router",
+       "desc": "Redirige el puerto externo a esa IP y puerto locales, para TCP."
+      },
+      {
+       "title": "Permítelo en el cortafuegos del dispositivo",
+       "desc": "El Firewall de Windows Defender y los cortafuegos de macOS y Linux bloquean por defecto las conexiones entrantes."
+      },
+      {
+       "title": "Escanea tu IP pública",
+       "desc": "Introduce la dirección que muestra Cuál es mi IP y el puerto. El programa debe estar en ejecución y escuchando, o el puerto aparecerá cerrado."
+      }
+     ]
+    },
+    {
+     "type": "p",
+     "html": "Si la dirección WAN del router empieza entre <code>100.64</code> y <code>100.127</code>, tu proveedor usa carrier-grade NAT y las conexiones entrantes nunca llegan a tu router: la redirección no puede funcionar hasta que el proveedor te dé una dirección pública. La <a href=\"/tools/subnet-calculator\">calculadora de subredes</a> muestra a qué rango pertenece una dirección."
+    },
+    {
+     "type": "h2",
+     "text": "Puertos que no deberían estar abiertos a internet"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Puerto",
+      "Servicio",
+      "Motivo"
+     ],
+     "rows": [
+      [
+       "23",
+       "Telnet",
+       "Inicios de sesión sin cifrar; favorito de las botnets"
+      ],
+      [
+       "445",
+       "SMB (uso compartido de archivos de Windows)",
+       "Explotado por gusanos como WannaCry"
+      ],
+      [
+       "3389",
+       "Escritorio remoto",
+       "Ataques constantes para adivinar contraseñas"
+      ],
+      [
+       "3306 / 5432",
+       "MySQL / PostgreSQL",
+       "Las bases de datos solo deberían escuchar a tu aplicación"
+      ],
+      [
+       "6379",
+       "Redis",
+       "A menudo funciona sin contraseña"
+      ],
+      [
+       "9200",
+       "Elasticsearch",
+       "Índices expuestos han filtrado millones de registros"
+      ],
+      [
+       "27017",
+       "MongoDB",
+       "Lo mismo: ponlo detrás de un cortafuegos o una VPN"
+      ]
+     ]
+    }
+   ],
+   "faq": [
+    {
+     "q": "¿Es legal escanear puertos?",
+     "a": "Escanear tus propios servidores y dispositivos está bien. Escanear sin permiso sistemas ajenos puede incumplir las condiciones de servicio de un proveedor o la ley en algunos países. Escanea solo hosts que sean tuyos o que tengas autorización para probar."
+    },
+    {
+     "q": "¿Puede escanear puertos UDP?",
+     "a": "No. Comprueba puertos TCP, lo que abarca servidores web, proxies, SSH, correo y bases de datos. UDP no se puede comprobar así de forma fiable, porque un puerto UDP cerrado muchas veces no responde nada."
+    }
+   ]
+  },
+  "headers": {
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Cabeceras de petición y cabeceras de respuesta"
+    },
+    {
+     "type": "p",
+     "html": "Esta página muestra las cabeceras de <strong>petición</strong>: lo que tu navegador o proxy envía a un servidor con cada petición. Las cabeceras de <strong>respuesta</strong> de una web (cabeceras de seguridad, caché, cookies, redirecciones) viajan en sentido contrario. Para verlas, ejecuta <code>curl -I https://example.com</code>, o abre las herramientas de desarrollo del navegador, elige la pestaña Red y haz clic en la primera petición de la página."
+    },
+    {
+     "type": "h2",
+     "text": "Cabeceras añadidas por el camino"
+    },
+    {
+     "type": "p",
+     "html": "No todas las cabeceras que ves las ha escrito tu navegador. Los proxies pueden añadir <code>Via</code>, <code>X-Forwarded-For</code> o <code>Forwarded</code>, y la plataforma de alojamiento que sirve este sitio añade sus propias cabeceras de reenvío y trazado entre su edge y nuestro servidor. Las que importan para el anonimato son las que nombran tu dirección IP real; la herramienta resalta las relacionadas con proxies."
+    },
+    {
+     "type": "h2",
+     "text": "El orden de las cabeceras también es una huella"
+    },
+    {
+     "type": "p",
+     "html": "Los navegadores reales envían sus cabeceras con un orden y unas mayúsculas fijas, y en HTTP/2 cada navegador ordena las pseudocabeceras a su manera: Chrome envía <code>:method</code>, <code>:authority</code>, <code>:scheme</code>, <code>:path</code>, mientras que Firefox pone <code>:path</code> en segundo lugar. Los sistemas antibots comparan estos detalles con el user agent. Un script que copia el <code>User-Agent</code> de Chrome pero envía las cabeceras en el orden de su librería se detecta fácilmente."
+    },
+    {
+     "type": "h2",
+     "text": "Cómo probar las cabeceras de un proxy paso a paso"
+    },
+    {
+     "type": "steps",
+     "items": [
+      {
+       "title": "Abre esta página sin el proxy",
+       "desc": "Anota tu dirección IP real y las cabeceras que envía tu navegador."
+      },
+      {
+       "title": "Activa el proxy y recarga",
+       "desc": "La IP visible debería ser ahora la IP de salida del proxy."
+      },
+      {
+       "title": "Busca tu IP real",
+       "desc": "Si aparece en X-Forwarded-For, Forwarded o cualquier otra cabecera, el proxy es transparente."
+      },
+      {
+       "title": "Busca cabeceras de proxy",
+       "desc": "Via o Proxy-Connection sin tu IP significa anónimo; ninguna cabecera de proxy significa elite."
+      }
+     ]
+    }
+   ],
+   "faq": [
+    {
+     "q": "¿Por qué veo cabeceras que no he enviado?",
+     "a": "Algunas las añade la red que hay entre tú y nuestro servidor: un proxy, una pasarela corporativa o la plataforma de alojamiento que hay delante de este sitio. Las que hay que vigilar son las cabeceras de reenvío que llevan tu propia IP."
+    },
+    {
+     "q": "¿Puede un proxy ver o cambiar mis cabeceras en HTTPS?",
+     "a": "Normalmente no. En HTTPS, el proxy solo abre un túnel y reenvía datos cifrados, así que no puede leer ni añadir cabeceras dentro. Solo puede hacerlo un proxy que rompa el TLS con su propio certificado, como hacen algunos filtros corporativos."
+    }
+   ]
+  },
+  "speed-test": {
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Cómo funciona este speed test"
+    },
+    {
+     "type": "p",
+     "html": "El test mide tres cosas entre tu navegador y nuestro servidor en Estados Unidos: el <strong>ping</strong> (cuánto tarda en volver una petición diminuta), la <strong>descarga</strong> (a qué velocidad llegan los datos de prueba) y la <strong>subida</strong> (a qué velocidad puede enviarlos tu navegador). Con un proxy, cada medición incluye el rodeo a través del proxy, así que ejecútalo una vez sin proxy y otra con él para ver cuánto te cuesta. La distancia importa: desde Europa o Asia el ping ya es más alto antes de que intervenga ningún proxy."
+    },
+    {
+     "type": "h2",
+     "text": "Por qué un proxy es más lento que tu propia conexión"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Causa",
+      "Efecto"
+     ],
+     "rows": [
+      [
+       "Un salto más",
+       "Cada petición va primero al proxy, luego al sitio, y vuelve por el mismo camino"
+      ],
+      [
+       "Distancia hasta la salida",
+       "Una salida en otro continente añade cien milisegundos o más en cada ida y vuelta"
+      ],
+      [
+       "Conexiones domésticas",
+       "Las salidas residenciales usan las líneas de usuarios reales, con su subida limitada"
+      ],
+      [
+       "IP nueva por petición",
+       "La rotación implica conexiones y handshakes TLS nuevos en lugar de reutilizados"
+      ],
+      [
+       "Pools saturados",
+       "Los proxies baratos o sobrecargados ponen las peticiones en cola en las horas punta"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "En scraping, la latencia importa más que el ancho de banda"
+    },
+    {
+     "type": "p",
+     "html": "Casi todo el scraping descarga muchas páginas pequeñas, así que el tiempo por petición te limita mucho antes que el ancho de banda. A 500 ms por petición, una conexión hace unas 2 peticiones por segundo; 50 conexiones en paralelo hacen unas 100. Subir la concurrencia, dentro de lo que el sitio tolere, suele ayudar mucho más que un plan más rápido. Para estimar cuánto tráfico genera, usa la <a href=\"/tools/bandwidth-calculator\">calculadora de ancho de banda para proxies</a>."
+    },
+    {
+     "type": "h2",
+     "text": "Consejos para un resultado justo"
+    },
+    {
+     "type": "tips",
+     "items": [
+      "Cierra las descargas, los streaming y las demás pestañas que usen la conexión.",
+      "Ejecuta el test tres veces y quédate con el resultado intermedio.",
+      "Compara proxies a la misma hora del día; los pools residenciales están más cargados por la tarde-noche.",
+      "Prueba salidas cercanas a los sitios en los que las vas a usar, no cercanas a ti.",
+      "Usa una conexión por cable cuando puedas; el Wi-Fi añade su propio retardo y variación."
+     ]
+    }
+   ],
+   "faq": [
+    {
+     "q": "¿Qué diferencia hay entre Mbps y MB/s?",
+     "a": "Mbps son megabits por segundo, la unidad que usan los speed tests y los proveedores; MB/s son megabytes por segundo, que es lo que muestran los gestores de descargas. Un byte son ocho bits, así que 100 Mbps equivalen a unos 12,5 MB/s."
+    },
+    {
+     "q": "¿La ubicación del proxy afecta a la velocidad?",
+     "a": "Sí. Cada petición viaja hasta la salida y de ahí al sitio, así que una salida lejos de ti y del sitio añade retardo a cada petición. Elige salidas cercanas a los sitios con los que trabajas."
+    }
+   ]
+  }
+ },
+ "tools": {
+  "socks5": {
+   "paste": "Pega una línea de proxy",
+   "pastePlaceholder": "host:port:user:pass, user:pass@host:port o socks5://…",
+   "pasteHint": "Cualquier formato habitual. Los campos de abajo se rellenan a partir de ella.",
+   "pasteError": "No se encontró un host y un puerto en esa línea.",
+   "host": "Host",
+   "port": "Puerto",
+   "username": "Usuario",
+   "password": "Contraseña",
+   "optional": "opcional",
+   "show": "Mostrar",
+   "hide": "Ocultar",
+   "remoteDns": "Resolver el DNS a través del proxy (socks5h)",
+   "remoteDnsHint": "Recomendado: el proxy busca la dirección de cada sitio, así que tu propio servidor DNS nunca la ve.",
+   "example": "Los campos contienen un ejemplo. Introduce tu propio proxy para obtener tu configuración.",
+   "copy": "Copiar",
+   "copied": "Copiado",
+   "snippets": {
+    "url": "Cadena de conexión",
+    "curl": "curl",
+    "python": "Python (requests)",
+    "node": "Node.js",
+    "go": "Go (net/http)",
+    "git": "Git",
+    "proxychains": "proxychains",
+    "env": "Entorno de shell"
+   },
+   "proxychainsHost": "proxychains solo admite una dirección IP en esta línea. Sustituye {host} por su dirección IP, por ejemplo con la herramienta Consulta DNS.",
+   "proxychainsSpace": "proxychains no puede leer un usuario o una contraseña que contengan espacios.",
+   "goNote": "Go también envía el nombre de host al proxy con socks5://, así que el DNS se resuelve en el proxy en ambos casos.",
+   "private": "Se genera en tu navegador. Nada de lo que escribes aquí se envía a ningún sitio."
+  },
+  "blacklist": {
+   "placeholder": "Dirección IPv4 o nombre de host, p. ej. 203.0.113.7",
+   "button": "Comprobar",
+   "useMyIp": "Comprobar mi IP",
+   "checking": "Comprobando {count} listas negras…",
+   "resolved": "{host} resuelve a {ip}",
+   "summaryClean": "No figura en ninguna de las {count} listas negras que respondieron",
+   "summaryListed": "Figura en {listed} de {count} listas negras",
+   "summaryUnknown": "No se pudieron comprobar {count} listas",
+   "status": {
+    "listed": "Listada",
+    "clean": "No está en la lista",
+    "unknown": "No se pudo comprobar"
+   },
+   "columns": {
+    "list": "Lista negra",
+    "lists": "Qué incluye",
+    "result": "Resultado"
+   },
+   "categories": {
+    "spam": "Fuentes de spam",
+    "attacks": "Ataques y fuerza bruta",
+    "infected": "Dispositivos infectados y proxies abiertos",
+    "ranges": "Redes con muchas IP listadas",
+    "tor": "Nodos de salida de Tor"
+   },
+   "spamhaus": {
+    "sbl": "SBL: fuente de spam",
+    "css": "CSS: remitente de correo con baja reputación",
+    "xbl": "XBL: dispositivo infectado o explotado",
+    "pbl": "PBL: rango de usuarios finales que no debería enviar correo directamente",
+    "drop": "DROP: red secuestrada o delictiva"
+   },
+   "spamhausRefused": "Spamhaus rechaza las consultas desde servidores en la nube.",
+   "open": "Consultar en la web de la lista",
+   "again": "Volver a comprobar",
+   "errors": {
+    "invalid": "Introduce una dirección IPv4 pública o un nombre de host.",
+    "ipv6": "Estas listas negras solo cubren IPv4. Introduce una dirección IPv4.",
+    "notFound": "Ese nombre de host no tiene dirección IPv4.",
+    "private": "Las direcciones privadas y reservadas nunca figuran en las listas negras públicas.",
+    "rateLimited": "Demasiadas comprobaciones desde tu dirección. Espera un minuto y vuelve a intentarlo.",
+    "failed": "La comprobación ha fallado. Vuelve a intentarlo."
+   }
+  },
+  "fingerprint": {
+   "running": "Leyendo tu navegador…",
+   "summaryOk": "Tu navegador parece coherente con tu dirección IP",
+   "summaryWarn": "Cosas poco habituales para tu dirección IP: {count}",
+   "summaryBad": "Incoherencias claras que una web puede ver: {count}",
+   "ipLine": "Dirección IP {ip} · {place}",
+   "noGeo": "Ubicación desconocida",
+   "again": "Repetir",
+   "checks": {
+    "timezone": "Zona horaria",
+    "languages": "Idiomas",
+    "webrtc": "WebRTC",
+    "clientHints": "User agent y client hints",
+    "os": "Sistema operativo",
+    "automation": "Indicador de automatización",
+    "gpu": "Renderizador gráfico",
+    "screen": "Pantalla y ventana"
+   },
+   "results": {
+    "tzMatch": "Navegador: {browser} · Ubicación de la IP: {ip}",
+    "tzOffset": "Navegador: {browser} · Ubicación de la IP: {ip} (misma hora)",
+    "tzMismatch": "Navegador: {browser} · Ubicación de la IP: {ip} — la hora es distinta",
+    "tzUnknown": "Navegador: {browser} · la ubicación de la IP no tiene zona horaria",
+    "langMatch": "{langs}: encaja con {country}",
+    "langOther": "{langs}: poco habitual en {country}, aunque no demuestra nada",
+    "langUnknown": "{langs}",
+    "rtcNone": "No se expone ninguna dirección: WebRTC está desactivado o bloqueado",
+    "rtcSame": "Muestra {ips}: la misma dirección que ve esta página",
+    "rtcLocal": "Solo muestra direcciones locales ({ips})",
+    "rtcLeak": "Muestra {ips}: una dirección distinta de la que ve esta página",
+    "chMatch": "Los client hints concuerdan con el user agent ({brand} {version})",
+    "chMismatch": "El user agent dice {ua}, los client hints dicen {ch}",
+    "chMissing": "Este navegador no envía client hints",
+    "chSpoofed": "El user agent dice {ua}, pero el navegador tiene client hints exclusivos de Chromium",
+    "osMatch": "{os} tanto en el user agent como en la plataforma",
+    "osMismatch": "El user agent dice {ua}, la plataforma dice {platform}",
+    "webdriverOn": "navigator.webdriver es true: el navegador está controlado por software de automatización",
+    "webdriverOff": "navigator.webdriver es false",
+    "gpuHardware": "{renderer}",
+    "gpuSoftware": "{renderer}: renderizado por software, típico de servidores y navegadores headless",
+    "gpuHidden": "El navegador oculta su tarjeta gráfica",
+    "screenOk": "Pantalla {screen}, ventana {window}",
+    "screenOdd": "Pantalla {screen}, ventana {window}: la ventana es más grande que la pantalla",
+    "screenHeadless": "Pantalla {screen}: el antiguo tamaño por defecto de Chrome headless"
+   },
+   "moreTitle": "Todo lo demás que tu navegador cuenta a las webs",
+   "more": {
+    "userAgent": "User agent",
+    "platform": "Plataforma",
+    "cores": "Núcleos de CPU",
+    "memory": "Memoria del dispositivo",
+    "touch": "Puntos táctiles",
+    "colorDepth": "Profundidad de color",
+    "pixelRatio": "Relación de píxeles",
+    "cookies": "Cookies",
+    "doNotTrack": "Do Not Track",
+    "gpc": "Global Privacy Control",
+    "canvas": "Huella de canvas",
+    "fonts": "Fuentes instaladas detectadas"
+   },
+   "on": "Activado",
+   "off": "Desactivado",
+   "notSent": "No se envía",
+   "memoryValue": "{n} GB o más",
+   "private": "Las comprobaciones se ejecutan en tu navegador. Solo la consulta de la IP pasa por nuestro servidor y no se guarda nada."
+  },
+  "bandwidth": {
+   "requests": "Peticiones",
+   "perDay": "al día",
+   "perMonth": "al mes",
+   "size": "Transferencia media por petición",
+   "retries": "Peticiones reintentadas o fallidas",
+   "presetsLabel": "Tamaños habituales:",
+   "presets": {
+    "api": "API JSON",
+    "html": "Página HTML",
+    "blocked": "Navegador, sin imágenes",
+    "full": "Página completa en navegador"
+   },
+   "results": {
+    "perRequest": "Por petición, con reintentos",
+    "day": "Al día",
+    "month": "Al mes (30 días)",
+    "requestsPerGb": "Peticiones por GB"
+   },
+   "costTitle": "Coste mensual en cada plan de BuyProxy",
+   "columns": {
+    "plan": "Plan",
+    "price": "Precio por GB",
+    "cost": "Al mes"
+   },
+   "units": "Aquí GB significa 1.000 MB, como lo facturan los proveedores de proxies.",
+   "buy": "Ver plan"
+  },
+  "dnsLookup": {
+   "placeholder": "example.com, o una dirección IP para su nombre PTR",
+   "button": "Consultar",
+   "resolver": "Resolvedor",
+   "resolvers": {
+    "cloudflare": "Cloudflare 1.1.1.1",
+    "google": "Google 8.8.8.8",
+    "both": "Comparar ambos"
+   },
+   "examples": "Prueba:",
+   "columns": {
+    "type": "Tipo",
+    "name": "Nombre",
+    "ttl": "TTL",
+    "value": "Valor"
+   },
+   "noRecords": "Sin registros {type}",
+   "dnssecOn": "DNSSEC: firmado y validado",
+   "dnssecOff": "DNSSEC: sin firmar",
+   "agree": "Ambos resolvedores devuelven los mismos registros",
+   "differ": "Los resolvedores no coinciden en: {types}",
+   "onlyIn": "Solo en {resolver}",
+   "ttlUnits": {
+    "s": "{n} s",
+    "min": "{n} min",
+    "h": "{n} h",
+    "d": "{n} d"
+   },
+   "errors": {
+    "invalid": "Introduce un nombre de dominio como example.com, o una dirección IP.",
+    "nxdomain": "Este dominio no existe (NXDOMAIN).",
+    "servfail": "El resolvedor no pudo obtener respuesta (SERVFAIL). Puede que los servidores DNS del dominio estén caídos o mal configurados.",
+    "rateLimited": "Demasiadas consultas desde tu dirección. Espera un minuto y vuelve a intentarlo.",
+    "failed": "La consulta ha fallado. Vuelve a intentarlo."
+   }
+  },
+  "formatConverter": {
+   "input": "Tus proxies",
+   "inputPlaceholder": "Un proxy por línea, en cualquier formato:\n203.0.113.7:8080:user:pass\nuser:pass@203.0.113.8:8080\nsocks5://user:pass@gw.example.com:1080",
+   "loadExample": "Cargar un ejemplo",
+   "clear": "Borrar",
+   "output": "Formato de salida",
+   "formats": {
+    "host:port:user:pass": "host:port:user:pass",
+    "user:pass@host:port": "user:pass@host:port",
+    "user:pass:host:port": "user:pass:host:port",
+    "host:port@user:pass": "host:port@user:pass",
+    "url": "URL (scheme://user:pass@host:port)",
+    "host:port": "host:port (sin credenciales)",
+    "csv": "CSV",
+    "json": "JSON"
+   },
+   "scheme": "Protocolo",
+   "keepScheme": "Como en la entrada (http si no hay)",
+   "dedupe": "Eliminar duplicados",
+   "copy": "Copiar",
+   "copied": "Copiado",
+   "download": "Descargar",
+   "result": "Resultado",
+   "stats": {
+    "proxies": "Proxies: {n}",
+    "duplicates": "Duplicados eliminados: {n}",
+    "ambiguous": "Líneas que admiten dos lecturas: {n}; las hemos leído como host:port:user:pass",
+    "skipped": "Líneas omitidas: {n}"
+   },
+   "problems": {
+    "noPort": "no se encontró ningún puerto",
+    "bad": "no se pudo leer esta línea"
+   },
+   "lineProblem": "Línea {line}: {problem}",
+   "colonWarning": "Credenciales que contienen dos puntos: {n}. Un formato separado por dos puntos no puede representarlas. Elige URL o user:pass@host:port.",
+   "empty": "La lista convertida aparece aquí.",
+   "private": "Se convierte en tu navegador. Tu lista nunca se sube."
+  },
+  "subnet": {
+   "placeholder": "192.168.1.0/24, 10.0.0.5 255.255.255.0 o 2001:db8::/48",
+   "examples": "Prueba:",
+   "fields": {
+    "network": "Dirección de red",
+    "broadcast": "Dirección de broadcast",
+    "last": "Última dirección",
+    "firstUsable": "Primera utilizable",
+    "lastUsable": "Última utilizable",
+    "total": "Direcciones totales",
+    "usable": "Hosts utilizables",
+    "mask": "Máscara de subred",
+    "wildcard": "Máscara wildcard",
+    "binary": "Máscara en binario",
+    "prefix": "Longitud del prefijo",
+    "type": "Tipo de dirección",
+    "reverse": "Zona DNS inversa",
+    "expanded": "Forma expandida"
+   },
+   "types": {
+    "private": "Privada (RFC 1918)",
+    "cgnat": "Carrier-grade NAT (RFC 6598)",
+    "loopback": "Loopback",
+    "linkLocal": "Link-local",
+    "documentation": "Solo documentación",
+    "multicast": "Multicast",
+    "reserved": "Reservada",
+    "public": "Pública",
+    "uniqueLocal": "Local única (fc00::/7)",
+    "unspecified": "No especificada",
+    "mapped": "IPv6 mapeada a IPv4",
+    "benchmark": "Pruebas de rendimiento (RFC 2544)",
+    "thisNetwork": "«Esta red» (0.0.0.0/8)"
+   },
+   "notes": {
+    "defaulted": "No se indicó prefijo, así que este es el /{prefix} que contiene la dirección.",
+    "hostBits": "{address} está dentro de este bloque; la dirección de red es {network}.",
+    "p31": "/31: las dos direcciones son utilizables en un enlace punto a punto (RFC 3021).",
+    "p32": "/32: una sola dirección."
+   },
+   "errors": {
+    "invalid": "Introduce una dirección IPv4 o IPv6, con o sin prefijo o máscara.",
+    "mask": "Esa máscara no es válida: sus bits a 1 deben ser contiguos, como en 255.255.255.0.",
+    "prefix": "El prefijo es demasiado largo para esta familia de direcciones."
+   },
+   "split": "Dividir en",
+   "splitShowing": "Mostrando las primeras {shown} de {count} subredes",
+   "splitCount": "{count} subredes de {size} direcciones",
+   "columns": {
+    "subnet": "Subred",
+    "range": "Rango",
+    "hosts": "Hosts utilizables"
+   },
+   "rangeTitle": "De rango a CIDR",
+   "rangeStart": "Primera dirección",
+   "rangeEnd": "Última dirección",
+   "rangeResult": "Bloques CIDR que cubren exactamente este rango: {count}",
+   "rangeError": "Introduce dos direcciones de la misma familia, la menor primero."
+  }
+ }
+}

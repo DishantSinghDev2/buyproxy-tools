@@ -13,7 +13,7 @@ interface ParsedUA {
   isBot: boolean
 }
 
-interface UAData {
+export interface UAData {
   ua: string
   parsed: ParsedUA
   headers: Record<string, string>
@@ -36,20 +36,22 @@ function localValue(t: UserAgentStrings, value: string): string {
   return (t.values as Record<string, string>)[value] ?? value
 }
 
-export default function UserAgentTool({ t = USER_AGENT }: { t?: UserAgentStrings }) {
-  const [data, setData] = useState<UAData | null>(null)
-  const [loading, setLoading] = useState(true)
+/** `initial` is the visitor's own result, read by the server from the page request, so it is in the HTML. */
+export default function UserAgentTool({ t = USER_AGENT, initial }: { t?: UserAgentStrings; initial?: UAData }) {
+  const [data, setData] = useState<UAData | null>(initial ?? null)
+  const [loading, setLoading] = useState(!initial)
   const [customUA, setCustomUA] = useState('')
   const [customParsed, setCustomParsed] = useState<ParsedUA | null>(null)
   const [copied, setCopied] = useState(false)
   const [tab, setTab] = useState<'browser' | 'headers'>('browser')
 
   useEffect(() => {
+    if (initial) return
     getJson<UAData>('/api/user-agent')
       .then(setData)
       .catch(() => setData(null))
       .finally(() => setLoading(false))
-  }, [])
+  }, [initial])
 
   const parseCustom = async () => {
     if (!customUA.trim()) return

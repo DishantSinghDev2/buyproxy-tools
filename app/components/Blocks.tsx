@@ -1,7 +1,10 @@
-import type { Block } from '../../../i18n/content'
-import { chipStyle, tint } from '../../../lib/tint'
+import type { Block } from '../i18n/content'
+import { chipStyle, tint } from '../lib/tint'
 
 const RISK_COLOR = { critical: 'var(--bad)', high: 'var(--warn)', medium: 'var(--brand-ink)' }
+
+/** How <strong>, <code> and links look inside text from the content files. */
+const RICH = '[&_strong]:text-ink [&_strong]:font-semibold [&_code]:text-brand-ink [&_code]:break-words [&_a]:text-brand-ink [&_a]:underline'
 
 /** Text from content/<lang>/ui.json that may hold <strong>, <code> and links. */
 export function Html({ html, className }: { html: string; className: string }) {
@@ -129,6 +132,49 @@ function Section({ block, first }: { block: Block; first: boolean }) {
               <p className="text-xs text-ink-2">{desc}</p>
             </div>
           ))}
+        </div>
+      )
+    case 'h3':
+      return <h3 className="text-base font-semibold text-ink mb-3 mt-6">{block.text}</h3>
+    case 'list':
+      return (
+        <ul className="space-y-2 mb-6 text-sm text-ink-2 leading-relaxed">
+          {block.items.map(item => (
+            <li key={item} className="flex gap-2">
+              <span className="text-brand-ink flex-shrink-0 rtl:-scale-x-100">›</span>
+              <span className={RICH} dangerouslySetInnerHTML={{ __html: item }} />
+            </li>
+          ))}
+        </ul>
+      )
+    case 'table':
+      return (
+        <div className="mb-6 overflow-x-auto rounded-xl border border-line">
+          <table className="w-full text-sm text-start">
+            <thead className="bg-muted">
+              <tr>
+                {block.head.map((h, i) => (
+                  <th key={i} scope="col" className="px-3 py-2 text-xs font-semibold text-ink text-start align-bottom">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {block.rows.map((row, r) => (
+                <tr key={r} className="border-t border-line align-top">
+                  {row.map((cell, c) => c === 0
+                    ? <th key={c} scope="row" className={`px-3 py-2 text-xs font-medium text-ink text-start ${RICH}`} dangerouslySetInnerHTML={{ __html: cell }} />
+                    : <td key={c} className={`px-3 py-2 text-xs text-ink-2 leading-relaxed ${RICH}`} dangerouslySetInnerHTML={{ __html: cell }} />)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )
+    case 'code':
+      return (
+        <div className="mb-6">
+          {block.label && <p className="text-xs text-ink-3 mb-1.5">{block.label}</p>}
+          <pre dir="ltr" className="bg-muted border border-line rounded-xl p-4 font-mono text-xs text-ink-2 overflow-x-auto whitespace-pre">{block.code}</pre>
         </div>
       )
     case 'speeds':

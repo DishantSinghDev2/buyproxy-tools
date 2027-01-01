@@ -30,7 +30,7 @@ const nextConfig: NextConfig = {
       // API answers are data for the tool pages. robots.txt lets Google fetch some of them to render those pages,
       // and this keeps them out of search results.
       { source: '/api/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] },
-      ...['my-ip', 'ip-lookup', 'dns-check', 'proxy-judge', 'user-agent'].map(route => ({
+      ...['my-ip', 'ip-lookup', 'dns-check', 'proxy-judge', 'user-agent', 'blacklist-check', 'dns-lookup'].map(route => ({
         source: `/api/${route}`,
         headers: [{ key: 'Cache-Control', value: 'private, no-store' }],
       })),

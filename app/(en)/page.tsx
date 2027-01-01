@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import ProductGrid from '../components/ProductGrid'
+import { NEW_TOOL_ICONS, NEW_TOOL_SLUGS } from '../i18n/chrome-strings'
+import { MORE_EN } from '../i18n/content'
 import { FACTS, buyproxyUrl, siteUrl } from '../lib/site'
 
 export const metadata: Metadata = {
@@ -76,6 +78,13 @@ const TOOLS = [
     icon: '🚀',
     keywords: ['bandwidth', 'speed', 'Mbps'],
   },
+  // The tools added in January 2027; their text is in content/en/tools-more.json.
+  ...NEW_TOOL_SLUGS.map(slug => ({
+    ...MORE_EN.home[slug],
+    href: `/tools/${slug}`,
+    status: 'live' as const,
+    icon: NEW_TOOL_ICONS[slug],
+  })),
 ]
 
 export default function HomePage() {

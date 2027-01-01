@@ -1,0 +1,2466 @@
+{
+ "toolLinks": {
+  "socks5-generator": "Tạo config SOCKS5",
+  "blacklist-checker": "Check IP blacklist",
+  "browser-fingerprint": "Browser fingerprint",
+  "bandwidth-calculator": "Tính băng thông",
+  "dns-lookup": "Tra cứu DNS",
+  "proxy-format-converter": "Đổi định dạng proxy",
+  "subnet-calculator": "Tính subnet"
+ },
+ "home": {
+  "socks5-generator": {
+   "name": "Tạo cấu hình SOCKS5",
+   "description": "Biến proxy SOCKS5 thành cấu hình chạy được cho curl, Python, Node.js, Go, Git và proxychains, phân giải DNS tại đầu ra.",
+   "keywords": [
+    "curl",
+    "Python",
+    "socks5h"
+   ]
+  },
+  "blacklist-checker": {
+   "name": "Check IP blacklist",
+   "description": "Kiểm tra IP hoặc máy chủ mail trên 17 DNS blocklist, gồm Spamhaus, SpamCop, Barracuda và UCEPROTECT.",
+   "keywords": [
+    "DNSBL",
+    "spam",
+    "email"
+   ]
+  },
+  "browser-fingerprint": {
+   "name": "Test browser fingerprint",
+   "description": "Xem múi giờ, ngôn ngữ, WebRTC và user agent có khớp với IP không — chính những chỗ lệch làm lộ proxy.",
+   "keywords": [
+    "múi giờ",
+    "WebRTC",
+    "anti-bot"
+   ]
+  },
+  "bandwidth-calculator": {
+   "name": "Tính băng thông proxy",
+   "description": "Ước tính số GB một tác vụ scraping dùng mỗi ngày và mỗi tháng, cùng chi phí trên từng loại proxy.",
+   "keywords": [
+    "GB",
+    "chi phí",
+    "scraping"
+   ]
+  },
+  "dns-lookup": {
+   "name": "Tra cứu DNS",
+   "description": "Xem bản ghi A, AAAA, CNAME, MX, NS, TXT, SOA, CAA và HTTPS của tên miền kèm TTL, hoặc tên đứng sau một IP.",
+   "keywords": [
+    "MX",
+    "TXT",
+    "PTR"
+   ]
+  },
+  "proxy-format-converter": {
+   "name": "Đổi định dạng proxy",
+   "description": "Chuyển danh sách proxy giữa host:port:user:pass, user:pass@host:port, URL, CSV và JSON — trộn nhiều định dạng cũng được.",
+   "keywords": [
+    "danh sách",
+    "định dạng",
+    "hàng loạt"
+   ]
+  },
+  "subnet-calculator": {
+   "name": "Tính subnet",
+   "description": "Network, broadcast, mask, dải host và kích thước của khối IPv4 hoặc IPv6 bất kỳ. Chia subnet hoặc đổi dải IP sang CIDR.",
+   "keywords": [
+    "CIDR",
+    "IPv6",
+    "mask"
+   ]
+  }
+ },
+ "toolPages": {
+  "socks5-generator": {
+   "title": "Tạo cấu hình proxy SOCKS5 cho curl, Python, Node.js, Go",
+   "description": "Dán proxy SOCKS5 hoặc điền thông tin để lấy cấu hình cho curl, Python, Node.js, Go, Git, proxychains và shell. Chạy ngay trong trình duyệt.",
+   "keywords": [
+    "cấu hình proxy socks5",
+    "cách dùng proxy socks5",
+    "curl socks5",
+    "socks5h",
+    "python requests socks5",
+    "tạo proxy string socks5",
+    "cấu hình proxychains",
+    "git proxy socks5"
+   ],
+   "ogTitle": "Tạo cấu hình SOCKS5 — BuyProxy Tools",
+   "ogDescription": "Cấu hình SOCKS5 dán là chạy cho curl, Python, Node.js, Go, Git và proxychains, phân giải DNS tại proxy.",
+   "crumb": "Tạo config SOCKS5",
+   "h1": "Tạo cấu hình SOCKS5",
+   "intro": "Dán một dòng proxy theo định dạng phổ biến bất kỳ, hoặc điền vào các ô, rồi sao chép cấu hình SOCKS5 làm sẵn cho curl, Python, Node.js, Go, Git, proxychains và shell. Mọi thứ được tạo ngay trong trình duyệt: thông tin đăng nhập bạn nhập không bao giờ rời khỏi trang này.",
+   "cta": {
+    "title": "Proxy dân cư hỗ trợ SOCKS5",
+    "detail": "IP nhà thật tại hơn 195 quốc gia · IP mới mỗi request hoặc phiên sticky · HTTP và SOCKS5",
+    "label": "Mua proxy dân cư"
+   },
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Công cụ này tạo ra những gì"
+    },
+    {
+     "type": "p",
+     "html": "Công cụ đọc host, port, username và password từ bất cứ thứ gì bạn dán vào — <code>host:port:user:pass</code>, <code>user:pass@host:port</code> hoặc URL <code>socks5://</code> đầy đủ — rồi viết lại cùng proxy đó cho những công cụ mà người ta thực sự gắn proxy vào: chuỗi kết nối, <strong>curl</strong>, <strong>Python requests</strong>, <strong>Node.js</strong>, <strong>Go</strong>, <strong>Git</strong>, <strong>proxychains</strong> và biến môi trường <code>ALL_PROXY</code>. Mỗi đoạn mã đều gửi truy vấn DNS qua proxy và chịu được mọi ký tự trong mật khẩu, đây là hai chỗ cấu hình viết tay hay sai nhất."
+    },
+    {
+     "type": "h2",
+     "text": "socks5:// hay socks5h:// — DNS được phân giải ở đâu"
+    },
+    {
+     "type": "p",
+     "html": "Với <code>socks5://</code>, nhiều client tự tra hostname trên máy của <strong>bạn</strong> rồi chỉ đưa địa chỉ IP cho proxy. Truy vấn đó đi tới DNS của chính nhà mạng bạn, nên lộ ra bạn truy cập trang nào, và CDN có thể trả về máy chủ gần bạn thay vì gần IP đầu ra — trang sẽ tải theo sai quốc gia. Với <code>socks5h://</code> (<code>--socks5-hostname</code> của curl), client chuyển hostname cho proxy và việc phân giải diễn ra ở đầu ra. Hãy dùng dạng DNS từ xa này bất cứ khi nào client hỗ trợ."
+    },
+    {
+     "type": "table",
+     "head": [
+      "Client",
+      "Phân giải DNS tại proxy bằng"
+     ],
+     "rows": [
+      [
+       "curl",
+       "<code>--socks5-hostname host:port</code> hoặc <code>-x socks5h://…</code>"
+      ],
+      [
+       "Python requests",
+       "<code>socks5h://</code> trong <code>proxies</code> (cần <code>pip install \"requests[socks]\"</code>)"
+      ],
+      [
+       "Node.js (socks-proxy-agent)",
+       "<code>socks5h://</code> trong URL của agent"
+      ],
+      [
+       "Git",
+       "<code>socks5h://</code> trong <code>http.proxy</code>"
+      ],
+      [
+       "Go (net/http)",
+       "<code>socks5://</code> — Go chuyển hostname cho proxy"
+      ],
+      [
+       "proxychains-ng",
+       "dòng <code>proxy_dns</code> trong <code>proxychains.conf</code>"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Vì sao mật khẩu có thể làm hỏng chuỗi kết nối"
+    },
+    {
+     "type": "p",
+     "html": "Mật khẩu proxy thường là chuỗi ngẫu nhiên, và chuỗi ngẫu nhiên hay chứa ký tự mang ý nghĩa riêng trong URL. Trong <code>user:pass@host:port</code>, một ký tự <code>@</code> hoặc <code>:</code> nằm trong mật khẩu khiến client tách dòng sai chỗ, và proxy báo lỗi xác thực cho một tài khoản thực ra hoàn toàn đúng. Công cụ này percent-encode username và password trong mọi URL và đặt chúng trong dấu nháy cho shell, nên ký tự nào cũng dùng được. Nếu bạn sao chép chuỗi sang nơi khác, hãy giữ nguyên dạng đã mã hóa."
+    },
+    {
+     "type": "table",
+     "head": [
+      "Ký tự",
+      "Trong URL thành"
+     ],
+     "rows": [
+      [
+       "<code>@</code>",
+       "<code>%40</code>"
+      ],
+      [
+       "<code>:</code>",
+       "<code>%3A</code>"
+      ],
+      [
+       "<code>/</code>",
+       "<code>%2F</code>"
+      ],
+      [
+       "<code>#</code>",
+       "<code>%23</code>"
+      ],
+      [
+       "<code>?</code>",
+       "<code>%3F</code>"
+      ],
+      [
+       "<code>%</code>",
+       "<code>%25</code>"
+      ],
+      [
+       "dấu cách",
+       "<code>%20</code>"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Proxy SOCKS5 hay HTTP?"
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "SOCKS5",
+      "Proxy HTTP(S)"
+     ],
+     "rows": [
+      [
+       "Lưu lượng chuyển được",
+       "Mọi kết nối TCP — web, SMTP, SSH, cơ sở dữ liệu; UDP chỉ khi nhà cung cấp hỗ trợ",
+       "HTTP, và HTTPS qua đường hầm <code>CONNECT</code>"
+      ],
+      [
+       "Đọc hoặc sửa header của bạn",
+       "Không bao giờ — chỉ chuyển tiếp byte",
+       "Có thể với HTTP thường; với HTTPS chỉ thấy dòng <code>CONNECT</code>"
+      ],
+      [
+       "Thêm Via hoặc X-Forwarded-For",
+       "Không",
+       "Một số proxy có thêm với HTTP thường"
+      ],
+      [
+       "Đăng nhập",
+       "Username và password (RFC 1929)",
+       "Header <code>Proxy-Authorization</code>"
+      ],
+      [
+       "Đăng nhập trong cài đặt trình duyệt",
+       "Cài đặt của Chrome và Firefox không lưu được tài khoản SOCKS5",
+       "Trình duyệt sẽ hỏi"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "html": "SOCKS5 phù hợp hơn cho mọi thứ không phải HTTP, và cho những công cụ bạn không muốn proxy đụng vào request. Với trình duyệt, cổng HTTP thường dễ hơn vì trình duyệt sẽ tự hỏi đăng nhập. Trước khi gắn proxy vào script, hãy chạy nó qua <a href=\"/tools/proxy-tester\">Check proxy</a> để chắc là proxy hoạt động và xem IP đầu ra."
+    },
+    {
+     "type": "h2",
+     "text": "Xử lý lỗi kết nối SOCKS5"
+    },
+    {
+     "type": "list",
+     "items": [
+      "<strong>Bị từ chối hoặc reset ngay lập tức</strong> — thường là sai port. Nhiều nhà cung cấp chạy SOCKS5 ở port khác với HTTP, và port HTTP sẽ đóng một handshake SOCKS mà nó không hiểu. Kiểm tra port bằng <a href=\"/tools/port-scanner\">Kiểm tra port</a>.",
+      "<strong>“No acceptable authentication methods”</strong> — máy chủ đòi đăng nhập mà bạn không gửi, hoặc chỉ nhận IP trong allowlist và IP của bạn không có trong đó.",
+      "<strong>curl báo user bị từ chối</strong> — sai username hoặc password, hoặc vẫn còn <code>@</code> hay <code>:</code> chưa được mã hóa.",
+      "<strong>“Missing dependencies for SOCKS support”</strong> trong Python — cài thêm gói: <code>pip install \"requests[socks]\"</code>.",
+      "<strong>Host unreachable</strong> — proxy kết nối được nhưng không tới được trang web. Với <code>socks5h</code>, đây cũng có thể là lỗi DNS ở đầu ra; thử đầu ra hoặc vị trí khác.",
+      "<strong>Chạy được trong curl nhưng không chạy trong trình duyệt</strong> — trình duyệt không gửi được tài khoản SOCKS5. Hãy dùng cổng HTTP, allowlist IP, hoặc tiện ích xử lý đăng nhập proxy."
+     ]
+    },
+    {
+     "type": "h3",
+     "text": "Mã phản hồi SOCKS5 (RFC 1928)"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Mã",
+      "Ý nghĩa"
+     ],
+     "rows": [
+      [
+       "<code>0x00</code>",
+       "Thành công"
+      ],
+      [
+       "<code>0x01</code>",
+       "Lỗi chung của máy chủ SOCKS"
+      ],
+      [
+       "<code>0x02</code>",
+       "Quy tắc không cho phép kết nối"
+      ],
+      [
+       "<code>0x03</code>",
+       "Không tới được mạng"
+      ],
+      [
+       "<code>0x04</code>",
+       "Không tới được host"
+      ],
+      [
+       "<code>0x05</code>",
+       "Đích từ chối kết nối"
+      ],
+      [
+       "<code>0x06</code>",
+       "Hết TTL"
+      ],
+      [
+       "<code>0x07</code>",
+       "Lệnh không được hỗ trợ (thường là UDP hoặc BIND)"
+      ],
+      [
+       "<code>0x08</code>",
+       "Loại địa chỉ không được hỗ trợ"
+      ]
+     ]
+    }
+   ],
+   "faq": [
+    {
+     "q": "Proxy SOCKS5 là gì?",
+     "a": "SOCKS5 là giao thức proxy (RFC 1928) chuyển tiếp mọi kết nối TCP, và tùy chọn cả UDP, giữa thiết bị của bạn và máy chủ. Khác với proxy HTTP, nó không đọc hay viết lại lưu lượng; nó mở kết nối bạn yêu cầu và chuyển byte theo cả hai chiều."
+    },
+    {
+     "q": "socks5 và socks5h khác nhau thế nào?",
+     "a": "Cả hai dùng cùng giao thức SOCKS5. Với socks5h, client gửi hostname cho proxy và proxy phân giải ở đầu ra; với socks5, nhiều client phân giải tên trên máy trước. socks5h tránh rò rỉ DNS và nhận câu trả lời DNS theo vị trí của đầu ra."
+    },
+    {
+     "q": "Thông tin đăng nhập proxy của tôi có bị gửi đi đâu không?",
+     "a": "Không. Các đoạn mã được tạo trong trình duyệt bằng JavaScript; trang này không gửi request nào kèm host, username hay password của bạn. Bạn có thể ngắt mạng sau khi trang tải xong và công cụ vẫn chạy."
+    },
+    {
+     "q": "SOCKS5 có mã hóa lưu lượng không?",
+     "a": "Không. SOCKS5 chuyển dữ liệu nguyên trạng, và username, password được gửi không mã hóa (RFC 1929). Lưu lượng chỉ riêng tư khi kết nối bên trong được mã hóa, như HTTPS hoặc SSH."
+    },
+    {
+     "q": "SOCKS5 dùng port nào?",
+     "a": "1080 là port đăng ký cho SOCKS, nhưng mỗi nhà cung cấp tự chọn. Hãy dùng port SOCKS5 mà nhà cung cấp liệt kê — thường khác với port HTTP trên cùng gateway."
+    },
+    {
+     "q": "Có dùng được proxy SOCKS5 có mật khẩu trong Chrome không?",
+     "a": "Không qua phần cài đặt: Chrome và Firefox không lưu được username và password SOCKS5. Hãy dùng cổng HTTP của nhà cung cấp, thêm IP của bạn vào allowlist để không cần đăng nhập, hoặc dùng tiện ích hay forwarder cục bộ lo phần đăng nhập."
+    }
+   ]
+  },
+  "blacklist-checker": {
+   "title": "Check IP blacklist — kiểm tra 17 DNS blocklist",
+   "description": "Kiểm tra IP hoặc máy chủ mail có nằm trong Spamhaus, SpamCop, Barracuda, UCEPROTECT và 13 DNS blocklist khác không, ý nghĩa từng mục và cách gỡ.",
+   "keywords": [
+    "check ip blacklist",
+    "kiểm tra ip blacklist",
+    "blacklist checker",
+    "check spamhaus",
+    "ip bị blacklist",
+    "kiểm tra mail server blacklist",
+    "dnsbl lookup",
+    "gỡ ip khỏi blacklist"
+   ],
+   "ogTitle": "Check IP blacklist — BuyProxy Tools",
+   "ogDescription": "Kiểm tra IP hoặc máy chủ mail trên 17 DNS blocklist, kèm ý nghĩa từng mục và cách xin gỡ.",
+   "crumb": "Check blacklist",
+   "h1": "Check IP blacklist",
+   "intro": "Nhập địa chỉ IPv4 hoặc hostname để xem nó có nằm trong 17 DNS blocklist (DNSBL) công khai không — nguồn spam, thiết bị nhiễm mã độc, kẻ tấn công brute force và Tor exit. Hãy kiểm tra máy chủ mail, VPS mới hoặc IP proxy trước khi đưa vào sử dụng.",
+   "cta": {
+    "title": "Cần IP chưa bị “cháy”?",
+    "detail": "IP dân cư từ kết nối gia đình thật · IP mới mỗi request hoặc phiên sticky · hơn 195 quốc gia",
+    "label": "Mua proxy dân cư"
+   },
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Tra cứu DNS blocklist hoạt động thế nào"
+    },
+    {
+     "type": "p",
+     "html": "DNSBL công bố danh sách của mình qua DNS. Để hỏi <code>203.0.113.7</code> có trong SpamCop không, máy chủ mail đảo ngược địa chỉ rồi tra <code>7.113.0.203.bl.spamcop.net</code>. Không có tên đó (NXDOMAIN) nghĩa là địa chỉ không bị liệt kê. Câu trả lời nằm trong <code>127.0.0.0/8</code> nghĩa là có, và con số cuối thường cho biết lý do. Công cụ này chạy đúng các truy vấn đó từ máy chủ của chúng tôi, mỗi danh sách một truy vấn, cùng lúc — y như máy chủ mail nhận làm khi thư của bạn đến (quy ước này được ghi trong RFC 5782)."
+    },
+    {
+     "type": "code",
+     "label": "Tự kiểm tra bằng tay",
+     "code": "$ dig +short 7.113.0.203.bl.spamcop.net\n(empty: not listed)\n\n$ dig +short 2.0.0.127.bl.spamcop.net\n127.0.0.2   (127.0.0.2 is the test address every list must flag)"
+    },
+    {
+     "type": "h2",
+     "text": "Các blocklist chúng tôi kiểm tra"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Danh sách",
+      "Vì sao một địa chỉ bị liệt kê"
+     ],
+     "rows": [
+      [
+       "Spamhaus ZEN",
+       "Một truy vấn cho bốn danh sách: SBL (nguồn spam đã biết), CSS (bên gửi uy tín thấp), XBL (thiết bị bị chiếm quyền hoặc nhiễm mã độc) và PBL (các dải không nên gửi mail trực tiếp, như kết nối gia đình)"
+      ],
+      [
+       "SpamCop",
+       "Spam do người nhận báo cáo; mục tự hết hạn khoảng 24 giờ sau khi không còn báo cáo"
+      ],
+      [
+       "Barracuda (BRBL)",
+       "Thư bị coi là spam trên mạng lưới của Barracuda; được các email gateway Barracuda sử dụng"
+      ],
+      [
+       "PSBL",
+       "Passive Spam Block List: địa chỉ đã gửi thư vào bẫy spam của họ"
+      ],
+      [
+       "Mailspike",
+       "Điểm uy tín dựng từ một mạng lưới lớn các cảm biến thư"
+      ],
+      [
+       "UCEPROTECT Level 1",
+       "Một địa chỉ đơn lẻ dính bẫy spam; hết hạn sau vài ngày không vi phạm thêm"
+      ],
+      [
+       "UCEPROTECT Level 2",
+       "Cả dải cấp phát xung quanh, khi nhiều địa chỉ trong đó bị liệt kê"
+      ],
+      [
+       "UCEPROTECT Level 3",
+       "Cả một mạng (ASN), khi có rất nhiều địa chỉ trong đó bị liệt kê"
+      ],
+      [
+       "s5h.net",
+       "Địa chỉ dính bẫy spam và host có hành vi lạm dụng"
+      ],
+      [
+       "DroneBL",
+       "Máy botnet, open proxy và host bị lạm dụng do các mạng IRC báo cáo"
+      ],
+      [
+       "0spam",
+       "Nguồn spam do mạng lưới của họ báo cáo"
+      ],
+      [
+       "GBUdb Truncate",
+       "Địa chỉ mà thư gửi ra gần như luôn là spam theo thống kê chung của GBUdb"
+      ],
+      [
+       "blocklist.de",
+       "Kẻ tấn công do các máy chủ báo cáo: brute force SSH, mail, FTP và đăng nhập web"
+      ],
+      [
+       "InterServer RBL",
+       "Tấn công và spam ghi nhận trên mạng của một nhà cung cấp hosting"
+      ],
+      [
+       "JustSpam",
+       "Nguồn thư rơi vào bẫy spam của họ"
+      ],
+      [
+       "anonmails.de",
+       "Địa chỉ dính bẫy spam"
+      ],
+      [
+       "Tor exit list (dan.me.uk)",
+       "Địa chỉ là Tor exit relay — đây là sự thật về địa chỉ, không phải mục spam"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Đọc kết quả"
+    },
+    {
+     "type": "levels",
+     "items": [
+      {
+       "title": "Không bị liệt kê",
+       "desc": "Danh sách đã trả lời và địa chỉ không có trong đó.",
+       "color": "ok"
+      },
+      {
+       "title": "Không kiểm tra được",
+       "desc": "Danh sách không trả lời kịp, hoặc từ chối truy vấn của chúng tôi. Điều này không nói gì về địa chỉ.",
+       "color": "warn"
+      },
+      {
+       "title": "Bị liệt kê",
+       "desc": "Địa chỉ có trong danh sách. Máy chủ mail dùng danh sách này có thể từ chối thư của bạn hoặc đưa vào hộp spam.",
+       "color": "bad"
+      }
+     ]
+    },
+    {
+     "type": "p",
+     "html": "<strong>Về Spamhaus:</strong> Spamhaus từ chối truy vấn đến qua DNS công cộng hoặc DNS của nhà cung cấp cloud và trả về mã lỗi (<code>127.255.255.254</code>) thay vì kết quả. Máy chủ của chúng tôi chạy trong trung tâm dữ liệu cloud, nên Spamhaus ZEN có thể hiện là <em>Không kiểm tra được</em> — hãy dùng liên kết trong kết quả để kiểm tra địa chỉ trên trang của chính Spamhaus. Chúng tôi không bao giờ tính mã lỗi là bị liệt kê."
+    },
+    {
+     "type": "h2",
+     "text": "Bị liệt kê? Làm gì tiếp theo"
+    },
+    {
+     "type": "steps",
+     "items": [
+      {
+       "title": "Tìm nguyên nhân trước",
+       "desc": "Hộp thư bị hack, website bị xâm nhập đang gửi mail, mã độc trên thiết bị phía sau IP, open relay, hoặc danh sách gửi thư đầy địa chỉ cũ. Xin gỡ mà không sửa thì sẽ lại bị liệt kê."
+      },
+      {
+       "title": "Khắc phục",
+       "desc": "Đổi mật khẩu, gỡ mã độc, đóng relay, thêm SPF, DKIM và DMARC, làm sạch danh sách gửi. Nếu là mạng dùng chung, hãy báo cho chủ mạng."
+      },
+      {
+       "title": "Xin danh sách gỡ bạn ra",
+       "desc": "Dùng trang gỡ của chính danh sách đó. Nhiều danh sách (SpamCop, UCEPROTECT Level 1, blocklist.de) tự hết hạn khi vấn đề đã dừng. Bạn không bao giờ cần trả tiền cho bên thứ ba để được gỡ."
+      },
+      {
+       "title": "Kiểm tra lại",
+       "desc": "Chạy lại sau vài giờ. Máy chủ mail lưu cache câu trả lời DNS, nên việc gỡ có thể mất một lúc mới thấy ở mọi nơi."
+      }
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Blocklist và proxy"
+    },
+    {
+     "type": "p",
+     "html": "IP đầu ra bị liệt kê báo trước rắc rối không chỉ với email. Nhiều website và CDN đưa cùng dữ liệu uy tín đó vào hệ thống chống bot, nên địa chỉ bị liệt kê gặp nhiều CAPTCHA, bị chặn và bị yêu cầu xác minh đăng nhập hơn. Dải datacenter rất dễ dính — UCEPROTECT Level 3 có thể bao trùm cả một mạng hosting — còn địa chỉ dân cư thường chỉ xuất hiện trong Spamhaus PBL, vốn chỉ cho biết địa chỉ thuộc người dùng gia đình và chỉ ảnh hưởng khi gửi mail trực tiếp. Để xem ai sở hữu một địa chỉ, dùng <a href=\"/tools/ip-lookup\">Tra cứu IP</a>; để kiểm tra địa chỉ bạn đang dùng, bắt đầu với <a href=\"/tools/my-ip\">IP của tôi</a>."
+    }
+   ],
+   "faq": [
+    {
+     "q": "IP blacklist là gì?",
+     "a": "Là danh sách các địa chỉ IP từng gửi spam, tấn công máy chủ hoặc có hành vi lạm dụng khác, được công bố để máy chủ mail và tường lửa từ chối chúng. Phần lớn là DNS blocklist (DNSBL) mà ai cũng truy vấn được qua DNS."
+    },
+    {
+     "q": "Vì sao IP nhà tôi nằm trong Spamhaus PBL?",
+     "a": "Policy Block List chứa các dải địa chỉ mà theo chính sách của chủ sở hữu thì không nên gửi mail thẳng tới máy chủ mail khác — chủ yếu là kết nối gia đình và di động. Đây không phải lời buộc tội. Hãy gửi mail qua máy chủ mail của nhà cung cấp thì mục này không ảnh hưởng gì."
+    },
+    {
+     "q": "Vì sao một danh sách hiện “Không kiểm tra được”?",
+     "a": "Danh sách không trả lời trong vài giây, hoặc từ chối truy vấn. Riêng Spamhaus từ chối truy vấn đến qua DNS cloud và DNS công cộng. Điều đó không nói gì về địa chỉ; hãy kiểm tra trên website của danh sách đó."
+    },
+    {
+     "q": "IP bị blacklist trong bao lâu?",
+     "a": "Tùy danh sách. Mục của SpamCop hết hạn khoảng một ngày sau khi hết báo cáo, UCEPROTECT Level 1 sau vài ngày không vi phạm thêm, còn Spamhaus SBL giữ đến khi vấn đề được sửa và bạn yêu cầu gỡ."
+    },
+    {
+     "q": "Có kiểm tra được địa chỉ IPv6 không?",
+     "a": "Chưa. Phần lớn DNS blocklist chỉ bao phủ IPv4, nên công cụ này nhận địa chỉ IPv4 và hostname có địa chỉ IPv4."
+    },
+    {
+     "q": "Bị blacklist có ảnh hưởng đến lướt web không?",
+     "a": "Chủ yếu ảnh hưởng email, nhưng nhiều website và dịch vụ chống bot dùng cùng dữ liệu uy tín, nên địa chỉ bị liệt kê cũng có thể gặp nhiều CAPTCHA và bị chặn hơn khi lướt web."
+    }
+   ]
+  },
+  "browser-fingerprint": {
+   "title": "Test browser fingerprint — trình duyệt có khớp IP?",
+   "description": "Kiểm tra múi giờ, ngôn ngữ, WebRTC, user agent và màn hình có khớp với địa chỉ IP không — những chỗ lệch làm lộ proxy hoặc VPN.",
+   "keywords": [
+    "check fingerprint trình duyệt",
+    "test browser fingerprint",
+    "browser fingerprint là gì",
+    "check fingerprint",
+    "múi giờ không khớp ip",
+    "webrtc leak",
+    "navigator.webdriver",
+    "kiểm tra antidetect"
+   ],
+   "ogTitle": "Test browser fingerprint — BuyProxy Tools",
+   "ogDescription": "Xem trình duyệt cho website biết những gì và có khớp với quốc gia, múi giờ, ngôn ngữ của IP không.",
+   "crumb": "Browser fingerprint",
+   "h1": "Test browser fingerprint",
+   "intro": "Xem trình duyệt của bạn cho mọi website biết những gì — múi giờ, ngôn ngữ, màn hình, card đồ họa, user agent, client hints và WebRTC — và chúng có hợp với địa chỉ IP bạn đang dùng không. Những chỗ lệch này chính là thứ hệ thống chống bot tìm kiếm khi bạn duyệt web qua proxy hoặc VPN.",
+   "cta": {
+    "title": "Proxy hợp với trình duyệt thật",
+    "detail": "IP dân cư từ kết nối gia đình thật · chọn quốc gia và thành phố · phiên sticky",
+    "label": "Mua proxy dân cư"
+   },
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Bài test này so sánh những gì"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Mục kiểm tra",
+      "So với",
+      "Vì sao quan trọng"
+     ],
+     "rows": [
+      [
+       "Múi giờ (API <code>Intl</code>)",
+       "Múi giờ tại vị trí IP",
+       "Dấu hiệu lộ phổ biến nhất: IP Mỹ mà đồng hồ trình duyệt đặt theo Ấn Độ hoặc Đức"
+      ],
+      [
+       "Ngôn ngữ",
+       "Quốc gia của IP",
+       "IP ở Brazil chỉ có tiếng Anh là bất thường, dù không chứng minh điều gì"
+      ],
+      [
+       "WebRTC",
+       "IP dùng để tải trang này",
+       "WebRTC có thể làm lộ địa chỉ thật phía sau proxy"
+      ],
+      [
+       "User agent và client hints",
+       "Lẫn nhau",
+       "Chỉ đổi chuỗi user agent thì <code>Sec-CH-UA</code> vẫn nói thật"
+      ],
+      [
+       "Hệ điều hành",
+       "Nền tảng JavaScript báo cáo",
+       "User agent Windows trên trình duyệt báo là Linux"
+      ],
+      [
+       "Cờ tự động hóa",
+       "—",
+       "<code>navigator.webdriver</code> là true trong trình duyệt do Selenium, Puppeteer hoặc Playwright điều khiển"
+      ],
+      [
+       "Trình dựng đồ họa",
+       "—",
+       "SwiftShader hoặc llvmpipe nghĩa là dựng hình bằng phần mềm, đặc trưng của máy chủ và headless browser"
+      ],
+      [
+       "Màn hình và cửa sổ",
+       "Lẫn nhau",
+       "Cửa sổ lớn hơn màn hình, hoặc kích thước mặc định cũ của headless là 800 × 600"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Browser fingerprint là gì"
+    },
+    {
+     "type": "p",
+     "html": "Ngoài cookie, website có thể nhận ra một trình duyệt bằng cách ghép nhiều chi tiết nhỏ về nó: phông chữ và card đồ họa, kích thước màn hình, múi giờ, ngôn ngữ, tính năng được cài và cách nó vẽ một hình ẩn. Không chi tiết nào tự nhận diện được bạn, nhưng gộp lại thì thường là duy nhất. Trong một nghiên cứu nổi tiếng năm 2010 cho EFF, Peter Eckersley thấy <strong>83,6%</strong> trình duyệt ông đo có fingerprint duy nhất. Vì fingerprint nằm ở trình duyệt, xóa cookie hay đổi IP không làm nó thay đổi."
+    },
+    {
+     "type": "h2",
+     "text": "Với proxy, nhất quán quan trọng hơn là không trùng lặp"
+    },
+    {
+     "type": "p",
+     "html": "Khi duyệt qua proxy, việc là duy nhất hiếm khi là vấn đề — <strong>không nhất quán</strong> mới là vấn đề. Hệ thống chống bot chấm điểm mức đáng tin của khách truy cập: một IP dân cư ở Chicago mà trình duyệt chạy giờ Moscow, ưu tiên tiếng Việt, báo user agent Windows với GPU của Linux và lộ một IP khác qua WebRTC thì không giống một người thật. Từng chỗ lệch riêng lẻ có thể lọt; gộp lại chúng kích hoạt CAPTCHA và bị chặn. Bài test hiển thị từng tín hiệu bên cạnh thông tin từ IP để bạn sửa những chỗ không khớp."
+    },
+    {
+     "type": "h2",
+     "text": "Cách sửa những chỗ lệch thường gặp"
+    },
+    {
+     "type": "list",
+     "items": [
+      "<strong>Múi giờ</strong> — đặt múi giờ hệ điều hành theo vị trí proxy, hoặc đặt theo từng browser context: <code>timezoneId</code> trong Playwright, <code>page.emulateTimezone()</code> trong Puppeteer.",
+      "<strong>Ngôn ngữ</strong> — đặt ngôn ngữ ưu tiên của trình duyệt, hoặc <code>locale</code> trong Playwright và cờ <code>--lang</code> trong Chrome, khớp với quốc gia bạn đang “xuất hiện”.",
+      "<strong>WebRTC</strong> — trong Firefox đặt <code>media.peerconnection.enabled</code> thành false; trong Chrome hoặc Edge dùng policy <code>WebRtcIPHandling</code> (tắt UDP không qua proxy) hoặc tiện ích làm việc tương tự. Sau đó kiểm tra bằng <a href=\"/tools/dns-leak\">Test DNS leak và WebRTC</a>.",
+      "<strong>User agent</strong> — đừng chỉ đổi chuỗi user agent. Chromium còn gửi client hints, và chúng vẫn báo trình duyệt thật. Hãy giả lập trọn một thiết bị, hoặc giữ user agent thật. So sánh cả hai bằng <a href=\"/tools/user-agent\">Kiểm tra user agent</a>.",
+      "<strong>Tự động hóa</strong> — <code>navigator.webdriver</code> do chính giao thức tự động hóa đặt. Nếu website khắt khe, hãy dùng profile trình duyệt thật, hoặc công cụ được làm để tránh cờ này.",
+      "<strong>Vị trí</strong> — chọn đầu ra proxy ở thành phố, quốc gia mà các cài đặt khác đang trỏ tới, thay vì chỉnh mọi cài đặt theo một đầu ra ngẫu nhiên."
+     ]
+    }
+   ],
+   "faq": [
+    {
+     "q": "Website có thấy IP thật của tôi qua WebRTC không?",
+     "a": "Có, nếu WebRTC không được định tuyến qua proxy hoặc VPN. Để thiết lập cuộc gọi, WebRTC hỏi máy chủ STUN địa chỉ public của bạn qua UDP, thứ mà nhiều proxy không chuyển, nên câu trả lời đến từ kết nối thật. Bài test này hiển thị các địa chỉ WebRTC báo bên cạnh địa chỉ trang này thấy."
+    },
+    {
+     "q": "VPN hoặc proxy có đổi browser fingerprint không?",
+     "a": "Không. Nó đổi địa chỉ IP mà website thấy, không đổi gì trong trình duyệt. Múi giờ, ngôn ngữ, màn hình, phông chữ và card đồ họa vẫn vậy — vì thế chúng có thể mâu thuẫn với vị trí của IP mới."
+    },
+    {
+     "q": "Có lưu lại gì không?",
+     "a": "Không. Việc kiểm tra chạy trong trình duyệt của bạn. Chỉ địa chỉ IP được tra, qua máy chủ của chúng tôi, để biết vị trí và múi giờ, và không có gì được lưu."
+    },
+    {
+     "q": "Sao múi giờ bị cảnh báo dù tôi không dùng proxy?",
+     "a": "Định vị IP đôi khi sai, nhất là với mạng di động và một số nhà mạng định tuyến khách hàng qua khu vực khác. Nếu vị trí IP sai thì múi giờ của nó cũng sai; bạn có thể xác nhận vị trí ở trang IP của tôi."
+    },
+    {
+     "q": "navigator.webdriver là gì?",
+     "a": "Là thuộc tính của trình duyệt, có giá trị true khi trình duyệt đang bị phần mềm tự động hóa điều khiển qua WebDriver hoặc giao thức DevTools. Website đọc nó để phát hiện bot, nên đây là một trong những thứ script chống bot kiểm tra đầu tiên."
+    },
+    {
+     "q": "Làm sao để trình duyệt khó bị lấy fingerprint hơn?",
+     "a": "Dùng trình duyệt khiến người dùng trông giống nhau, như Tor Browser, hoặc Firefox bật resistFingerprinting, và tránh tiện ích, phông chữ lạ. Hòa vào đám đông hiệu quả hơn là ngẫu nhiên hóa mọi giá trị."
+    }
+   ]
+  },
+  "bandwidth-calculator": {
+   "title": "Tính băng thông proxy — bạn cần bao nhiêu GB?",
+   "description": "Tính số GB scraping dùng từ số request, dung lượng trang và số lần thử lại, cùng chi phí với proxy dân cư, ISP, di động và datacenter.",
+   "keywords": [
+    "tính băng thông proxy",
+    "proxy dùng bao nhiêu gb",
+    "dung lượng proxy dân cư",
+    "băng thông scraping",
+    "tính chi phí proxy",
+    "giá proxy theo gb",
+    "proxy tính theo dung lượng",
+    "chi phí cào dữ liệu"
+   ],
+   "ogTitle": "Tính băng thông proxy — BuyProxy Tools",
+   "ogDescription": "Ước tính số GB scraping dùng mỗi ngày, mỗi tháng và chi phí trên từng loại proxy.",
+   "crumb": "Tính băng thông",
+   "h1": "Tính băng thông proxy",
+   "intro": "Proxy dân cư và di động tính tiền theo GB, nên dung lượng mỗi phản hồi đều đáng kể. Nhập số request, dung lượng mỗi request và tỷ lệ thử lại để xem số GB mỗi ngày, mỗi tháng — kèm giá trên từng gói BuyProxy.",
+   "cta": {
+    "title": "Chỉ trả tiền cho số GB bạn dùng",
+    "detail": "Proxy dân cư, ISP, di động và datacenter tính theo GB · so sánh mọi gói cạnh nhau",
+    "label": "Xem bảng giá"
+   },
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Lưu lượng proxy được tính thế nào"
+    },
+    {
+     "type": "p",
+     "html": "Proxy tính theo GB đo từng byte đi qua, theo cả hai chiều: dòng request, header và cookie, nội dung form hoặc JSON bạn gửi, phản hồi kèm header, và cả byte của những lần thử thất bại. Với HTTPS, proxy chuyển tiếp một đường hầm mã hóa, nên TLS handshake — gồm cả chuỗi chứng chỉ của website, thường vài kilobyte — cũng bị tính, một lần cho mỗi kết nối mới. Dùng lại kết nối bằng keep-alive giúp tiết kiệm phần này ở mọi request sau."
+    },
+    {
+     "type": "p",
+     "html": "Phản hồi thường được nén bằng gzip hoặc Brotli, và bạn trả tiền theo dung lượng đã nén. Để đo một trang thực tế, mở công cụ nhà phát triển của trình duyệt, vào tab Network, tải lại và đọc tổng <strong>transferred</strong> ở dưới cùng — không phải con số <em>resources</em> lớn hơn, đó là dung lượng sau khi giải nén."
+    },
+    {
+     "type": "h2",
+     "text": "Dung lượng truyền thường gặp"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Bạn tải gì",
+      "Dung lượng truyền thường gặp"
+     ],
+     "rows": [
+      [
+       "Phản hồi JSON từ API",
+       "2–50 KB"
+      ],
+      [
+       "HTML trang tìm kiếm hoặc sản phẩm, không kèm tài nguyên",
+       "30–250 KB"
+      ],
+      [
+       "Trang đầy đủ trên headless browser, tải mọi thứ",
+       "1–5 MB (trang web trung vị khoảng 2,3 MB trên di động, theo HTTP Archive)"
+      ],
+      [
+       "Cùng trang đó khi chặn ảnh, phông chữ và video",
+       "0,3–1,5 MB"
+      ],
+      [
+       "Trang có video nhúng tự phát",
+       "10 MB trở lên"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "html": "Các khoảng này lấy từ website thật, nhưng các trang có thể chênh nhau hơn mười lần. Hãy đo hai ba trang mục tiêu một lần rồi nhập con số đó vào máy tính."
+    },
+    {
+     "type": "h2",
+     "text": "Ví dụ cụ thể"
+    },
+    {
+     "type": "p",
+     "html": "Giả sử bạn tải <strong>100.000 trang sản phẩm mỗi ngày</strong> dạng HTML thuần, mỗi trang <strong>120 KB</strong>, và <strong>10%</strong> request phải thử lại. Vậy là 100.000 × 1,10 × 120 KB = 13,2 triệu KB, tức khoảng <strong>13,2 GB mỗi ngày</strong> và <strong>396 GB trong 30 ngày</strong>. Tải cùng các trang đó bằng headless browser với 2 MB mỗi trang thì thành 220 GB mỗi ngày — hơn 6,5 TB mỗi tháng. Gigabyte rẻ nhất là gigabyte bạn không bao giờ tải."
+    },
+    {
+     "type": "h2",
+     "text": "Tám cách dùng ít GB hơn"
+    },
+    {
+     "type": "list",
+     "items": [
+      "<strong>Chặn thứ không cần.</strong> Trong Playwright hoặc Puppeteer, hủy request ảnh, phông chữ, media và script bên thứ ba. Thường giảm hơn nửa dung lượng trang.",
+      "<strong>Dùng API của chính website.</strong> JSON mà trang dùng để nạp dữ liệu thường chỉ bằng một phần nhỏ trang đã dựng.",
+      "<strong>Yêu cầu nén.</strong> Gửi <code>Accept-Encoding: gzip, br</code>; nhiều thư viện HTTP mặc định không gửi.",
+      "<strong>Giữ kết nối mở.</strong> Keep-alive và HTTP/2 tiết kiệm TLS handshake ở mỗi request.",
+      "<strong>Dùng cache.</strong> Đừng tải lại trang không đổi; tận dụng sitemap, <code>ETag</code> hoặc <code>Last-Modified</code> nếu website hỗ trợ.",
+      "<strong>Thử lại có tính toán.</strong> Giãn thời gian khi gặp 429 và 403 thay vì thử lại ngay — request bị chặn vẫn tốn byte.",
+      "<strong>Chọn proxy theo mục tiêu.</strong> Dùng proxy datacenter hoặc ISP rẻ hơn cho website không cần IP dân cư, để dành lưu lượng dân cư cho những trang cần.",
+      "<strong>Tải ít đi.</strong> Lọc danh sách URL trước khi crawl; tham số phân trang, sắp xếp và theo dõi tạo ra trang trùng."
+     ]
+    },
+    {
+     "type": "p",
+     "html": "Máy tính dùng 1 GB = 1.000 MB = 1.000.000 KB. Một số dashboard tính theo đơn vị nhị phân (1 GB = 1.024 MB), khiến cùng lượng dữ liệu trông nhỏ hơn khoảng 7%; chênh lệch này hiếm khi làm đổi gói nên mua. Để xem kết nối của bạn chuyển lượng dữ liệu đó nhanh đến đâu, hãy thử <a href=\"/tools/speed-test\">Test tốc độ proxy</a>."
+    }
+   ],
+   "faq": [
+    {
+     "q": "Nhà cung cấp proxy có tính cả upload lẫn download không?",
+     "a": "Thường là cả hai. Mọi thứ đi qua proxy đều được đo — request bạn gửi và phản hồi bạn nhận. Với đa số tác vụ scraping, phản hồi lớn hơn nhiều nên download chiếm phần lớn."
+    },
+    {
+     "q": "Request thất bại có tốn băng thông không?",
+     "a": "Có. Trang bị chặn, trang lỗi, hay timeout sau khi đã nhận một phần phản hồi đều chuyển byte qua proxy. Vì vậy máy tính cộng thêm tỷ lệ thử lại của bạn."
+    },
+    {
+     "q": "Headless browser dùng bao nhiêu băng thông?",
+     "a": "Bằng một lượt truy cập bình thường: mọi ảnh, script, phông chữ và tracker đều tải. Thường 1–5 MB mỗi trang, so với 30–250 KB nếu chỉ lấy HTML. Chặn ảnh, phông chữ và media thường giảm được một nửa."
+    },
+    {
+     "q": "1 GB là 1.000 MB hay 1.024 MB?",
+     "a": "Máy tính này dùng 1.000 MB, theo định nghĩa thập phân. Một số nhà cung cấp tính 1.024 MB mỗi GB. Chênh lệch dưới 7,5% và hiếm khi làm đổi gói bạn cần, nhưng hãy xem dashboard của nhà cung cấp nếu bạn gần chạm giới hạn."
+    },
+    {
+     "q": "Tính theo GB hay theo IP rẻ hơn?",
+     "a": "Tính theo GB có lợi khi bạn cần nhiều IP khác nhau và xoay thường xuyên. Nếu bạn truyền nhiều dữ liệu qua vài địa chỉ cố định, proxy ISP tĩnh hoặc proxy riêng tính theo IP, thường kèm lưu lượng không giới hạn, sẽ rẻ hơn."
+    },
+    {
+     "q": "HTTPS có tốn băng thông hơn HTTP không?",
+     "a": "Hơn một chút. Mỗi kết nối mới thêm một TLS handshake vài kilobyte. Với keep-alive, chi phí đó chỉ trả một lần rồi chia đều cho mọi request trên kết nối."
+    }
+   ]
+  },
+  "dns-lookup": {
+   "title": "Tra cứu DNS — xem bản ghi A, AAAA, MX, TXT, NS, CNAME",
+   "description": "Xem mọi bản ghi DNS của tên miền — A, AAAA, CNAME, MX, NS, TXT, SOA, CAA, HTTPS — kèm TTL, qua DNS Cloudflare hoặc Google. Có tra ngược IP.",
+   "keywords": [
+    "tra cứu dns",
+    "kiểm tra dns",
+    "kiểm tra dns tên miền",
+    "check bản ghi mx",
+    "check bản ghi txt",
+    "dns lookup",
+    "nslookup online",
+    "tra cứu dns ngược"
+   ],
+   "ogTitle": "Tra cứu DNS — BuyProxy Tools",
+   "ogDescription": "Mọi bản ghi DNS phổ biến của tên miền kèm TTL, từ DNS Cloudflare hoặc Google — hoặc cả hai cạnh nhau.",
+   "crumb": "Tra cứu DNS",
+   "h1": "Tra cứu DNS",
+   "intro": "Nhập tên miền để xem mọi bản ghi DNS phổ biến — A, AAAA, CNAME, MX, NS, TXT, SOA, CAA và HTTPS — kèm TTL, đúng như DNS công cộng của Cloudflare hoặc Google trả về lúc này. So sánh hai bên cạnh nhau, hoặc nhập địa chỉ IP để xem tên tra ngược (PTR).",
+   "cta": {
+    "title": "Xem website như người ở nước khác",
+    "detail": "Proxy dân cư tại hơn 195 quốc gia · SOCKS5 phân giải DNS tại đầu ra · IP mới mỗi request",
+    "label": "Mua proxy dân cư"
+   },
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Ý nghĩa của từng loại bản ghi"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Loại",
+      "Chứa gì",
+      "Ví dụ"
+     ],
+     "rows": [
+      [
+       "A",
+       "Địa chỉ IPv4 của tên đó",
+       "<code>192.0.2.10</code>"
+      ],
+      [
+       "AAAA",
+       "Địa chỉ IPv6 của tên đó",
+       "<code>2001:db8::10</code>"
+      ],
+      [
+       "CNAME",
+       "Bí danh: tên này thực chất là một tên khác",
+       "<code>shop.example.com → stores.example.net</code>"
+      ],
+      [
+       "MX",
+       "Máy chủ mail, số nhỏ nhất được thử trước",
+       "<code>10 mx1.example.com</code>"
+      ],
+      [
+       "NS",
+       "Name server có thẩm quyền của tên miền",
+       "<code>ns1.example.com</code>"
+      ],
+      [
+       "TXT",
+       "Văn bản tự do — SPF, DMARC, khóa DKIM và mã xác minh website",
+       "<code>v=spf1 include:_spf.example.net ~all</code>"
+      ],
+      [
+       "SOA",
+       "Máy chủ chính của zone, email quản trị, số serial và các bộ hẹn giờ",
+       "<code>ns1.example.com hostmaster.example.com 2027010101 …</code>"
+      ],
+      [
+       "CAA",
+       "Tổ chức chứng thực nào được phép cấp chứng chỉ",
+       "<code>0 issue \"letsencrypt.org\"</code>"
+      ],
+      [
+       "HTTPS",
+       "Gợi ý kết nối: hỗ trợ HTTP/3, gợi ý IP, ClientHello mã hóa",
+       "<code>1 . alpn=\"h3,h2\"</code>"
+      ],
+      [
+       "PTR",
+       "DNS ngược: tên đứng sau một địa chỉ IP",
+       "<code>10.2.0.192.in-addr.arpa → host.example.com</code>"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Vì sao các DNS trả lời khác nhau"
+    },
+    {
+     "type": "p",
+     "html": "Resolver lưu cache mỗi câu trả lời trong khoảng thời gian <strong>TTL</strong> quy định. Khi bạn đổi một bản ghi, những resolver đã lưu bản cũ vẫn trả bản cũ đến khi hết thời gian đó — người ta gọi đây là <em>DNS propagation</em> (cập nhật DNS); thực ra không có gì lan truyền cả, chỉ là cache hết hạn. Website dùng CDN còn trả lời theo vị trí: Google Public DNS gửi một phần địa chỉ mạng của bạn cho name server của tên miền (EDNS Client Subnet), còn 1.1.1.1 của Cloudflare thì không, vì quyền riêng tư. Vì vậy hai bên có thể trả về IP khác nhau cho cùng một tên và đều đúng. Tùy chọn <strong>So sánh</strong> truy vấn cả hai và tô đậm chỗ khác biệt."
+    },
+    {
+     "type": "p",
+     "html": "Proxy cũng làm thay đổi nơi diễn ra truy vấn. Với proxy SOCKS5 và DNS từ xa (<code>socks5h</code>), tên được phân giải ở đầu ra, nên CDN đưa bạn tới máy chủ gần quốc gia đầu ra — xem <a href=\"/tools/socks5-generator\">Tạo cấu hình SOCKS5</a>. Nếu thay vào đó DNS của chính bạn được dùng, <a href=\"/tools/dns-leak\">Test DNS leak</a> sẽ cho thấy."
+    },
+    {
+     "type": "h2",
+     "text": "Kiểm tra bản ghi email: SPF, DKIM và DMARC"
+    },
+    {
+     "type": "list",
+     "items": [
+      "<strong>SPF</strong> là bản ghi TXT trên chính tên miền, bắt đầu bằng <code>v=spf1</code>. Mỗi tên miền chỉ được có một.",
+      "<strong>DMARC</strong> là bản ghi TXT tại <code>_dmarc.</code> đặt trước tên miền — tra <code>_dmarc.example.com</code> để xem.",
+      "Khóa <strong>DKIM</strong> nằm ở <code>selector._domainkey.example.com</code>. Selector nằm trong thẻ <code>s=</code> của header DKIM-Signature ở một email do tên miền gửi.",
+      "Từ tháng 2 năm 2024, Gmail và Yahoo yêu cầu bên gửi số lượng lớn phải công bố SPF, DKIM và DMARC, nên thiếu bản ghi sẽ ảnh hưởng tỷ lệ vào hộp thư."
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Đọc TTL"
+    },
+    {
+     "type": "p",
+     "html": "TTL tính bằng giây: <code>300</code> là năm phút, <code>86400</code> là một ngày. TTL bạn thấy ở đây lấy từ cache của resolver, nên giảm dần giữa các lần tra và đặt lại khi resolver lấy lại bản ghi. Trước khi chuyển website hoặc máy chủ mail, hãy hạ TTL xuống vài phút <strong>sớm hơn ít nhất một khoảng TTL cũ</strong> — việc hạ chỉ có tác dụng sau khi các cache giữ giá trị cũ, dài hơn, đã hết hạn."
+    }
+   ],
+   "faq": [
+    {
+     "q": "Tra cứu DNS là gì?",
+     "a": "Là hỏi Hệ thống tên miền (DNS) xem nó lưu gì cho một tên — địa chỉ IP, máy chủ mail, bản ghi văn bản, v.v. Trình duyệt làm việc này trước mỗi kết nối; công cụ này cho bạn thấy toàn bộ câu trả lời."
+    },
+    {
+     "q": "Vì sao bản ghi DNS mới của tôi chưa hiện?",
+     "a": "Resolver vẫn giữ câu trả lời cũ đến khi TTL hết. Tên mới thường hiện ngay, còn bản ghi đã sửa có thể mất đúng bằng TTL cũ. Nếu cần xác nhận thay đổi, hãy kiểm tra máy chủ có thẩm quyền (bản ghi NS)."
+    },
+    {
+     "q": "NXDOMAIN và “không có bản ghi” nghĩa là gì?",
+     "a": "NXDOMAIN nghĩa là tên đó hoàn toàn không tồn tại. Câu trả lời rỗng không kèm lỗi nghĩa là tên tồn tại nhưng không có bản ghi loại bạn hỏi — ví dụ tên miền có bản ghi A nhưng không có AAAA."
+    },
+    {
+     "q": "Nên dùng DNS nào, Cloudflare hay Google?",
+     "a": "Cả hai đều nhanh và công khai. Google chuyển một phần địa chỉ mạng cho name server nên câu trả lời CDN sát vị trí hơn; Cloudflare thì không, vì quyền riêng tư. Dùng So sánh để xem cả hai cùng lúc."
+    },
+    {
+     "q": "Cờ DNSSEC nghĩa là gì?",
+     "a": "Resolver đã kiểm tra chữ ký DNSSEC của bản ghi và chúng hợp lệ (cờ AD). Nếu tên miền dùng DNSSEC mà kiểm tra thất bại, resolver có xác thực sẽ trả lỗi thay vì câu trả lời."
+    },
+    {
+     "q": "Có tra được tên miền đằng sau một địa chỉ IP không?",
+     "a": "Được. Nhập IP và công cụ sẽ tra bản ghi PTR. Không phải địa chỉ nào cũng có, và tên do bên quản lý dải IP đặt, nên có thể không khớp với website được host ở đó."
+    }
+   ]
+  },
+  "proxy-format-converter": {
+   "title": "Đổi định dạng proxy — host:port:user:pass sang mọi dạng",
+   "description": "Chuyển danh sách proxy giữa host:port:user:pass, user:pass@host:port, URL, CSV và JSON. Nhận định dạng trộn và IPv6; chạy trong trình duyệt.",
+   "keywords": [
+    "đổi định dạng proxy",
+    "chuyển đổi proxy",
+    "host:port:user:pass",
+    "proxy format converter",
+    "user:pass@ip:port",
+    "định dạng proxy",
+    "lọc trùng proxy",
+    "chuyển proxy sang csv"
+   ],
+   "ogTitle": "Đổi định dạng proxy — BuyProxy Tools",
+   "ogDescription": "Chuyển danh sách proxy sang định dạng công cụ của bạn đọc được: host:port:user:pass, URL, CSV hoặc JSON.",
+   "crumb": "Đổi định dạng proxy",
+   "h1": "Công cụ đổi định dạng proxy",
+   "intro": "Dán proxy theo bất kỳ định dạng nào nhà cung cấp đưa cho bạn — trộn nhiều dạng cũng được — chọn định dạng mà scraper, trình duyệt hoặc bot cần, rồi sao chép hoặc tải kết quả về. Danh sách được chuyển đổi trong trình duyệt và không bao giờ bị tải lên.",
+   "cta": {
+    "title": "Một gateway, mọi định dạng",
+    "detail": "Proxy dân cư qua một gateway · HTTP và SOCKS5 · IP mới mỗi request hoặc phiên sticky",
+    "label": "Mua proxy dân cư"
+   },
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Các định dạng công cụ đọc và ghi"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Định dạng",
+      "Trông như",
+      "Nơi dùng"
+     ],
+     "rows": [
+      [
+       "host:port:user:pass",
+       "<code>gw.example.com:8000:alice:s3cret</code>",
+       "Phần lớn dashboard nhà cung cấp, nhiều bot và công cụ SEO"
+      ],
+      [
+       "user:pass@host:port",
+       "<code>alice:s3cret@gw.example.com:8000</code>",
+       "Tùy chọn <code>-x</code> của curl, nhiều thư viện và checker"
+      ],
+      [
+       "user:pass:host:port",
+       "<code>alice:s3cret:gw.example.com:8000</code>",
+       "Một số bot và công cụ quản lý tài khoản"
+      ],
+      [
+       "host:port@user:pass",
+       "<code>gw.example.com:8000@alice:s3cret</code>",
+       "Vài trình quản lý proxy"
+      ],
+      [
+       "URL",
+       "<code>http://alice:s3cret@gw.example.com:8000</code>",
+       "Python, Node.js, Go, Scrapy, biến môi trường"
+      ],
+      [
+       "host:port",
+       "<code>gw.example.com:8000</code>",
+       "Proxy xác thực theo IP của bạn (allowlist)"
+      ],
+      [
+       "CSV",
+       "<code>host,port,username,password</code>",
+       "Bảng tính và công cụ nhập hàng loạt"
+      ],
+      [
+       "JSON",
+       "<code>[{\"host\": …, \"port\": …}]</code>",
+       "Mã và file cấu hình của riêng bạn"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Cách đọc những dòng mơ hồ"
+    },
+    {
+     "type": "p",
+     "html": "Một dòng như <code>a:b:c:d</code> có thể là <code>host:port:user:pass</code> hoặc <code>user:pass:host:port</code>. Công cụ tìm phần là port — số nguyên từ 1 đến 65535 — đứng ngay sau thứ trông giống host: địa chỉ IPv4 hoặc IPv6, tên có dấu chấm, hoặc <code>localhost</code>. Phần còn lại là thông tin đăng nhập. Khi cả hai cách đọc đều được, chẳng hạn username là một con số, công cụ chọn <code>host:port:user:pass</code>, thứ tự mà đa số dashboard xuất ra, và đánh dấu dòng đó để bạn kiểm tra."
+    },
+    {
+     "type": "p",
+     "html": "Địa chỉ IPv6 vốn chứa dấu hai chấm, nên hãy viết trong ngoặc vuông — <code>[2001:db8::1]:8080:user:pass</code> — như URL yêu cầu. Công cụ giữ ngoặc vuông ở mọi chỗ định dạng đầu ra cần."
+    },
+    {
+     "type": "h2",
+     "text": "Mật khẩu có ký tự đặc biệt"
+    },
+    {
+     "type": "p",
+     "html": "Trong định dạng URL, các ký tự như <code>@</code>, <code>:</code>, <code>/</code>, <code>#</code>, <code>?</code> và <code>%</code> phải được percent-encode trong username và password, nếu không client sẽ tách URL sai chỗ. Công cụ giải mã chúng khi đọc URL và mã hóa khi ghi URL. Các định dạng ngăn cách bằng dấu hai chấm không có cách escape ký tự <code>:</code> trong mật khẩu; nếu một dòng cần đến, công cụ sẽ cảnh báo và bạn nên dùng URL hoặc JSON."
+    },
+    {
+     "type": "h2",
+     "text": "Mỗi công cụ nhận proxy ở đâu"
+    },
+    {
+     "type": "list",
+     "items": [
+      "<strong>curl</strong>: <code>curl -x http://user:pass@host:port https://example.com</code>",
+      "<strong>Python requests</strong>: <code>proxies={\"http\": url, \"https\": url}</code> với dạng URL.",
+      "<strong>Scrapy</strong>: <code>request.meta[\"proxy\"] = \"http://user:pass@host:port\"</code> — middleware có sẵn đọc thông tin đăng nhập từ URL.",
+      "<strong>Playwright</strong>: <code>proxy: { server: \"http://host:port\", username, password }</code> — các trường riêng, nên dùng JSON hoặc CSV.",
+      "<strong>Puppeteer</strong>: khởi chạy Chrome với <code>--proxy-server=host:port</code> rồi gọi <code>page.authenticate({ username, password })</code>.",
+      "<strong>Biến môi trường</strong>: <code>HTTPS_PROXY=http://user:pass@host:port</code>, được curl, pip, npm, Git và phần lớn thư viện HTTP đọc."
+     ]
+    },
+    {
+     "type": "p",
+     "html": "Chuyển đổi xong, dán danh sách vào <a href=\"/tools/proxy-tester\">Check proxy</a> để xem proxy nào còn sống, hoặc tạo cấu hình client đầy đủ bằng <a href=\"/tools/socks5-generator\">Tạo cấu hình SOCKS5</a>."
+    }
+   ],
+   "faq": [
+    {
+     "q": "Định dạng proxy nào là chuẩn?",
+     "a": "Không có. Dạng URL (scheme://user:pass@host:port) gần với chuẩn nhất vì theo cú pháp URL, dù RFC 3986 không khuyến khích đặt mật khẩu trong URL. host:port:user:pass đơn giản là thứ đa số dashboard xuất ra."
+    },
+    {
+     "q": "Danh sách proxy của tôi có bị tải lên không?",
+     "a": "Không. Việc chuyển đổi chạy trong trình duyệt bằng JavaScript; danh sách và mật khẩu không bao giờ rời khỏi trang này."
+    },
+    {
+     "q": "Có xóa được proxy trùng không?",
+     "a": "Có. Bật Xóa dòng trùng và các dòng lặp sẽ bị bỏ, so sánh theo host, port và thông tin đăng nhập sau khi chuyển đổi, nên cùng một proxy viết theo hai dạng chỉ tính một lần."
+    },
+    {
+     "q": "Proxy không có username và password thì sao?",
+     "a": "Chọn đầu ra host:port, hoặc định dạng khác bất kỳ — dòng không có đăng nhập sẽ được ghi không kèm đăng nhập. Những proxy này xác thực theo địa chỉ IP bạn đang dùng."
+    },
+    {
+     "q": "Chuyển được bao nhiêu proxy một lần?",
+     "a": "Danh sách lớn vẫn ổn — hàng chục nghìn dòng chuyển xong trong một hai giây trên máy tính bình thường, vì không có gì gửi qua mạng."
+    },
+    {
+     "q": "Vì sao một dòng của tôi bị đánh dấu?",
+     "a": "Công cụ không tìm thấy port đứng cạnh host, hoặc dòng đó đọc được theo hai cách. Hãy kiểm tra, sửa thứ tự hoặc đặt địa chỉ IPv6 trong ngoặc vuông, dòng sẽ được chuyển bình thường."
+    }
+   ]
+  },
+  "subnet-calculator": {
+   "title": "Tính subnet IPv4, IPv6: CIDR, subnet mask, dải IP",
+   "description": "Network, broadcast, mask, wildcard, dải host và kích thước của khối IPv4 hoặc IPv6 bất kỳ. Chia subnet hoặc đổi dải IP thành các khối CIDR.",
+   "keywords": [
+    "tính subnet",
+    "chia subnet online",
+    "công cụ chia subnet",
+    "tính cidr",
+    "subnet mask",
+    "subnet calculator",
+    "chia subnet ipv6",
+    "đổi dải ip sang cidr"
+   ],
+   "ogTitle": "Tính subnet — BuyProxy Tools",
+   "ogDescription": "Dải, mask, kích thước và loại của khối IPv4 hoặc IPv6 bất kỳ, chia subnet và đổi dải IP sang CIDR.",
+   "crumb": "Tính subnet",
+   "h1": "Công cụ tính subnet",
+   "intro": "Nhập một khối theo ký hiệu CIDR (<code>10.0.0.0/8</code>, <code>2001:db8::/48</code>), một địa chỉ kèm mask, hoặc một IP đơn để xem dải, mask, kích thước và loại. Chia thành các subnet nhỏ hơn, hoặc đổi dải từ đầu đến cuối thành ít khối CIDR nhất.",
+   "cta": {
+    "title": "Proxy IPv6 theo khối",
+    "detail": "Xoay vòng trong dải IPv6 lớn trên website nhận IPv6 · tính theo GB",
+    "label": "Mua proxy IPv6"
+   },
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Đọc kết quả"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Trường",
+      "Ý nghĩa",
+      "Với 192.168.1.0/24"
+     ],
+     "rows": [
+      [
+       "Địa chỉ mạng",
+       "Địa chỉ đầu tiên; dùng để gọi tên subnet",
+       "<code>192.168.1.0</code>"
+      ],
+      [
+       "Địa chỉ broadcast",
+       "Địa chỉ cuối cùng; gói gửi tới đây đến mọi host (chỉ IPv4)",
+       "<code>192.168.1.255</code>"
+      ],
+      [
+       "Subnet mask",
+       "Độ dài prefix viết thành bốn số",
+       "<code>255.255.255.0</code>"
+      ],
+      [
+       "Wildcard mask",
+       "Mask đảo ngược; dùng trong Cisco ACL và OSPF",
+       "<code>0.0.0.255</code>"
+      ],
+      [
+       "Host dùng được",
+       "Địa chỉ có thể gán cho thiết bị",
+       "254 (<code>.1</code> đến <code>.254</code>)"
+      ],
+      [
+       "Tổng số địa chỉ",
+       "2 mũ (32 − prefix)",
+       "256"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Bảng tra nhanh prefix IPv4"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Prefix",
+      "Mask",
+      "Số địa chỉ",
+      "Host dùng được"
+     ],
+     "rows": [
+      [
+       "/8",
+       "255.0.0.0",
+       "16.777.216",
+       "16.777.214"
+      ],
+      [
+       "/16",
+       "255.255.0.0",
+       "65.536",
+       "65.534"
+      ],
+      [
+       "/20",
+       "255.255.240.0",
+       "4.096",
+       "4.094"
+      ],
+      [
+       "/22",
+       "255.255.252.0",
+       "1.024",
+       "1.022"
+      ],
+      [
+       "/24",
+       "255.255.255.0",
+       "256",
+       "254"
+      ],
+      [
+       "/25",
+       "255.255.255.128",
+       "128",
+       "126"
+      ],
+      [
+       "/26",
+       "255.255.255.192",
+       "64",
+       "62"
+      ],
+      [
+       "/27",
+       "255.255.255.224",
+       "32",
+       "30"
+      ],
+      [
+       "/28",
+       "255.255.255.240",
+       "16",
+       "14"
+      ],
+      [
+       "/29",
+       "255.255.255.248",
+       "8",
+       "6"
+      ],
+      [
+       "/30",
+       "255.255.255.252",
+       "4",
+       "2"
+      ],
+      [
+       "/31",
+       "255.255.255.254",
+       "2",
+       "2 — liên kết điểm-điểm (RFC 3021)"
+      ],
+      [
+       "/32",
+       "255.255.255.255",
+       "1",
+       "1 — một host duy nhất"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Subnet IPv6 hoạt động khác"
+    },
+    {
+     "type": "p",
+     "html": "IPv6 không có địa chỉ broadcast, nên mọi địa chỉ trong khối đều dùng được. Một phân đoạn mạng gần như luôn là <strong>/64</strong>, vì cơ chế tự cấu hình địa chỉ (SLAAC) cần 64 bit cho phần thiết bị. Tổ chức thường được nhà mạng cấp /48, hộ gia đình /56 hoặc /64, nên một khách hàng có thể nắm hàng tỷ địa chỉ. Điều này quan trọng với proxy: hệ thống chống bot thường gom địa chỉ IPv6 theo /64 hoặc khối lớn hơn, và chặn một /64 là chặn mọi địa chỉ bên trong cùng lúc."
+    },
+    {
+     "type": "table",
+     "head": [
+      "Prefix",
+      "Dùng cho",
+      "Số mạng /64 bên trong"
+     ],
+     "rows": [
+      [
+       "/32",
+       "Khối cấp cho một ISP",
+       "4.294.967.296"
+      ],
+      [
+       "/48",
+       "Một tổ chức hoặc địa điểm",
+       "65.536"
+      ],
+      [
+       "/56",
+       "Kết nối gia đình",
+       "256"
+      ],
+      [
+       "/64",
+       "Một phân đoạn mạng",
+       "1"
+      ],
+      [
+       "/128",
+       "Một địa chỉ đơn",
+       "—"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Dải riêng và dải dùng đặc biệt"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Dải",
+      "Dùng cho"
+     ],
+     "rows": [
+      [
+       "<code>10.0.0.0/8</code>, <code>172.16.0.0/12</code>, <code>192.168.0.0/16</code>",
+       "Mạng riêng (RFC 1918)"
+      ],
+      [
+       "<code>100.64.0.0/10</code>",
+       "Carrier-grade NAT (RFC 6598). Nếu địa chỉ WAN của router nằm trong dải này, bạn đang dùng chung IP public với khách hàng khác"
+      ],
+      [
+       "<code>127.0.0.0/8</code>",
+       "Loopback — chính máy đó"
+      ],
+      [
+       "<code>169.254.0.0/16</code>",
+       "Link-local, tự gán khi DHCP lỗi"
+      ],
+      [
+       "<code>192.0.2.0/24</code>, <code>198.51.100.0/24</code>, <code>203.0.113.0/24</code>",
+       "Tài liệu và ví dụ (RFC 5737)"
+      ],
+      [
+       "<code>224.0.0.0/4</code>",
+       "Multicast"
+      ],
+      [
+       "<code>fc00::/7</code>",
+       "Địa chỉ unique local của IPv6 (RFC 4193)"
+      ],
+      [
+       "<code>fe80::/10</code>",
+       "Link-local IPv6"
+      ],
+      [
+       "<code>2001:db8::/32</code>",
+       "Tài liệu IPv6 (RFC 3849)"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Chia và gộp khối"
+    },
+    {
+     "type": "p",
+     "html": "Mỗi bit prefix thêm vào chia đôi một khối: một <code>/24</code> chia thành hai <code>/25</code>, bốn <code>/26</code> hoặc tám <code>/27</code>. Theo chiều ngược lại, một dải không khớp với lũy thừa của hai cần nhiều khối. Ví dụ, <code>10.0.0.5</code> đến <code>10.0.0.20</code> thành <code>10.0.0.5/32</code>, <code>10.0.0.6/31</code>, <code>10.0.0.8/29</code>, <code>10.0.0.16/30</code> và <code>10.0.0.20/32</code> — công cụ tính việc này cho mọi dải IPv4 hoặc IPv6, rất tiện khi viết luật tường lửa hoặc allowlist. Để xem ai sở hữu một địa chỉ trong khối, dùng <a href=\"/tools/ip-lookup\">Tra cứu IP</a>."
+    }
+   ],
+   "faq": [
+    {
+     "q": "/24 nghĩa là gì?",
+     "a": "Đó là độ dài prefix: 24 bit đầu trong 32 bit của địa chỉ IPv4 xác định mạng, 8 bit còn lại đánh số host bên trong. Được 2⁸ = 256 địa chỉ."
+    },
+    {
+     "q": "Vì sao không dùng được địa chỉ đầu và cuối của subnet?",
+     "a": "Trong IPv4, địa chỉ đầu xác định mạng và địa chỉ cuối là broadcast, nên /24 có 254 host dùng được. /31 và /32 là ngoại lệ, còn IPv6 hoàn toàn không có địa chỉ broadcast."
+    },
+    {
+     "q": "IPv6 /64 có bao nhiêu địa chỉ?",
+     "a": "2⁶⁴, tức 18.446.744.073.709.551.616 — nhiều hơn bình phương toàn bộ internet IPv4. Một /64 vốn được thiết kế làm một phân đoạn mạng duy nhất."
+    },
+    {
+     "q": "Wildcard mask là gì?",
+     "a": "Là subnet mask đảo toàn bộ bit: 255.255.255.0 thành 0.0.0.255. Access list của Cisco và OSPF dùng nó để chỉ ra bit nào của địa chỉ phải khớp."
+    },
+    {
+     "q": "Có dùng được mạng /31 không?",
+     "a": "Được, trên liên kết điểm-điểm giữa hai router. RFC 3021 cho phép dùng cả hai địa chỉ, vì liên kết như vậy không cần địa chỉ mạng hay broadcast."
+    },
+    {
+     "q": "Subnet mask và độ dài prefix khác nhau thế nào?",
+     "a": "Chúng nói cùng một điều theo hai cách. /24 và 255.255.255.0 đều nghĩa là 24 bit đầu là phần mạng. IPv6 chỉ dùng độ dài prefix."
+    }
+   ]
+  }
+ },
+ "extra": {
+  "my-ip": {
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "IPv4 hay IPv6: bạn đang thấy địa chỉ nào"
+    },
+    {
+     "type": "p",
+     "html": "Nhãn cạnh địa chỉ cho biết trình duyệt đã dùng giao thức nào để tới trang này. Khi nhà mạng có IPv6, trình duyệt thử IPv6 trước và chuyển sang IPv4 trong tích tắc nếu nó chậm (kỹ thuật gọi là Happy Eyeballs, RFC 8305), nên giờ nhiều người thấy địa chỉ IPv6 ở đây. Địa chỉ IPv4 và IPv6 của bạn tách biệt, và website có thể thấy một trong hai — vì thế VPN hoặc proxy chỉ che IPv4 vẫn có thể để lưu lượng IPv6 đi thẳng ra ngoài. Ngày 28 tháng 3 năm 2026 là lần đầu tiên hơn một nửa người dùng truy cập Google đi qua IPv6."
+    },
+    {
+     "type": "h2",
+     "text": "IP public và IP private"
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "IP public",
+      "IP private (nội bộ)"
+     ],
+     "rows": [
+      [
+       "Dùng ở đâu",
+       "Trên internet — thứ website nhìn thấy",
+       "Trong mạng nhà hoặc văn phòng"
+      ],
+      [
+       "Ai cấp",
+       "Nhà cung cấp internet",
+       "Router của bạn, thường qua DHCP"
+      ],
+      [
+       "Dải thường gặp",
+       "Mọi địa chỉ ngoài các dải riêng",
+       "<code>10.x.x.x</code>, <code>172.16–31.x.x</code>, <code>192.168.x.x</code>"
+      ],
+      [
+       "Có dùng chung?",
+       "Mọi thiết bị sau router dùng chung, đôi khi cả khách hàng khác (CGNAT)",
+       "Chỉ cần duy nhất trong mạng của bạn"
+      ],
+      [
+       "Cách xem",
+       "Trang này",
+       "Cài đặt mạng trên thiết bị"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Cách xem IP nội bộ trên mọi thiết bị"
+    },
+    {
+     "type": "list",
+     "items": [
+      "<strong>Windows</strong>: mở Command Prompt và chạy <code>ipconfig</code>; tìm dòng IPv4 Address.",
+      "<strong>macOS</strong>: System Settings → Network → kết nối đang dùng → Details, hoặc chạy <code>ipconfig getifaddr en0</code> trong Terminal.",
+      "<strong>Linux</strong>: chạy <code>ip addr</code> (hoặc <code>hostname -I</code>).",
+      "<strong>iPhone và iPad</strong>: Cài đặt → Wi-Fi → nút ⓘ cạnh tên mạng.",
+      "<strong>Android</strong>: Cài đặt → Mạng và Internet → Internet → mạng đang dùng (menu khác nhau tùy hãng).",
+      "Các cách này cho thấy địa chỉ private mà router cấp cho thiết bị. Địa chỉ public — thứ website nhìn thấy — là địa chỉ ở đầu trang này."
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Vì sao địa chỉ IP của bạn thay đổi"
+    },
+    {
+     "type": "p",
+     "html": "Đa số kết nối gia đình được cấp IP <strong>động</strong>, nhà mạng có thể đổi khi router khởi động lại hoặc hết thời hạn cấp. Mạng di động cấp địa chỉ mới thường xuyên hơn nhiều, có khi mỗi lần điện thoại kết nối lại. Nhiều nhà mạng còn dùng <strong>carrier-grade NAT</strong>: hàng trăm khách hàng chung một địa chỉ IPv4 public, còn bản thân router nhận địa chỉ trong dải <code>100.64.0.0/10</code>. IP tĩnh thường là dịch vụ tính thêm phí. Và dĩ nhiên VPN hoặc proxy thay địa chỉ website thấy bằng địa chỉ của nó."
+    },
+    {
+     "type": "h2",
+     "text": "IP tiết lộ gì — và không tiết lộ gì"
+    },
+    {
+     "type": "leaks",
+     "items": [
+      {
+       "title": "Mọi website đều thấy",
+       "color": "warn",
+       "points": [
+        "Quốc gia, thường cả khu vực và thành phố gần nhất",
+        "Nhà cung cấp internet hoặc tổ chức",
+        "Mạng (ASN) sở hữu địa chỉ",
+        "Địa chỉ trông giống mạng gia đình, di động, trung tâm dữ liệu hay VPN"
+       ]
+      },
+      {
+       "title": "Không nằm trong địa chỉ IP",
+       "color": "ok",
+       "points": [
+        "Tên hay địa chỉ nhà của bạn",
+        "Lịch sử duyệt web",
+        "Bạn dùng thiết bị gì (thông tin đó đến từ trình duyệt, không phải IP)",
+        "Chỉ nhà mạng mới nối được IP với khách hàng, và thường chỉ khi có yêu cầu pháp lý"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Cách ẩn hoặc đổi địa chỉ IP"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Cách",
+      "Phạm vi",
+      "Phù hợp cho"
+     ],
+     "rows": [
+      [
+       "Máy chủ proxy",
+       "Những ứng dụng bạn cấu hình",
+       "Scraping, test website từ nước khác, quản lý tài khoản; proxy dân cư trông như người dùng gia đình bình thường"
+      ],
+      [
+       "VPN",
+       "Toàn bộ thiết bị",
+       "Riêng tư trên Wi-Fi công cộng, vượt chặn tại địa phương"
+      ],
+      [
+       "Tor Browser",
+       "Chỉ Tor Browser",
+       "Ẩn danh mạnh; chậm, và nhiều website chặn địa chỉ exit của Tor"
+      ],
+      [
+       "Khởi động lại router hoặc chuyển sang 4G/5G",
+       "Mọi thứ",
+       "Địa chỉ mới của cùng nhà mạng trong cùng khu vực — không phải vị trí khác"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "html": "Dùng cách nào thì cũng quay lại trang này để xác nhận địa chỉ mới, sau đó chạy <a href=\"/tools/dns-leak\">Test DNS leak và WebRTC</a> để chắc không còn gì lộ địa chỉ cũ, và <a href=\"/tools/browser-fingerprint\">Test browser fingerprint</a> để kiểm tra múi giờ, ngôn ngữ có hợp với vị trí mới không."
+    }
+   ],
+   "faq": [
+    {
+     "q": "Chia sẻ địa chỉ IP có an toàn không?",
+     "a": "Phần lớn là có — website nào bạn vào cũng thấy nó. IP cho biết khu vực gần đúng và nhà mạng, không cho biết danh tính hay địa chỉ nhà. Rủi ro thực tế là ai đó quét hoặc làm nghẽn kết nối của bạn, điều mà tường lửa router và nhà mạng thường xử lý được."
+    },
+    {
+     "q": "Sao tôi thấy địa chỉ IPv6 thay vì IPv4?",
+     "a": "Nhà mạng hỗ trợ IPv6 và trình duyệt ưu tiên nó. Bạn vẫn có địa chỉ IPv4; website không hỗ trợ IPv6 sẽ thấy địa chỉ đó."
+    },
+    {
+     "q": "Hai thiết bị có thể có cùng IP public không?",
+     "a": "Có. Mọi thiết bị sau router dùng chung địa chỉ public, và với carrier-grade NAT, nhiều khách hàng của cùng nhà mạng cũng dùng chung."
+    }
+   ]
+  },
+  "proxy-tester": {
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Giải thích kết quả check proxy"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Trường",
+      "Cho biết"
+     ],
+     "rows": [
+      [
+       "Trạng thái",
+       "Một request thật có đi qua proxy và quay về được không"
+      ],
+      [
+       "IP đầu ra",
+       "Địa chỉ mà website đích nhìn thấy. Nếu là IP của chính bạn thì proxy không được dùng hoặc là proxy trong suốt"
+      ],
+      [
+       "Độ trễ",
+       "Thời gian một request trọn vẹn qua proxy. Hãy so các proxy cùng loại — đầu ra dân cư vốn chậm hơn datacenter"
+      ],
+      [
+       "Quốc gia, thành phố và ISP",
+       "Nơi IP đầu ra được đăng ký, để xác nhận chọn vị trí đã đúng"
+      ],
+      [
+       "Mức ẩn danh",
+       "Transparent, anonymous hoặc elite, dựa trên header mà proxy thêm vào"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Các lỗi proxy thường gặp và ý nghĩa"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Bạn thấy",
+      "Nguyên nhân có thể",
+      "Nên thử"
+     ],
+     "rows": [
+      [
+       "407 Proxy Authentication Required",
+       "Sai username hoặc password, hoặc thông tin đăng nhập sai thứ tự",
+       "Kiểm tra tài khoản; sắp lại danh sách đúng thứ tự bằng <a href=\"/tools/proxy-format-converter\">Đổi định dạng proxy</a>"
+      ],
+      [
+       "Connection refused",
+       "Sai port, hoặc proxy đã chết",
+       "Xác nhận port bằng <a href=\"/tools/port-scanner\">Kiểm tra port</a>"
+      ],
+      [
+       "Timeout",
+       "IP của bạn không có trong allowlist của nhà cung cấp, tường lửa chặn, hoặc proxy quá tải",
+       "Thêm IP máy chủ vào allowlist, hoặc xác thực bằng tài khoản"
+      ],
+      [
+       "502 hoặc 503 từ proxy",
+       "Đầu ra không tới được website, hoặc không có IP nào khớp vị trí bạn chọn",
+       "Thử lại, hoặc nới điều kiện quốc gia, thành phố"
+      ],
+      [
+       "SOCKS handshake failed",
+       "Test cổng HTTP như SOCKS, hoặc ngược lại",
+       "Dùng port SOCKS5 của nhà cung cấp; xem <a href=\"/tools/socks5-generator\">Tạo cấu hình SOCKS5</a>"
+      ],
+      [
+       "IP đầu ra trùng IP của bạn",
+       "Proxy không được dùng, hoặc là proxy trong suốt",
+       "Kiểm tra định dạng và kết quả mức ẩn danh"
+      ]
+     ]
+    }
+   ],
+   "faq": [
+    {
+     "q": "Có test được proxy xoay không?",
+     "a": "Được. Gateway xoay có thể cấp IP đầu ra mới cho mỗi request, nên test vài lần bạn sẽ thấy IP thay đổi. Với phiên sticky, dùng tài khoản phiên mà nhà cung cấp đưa và IP đầu ra sẽ giữ nguyên."
+    }
+   ]
+  },
+  "dns-leak": {
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Rò rỉ DNS xảy ra thế nào"
+    },
+    {
+     "type": "steps",
+     "items": [
+      {
+       "title": "Bạn gõ tên website",
+       "desc": "Trước khi kết nối, thiết bị phải đổi tên đó thành địa chỉ IP bằng cách hỏi một DNS resolver."
+      },
+      {
+       "title": "Câu hỏi đi nhầm resolver",
+       "desc": "Thay vì đi qua VPN hoặc proxy, truy vấn đi tới DNS do nhà mạng hoặc mạng Wi-Fi đặt — thường ở dạng không mã hóa."
+      },
+      {
+       "title": "Resolver biết bạn đi đâu",
+       "desc": "Lưu lượng có thể đã được giấu, nhưng bên vận hành DNS thấy mọi website bạn tra, cùng IP thật của bạn."
+      }
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Cách khắc phục rò rỉ DNS"
+    },
+    {
+     "type": "list",
+     "items": [
+      "<strong>Ứng dụng VPN</strong>: bật chống rò rỉ DNS và kill switch trong ứng dụng, và dùng DNS của chính VPN.",
+      "<strong>Windows</strong>: Windows có thể gửi truy vấn DNS qua mọi card mạng cùng lúc. Tắt <em>smart multi-homed name resolution</em> trong Group Policy nếu truy vấn lọt ra ngoài card VPN.",
+      "<strong>IPv6</strong>: nếu VPN chỉ tạo đường hầm IPv4, truy vấn và lưu lượng IPv6 có thể đi vòng qua. Dùng VPN hỗ trợ IPv6, hoặc tắt IPv6 trên card mạng.",
+      "<strong>DNS bảo mật của trình duyệt</strong>: cài đặt DNS-over-HTTPS của Chrome và Firefox gửi truy vấn tới resolver riêng, có thể bỏ qua DNS của VPN. Đặt cho khớp với VPN hoặc tắt đi.",
+      "<strong>Proxy SOCKS5</strong>: dùng DNS từ xa — <code>socks5h://</code> ở hầu hết công cụ, hoặc <em>Proxy DNS when using SOCKS v5</em> trong cài đặt kết nối của Firefox. <a href=\"/tools/socks5-generator\">Tạo cấu hình SOCKS5</a> xuất ra cấu hình làm đúng việc này.",
+      "<strong>Proxy HTTP</strong>: proxy phân giải tên giúp bạn khi mở kết nối, nên trình duyệt dùng proxy HTTP không làm lộ truy vấn website theo cách này."
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Chặn rò rỉ WebRTC trên từng trình duyệt"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Trình duyệt",
+      "Cài đặt"
+     ],
+     "rows": [
+      [
+       "Firefox",
+       "Trong <code>about:config</code>, đặt <code>media.peerconnection.enabled</code> thành false (tắt WebRTC), hoặc <code>media.peerconnection.ice.default_address_only</code> thành true"
+      ],
+      [
+       "Chrome và Edge",
+       "Không có công tắc sẵn. Dùng policy <code>WebRtcIPHandling</code> hoặc tiện ích giới hạn WebRTC vào đường đi qua proxy"
+      ],
+      [
+       "Brave",
+       "Settings → Privacy and security → WebRTC IP handling policy → <em>Disable non-proxied UDP</em>"
+      ],
+      [
+       "Safari",
+       "Mặc định ẩn địa chỉ nội bộ; địa chỉ public vẫn có thể lộ khi website dùng WebRTC, nên hãy test tại đây"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "html": "Trình duyệt hiện đại thay địa chỉ mạng nội bộ trong WebRTC bằng một tên <code>.local</code> ngẫu nhiên, nên rủi ro hiện nay chủ yếu là địa chỉ <strong>public</strong> lọt qua proxy hoặc VPN. Sau khi đổi cài đặt, chạy lại bài test này, rồi xem <a href=\"/tools/browser-fingerprint\">Test browser fingerprint</a> để tìm các tín hiệu khác không khớp với vị trí mới."
+    }
+   ],
+   "faq": [
+    {
+     "q": "DNS over HTTPS có chặn được rò rỉ DNS không?",
+     "a": "Nó mã hóa truy vấn nên các mạng ở giữa không đọc được, nhưng nhà cung cấp DoH vẫn thấy mọi tên kèm IP của bạn. Nếu đó không phải DNS của VPN thì truy vấn vẫn đi ra ngoài đường hầm — chỉ là đã mã hóa."
+    },
+    {
+     "q": "Vì sao đang dùng VPN mà test vẫn hiện DNS của nhà mạng?",
+     "a": "Truy vấn đang đi vòng qua đường hầm. Nguyên nhân thường gặp là VPN không chống rò rỉ DNS, Windows gửi DNS qua mọi card mạng, IPv6 nằm ngoài đường hầm, hoặc cài đặt DNS bảo mật của trình duyệt."
+    }
+   ]
+  },
+  "ip-lookup": {
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Thông tin lấy từ đâu"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Trường",
+      "Nguồn",
+      "Độ tin cậy"
+     ],
+     "rows": [
+      [
+       "Quốc gia",
+       "Hồ sơ của tổ chức quản lý IP khu vực và cơ sở dữ liệu định vị",
+       "Cao — thường đúng"
+      ],
+      [
+       "Khu vực và thành phố",
+       "Cơ sở dữ liệu định vị dựng từ nhiều tín hiệu",
+       "Chỉ là ước tính; thường là trạm gần nhất của nhà mạng, không phải nơi người dùng ở"
+      ],
+      [
+       "ISP và tổ chức",
+       "Dữ liệu đăng ký (WHOIS) và hồ sơ của chính nhà mạng",
+       "Cao"
+      ],
+      [
+       "ASN",
+       "Định tuyến internet (BGP) — mạng nào đang quảng bá địa chỉ",
+       "Chính xác"
+      ],
+      [
+       "Cờ proxy, hosting và di động",
+       "Phân loại của bên cung cấp cơ sở dữ liệu",
+       "Tốt với trung tâm dữ liệu; phát hiện VPN và proxy không bao giờ đầy đủ"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Tra cứu IP, WHOIS và DNS ngược"
+    },
+    {
+     "type": "list",
+     "items": [
+      "<strong>Tra cứu IP</strong> (công cụ này): vị trí, nhà mạng, mạng và các cờ — hồ sơ nhanh của một địa chỉ.",
+      "<strong>WHOIS</strong>: hồ sơ đăng ký của khối chứa địa chỉ — tổ chức sở hữu, liên hệ báo lạm dụng và ngày cấp.",
+      "<strong>DNS ngược</strong>: hostname được đặt cho địa chỉ (bản ghi PTR), thường ghi tên nhà mạng hoặc máy chủ. Tra bằng <a href=\"/tools/dns-lookup\">Tra cứu DNS</a>."
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Năm tổ chức quản lý địa chỉ internet khu vực"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Tổ chức",
+      "Khu vực"
+     ],
+     "rows": [
+      [
+       "ARIN",
+       "Hoa Kỳ, Canada và một phần vùng Caribe"
+      ],
+      [
+       "RIPE NCC",
+       "Châu Âu, Trung Đông và Trung Á"
+      ],
+      [
+       "APNIC",
+       "Châu Á và Thái Bình Dương"
+      ],
+      [
+       "LACNIC",
+       "Mỹ Latinh và Caribe"
+      ],
+      [
+       "AFRINIC",
+       "Châu Phi"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "html": "Mọi địa chỉ IP public đều do một trong năm tổ chức này cấp cho nhà mạng hoặc tổ chức, vì thế quốc gia là phần đáng tin nhất của kết quả tra cứu — và cũng vì thế một địa chỉ có thể hiện sai thành phố: hồ sơ ghi ai nắm giữ địa chỉ, không ghi từng khách hàng ở đâu."
+    },
+    {
+     "type": "h2",
+     "text": "Những lý do thường gặp để tra một IP"
+    },
+    {
+     "type": "list",
+     "items": [
+      "Có cảnh báo đăng nhập từ địa chỉ hoặc quốc gia lạ.",
+      "Log máy chủ có dòng đáng ngờ, hoặc có địa chỉ bạn muốn chặn ở tường lửa.",
+      "Xác nhận IP đầu ra của proxy đúng quốc gia và mạng bạn đã trả tiền.",
+      "Truy vết email: mở thư gốc, đọc các dòng <code>Received:</code> từ dưới lên và tra địa chỉ bên ngoài đầu tiên.",
+      "Kiểm tra địa chỉ có nằm trong danh sách spam không bằng <a href=\"/tools/blacklist-checker\">Check IP blacklist</a>."
+     ]
+    }
+   ],
+   "faq": [
+    {
+     "q": "Tra cứu IP có tìm ra địa chỉ nhà của ai đó không?",
+     "a": "Không. Nó chỉ cho khu vực gần đúng và nhà mạng. Chỉ nhà mạng mới đối chiếu được địa chỉ với khách hàng, và thường chỉ khi có lệnh tòa án hoặc yêu cầu của công an."
+    },
+    {
+     "q": "Tra cứu IP và tra ngược IP khác nhau thế nào?",
+     "a": "Tra cứu IP mô tả địa chỉ — vị trí, nhà mạng, mạng. Tra ngược IP liệt kê các tên miền được host trên đó, hoặc theo nghĩa DNS là tìm hostname đặt trong bản ghi PTR."
+    }
+   ]
+  },
+  "user-agent": {
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "User-Agent Client Hints"
+    },
+    {
+     "type": "p",
+     "html": "Các trình duyệt nền Chromium — Chrome, Edge, Opera, Brave — hiện gửi một bộ <strong>client hints</strong> ngắn kèm user agent, và gửi thêm khi được yêu cầu. Đồng thời họ đóng băng một phần chuỗi cũ: từ Chrome 101, phiên bản phụ luôn là <code>0.0.0</code>, và từ Chrome 107 trên máy tính, mọi bản Windows đều được báo là <code>Windows NT 10.0</code>. Vì thế Windows 11 trông giống Windows 10 trong user agent; hint <code>Sec-CH-UA-Platform-Version</code> mới phân biệt được (từ 13 trở lên là Windows 11). Firefox và Safari không gửi client hints."
+    },
+    {
+     "type": "table",
+     "head": [
+      "Header",
+      "Ví dụ",
+      "Khi nào gửi"
+     ],
+     "rows": [
+      [
+       "<code>Sec-CH-UA</code>",
+       "<code>\"Google Chrome\";v=\"156\", \"Chromium\";v=\"156\", \"Not A(Brand\";v=\"24\"</code>",
+       "Luôn gửi, qua HTTPS"
+      ],
+      [
+       "<code>Sec-CH-UA-Mobile</code>",
+       "<code>?0</code>",
+       "Luôn gửi"
+      ],
+      [
+       "<code>Sec-CH-UA-Platform</code>",
+       "<code>\"Windows\"</code>",
+       "Luôn gửi"
+      ],
+      [
+       "<code>Sec-CH-UA-Platform-Version</code>",
+       "<code>\"15.0.0\"</code>",
+       "Khi website yêu cầu (Accept-CH)"
+      ],
+      [
+       "<code>Sec-CH-UA-Full-Version-List</code>",
+       "<code>\"Google Chrome\";v=\"156.0.7781.60\"</code>",
+       "Khi website yêu cầu"
+      ],
+      [
+       "<code>Sec-CH-UA-Model</code>",
+       "<code>\"Pixel 9\"</code>",
+       "Khi website yêu cầu, trên Android"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "User agent trong scraping và tự động hóa"
+    },
+    {
+     "type": "p",
+     "html": "Thư viện HTTP tự xưng tên nếu bạn không đổi: <code>python-requests/2.32</code>, <code>curl/8.11</code>, <code>Go-http-client/1.1</code>, <code>axios/1.7</code>, còn headless Chrome có <code>HeadlessChrome</code> trong chuỗi. Phần lớn website chặn hoặc bắt xác minh ngay những chuỗi này. Tuy vậy chỉ thay bằng user agent trình duyệt là chưa đủ: TLS handshake, thứ tự header, thiết lập HTTP/2 và client hints đều nhận ra client thật, và một user agent Chrome đi kèm TLS fingerprint của Python còn nổi bật hơn chuỗi trung thực. Xem toàn bộ tín hiệu của bạn trông ra sao bằng <a href=\"/tools/browser-fingerprint\">Test browser fingerprint</a>."
+    },
+    {
+     "type": "h2",
+     "text": "Cách đổi user agent"
+    },
+    {
+     "type": "list",
+     "items": [
+      "<strong>Chrome và Edge</strong>: DevTools → ⋮ → More tools → Network conditions → bỏ chọn <em>Use browser default</em>.",
+      "<strong>Firefox</strong>: trong <code>about:config</code>, tạo <code>general.useragent.override</code> với chuỗi bạn muốn.",
+      "<strong>Safari</strong>: bật menu Develop, rồi Develop → User Agent.",
+      "<strong>curl</strong>: <code>curl -A \"Mozilla/5.0 …\" https://example.com</code>",
+      "<strong>Python requests</strong>: <code>requests.get(url, headers={\"User-Agent\": \"…\"})</code>",
+      "<strong>Playwright</strong>: <code>browser.newContext({ userAgent: \"…\" })</code>; <strong>Puppeteer</strong>: <code>page.setUserAgent(\"…\")</code>"
+     ]
+    }
+   ],
+   "faq": [
+    {
+     "q": "Vì sao dùng Windows 11 mà user agent ghi Windows NT 10.0?",
+     "a": "Trình duyệt đã đóng băng phiên bản Windows trong user agent, nên Windows 10 và 11 gửi cùng một chuỗi. Trình duyệt Chromium báo phiên bản thật qua client hint Sec-CH-UA-Platform-Version khi website yêu cầu."
+    },
+    {
+     "q": "Vì sao phiên bản Chrome luôn kết thúc bằng .0.0.0?",
+     "a": "Chrome đã rút gọn user agent để ẩn số build, khiến chuỗi này ít giá trị hơn cho việc lấy fingerprint. Chỉ số phiên bản chính là thật; phiên bản đầy đủ có qua client hints."
+    },
+    {
+     "q": "User agent có phải là rủi ro quyền riêng tư không?",
+     "a": "Tự nó nói lên rất ít — hàng triệu người có cùng chuỗi. Khi ghép với màn hình, phông chữ, múi giờ và các chi tiết khác, nó trở thành một phần của browser fingerprint."
+    }
+   ]
+  },
+  "port-scanner": {
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Quét port hoạt động thế nào"
+    },
+    {
+     "type": "p",
+     "html": "Công cụ chạy <strong>TCP connect scan</strong> từ máy chủ của chúng tôi: với mỗi port, nó bắt đầu một TCP handshake bình thường. Nếu host trả lời và handshake hoàn tất, port đang <strong>mở</strong> và kết nối được đóng ngay. Nếu host trả lời bằng gói reset, port <strong>đóng</strong>. Nếu không có gì phản hồi trước khi hết thời gian chờ, nhiều khả năng tường lửa đang chặn và port ở trạng thái <strong>bị lọc</strong> (filtered). Vì quét từ internet, kết quả cho thấy bên ngoài tiếp cận được gì — không phải thứ gì chạy được trong mạng nội bộ của bạn."
+    },
+    {
+     "type": "h2",
+     "text": "Kiểm tra mở port (port forwarding)"
+    },
+    {
+     "type": "steps",
+     "items": [
+      {
+       "title": "Tìm IP nội bộ của thiết bị",
+       "desc": "Địa chỉ của máy tính hoặc máy chơi game trong mạng, ví dụ 192.168.1.20."
+      },
+      {
+       "title": "Thêm luật chuyển tiếp trên router",
+       "desc": "Chuyển port bên ngoài tới IP nội bộ và port đó, giao thức TCP."
+      },
+      {
+       "title": "Cho phép qua tường lửa của thiết bị",
+       "desc": "Windows Defender Firewall, tường lửa của macOS và Linux mặc định chặn kết nối đến."
+      },
+      {
+       "title": "Quét IP public",
+       "desc": "Nhập địa chỉ lấy từ trang IP của tôi và số port. Chương trình phải đang chạy và lắng nghe, nếu không port sẽ báo đóng."
+      }
+     ]
+    },
+    {
+     "type": "p",
+     "html": "Nếu địa chỉ WAN của router bắt đầu từ <code>100.64</code> đến <code>100.127</code>, nhà mạng đang dùng carrier-grade NAT và kết nối đến không bao giờ tới được router — mở port sẽ không hoạt động cho đến khi nhà mạng cấp IP public. <a href=\"/tools/subnet-calculator\">Công cụ tính subnet</a> cho biết một địa chỉ thuộc dải nào."
+    },
+    {
+     "type": "h2",
+     "text": "Những port không nên mở ra internet"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Port",
+      "Dịch vụ",
+      "Lý do"
+     ],
+     "rows": [
+      [
+       "23",
+       "Telnet",
+       "Đăng nhập không mã hóa; mục tiêu ưa thích của botnet"
+      ],
+      [
+       "445",
+       "SMB (chia sẻ file Windows)",
+       "Bị các worm như WannaCry khai thác"
+      ],
+      [
+       "3389",
+       "Remote Desktop",
+       "Liên tục bị dò mật khẩu"
+      ],
+      [
+       "3306 / 5432",
+       "MySQL / PostgreSQL",
+       "Cơ sở dữ liệu chỉ nên lắng nghe ứng dụng của bạn"
+      ],
+      [
+       "6379",
+       "Redis",
+       "Thường chạy không có mật khẩu"
+      ],
+      [
+       "9200",
+       "Elasticsearch",
+       "Index để lộ từng làm rò rỉ hàng triệu bản ghi"
+      ],
+      [
+       "27017",
+       "MongoDB",
+       "Tương tự — đặt sau tường lửa hoặc VPN"
+      ]
+     ]
+    }
+   ],
+   "faq": [
+    {
+     "q": "Quét port có hợp pháp không?",
+     "a": "Quét máy chủ và thiết bị của chính bạn thì không sao. Quét hệ thống của người khác khi chưa được phép có thể vi phạm điều khoản của nhà cung cấp hoặc pháp luật ở một số nước. Chỉ quét host bạn sở hữu hoặc được phép kiểm thử."
+    },
+    {
+     "q": "Có quét được port UDP không?",
+     "a": "Không. Công cụ kiểm tra port TCP, gồm web server, proxy, SSH, mail và cơ sở dữ liệu. UDP không kiểm tra được một cách đáng tin theo cách này, vì port UDP đóng thường không trả lời gì cả."
+    }
+   ]
+  },
+  "headers": {
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Request header và response header"
+    },
+    {
+     "type": "p",
+     "html": "Trang này hiển thị <strong>request</strong> header — những gì trình duyệt hoặc proxy gửi tới máy chủ trong mỗi request. <strong>Response</strong> header của website (header bảo mật, cache, cookie, chuyển hướng) đi theo chiều ngược lại. Để xem chúng, chạy <code>curl -I https://example.com</code>, hoặc mở công cụ nhà phát triển của trình duyệt, chọn tab Network và bấm vào request đầu tiên của trang."
+    },
+    {
+     "type": "h2",
+     "text": "Header được thêm dọc đường"
+    },
+    {
+     "type": "p",
+     "html": "Không phải header nào bạn thấy cũng do trình duyệt viết ra. Proxy có thể thêm <code>Via</code>, <code>X-Forwarded-For</code> hoặc <code>Forwarded</code>, và nền tảng hosting của trang này cũng thêm header chuyển tiếp và truy vết riêng giữa edge và máy chủ của chúng tôi. Những header nêu IP thật của bạn mới là thứ ảnh hưởng đến ẩn danh; công cụ đánh dấu các header liên quan đến proxy."
+    },
+    {
+     "type": "h2",
+     "text": "Thứ tự header cũng là fingerprint"
+    },
+    {
+     "type": "p",
+     "html": "Trình duyệt thật gửi header theo thứ tự và kiểu viết hoa cố định, và qua HTTP/2 mỗi trình duyệt sắp pseudo-header theo cách riêng — Chrome gửi <code>:method</code>, <code>:authority</code>, <code>:scheme</code>, <code>:path</code>, còn Firefox đặt <code>:path</code> ở vị trí thứ hai. Hệ thống chống bot so các chi tiết này với user agent. Một script sao chép <code>User-Agent</code> của Chrome nhưng gửi header theo thứ tự của thư viện thì rất dễ bị phát hiện."
+    },
+    {
+     "type": "h2",
+     "text": "Test header của proxy từng bước"
+    },
+    {
+     "type": "steps",
+     "items": [
+      {
+       "title": "Mở trang này khi chưa bật proxy",
+       "desc": "Ghi lại IP thật và các header trình duyệt gửi."
+      },
+      {
+       "title": "Bật proxy và tải lại",
+       "desc": "IP hiển thị lúc này phải là IP đầu ra của proxy."
+      },
+      {
+       "title": "Tìm IP thật của bạn",
+       "desc": "Nếu nó xuất hiện trong X-Forwarded-For, Forwarded hay header nào khác thì proxy là loại trong suốt (transparent)."
+      },
+      {
+       "title": "Tìm header của proxy",
+       "desc": "Có Via hoặc Proxy-Connection nhưng không kèm IP của bạn là anonymous; không có header proxy nào là elite."
+      }
+     ]
+    }
+   ],
+   "faq": [
+    {
+     "q": "Sao có những header tôi không hề gửi?",
+     "a": "Một số do mạng giữa bạn và máy chủ của chúng tôi thêm vào — proxy, gateway công ty, hoặc nền tảng hosting đứng trước trang này. Đáng để ý là các header chuyển tiếp mang IP của chính bạn."
+    },
+    {
+     "q": "Proxy có xem hoặc sửa được header qua HTTPS không?",
+     "a": "Bình thường thì không. Với HTTPS, proxy chỉ mở đường hầm và chuyển tiếp dữ liệu mã hóa, nên không đọc hay thêm header bên trong được. Chỉ proxy giải mã TLS bằng chứng chỉ riêng, như một số bộ lọc của công ty, mới làm được."
+    }
+   ]
+  },
+  "speed-test": {
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Bài test tốc độ hoạt động thế nào"
+    },
+    {
+     "type": "p",
+     "html": "Bài test đo ba thứ giữa trình duyệt của bạn và máy chủ của chúng tôi tại Hoa Kỳ: <strong>ping</strong> (một request rất nhỏ mất bao lâu để quay về), <strong>download</strong> (dữ liệu test về nhanh đến đâu) và <strong>upload</strong> (trình duyệt gửi đi nhanh đến đâu). Qua proxy, mọi phép đo đều gồm quãng đi vòng qua proxy, nên hãy chạy một lần không proxy và một lần có proxy để thấy proxy làm chậm bao nhiêu. Khoảng cách có ảnh hưởng: từ châu Âu hoặc châu Á, ping đã cao hơn ngay cả khi chưa có proxy."
+    },
+    {
+     "type": "h2",
+     "text": "Vì sao proxy chậm hơn mạng của bạn"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Nguyên nhân",
+      "Ảnh hưởng"
+     ],
+     "rows": [
+      [
+       "Thêm một chặng",
+       "Mọi request đi tới proxy trước, rồi mới tới website, và quay về theo đường cũ"
+      ],
+      [
+       "Khoảng cách tới đầu ra",
+       "Đầu ra ở châu lục khác cộng thêm một trăm mili giây trở lên mỗi lượt đi về"
+      ],
+      [
+       "Mạng gia đình",
+       "Đầu ra dân cư chạy trên đường truyền của người dùng thật, tốc độ upload hạn chế"
+      ],
+      [
+       "IP mới mỗi request",
+       "Xoay IP nghĩa là kết nối và TLS handshake mới thay vì dùng lại"
+      ],
+      [
+       "Pool đông",
+       "Proxy rẻ hoặc quá tải phải xếp hàng request vào giờ cao điểm"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Với scraping, độ trễ quan trọng hơn băng thông"
+    },
+    {
+     "type": "p",
+     "html": "Đa số tác vụ scraping tải nhiều trang nhỏ, nên thời gian mỗi request giới hạn bạn từ rất lâu trước khi băng thông làm điều đó. Với 500 ms mỗi request, một kết nối xử lý khoảng 2 request mỗi giây; 50 kết nối song song khoảng 100. Tăng số kết nối đồng thời — trong mức website chịu được — thường hiệu quả hơn nhiều so với gói nhanh hơn. Để ước tính lưu lượng phát sinh, dùng <a href=\"/tools/bandwidth-calculator\">Tính băng thông proxy</a>."
+    },
+    {
+     "type": "h2",
+     "text": "Mẹo để kết quả công bằng"
+    },
+    {
+     "type": "tips",
+     "items": [
+      "Tắt tải file, xem video và các tab khác đang dùng mạng.",
+      "Chạy test ba lần và lấy kết quả ở giữa.",
+      "So sánh các proxy vào cùng giờ trong ngày; pool dân cư đông nhất vào buổi tối.",
+      "Test đầu ra gần website bạn sẽ dùng, không phải gần bạn.",
+      "Dùng mạng dây nếu được; Wi-Fi tự thêm độ trễ và dao động."
+     ]
+    }
+   ],
+   "faq": [
+    {
+     "q": "Mbps và MB/s khác nhau thế nào?",
+     "a": "Mbps là megabit mỗi giây, đơn vị mà speed test và nhà cung cấp dùng; MB/s là megabyte mỗi giây, đơn vị trình quản lý tải xuống hiển thị. Một byte bằng tám bit, nên 100 Mbps là khoảng 12,5 MB/s."
+    },
+    {
+     "q": "Vị trí proxy có ảnh hưởng tốc độ không?",
+     "a": "Có. Mỗi request đi tới đầu ra rồi từ đó tới website, nên đầu ra xa cả bạn lẫn website sẽ cộng độ trễ vào từng request. Hãy chọn đầu ra gần website bạn làm việc."
+    }
+   ]
+  }
+ },
+ "tools": {
+  "socks5": {
+   "paste": "Dán một dòng proxy",
+   "pastePlaceholder": "host:port:user:pass, user:pass@host:port hoặc socks5://…",
+   "pasteHint": "Định dạng phổ biến nào cũng được. Các ô bên dưới sẽ tự điền.",
+   "pasteError": "Không tìm thấy host và port trong dòng đó.",
+   "host": "Host",
+   "port": "Port",
+   "username": "Username",
+   "password": "Password",
+   "optional": "tùy chọn",
+   "show": "Hiện",
+   "hide": "Ẩn",
+   "remoteDns": "Phân giải DNS qua proxy (socks5h)",
+   "remoteDnsHint": "Nên bật: proxy tự tra địa chỉ của từng website, nên DNS server của bạn không bao giờ thấy.",
+   "example": "Các ô đang chứa ví dụ. Nhập proxy của bạn để lấy cấu hình.",
+   "copy": "Chép",
+   "copied": "Đã chép",
+   "snippets": {
+    "url": "Chuỗi kết nối",
+    "curl": "curl",
+    "python": "Python (requests)",
+    "node": "Node.js",
+    "go": "Go (net/http)",
+    "git": "Git",
+    "proxychains": "proxychains",
+    "env": "Biến môi trường shell"
+   },
+   "proxychainsHost": "proxychains chỉ nhận địa chỉ IP ở dòng này. Thay {host} bằng địa chỉ IP của nó, ví dụ lấy từ công cụ Tra cứu DNS.",
+   "proxychainsSpace": "proxychains không đọc được username hoặc password có dấu cách.",
+   "goNote": "Với socks5://, Go cũng gửi hostname cho proxy, nên DNS đằng nào cũng được phân giải tại proxy.",
+   "private": "Tạo ngay trong trình duyệt. Những gì bạn nhập ở đây không được gửi đi đâu."
+  },
+  "blacklist": {
+   "placeholder": "Địa chỉ IPv4 hoặc hostname, ví dụ 203.0.113.7",
+   "button": "Kiểm tra",
+   "useMyIp": "Kiểm tra IP của tôi",
+   "checking": "Đang kiểm tra {count} blocklist…",
+   "resolved": "{host} phân giải thành {ip}",
+   "summaryClean": "Không bị liệt kê trên {count} blocklist đã trả lời",
+   "summaryListed": "Bị liệt kê trên {listed}/{count} blocklist",
+   "summaryUnknown": "{count} danh sách không kiểm tra được",
+   "status": {
+    "listed": "Bị liệt kê",
+    "clean": "Không bị liệt kê",
+    "unknown": "Không kiểm tra được"
+   },
+   "columns": {
+    "list": "Blocklist",
+    "lists": "Liệt kê những gì",
+    "result": "Kết quả"
+   },
+   "categories": {
+    "spam": "Nguồn spam",
+    "attacks": "Tấn công và brute force",
+    "infected": "Thiết bị nhiễm mã độc và open proxy",
+    "ranges": "Mạng có nhiều IP bị liệt kê",
+    "tor": "Tor exit node"
+   },
+   "spamhaus": {
+    "sbl": "SBL: nguồn spam",
+    "css": "CSS: bên gửi mail uy tín thấp",
+    "xbl": "XBL: thiết bị nhiễm mã độc hoặc bị khai thác",
+    "pbl": "PBL: dải người dùng cuối không nên gửi mail trực tiếp",
+    "drop": "DROP: mạng bị chiếm đoạt hoặc của tội phạm"
+   },
+   "spamhausRefused": "Spamhaus từ chối truy vấn từ máy chủ cloud.",
+   "open": "Tra trên trang của danh sách",
+   "again": "Kiểm tra lại",
+   "errors": {
+    "invalid": "Nhập địa chỉ IPv4 public hoặc hostname.",
+    "ipv6": "Các blocklist này chỉ hỗ trợ IPv4. Hãy nhập địa chỉ IPv4.",
+    "notFound": "Hostname đó không có địa chỉ IPv4.",
+    "private": "Địa chỉ private và dành riêng không bao giờ nằm trong blocklist công khai.",
+    "rateLimited": "Quá nhiều lượt kiểm tra từ địa chỉ của bạn. Đợi một phút rồi thử lại.",
+    "failed": "Kiểm tra thất bại. Hãy thử lại."
+   }
+  },
+  "fingerprint": {
+   "running": "Đang đọc trình duyệt của bạn…",
+   "summaryOk": "Trình duyệt của bạn khớp với địa chỉ IP",
+   "summaryWarn": "{count} điểm có vẻ bất thường so với địa chỉ IP của bạn",
+   "summaryBad": "{count} chỗ lệch rõ ràng mà website có thể thấy",
+   "ipLine": "Địa chỉ IP {ip} · {place}",
+   "noGeo": "Không rõ vị trí",
+   "again": "Chạy lại",
+   "checks": {
+    "timezone": "Múi giờ",
+    "languages": "Ngôn ngữ",
+    "webrtc": "WebRTC",
+    "clientHints": "User agent và client hints",
+    "os": "Hệ điều hành",
+    "automation": "Cờ tự động hóa",
+    "gpu": "Trình dựng đồ họa",
+    "screen": "Màn hình và cửa sổ"
+   },
+   "results": {
+    "tzMatch": "Trình duyệt: {browser} · Vị trí IP: {ip}",
+    "tzOffset": "Trình duyệt: {browser} · Vị trí IP: {ip} (cùng giờ đồng hồ)",
+    "tzMismatch": "Trình duyệt: {browser} · Vị trí IP: {ip} — giờ đồng hồ khác nhau",
+    "tzUnknown": "Trình duyệt: {browser} · vị trí IP không có múi giờ",
+    "langMatch": "{langs} — hợp với {country}",
+    "langOther": "{langs} — bất thường với {country}, dù không chứng minh điều gì",
+    "langUnknown": "{langs}",
+    "rtcNone": "Không lộ địa chỉ nào — WebRTC đang tắt hoặc bị chặn",
+    "rtcSame": "Hiện {ips} — cùng địa chỉ mà trang này thấy",
+    "rtcLocal": "Chỉ hiện địa chỉ nội bộ ({ips})",
+    "rtcLeak": "Hiện {ips} — khác với địa chỉ mà trang này thấy",
+    "chMatch": "Client hints khớp với user agent ({brand} {version})",
+    "chMismatch": "User agent báo {ua}, client hints báo {ch}",
+    "chMissing": "Trình duyệt này không gửi client hints",
+    "chSpoofed": "User agent báo {ua}, nhưng trình duyệt lại có client hints chỉ Chromium mới có",
+    "osMatch": "{os} ở cả user agent và nền tảng",
+    "osMismatch": "User agent báo {ua}, nền tảng báo {platform}",
+    "webdriverOn": "navigator.webdriver là true — trình duyệt đang bị phần mềm tự động hóa điều khiển",
+    "webdriverOff": "navigator.webdriver là false",
+    "gpuHardware": "{renderer}",
+    "gpuSoftware": "{renderer} — dựng hình bằng phần mềm, đặc trưng của máy chủ và headless browser",
+    "gpuHidden": "Trình duyệt ẩn card đồ họa",
+    "screenOk": "Màn hình {screen}, cửa sổ {window}",
+    "screenOdd": "Màn hình {screen}, cửa sổ {window} — cửa sổ lớn hơn màn hình",
+    "screenHeadless": "Màn hình {screen} — kích thước mặc định cũ của headless Chrome"
+   },
+   "moreTitle": "Những thông tin khác trình duyệt cho website biết",
+   "more": {
+    "userAgent": "User agent",
+    "platform": "Nền tảng",
+    "cores": "Số nhân CPU",
+    "memory": "Bộ nhớ thiết bị",
+    "touch": "Số điểm chạm",
+    "colorDepth": "Độ sâu màu",
+    "pixelRatio": "Tỷ lệ pixel",
+    "cookies": "Cookie",
+    "doNotTrack": "Do Not Track",
+    "gpc": "Global Privacy Control",
+    "canvas": "Canvas fingerprint",
+    "fonts": "Phông chữ đã cài được phát hiện"
+   },
+   "on": "Bật",
+   "off": "Tắt",
+   "notSent": "Không gửi",
+   "memoryValue": "{n} GB trở lên",
+   "private": "Việc kiểm tra chạy trong trình duyệt của bạn. Chỉ tra cứu IP đi qua máy chủ của chúng tôi, và không có gì được lưu."
+  },
+  "bandwidth": {
+   "requests": "Số request",
+   "perDay": "mỗi ngày",
+   "perMonth": "mỗi tháng",
+   "size": "Dung lượng trung bình mỗi request",
+   "retries": "Request thử lại hoặc thất bại",
+   "presetsLabel": "Dung lượng thường gặp:",
+   "presets": {
+    "api": "JSON API",
+    "html": "Trang HTML",
+    "blocked": "Trình duyệt, chặn ảnh",
+    "full": "Trang đầy đủ trên trình duyệt"
+   },
+   "results": {
+    "perRequest": "Mỗi request, gồm thử lại",
+    "day": "Mỗi ngày",
+    "month": "Mỗi tháng (30 ngày)",
+    "requestsPerGb": "Số request mỗi GB"
+   },
+   "costTitle": "Chi phí hàng tháng trên từng gói BuyProxy",
+   "columns": {
+    "plan": "Gói",
+    "price": "Giá mỗi GB",
+    "cost": "Mỗi tháng"
+   },
+   "units": "GB ở đây là 1.000 MB, đúng cách nhà cung cấp proxy tính tiền.",
+   "buy": "Xem gói"
+  },
+  "dnsLookup": {
+   "placeholder": "example.com, hoặc địa chỉ IP để xem tên PTR",
+   "button": "Tra cứu",
+   "resolver": "Resolver",
+   "resolvers": {
+    "cloudflare": "Cloudflare 1.1.1.1",
+    "google": "Google 8.8.8.8",
+    "both": "So sánh cả hai"
+   },
+   "examples": "Thử:",
+   "columns": {
+    "type": "Loại",
+    "name": "Tên",
+    "ttl": "TTL",
+    "value": "Giá trị"
+   },
+   "noRecords": "Không có bản ghi {type}",
+   "dnssecOn": "DNSSEC: đã ký và xác thực",
+   "dnssecOff": "DNSSEC: chưa ký",
+   "agree": "Cả hai resolver trả về cùng bản ghi",
+   "differ": "Hai resolver khác nhau ở: {types}",
+   "onlyIn": "Chỉ có từ {resolver}",
+   "ttlUnits": {
+    "s": "{n} giây",
+    "min": "{n} phút",
+    "h": "{n} giờ",
+    "d": "{n} ngày"
+   },
+   "errors": {
+    "invalid": "Nhập tên miền như example.com, hoặc địa chỉ IP.",
+    "nxdomain": "Tên miền này không tồn tại (NXDOMAIN).",
+    "servfail": "Resolver không lấy được câu trả lời (SERVFAIL). DNS server của tên miền có thể đang hỏng hoặc cấu hình sai.",
+    "rateLimited": "Quá nhiều lượt tra từ địa chỉ của bạn. Đợi một phút rồi thử lại.",
+    "failed": "Tra cứu thất bại. Hãy thử lại."
+   }
+  },
+  "formatConverter": {
+   "input": "Proxy của bạn",
+   "inputPlaceholder": "Mỗi dòng một proxy, định dạng bất kỳ:\n203.0.113.7:8080:user:pass\nuser:pass@203.0.113.8:8080\nsocks5://user:pass@gw.example.com:1080",
+   "loadExample": "Nạp ví dụ",
+   "clear": "Xóa",
+   "output": "Định dạng đầu ra",
+   "formats": {
+    "host:port:user:pass": "host:port:user:pass",
+    "user:pass@host:port": "user:pass@host:port",
+    "user:pass:host:port": "user:pass:host:port",
+    "host:port@user:pass": "host:port@user:pass",
+    "url": "URL (scheme://user:pass@host:port)",
+    "host:port": "host:port (không đăng nhập)",
+    "csv": "CSV",
+    "json": "JSON"
+   },
+   "scheme": "Giao thức",
+   "keepScheme": "Giữ như đầu vào (http nếu không có)",
+   "dedupe": "Xóa dòng trùng",
+   "copy": "Chép",
+   "copied": "Đã chép",
+   "download": "Tải xuống",
+   "result": "Kết quả",
+   "stats": {
+    "proxies": "{n} proxy",
+    "duplicates": "Đã xóa {n} dòng trùng",
+    "ambiguous": "{n} dòng đọc được theo hai cách: chúng tôi đọc là host:port:user:pass",
+    "skipped": "Bỏ qua {n} dòng"
+   },
+   "problems": {
+    "noPort": "không tìm thấy port",
+    "bad": "không đọc được dòng này"
+   },
+   "lineProblem": "Dòng {line}: {problem}",
+   "colonWarning": "{n} thông tin đăng nhập có dấu hai chấm, định dạng ngăn cách bằng hai chấm không chứa được. Hãy chọn URL hoặc user:pass@host:port.",
+   "empty": "Danh sách đã chuyển đổi hiện ở đây.",
+   "private": "Chuyển đổi ngay trong trình duyệt. Danh sách của bạn không bao giờ bị tải lên."
+  },
+  "subnet": {
+   "placeholder": "192.168.1.0/24, 10.0.0.5 255.255.255.0 hoặc 2001:db8::/48",
+   "examples": "Thử:",
+   "fields": {
+    "network": "Địa chỉ mạng",
+    "broadcast": "Địa chỉ broadcast",
+    "last": "Địa chỉ cuối",
+    "firstUsable": "Host đầu tiên",
+    "lastUsable": "Host cuối cùng",
+    "total": "Tổng số địa chỉ",
+    "usable": "Host dùng được",
+    "mask": "Subnet mask",
+    "wildcard": "Wildcard mask",
+    "binary": "Mask nhị phân",
+    "prefix": "Độ dài prefix",
+    "type": "Loại địa chỉ",
+    "reverse": "Zone DNS ngược",
+    "expanded": "Dạng đầy đủ"
+   },
+   "types": {
+    "private": "Riêng (RFC 1918)",
+    "cgnat": "Carrier-grade NAT (RFC 6598)",
+    "loopback": "Loopback",
+    "linkLocal": "Link-local",
+    "documentation": "Chỉ dùng cho tài liệu",
+    "multicast": "Multicast",
+    "reserved": "Dành riêng",
+    "public": "Public",
+    "uniqueLocal": "Unique local (fc00::/7)",
+    "unspecified": "Không xác định",
+    "mapped": "IPv6 ánh xạ IPv4",
+    "benchmark": "Đo hiệu năng (RFC 2544)",
+    "thisNetwork": "\"Mạng này\" (0.0.0.0/8)"
+   },
+   "notes": {
+    "defaulted": "Không có prefix, nên đây là khối /{prefix} chứa địa chỉ đó.",
+    "hostBits": "{address} nằm trong khối này; địa chỉ mạng là {network}.",
+    "p31": "/31: cả hai địa chỉ đều dùng được trên liên kết điểm-điểm (RFC 3021).",
+    "p32": "/32: một địa chỉ duy nhất."
+   },
+   "errors": {
+    "invalid": "Nhập địa chỉ IPv4 hoặc IPv6, có hoặc không kèm prefix hay mask.",
+    "mask": "Mask không hợp lệ: các bit 1 phải liền nhau, như trong 255.255.255.0.",
+    "prefix": "Prefix quá dài so với loại địa chỉ này."
+   },
+   "split": "Chia thành",
+   "splitShowing": "Đang hiện {shown} subnet đầu trong tổng số {count}",
+   "splitCount": "{count} subnet, mỗi subnet {size} địa chỉ",
+   "columns": {
+    "subnet": "Subnet",
+    "range": "Dải",
+    "hosts": "Host dùng được"
+   },
+   "rangeTitle": "Đổi dải sang CIDR",
+   "rangeStart": "Địa chỉ đầu",
+   "rangeEnd": "Địa chỉ cuối",
+   "rangeResult": "{count} khối CIDR phủ chính xác dải này",
+   "rangeError": "Nhập hai địa chỉ cùng loại, địa chỉ đầu nhỏ hơn."
+  }
+ }
+}

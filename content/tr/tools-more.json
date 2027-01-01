@@ -1,0 +1,2466 @@
+{
+ "toolLinks": {
+  "socks5-generator": "SOCKS5 Oluşturucu",
+  "blacklist-checker": "Blacklist Sorgulama",
+  "browser-fingerprint": "Tarayıcı Parmak İzi",
+  "bandwidth-calculator": "Trafik Hesaplama",
+  "dns-lookup": "DNS Sorgulama",
+  "proxy-format-converter": "Proxy Format Dönüştürücü",
+  "subnet-calculator": "Subnet Hesaplama"
+ },
+ "home": {
+  "socks5-generator": {
+   "name": "SOCKS5 Yapılandırma Oluşturucu",
+   "description": "SOCKS5 proxy'nizi DNS çıkış noktasında çözülecek şekilde curl, Python, Node.js, Go, Git ve proxychains için hazır ayarlara dönüştürün.",
+   "keywords": [
+    "curl",
+    "Python",
+    "socks5h"
+   ]
+  },
+  "blacklist-checker": {
+   "name": "IP Blacklist Sorgulama",
+   "description": "Bir IP'yi veya e-posta sunucusunu Spamhaus, SpamCop, Barracuda ve UCEPROTECT dahil 17 DNS kara listesinde sorgulayın.",
+   "keywords": [
+    "DNSBL",
+    "spam",
+    "e-posta"
+   ]
+  },
+  "browser-fingerprint": {
+   "name": "Tarayıcı Parmak İzi Testi",
+   "description": "Saat diliminiz, dilleriniz, WebRTC ve user agent'ınız IP'nizle uyuşuyor mu görün; proxy'yi ele veren bu uyumsuzluklardır.",
+   "keywords": [
+    "saat dilimi",
+    "WebRTC",
+    "anti-bot"
+   ]
+  },
+  "bandwidth-calculator": {
+   "name": "Proxy Trafik Hesaplama",
+   "description": "Bir scraping işinin günde ve ayda kaç GB harcayacağını ve her proxy türünde kaça mal olacağını hesaplayın.",
+   "keywords": [
+    "GB",
+    "maliyet",
+    "scraping"
+   ]
+  },
+  "dns-lookup": {
+   "name": "DNS Sorgulama",
+   "description": "Bir alan adının A, AAAA, CNAME, MX, NS, TXT, SOA, CAA ve HTTPS kayıtlarını TTL'leriyle, ya da bir IP'nin ardındaki adı görün.",
+   "keywords": [
+    "MX",
+    "TXT",
+    "PTR"
+   ]
+  },
+  "proxy-format-converter": {
+   "name": "Proxy Format Dönüştürücü",
+   "description": "Proxy listelerini host:port:user:pass, user:pass@host:port, URL, CSV ve JSON arasında dönüştürün; karışık biçimler kabul edilir.",
+   "keywords": [
+    "liste",
+    "biçim",
+    "toplu"
+   ]
+  },
+  "subnet-calculator": {
+   "name": "Subnet Hesaplama",
+   "description": "Her IPv4 veya IPv6 bloğunun ağ ve broadcast adresi, maskesi, host aralığı ve boyutu. Subnet bölün, aralığı CIDR'a çevirin.",
+   "keywords": [
+    "CIDR",
+    "IPv6",
+    "maske"
+   ]
+  }
+ },
+ "toolPages": {
+  "socks5-generator": {
+   "title": "SOCKS5 Proxy Ayarı: curl, Python, Node.js ve Go",
+   "description": "SOCKS5 proxy'nizi yapıştırın veya bilgilerini girin; curl, Python, Node.js, Go, Git, proxychains ve kabuk için hazır ayar alın. Tarayıcınızda çalışır.",
+   "keywords": [
+    "socks5 proxy ayarı",
+    "socks5 proxy curl",
+    "socks5h",
+    "python requests socks5",
+    "socks5 proxy formatı",
+    "proxychains ayarı",
+    "git socks5 proxy",
+    "ALL_PROXY socks5"
+   ],
+   "ogTitle": "SOCKS5 Yapılandırma Oluşturucu — BuyProxy Tools",
+   "ogDescription": "curl, Python, Node.js, Go, Git ve proxychains için, DNS'i proxy'de çözen, yapıştırmaya hazır SOCKS5 ayarları.",
+   "crumb": "SOCKS5 Yapılandırma Oluşturucu",
+   "h1": "SOCKS5 Yapılandırma Oluşturucu",
+   "intro": "Yaygın biçimlerden herhangi birindeki bir proxy satırını yapıştırın veya alanları doldurun; curl, Python, Node.js, Go, Git, proxychains ve kabuğunuz için hazır SOCKS5 ayarlarını kopyalayın. Her şey tarayıcınızda oluşturulur: yazdığınız giriş bilgileri bu sayfadan dışarı çıkmaz.",
+   "cta": {
+    "title": "SOCKS5 destekli residential proxy'ler",
+    "detail": "195+ ülkede gerçek ev IP'leri · her istekte yeni IP veya sticky oturum · HTTP ve SOCKS5",
+    "label": "Residential Al"
+   },
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Oluşturucu size ne verir?"
+    },
+    {
+     "type": "p",
+     "html": "Oluşturucu, yapıştırdığınız her şeyden — <code>host:port:user:pass</code>, <code>user:pass@host:port</code> veya tam bir <code>socks5://</code> URL'si — host, port, kullanıcı adı ve şifreyi okur ve aynı proxy'yi insanların gerçekten proxy bağladığı araçlar için yazar: bağlantı dizesi, <strong>curl</strong>, <strong>Python requests</strong>, <strong>Node.js</strong>, <strong>Go</strong>, <strong>Git</strong>, <strong>proxychains</strong> ve <code>ALL_PROXY</code> ortam değişkeni. Her parça DNS sorgularını proxy üzerinden gönderir ve şifredeki her karakterle sorunsuz çalışır; elle yazılan ayarların en sık hata yaptığı iki nokta da budur."
+    },
+    {
+     "type": "h2",
+     "text": "socks5:// mi socks5h:// mi: DNS nerede çözülür?"
+    },
+    {
+     "type": "p",
+     "html": "<code>socks5://</code> ile birçok istemci host adını <strong>sizin</strong> makinenizde çözer ve proxy'ye yalnızca IP adresini verir. Bu sorgu kendi internet sağlayıcınızın çözümleyicisine gider, dolayısıyla hangi siteleri ziyaret ettiğiniz görünür; CDN de çıkış IP'sine değil size yakın bir sunucuyu verebilir ve sayfa yanlış ülkeden yüklenir. <code>socks5h://</code> ile (curl'de <code>--socks5-hostname</code>) istemci host adını proxy'ye iletir ve sorgu çıkış noktasında yapılır. İstemciniz destekliyorsa her zaman uzak DNS biçimini kullanın."
+    },
+    {
+     "type": "table",
+     "head": [
+      "İstemci",
+      "DNS'i proxy'de çözmek için"
+     ],
+     "rows": [
+      [
+       "curl",
+       "<code>--socks5-hostname host:port</code> veya <code>-x socks5h://…</code>"
+      ],
+      [
+       "Python requests",
+       "<code>proxies</code> içinde <code>socks5h://</code> (<code>pip install \"requests[socks]\"</code> gerekir)"
+      ],
+      [
+       "Node.js (socks-proxy-agent)",
+       "Agent URL'sinde <code>socks5h://</code>"
+      ],
+      [
+       "Git",
+       "<code>http.proxy</code> içinde <code>socks5h://</code>"
+      ],
+      [
+       "Go (net/http)",
+       "<code>socks5://</code> — Go host adını proxy'ye iletir"
+      ],
+      [
+       "proxychains-ng",
+       "<code>proxychains.conf</code> içindeki <code>proxy_dns</code> satırı"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Şifre bağlantı dizesini neden bozabilir?"
+    },
+    {
+     "type": "p",
+     "html": "Proxy şifreleri çoğu zaman rastgele dizelerdir ve rastgele dizelerde URL içinde özel anlamı olan karakterler bulunur. <code>user:pass@host:port</code> biçiminde şifrenin içindeki bir <code>@</code> veya <code>:</code>, istemcinin satırı yanlış yerden bölmesine yol açar ve proxy aslında doğru olan bir giriş için kimlik doğrulama hatası verir. Oluşturucu, her URL'de kullanıcı adını ve şifreyi yüzde kodlamasıyla kodlar ve kabuk için tırnak içine alır, böylece her karakter çalışır. Dizeyi başka bir yere kopyalıyorsanız kodlanmış halini koruyun."
+    },
+    {
+     "type": "table",
+     "head": [
+      "Karakter",
+      "URL'de karşılığı"
+     ],
+     "rows": [
+      [
+       "<code>@</code>",
+       "<code>%40</code>"
+      ],
+      [
+       "<code>:</code>",
+       "<code>%3A</code>"
+      ],
+      [
+       "<code>/</code>",
+       "<code>%2F</code>"
+      ],
+      [
+       "<code>#</code>",
+       "<code>%23</code>"
+      ],
+      [
+       "<code>?</code>",
+       "<code>%3F</code>"
+      ],
+      [
+       "<code>%</code>",
+       "<code>%25</code>"
+      ],
+      [
+       "boşluk",
+       "<code>%20</code>"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "SOCKS5 mi HTTP proxy mi?"
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "SOCKS5",
+      "HTTP(S) proxy"
+     ],
+     "rows": [
+      [
+       "Taşıdığı trafik",
+       "Her TCP bağlantısı: web, SMTP, SSH, veritabanları; UDP yalnızca sağlayıcı destekliyorsa",
+       "HTTP ve <code>CONNECT</code> tüneli üzerinden HTTPS"
+      ],
+      [
+       "Header'larınızı okur veya değiştirir mi",
+       "Asla; baytları olduğu gibi iletir",
+       "Düz HTTP'de yapabilir; HTTPS'te yalnızca <code>CONNECT</code> satırını görür"
+      ],
+      [
+       "Via veya X-Forwarded-For ekler mi",
+       "Hayır",
+       "Bazı proxy'ler düz HTTP'de ekler"
+      ],
+      [
+       "Giriş",
+       "Kullanıcı adı ve şifre (RFC 1929)",
+       "<code>Proxy-Authorization</code> header'ı"
+      ],
+      [
+       "Tarayıcı ayarlarında giriş",
+       "Chrome ve Firefox ayarları SOCKS5 girişi saklayamaz",
+       "Tarayıcı kendisi sorar"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "html": "SOCKS5, HTTP olmayan her şey için ve proxy'nin isteğe hiç dokunmasını istemediğiniz araçlar için daha uygundur. Tarayıcılarda ise HTTP portu genellikle daha kolaydır, çünkü tarayıcı giriş bilgilerini kendisi sorar. Bir proxy'yi betiğe bağlamadan önce <a href=\"/tools/proxy-tester\">proxy test aracından</a> geçirip çalıştığını doğrulayın ve çıkış IP'sini görün."
+    },
+    {
+     "type": "h2",
+     "text": "SOCKS5 bağlantı sorunlarını giderme"
+    },
+    {
+     "type": "list",
+     "items": [
+      "<strong>Bağlantı hemen reddediliyor veya sıfırlanıyor</strong>: genellikle yanlış porttur. Birçok sağlayıcı SOCKS5'i HTTP'den farklı bir portta çalıştırır ve HTTP portu anlamadığı SOCKS el sıkışmasını kapatır. Portu <a href=\"/tools/port-scanner\">port tarama</a> aracıyla kontrol edin.",
+      "<strong>“No acceptable authentication methods”</strong>: sunucu göndermediğiniz bir giriş istiyor ya da yalnızca izin listesindeki IP'leri kabul ediyor ve sizinki listede değil.",
+      "<strong>curl kullanıcının reddedildiğini söylüyor</strong>: kullanıcı adı veya şifre yanlış, ya da içinde hâlâ kodlanmamış bir <code>@</code> veya <code>:</code> var.",
+      "Python'da <strong>“Missing dependencies for SOCKS support”</strong>: ek paketi kurun: <code>pip install \"requests[socks]\"</code>.",
+      "<strong>Host unreachable</strong>: proxy bağlandı ama siteye ulaşamadı. <code>socks5h</code> ile bu, çıkış noktasındaki bir DNS hatası da olabilir; başka bir çıkış veya konum deneyin.",
+      "<strong>curl'de çalışıyor, tarayıcıda çalışmıyor</strong>: tarayıcı SOCKS5 girişini gönderemez. HTTP portu, IP izin listesi veya proxy girişini yöneten bir eklenti kullanın."
+     ]
+    },
+    {
+     "type": "h3",
+     "text": "SOCKS5 yanıt kodları (RFC 1928)"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Kod",
+      "Anlamı"
+     ],
+     "rows": [
+      [
+       "<code>0x00</code>",
+       "Başarılı"
+      ],
+      [
+       "<code>0x01</code>",
+       "Genel SOCKS sunucusu hatası"
+      ],
+      [
+       "<code>0x02</code>",
+       "Kurallar bağlantıya izin vermiyor"
+      ],
+      [
+       "<code>0x03</code>",
+       "Ağa ulaşılamıyor"
+      ],
+      [
+       "<code>0x04</code>",
+       "Host'a ulaşılamıyor"
+      ],
+      [
+       "<code>0x05</code>",
+       "Bağlantı hedef tarafından reddedildi"
+      ],
+      [
+       "<code>0x06</code>",
+       "TTL süresi doldu"
+      ],
+      [
+       "<code>0x07</code>",
+       "Komut desteklenmiyor (çoğunlukla UDP veya BIND)"
+      ],
+      [
+       "<code>0x08</code>",
+       "Adres türü desteklenmiyor"
+      ]
+     ]
+    }
+   ],
+   "faq": [
+    {
+     "q": "SOCKS5 proxy nedir?",
+     "a": "SOCKS5, cihazınız ile bir sunucu arasında her türlü TCP bağlantısını, isteğe bağlı olarak da UDP'yi aktaran bir proxy protokolüdür (RFC 1928). HTTP proxy'den farklı olarak trafiği okumaz veya yeniden yazmaz; istediğiniz bağlantıyı açar ve baytları iki yönde iletir."
+    },
+    {
+     "q": "socks5 ile socks5h arasındaki fark nedir?",
+     "a": "İkisi de aynı SOCKS5 protokolünü kullanır. socks5h ile istemci host adını proxy'ye gönderir, proxy de adı çıkış noktasında çözer; socks5 ile birçok istemci adı önce yerelde çözer. socks5h DNS sızıntısını önler ve çıkış konumuna ait DNS yanıtını alır."
+    },
+    {
+     "q": "Proxy giriş bilgilerim bir yere gönderiliyor mu?",
+     "a": "Hayır. Kod parçaları tarayıcınızda JavaScript ile oluşturulur; bu sayfa host, kullanıcı adı veya şifrenizle hiçbir istek yapmaz. Sayfa yüklendikten sonra internet bağlantınızı kesseniz de çalışmaya devam eder."
+    },
+    {
+     "q": "SOCKS5 trafiğimi şifreler mi?",
+     "a": "Hayır. SOCKS5 verinizi olduğu gibi taşır, kullanıcı adı ve şifresi de şifrelenmeden gönderilir (RFC 1929). Trafiğiniz ancak içindeki bağlantı HTTPS veya SSH gibi şifreliyse gizli kalır."
+    },
+    {
+     "q": "SOCKS5 hangi portu kullanır?",
+     "a": "SOCKS için kayıtlı port 1080'dir, ama sağlayıcılar kendi portlarını seçer. Sağlayıcınızın SOCKS5 için belirttiği portu kullanın; aynı ağ geçidindeki HTTP portundan çoğu zaman farklıdır."
+    },
+    {
+     "q": "Chrome'da giriş gerektiren bir SOCKS5 proxy kullanabilir miyim?",
+     "a": "Ayarlar üzerinden kullanamazsınız: Chrome ve Firefox SOCKS5 kullanıcı adı ve şifresini saklayamaz. Sağlayıcının HTTP portunu kullanın, giriş gerekmemesi için IP'nizi izin listesine ekleyin ya da girişi yöneten bir eklenti veya yerel yönlendirici kullanın."
+    }
+   ]
+  },
+  "blacklist-checker": {
+   "title": "IP Blacklist Sorgulama: 17 Kara Liste Tek Seferde",
+   "description": "IP veya mail sunucusu Spamhaus, SpamCop, Barracuda, UCEPROTECT ve 13 DNS kara listesinde daha var mı? Kayıtların anlamı ve listeden çıkma yolu.",
+   "keywords": [
+    "ip blacklist sorgulama",
+    "blacklist sorgulama",
+    "ip kara liste sorgulama",
+    "dnsbl sorgulama",
+    "spamhaus sorgulama",
+    "mail blacklist kontrol",
+    "ip adresim kara listede mi",
+    "rbl sorgulama"
+   ],
+   "ogTitle": "IP Blacklist Sorgulama — BuyProxy Tools",
+   "ogDescription": "Bir IP'yi veya e-posta sunucusunu 17 DNS kara listesinde sorgulayın; her kaydın anlamını ve listeden nasıl çıkılacağını öğrenin.",
+   "crumb": "Blacklist Sorgulama",
+   "h1": "IP Blacklist Sorgulama",
+   "intro": "Bir IPv4 adresi veya host adı girin ve 17 herkese açık DNS kara listesinde (DNSBL) yer alıp almadığını görün: spam kaynakları, virüslü cihazlar, brute-force saldırganları ve Tor çıkışları. Bir e-posta sunucusunu, yeni bir VPS'i veya proxy IP'sini işe koşmadan önce kontrol edin.",
+   "cta": {
+    "title": "Henüz yıpranmamış IP mi lazım?",
+    "detail": "Gerçek ev bağlantılarından residential IP'ler · her istekte yeni IP veya sticky oturum · 195+ ülke",
+    "label": "Residential Al"
+   },
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "DNS kara liste sorgusu nasıl çalışır?"
+    },
+    {
+     "type": "p",
+     "html": "Bir DNSBL listesini DNS üzerinden yayınlar. <code>203.0.113.7</code> adresinin SpamCop'ta olup olmadığını öğrenmek için e-posta sunucusu adresi tersine çevirir ve <code>7.113.0.203.bl.spamcop.net</code> adını sorgular. Böyle bir ad yoksa (NXDOMAIN) adres listede değildir. <code>127.0.0.0/8</code> içinde bir yanıt gelirse listededir ve son sayı çoğu zaman nedenini söyler. Bu araç aynı sorguları sunucumuzdan, her liste için bir tane olmak üzere hepsini birden yapar; mesajınız ulaştığında alıcı e-posta sunucusunun yaptığı da tam olarak budur (bu kural RFC 5782'de yazılıdır)."
+    },
+    {
+     "type": "code",
+     "label": "Aynı kontrolü elle yapmak",
+     "code": "$ dig +short 7.113.0.203.bl.spamcop.net\n(empty: not listed)\n\n$ dig +short 2.0.0.127.bl.spamcop.net\n127.0.0.2   (127.0.0.2 is the test address every list must flag)"
+    },
+    {
+     "type": "h2",
+     "text": "Sorguladığımız kara listeler"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Liste",
+      "Bir adres neden listeye girer?"
+     ],
+     "rows": [
+      [
+       "Spamhaus ZEN",
+       "Dört liste için tek sorgu: SBL (bilinen spam kaynakları), CSS (düşük itibarlı göndericiler), XBL (ele geçirilmiş ve virüslü cihazlar) ve PBL (doğrudan e-posta göndermemesi gereken aralıklar, örneğin ev bağlantıları)"
+      ],
+      [
+       "SpamCop",
+       "Alıcıların bildirdiği spam; bildirimler kesildikten yaklaşık 24 saat sonra kayıt kendiliğinden düşer"
+      ],
+      [
+       "Barracuda (BRBL)",
+       "Barracuda ağında spam olarak görülen e-postalar; Barracuda e-posta ağ geçitleri kullanır"
+      ],
+      [
+       "PSBL",
+       "Passive Spam Block List: spam tuzaklarına e-posta göndermiş adresler"
+      ],
+      [
+       "Mailspike",
+       "Geniş bir e-posta sensör ağından oluşturulan itibar"
+      ],
+      [
+       "UCEPROTECT Level 1",
+       "Spam tuzaklarına takılan tek bir adres; yeni kayıt olmazsa birkaç gün sonra düşer"
+      ],
+      [
+       "UCEPROTECT Level 2",
+       "İçinde birkaç adres listelendiğinde, adresin bulunduğu tahsis bloğunun tamamı"
+      ],
+      [
+       "UCEPROTECT Level 3",
+       "İçinde çok sayıda adres listelendiğinde bütün bir ağ (ASN)"
+      ],
+      [
+       "s5h.net",
+       "Spam tuzağı kayıtları ve kötüye kullanım yapan host'lar"
+      ],
+      [
+       "DroneBL",
+       "IRC ağlarının bildirdiği botnet cihazları, açık proxy'ler ve kötüye kullanılan host'lar"
+      ],
+      [
+       "0spam",
+       "Kendi ağının bildirdiği spam kaynakları"
+      ],
+      [
+       "GBUdb Truncate",
+       "GBUdb'nin paylaşılan istatistiklerine göre e-postası neredeyse her zaman spam olan adresler"
+      ],
+      [
+       "blocklist.de",
+       "Sunucuların bildirdiği saldırganlar: SSH, e-posta, FTP ve web giriş brute-force denemeleri"
+      ],
+      [
+       "InterServer RBL",
+       "Bir hosting sağlayıcısının ağında görülen saldırı ve spam"
+      ],
+      [
+       "JustSpam",
+       "Spam tuzaklarına ulaşan e-postaların kaynakları"
+      ],
+      [
+       "anonmails.de",
+       "Spam tuzağı kayıtları"
+      ],
+      [
+       "Tor çıkış listesi (dan.me.uk)",
+       "Adres bir Tor çıkış düğümüdür; bu bir spam kaydı değil, bir bilgidir"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Sonucu okumak"
+    },
+    {
+     "type": "levels",
+     "items": [
+      {
+       "title": "Listede değil",
+       "desc": "Liste yanıt verdi ve adres listede yok.",
+       "color": "ok"
+      },
+      {
+       "title": "Kontrol edilemedi",
+       "desc": "Liste zamanında yanıt vermedi veya sorgumuzu reddetti. Bu, adres hakkında bir şey söylemez.",
+       "color": "warn"
+      },
+      {
+       "title": "Listede",
+       "desc": "Adres listede. Bu listeyi kullanan e-posta sunucuları mesajlarınızı reddedebilir veya spam klasörüne atabilir.",
+       "color": "bad"
+      }
+     ]
+    },
+    {
+     "type": "p",
+     "html": "<strong>Spamhaus hakkında:</strong> Spamhaus, herkese açık veya bulut DNS çözümleyicilerinden gelen sorguları reddeder ve sonuç yerine bir hata koduyla (<code>127.255.255.254</code>) yanıtlar. Sunucumuz bir bulut veri merkezinde çalıştığı için Spamhaus ZEN <em>Kontrol edilemedi</em> olarak görünebilir; adresi Spamhaus'un kendi sitesinde kontrol etmek için sonuçtaki bağlantıyı kullanın. Bir hata kodunu asla listede olmak saymayız."
+    },
+    {
+     "type": "h2",
+     "text": "Listede misiniz? Şimdi ne yapmalı?"
+    },
+    {
+     "type": "steps",
+     "items": [
+      {
+       "title": "Önce nedeni bulun",
+       "desc": "Ele geçirilmiş bir posta kutusu, e-posta gönderen hacklenmiş bir web sitesi, IP'nin arkasındaki bir cihazda zararlı yazılım, açık relay veya eski adreslerle dolu bir e-posta listesi. Sorunu çözmeden listeden çıkarsanız yeniden listeye girersiniz."
+      },
+      {
+       "title": "Sorunu giderin",
+       "desc": "Şifreleri sıfırlayın, zararlı yazılımı temizleyin, relay'i kapatın, SPF, DKIM ve DMARC ekleyin ve e-posta listenizi temizleyin. Paylaşılan bir ağdaysanız ağ sahibine bildirin."
+      },
+      {
+       "title": "Listeden çıkarılmayı isteyin",
+       "desc": "Listenin kendi kaldırma sayfasını kullanın. Birçok liste (SpamCop, UCEPROTECT Level 1, blocklist.de) sorun bitince kayıtları kendiliğinden düşürür. Listeden çıkmak için üçüncü taraflara ödeme yapmanız asla gerekmez."
+      },
+      {
+       "title": "Yeniden kontrol edin",
+       "desc": "Birkaç saat sonra bu sorguyu tekrar çalıştırın. E-posta sunucuları DNS yanıtlarını önbelleğe alır, bu yüzden kaldırmanın her yerde görülmesi zaman alabilir."
+      }
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Kara listeler ve proxy'ler"
+    },
+    {
+     "type": "p",
+     "html": "Listeye girmiş bir çıkış IP'si yalnızca e-postada sorun çıkarmaz. Birçok web sitesi ve CDN aynı itibar verisini bot korumasında kullanır, bu yüzden listedeki bir adres daha fazla CAPTCHA, engel ve giriş doğrulamasıyla karşılaşır. Datacenter aralıkları listelere hızla girer (UCEPROTECT Level 3 bütün bir hosting ağını kapsayabilir); residential adresler ise genellikle yalnızca Spamhaus PBL'de görünür, bu da adresin ev kullanıcılarına ait olduğunu söyler ve sadece doğrudan e-posta gönderirken önemlidir. Bir adresin kime ait olduğunu görmek için <a href=\"/tools/ip-lookup\">IP sorgulama</a> aracını kullanın; şu an bağlandığınız adresi kontrol etmek için <a href=\"/tools/my-ip\">IP adresim nedir</a> sayfasından başlayın."
+    }
+   ],
+   "faq": [
+    {
+     "q": "IP blacklist (kara liste) nedir?",
+     "a": "Spam göndermiş, sunuculara saldırmış veya başka bir kötüye kullanımda bulunmuş IP adreslerinin, e-posta sunucuları ve güvenlik duvarları reddedebilsin diye yayınlanan listesidir. Çoğu, herkesin DNS üzerinden sorgulayabildiği DNS kara listeleridir (DNSBL)."
+    },
+    {
+     "q": "Ev IP'm neden Spamhaus PBL'de?",
+     "a": "Policy Block List, sahibinin politikası gereği başka e-posta sunucularına doğrudan e-posta göndermemesi gereken adres aralıklarını içerir; çoğunlukla ev ve mobil bağlantılar. Bu bir suçlama değildir. E-postayı sağlayıcınızın e-posta sunucusu üzerinden gönderirseniz hiçbir etkisi olmaz."
+    },
+    {
+     "q": "Bir liste neden “kontrol edilemedi” gösteriyor?",
+     "a": "Liste birkaç saniye içinde yanıt vermedi veya sorguyu reddetti. Özellikle Spamhaus, bulut ve herkese açık DNS çözümleyicilerinden gelen sorguları reddeder. Bu, adres hakkında bir şey söylemez; o listeyi kendi web sitesinde kontrol edin."
+    },
+    {
+     "q": "Kara liste kaydı ne kadar sürer?",
+     "a": "Listeye göre değişir. SpamCop kayıtları bildirimler kesildikten yaklaşık bir gün sonra, UCEPROTECT Level 1 yeni kayıt olmazsa birkaç gün sonra düşer; Spamhaus SBL kayıtları ise sorun giderilip kaldırma istenene kadar kalır."
+    },
+    {
+     "q": "IPv6 adresi sorgulayabilir miyim?",
+     "a": "Henüz değil. DNS kara listelerinin çoğu yalnızca IPv4'ü kapsar, bu yüzden bu araç IPv4 adreslerini ve IPv4 adresi olan host adlarını kabul eder."
+    },
+    {
+     "q": "Kara listede olmak internette gezinmeyi etkiler mi?",
+     "a": "Çoğunlukla e-postayı etkiler, ama birçok web sitesi ve anti-bot hizmeti aynı itibar verisini kullandığından, listedeki bir adres gezinirken de daha fazla CAPTCHA ve engelle karşılaşabilir."
+    }
+   ]
+  },
+  "browser-fingerprint": {
+   "title": "Tarayıcı Parmak İzi Testi: IP'nizle Uyuşuyor mu?",
+   "description": "Saat dilimi, diller, WebRTC, user agent ve ekranın IP adresinizle uyuşup uyuşmadığını test edin; proxy veya VPN'i ele veren bu uyumsuzluklardır.",
+   "keywords": [
+    "tarayıcı parmak izi testi",
+    "browser fingerprint testi",
+    "parmak izi kontrolü",
+    "browser fingerprinting",
+    "saat dilimi ip uyumsuzluğu",
+    "webrtc leak",
+    "navigator.webdriver",
+    "proxy tespit testi"
+   ],
+   "ogTitle": "Tarayıcı Parmak İzi Testi — BuyProxy Tools",
+   "ogDescription": "Tarayıcınızın sitelere ne söylediğini ve bunun IP'nizin ülkesi, saat dilimi ve diliyle uyuşup uyuşmadığını görün.",
+   "crumb": "Tarayıcı Parmak İzi",
+   "h1": "Tarayıcı Parmak İzi Testi",
+   "intro": "Tarayıcınızın her web sitesine neler söylediğini (saat dilimi, diller, ekran, ekran kartı, user agent, client hints ve WebRTC) ve bunun bağlandığınız IP adresiyle tutarlı olup olmadığını görün. Proxy veya VPN ile gezinirken anti-bot sistemlerinin aradığı şey bu uyumsuzluklardır.",
+   "cta": {
+    "title": "Gerçek tarayıcıya uyan proxy'ler",
+    "detail": "Gerçek ev bağlantılarından residential IP'ler · ülke ve şehir seçimi · sticky oturumlar",
+    "label": "Residential Al"
+   },
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Bu test neleri karşılaştırır?"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Kontrol",
+      "Neyle karşılaştırılır",
+      "Neden önemli"
+     ],
+     "rows": [
+      [
+       "Saat dilimi (<code>Intl</code> API)",
+       "IP'nizin bulunduğu konumun saat dilimi",
+       "En sık ele veren işaret: ABD IP'si, ama tarayıcı saati Hindistan'a veya Almanya'ya ayarlı"
+      ],
+      [
+       "Diller",
+       "IP'nizin ülkesi",
+       "Brezilya'daki bir IP'nin yalnızca İngilizce dillere sahip olması alışılmadıktır, ama hiçbir şeyi kanıtlamaz"
+      ],
+      [
+       "WebRTC",
+       "Bu sayfanın yüklendiği IP",
+       "WebRTC proxy'nin arkasındaki gerçek adresi açığa çıkarabilir"
+      ],
+      [
+       "User agent ve client hints",
+       "Birbirleriyle",
+       "Yalnızca user agent dizesini değiştirirseniz <code>Sec-CH-UA</code> doğruyu söylemeye devam eder"
+      ],
+      [
+       "İşletim sistemi",
+       "JavaScript'in bildirdiği platform",
+       "Linux bildiren bir tarayıcıda Windows user agent'ı"
+      ],
+      [
+       "Otomasyon bayrağı",
+       "—",
+       "Selenium, Puppeteer veya Playwright ile yönetilen tarayıcılarda <code>navigator.webdriver</code> true olur"
+      ],
+      [
+       "Grafik işleyici",
+       "—",
+       "SwiftShader veya llvmpipe, sunuculara ve headless tarayıcılara özgü yazılımsal işleme demektir"
+      ],
+      [
+       "Ekran ve pencere",
+       "Birbirleriyle",
+       "Ekrandan büyük bir pencere veya headless modun eski varsayılanı olan 800 × 600"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Tarayıcı parmak izi nedir?"
+    },
+    {
+     "type": "p",
+     "html": "Web siteleri çerezlerin dışında, bir tarayıcıyı hakkındaki birçok küçük bilgiyi birleştirerek tanıyabilir: yazı tipleri ve ekran kartı, ekran boyutu, saat dilimi, diller, yüklü özellikler ve gizli bir görseli tam olarak nasıl çizdiği. Bunların hiçbiri tek başına sizi tanımlamaz, ama bir araya geldiklerinde çoğu zaman benzersizdir. Peter Eckersley'in EFF için 2010'da yaptığı bilinen bir çalışmada, ölçülen tarayıcıların <strong>%83,6</strong>'sının benzersiz bir parmak izi olduğu görüldü. Parmak izi tarayıcıda yaşadığı için çerezleri silmek veya IP değiştirmek onu değiştirmez."
+    },
+    {
+     "type": "h2",
+     "text": "Proxy'de tutarlılık benzersizlikten önemlidir"
+    },
+    {
+     "type": "p",
+     "html": "Proxy ile gezinirken benzersiz olmak nadiren sorundur; sorun <strong>tutarsız</strong> olmaktır. Anti-bot sistemleri bir ziyaretçinin ne kadar inandırıcı olduğunu puanlar: Chicago'daki bir residential IP'nin tarayıcısı Moskova saatinde çalışıyor, Vietnamca tercih ediyor, Linux ekran kartından Windows user agent'ı bildiriyor ve WebRTC üzerinden farklı bir IP sızdırıyorsa, tek bir gerçek kişiye benzemez. Her uyumsuzluk tek başına geçebilir; birlikte ise CAPTCHA ve engelleri tetikler. Bu test her sinyali IP'nizin söylediğinin yanında gösterir, böylece uyuşmayanları düzeltebilirsiniz."
+    },
+    {
+     "type": "h2",
+     "text": "Yaygın uyumsuzluklar nasıl giderilir?"
+    },
+    {
+     "type": "list",
+     "items": [
+      "<strong>Saat dilimi</strong>: işletim sisteminin saat dilimini proxy'nin konumuna ayarlayın ya da tarayıcı context'i başına belirleyin: Playwright'ta <code>timezoneId</code>, Puppeteer'da <code>page.emulateTimezone()</code>.",
+      "<strong>Dil</strong>: göründüğünüz ülkeye uyması için tarayıcının tercih edilen dillerini veya Playwright'ta <code>locale</code>, Chrome'da <code>--lang</code> bayrağını ayarlayın.",
+      "<strong>WebRTC</strong>: Firefox'ta <code>media.peerconnection.enabled</code> değerini false yapın; Chrome veya Edge'de <code>WebRtcIPHandling</code> politikasını (proxy dışı UDP'yi kapatın) ya da aynı işi yapan bir eklenti kullanın. Ardından <a href=\"/tools/dns-leak\">DNS ve WebRTC leak testi</a> ile kontrol edin.",
+      "<strong>User agent</strong>: yalnızca user agent dizesini değiştirmeyin. Chromium ayrıca client hints gönderir ve bunlar gerçek tarayıcıyı bildirmeye devam eder. Bütün bir cihazı taklit edin ya da gerçek user agent'ı koruyun. İkisini <a href=\"/tools/user-agent\">user agent kontrolü</a> sayfasında karşılaştırın.",
+      "<strong>Otomasyon</strong>: <code>navigator.webdriver</code> otomasyon protokolünün kendisi tarafından ayarlanır. Site katıysa gerçek bir tarayıcı profili veya bu bayraktan kaçınacak şekilde geliştirilmiş araçlar kullanın.",
+      "<strong>Konum</strong>: her ayarı rastgele bir çıkışa uydurmak yerine, diğer ayarlarınızın gösterdiği şehir ve ülkedeki proxy çıkışlarını seçin."
+     ]
+    }
+   ],
+   "faq": [
+    {
+     "q": "Bir web sitesi gerçek IP'mi WebRTC ile görebilir mi?",
+     "a": "WebRTC proxy veya VPN'iniz üzerinden yönlendirilmiyorsa görebilir. WebRTC arama kurmak için bir STUN sunucusuna UDP üzerinden genel adresinizi sorar; birçok proxy UDP taşımadığından yanıt gerçek bağlantınızdan gelir. Bu test, WebRTC'nin bildirdiği adresleri bu sayfanın gördüğünün yanında gösterir."
+    },
+    {
+     "q": "VPN veya proxy tarayıcı parmak izimi değiştirir mi?",
+     "a": "Hayır. Web sitelerinin gördüğü IP adresini değiştirir, tarayıcıda hiçbir şeyi değiştirmez. Saat diliminiz, dilleriniz, ekranınız, yazı tipleriniz ve ekran kartınız aynı kalır; bu yüzden yeni IP'nin konumuyla çelişebilirler."
+    },
+    {
+     "q": "Herhangi bir şey saklanıyor mu?",
+     "a": "Hayır. Kontroller tarayıcınızda çalışır. Yalnızca IP adresiniz, konumunu ve saat dilimini bulmak için sunucumuz üzerinden sorgulanır ve hiçbir şey kaydedilmez."
+    },
+    {
+     "q": "Proxy kullanmadığım halde saat dilimim neden işaretleniyor?",
+     "a": "IP konum tespiti bazen yanılır, özellikle mobil ağlarda ve müşterilerini başka bir bölge üzerinden yönlendiren bazı internet sağlayıcılarında. IP'nin konumu yanlışsa saat dilimi de yanlış olur; konumu IP Adresim Nedir sayfasından doğrulayabilirsiniz."
+    },
+    {
+     "q": "navigator.webdriver nedir?",
+     "a": "Tarayıcı WebDriver veya DevTools protokolü üzerinden otomasyon yazılımıyla kontrol edilirken true olan bir tarayıcı özelliğidir. Web siteleri botları ayırt etmek için bunu okur; anti-bot betiklerinin ilk baktığı şeylerden biridir."
+    },
+    {
+     "q": "Tarayıcımın parmak izinin çıkarılmasını nasıl zorlaştırırım?",
+     "a": "Kullanıcılarını birbirine benzeten bir tarayıcı (örneğin Tor Browser veya resistFingerprinting açık Firefox) kullanın ve sıra dışı eklenti ile yazı tiplerinden kaçının. Kalabalığa karışmak, her değeri rastgeleleştirmekten daha iyi işe yarar."
+    }
+   ]
+  },
+  "bandwidth-calculator": {
+   "title": "Proxy Trafik Hesaplama: Kaç GB Gerekiyor?",
+   "description": "İstek sayısı, sayfa boyutu ve tekrarlardan bir scraping işinin kaç GB harcayacağını ve residential, ISP, mobil ve datacenter proxy maliyetini bulun.",
+   "keywords": [
+    "proxy trafik hesaplama",
+    "proxy için kaç gb",
+    "residential proxy gb",
+    "scraping trafik hesaplama",
+    "proxy maliyet hesaplama",
+    "proxy veri kullanımı",
+    "aylık kaç gb proxy",
+    "web scraping maliyeti"
+   ],
+   "ogTitle": "Proxy Trafik Hesaplama — BuyProxy Tools",
+   "ogDescription": "Bir scraping işinin günde ve ayda kaç GB harcayacağını ve her proxy türünde kaça mal olacağını hesaplayın.",
+   "crumb": "Trafik Hesaplama",
+   "h1": "Proxy Trafik Hesaplama",
+   "intro": "Residential ve mobil proxy'ler GB başına ücretlendirilir, bu yüzden her yanıtın boyutu önemlidir. Kaç istek yaptığınızı, her birinin ne kadar büyük olduğunu ve kaçını tekrarladığınızı girin; günlük ve aylık GB miktarını, her BuyProxy paketindeki fiyatıyla birlikte görün.",
+   "cta": {
+    "title": "Yalnızca kullandığınız GB için ödeyin",
+    "detail": "GB başına residential, ISP, mobil ve datacenter proxy'ler · tüm paketleri yan yana karşılaştırın",
+    "label": "Fiyatları gör"
+   },
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Proxy trafiği nasıl sayılır?"
+    },
+    {
+     "type": "p",
+     "html": "GB başına ücretlendirilen proxy'ler, üzerlerinden iki yönde geçen her baytı sayar: istek satırınız, header ve çerezleriniz, gönderdiğiniz form veya JSON gövdesi, header'larıyla birlikte yanıt ve başarısız denemelerin baytları. HTTPS'te proxy şifreli bir tünel aktarır, dolayısıyla TLS el sıkışması (sitenin çoğu zaman birkaç kilobayt tutan sertifika zinciri dahil) da her yeni bağlantıda bir kez sayılır. Keep-alive ile bağlantıları yeniden kullanmak, sonraki her istekte bu ek yükten tasarruf sağlar."
+    },
+    {
+     "type": "p",
+     "html": "Yanıtlar genellikle gzip veya Brotli ile sıkıştırılmış gelir ve ödediğiniz sıkıştırılmış boyuttur. Gerçek bir sayfayı ölçmek için tarayıcınızın geliştirici araçlarını açın, Network sekmesine gidin, sayfayı yenileyin ve alttaki <strong>transferred</strong> toplamını okuyun; açıldıktan sonraki boyut olan daha büyük <em>resources</em> değerini değil."
+    },
+    {
+     "type": "h2",
+     "text": "Tipik aktarım boyutları"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Ne çekiyorsunuz",
+      "Tipik aktarım boyutu"
+     ],
+     "rows": [
+      [
+       "JSON API yanıtı",
+       "2–50 KB"
+      ],
+      [
+       "Arama veya ürün sayfasının HTML'i, ek dosyalar olmadan",
+       "30–250 KB"
+      ],
+      [
+       "Headless tarayıcıda her şeyiyle yüklenen tam sayfa",
+       "1–5 MB (HTTP Archive'a göre ortanca web sayfası mobilde yaklaşık 2,3 MB)"
+      ],
+      [
+       "Aynı sayfa, görseller, yazı tipleri ve video engellenmiş",
+       "0,3–1,5 MB"
+      ],
+      [
+       "Otomatik oynayan gömülü video içeren sayfa",
+       "10 MB ve üzeri"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "html": "Bu aralıklar gerçek sitelerden alınmıştır, ama sayfalar arasında on kattan fazla fark olabilir. Hedef sayfalarınızdan iki üçünü bir kez ölçün ve o değeri hesaplayıcıya girin."
+    },
+    {
+     "type": "h2",
+     "text": "Örnek bir hesap"
+    },
+    {
+     "type": "p",
+     "html": "Diyelim ki her biri <strong>120 KB</strong> olan düz HTML olarak <strong>günde 100.000 ürün sayfası</strong> çekiyorsunuz ve isteklerin <strong>%10</strong>'u tekrarlanıyor. Bu 100.000 × 1,10 × 120 KB = 13,2 milyon KB, yani yaklaşık <strong>günde 13,2 GB</strong> ve <strong>30 günde 396 GB</strong> eder. Aynı sayfaları headless tarayıcıda 2 MB olarak yükleyin, günde 220 GB olur; ayda 6,5 TB'tan fazla. En ucuz gigabayt, hiç indirmediğinizdir."
+    },
+    {
+     "type": "h2",
+     "text": "Daha az GB harcamanın sekiz yolu"
+    },
+    {
+     "type": "list",
+     "items": [
+      "<strong>İhtiyacınız olmayanı engelleyin.</strong> Playwright veya Puppeteer'da görsel, yazı tipi, medya ve üçüncü taraf betik isteklerini iptal edin. Bu, sayfa boyutunu çoğu zaman yarıdan fazla azaltır.",
+      "<strong>Sitenin kendi API'sini kullanın.</strong> Sayfanın verisini yüklediği JSON, genellikle işlenmiş sayfanın küçük bir kısmı kadardır.",
+      "<strong>Sıkıştırma isteyin.</strong> <code>Accept-Encoding: gzip, br</code> gönderin; birçok HTTP kütüphanesi bunu varsayılan olarak yapmaz.",
+      "<strong>Bağlantıları açık tutun.</strong> Keep-alive ve HTTP/2 her istekte bir TLS el sıkışması kazandırır.",
+      "<strong>Önbellek kullanın.</strong> Değişmemiş sayfaları indirmeyin; sitenin desteklediği yerlerde sitemap, <code>ETag</code> veya <code>Last-Modified</code> kullanın.",
+      "<strong>Akıllıca yeniden deneyin.</strong> 429 ve 403 yanıtlarında hemen tekrar denemek yerine bekleyin; engellenen bir istek de bayt harcar.",
+      "<strong>Proxy'yi hedefe göre seçin.</strong> Residential IP gerektirmeyen siteler için daha ucuz datacenter veya ISP proxy kullanın, residential trafiği gerektirenlere ayırın.",
+      "<strong>Daha az çekin.</strong> Taramadan önce URL listesini süzün; sayfalama, sıralama ve izleme parametreleri kopyalar üretir."
+     ]
+    },
+    {
+     "type": "p",
+     "html": "Hesaplayıcı 1 GB = 1.000 MB = 1.000.000 KB kabul eder. Bazı paneller ikili birimlerle sayar (1 GB = 1.024 MB), bu da aynı trafiği yaklaşık %7 daha küçük gösterir; fark, hangi paketi alacağınızı nadiren değiştirir. Bağlantınızın bu trafiği ne kadar hızlı taşıdığını görmek için <a href=\"/tools/speed-test\">proxy hız testi</a>ni deneyin."
+    }
+   ],
+   "faq": [
+    {
+     "q": "Proxy sağlayıcıları yüklemeyi de indirmeyi de sayar mı?",
+     "a": "Genellikle ikisini de. Proxy'den geçen her şey sayılır: gönderdiğiniz istekler ve aldığınız yanıtlar. Çoğu scraping işinde yanıtlar çok daha büyük olduğundan toplamda indirme ağır basar."
+    },
+    {
+     "q": "Başarısız istekler trafik harcar mı?",
+     "a": "Evet. Engel sayfası, hata sayfası veya yanıtın bir kısmı geldikten sonra oluşan zaman aşımı, hepsi proxy üzerinden bayt taşır. Bu yüzden hesaplayıcı tekrar oranınızı üstüne ekler."
+    },
+    {
+     "q": "Headless tarayıcı ne kadar trafik kullanır?",
+     "a": "Normal bir ziyaret kadar: her görsel, betik, yazı tipi ve izleyici yüklenir. Bu, tek başına HTML'in 30–250 KB'ına karşılık genellikle sayfa başına 1–5 MB'tır. Görselleri, yazı tiplerini ve medyayı engellemek bunu çoğu zaman yarıya indirir."
+    },
+    {
+     "q": "1 GB 1.000 MB mı, 1.024 MB mı?",
+     "a": "Bu hesaplayıcı ondalık tanım olan 1.000 MB'ı kullanır. Bazı sağlayıcılar GB başına 1.024 MB sayar. Aradaki fark %7,5'in altındadır ve gereken paketi nadiren değiştirir, ama bir sınıra yaklaştıysanız sağlayıcınızın panelini kontrol edin."
+    },
+    {
+     "q": "GB başına mı IP başına mı fiyatlandırma daha ucuz?",
+     "a": "Çok sayıda farklı IP'ye ihtiyacınız varsa ve sık değiştiriyorsanız GB başına fiyatlandırma kazanır. Birkaç sabit adresten yoğun trafik geçiriyorsanız, IP başına ücretlendirilen ve çoğu zaman sınırsız trafik sunan statik ISP veya dedicated proxy'ler genellikle daha ucuza gelir."
+    },
+    {
+     "q": "HTTPS, HTTP'den daha fazla trafik mi harcar?",
+     "a": "Biraz. Her yeni bağlantı birkaç kilobaytlık bir TLS el sıkışması ekler. Keep-alive ile bu maliyet bir kez ödenir ve bağlantıdaki tüm isteklere yayılır."
+    }
+   ]
+  },
+  "dns-lookup": {
+   "title": "DNS Sorgulama: A, AAAA, MX, TXT, NS, CNAME Kayıtları",
+   "description": "Bir alan adının tüm DNS kayıtlarını (A, AAAA, CNAME, MX, NS, TXT, SOA, CAA, HTTPS) TTL ile Cloudflare veya Google DNS'ten görün. IP için ters sorgu.",
+   "keywords": [
+    "dns sorgulama",
+    "dns kayıt sorgulama",
+    "mx kaydı sorgulama",
+    "txt kaydı sorgulama",
+    "nslookup online",
+    "dig online",
+    "reverse dns sorgulama",
+    "dns kontrol"
+   ],
+   "ogTitle": "DNS Sorgulama — BuyProxy Tools",
+   "ogDescription": "Bir alan adının tüm yaygın DNS kayıtları ve TTL'leri: Cloudflare veya Google DNS'ten, ya da ikisi yan yana.",
+   "crumb": "DNS Sorgulama",
+   "h1": "DNS Sorgulama",
+   "intro": "Bir alan adı girin; tüm yaygın DNS kayıtlarını (A, AAAA, CNAME, MX, NS, TXT, SOA, CAA ve HTTPS) TTL'leriyle, Cloudflare veya Google'ın herkese açık çözümleyicisinin şu anda döndürdüğü haliyle görün. İki çözümleyiciyi yan yana karşılaştırın ya da ters (PTR) adını bulmak için bir IP adresi girin.",
+   "cta": {
+    "title": "Bir siteyi başka ülkeden göründüğü gibi görün",
+    "detail": "195+ ülkede residential proxy'ler · SOCKS5 ile DNS çıkış noktasında çözülür · her istekte yeni IP",
+    "label": "Residential Al"
+   },
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Her kayıt türü ne anlama gelir?"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Tür",
+      "Ne içerir",
+      "Örnek"
+     ],
+     "rows": [
+      [
+       "A",
+       "Ad için bir IPv4 adresi",
+       "<code>192.0.2.10</code>"
+      ],
+      [
+       "AAAA",
+       "Ad için bir IPv6 adresi",
+       "<code>2001:db8::10</code>"
+      ],
+      [
+       "CNAME",
+       "Takma ad: bu ad aslında başka bir addır",
+       "<code>shop.example.com → stores.example.net</code>"
+      ],
+      [
+       "MX",
+       "E-posta sunucuları; en küçük sayı önce denenir",
+       "<code>10 mx1.example.com</code>"
+      ],
+      [
+       "NS",
+       "Alan adı için yetkili ad sunucuları",
+       "<code>ns1.example.com</code>"
+      ],
+      [
+       "TXT",
+       "Serbest metin: SPF, DMARC, DKIM anahtarları ve site doğrulama kodları",
+       "<code>v=spf1 include:_spf.example.net ~all</code>"
+      ],
+      [
+       "SOA",
+       "Bölgenin birincil sunucusu, yönetici e-postası, seri numarası ve zamanlayıcıları",
+       "<code>ns1.example.com hostmaster.example.com 2027010101 …</code>"
+      ],
+      [
+       "CAA",
+       "Hangi sertifika otoritelerinin sertifika verebileceği",
+       "<code>0 issue \"letsencrypt.org\"</code>"
+      ],
+      [
+       "HTTPS",
+       "Bağlantı ipuçları: HTTP/3 desteği, IP ipuçları, şifreli ClientHello",
+       "<code>1 . alpn=\"h3,h2\"</code>"
+      ],
+      [
+       "PTR",
+       "Ters DNS: bir IP adresinin ardındaki ad",
+       "<code>10.2.0.192.in-addr.arpa → host.example.com</code>"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Farklı çözümleyiciler neden farklı yanıt verir?"
+    },
+    {
+     "type": "p",
+     "html": "Çözümleyiciler her yanıtı <strong>TTL</strong> değerinin belirttiği süre boyunca önbellekte tutar. Bir kaydı değiştirdiğinizde eskisini önbelleğe almış çözümleyiciler süre dolana kadar onu sunmaya devam eder; <em>DNS yayılımı</em> denen şey budur: hiçbir şey bir yere gitmez, yalnızca önbelleklerin süresi dolar. CDN arkasındaki siteler ayrıca konuma göre yanıt verir: Google Public DNS ağ adresinizin bir kısmını alan adının ad sunucularına iletir (EDNS Client Subnet), Cloudflare'in 1.1.1.1'i ise gizlilik nedeniyle iletmez. Bu yüzden ikisi aynı ad için farklı IP döndürebilir ve ikisi de doğru olabilir. <strong>Karşılaştır</strong> seçeneği ikisini de sorgular ve farkları vurgular."
+    },
+    {
+     "type": "p",
+     "html": "Proxy'ler de bu sorgunun nerede yapıldığını değiştirir. SOCKS5 proxy ve uzak DNS (<code>socks5h</code>) ile ad çıkış noktasında çözülür, böylece CDN sizi çıkışın bulunduğu ülkeye yakın sunuculara yönlendirir; bkz. <a href=\"/tools/socks5-generator\">SOCKS5 yapılandırma oluşturucu</a>. Bunun yerine kendi çözümleyiciniz kullanılıyorsa <a href=\"/tools/dns-leak\">DNS leak testi</a> bunu gösterir."
+    },
+    {
+     "type": "h2",
+     "text": "E-posta kayıtlarını kontrol etme: SPF, DKIM ve DMARC"
+    },
+    {
+     "type": "list",
+     "items": [
+      "<strong>SPF</strong>, alan adının kendisinde bulunan ve <code>v=spf1</code> ile başlayan bir TXT kaydıdır. Bir alan adında yalnızca bir tane olmalıdır.",
+      "<strong>DMARC</strong>, alan adının önündeki <code>_dmarc.</code> adında bulunan bir TXT kaydıdır; görmek için <code>_dmarc.example.com</code> sorgulayın.",
+      "<strong>DKIM</strong> anahtarları <code>selector._domainkey.example.com</code> adresinde durur. Selector, alan adının gönderdiği bir mesajın DKIM-Signature header'ındaki <code>s=</code> etiketindedir.",
+      "Şubat 2024'ten beri Gmail ve Yahoo toplu gönderim yapanların SPF, DKIM ve DMARC yayınlamasını şart koşuyor; eksik kayıtlar artık teslim edilebilirliği düşürüyor."
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "TTL değerlerini okumak"
+    },
+    {
+     "type": "p",
+     "html": "TTL saniye cinsindendir: <code>300</code> beş dakika, <code>86400</code> bir gündür. Burada gördüğünüz TTL bir çözümleyicinin önbelleğinden gelir; sorgular arasında geri sayar ve çözümleyici kaydı yeniden çektiğinde sıfırlanır. Bir siteyi veya e-posta sunucusunu taşımadan önce TTL'yi birkaç dakikaya <strong>en az bir eski TTL süresi önceden</strong> düşürün; düşürmenin faydası ancak eski, uzun değeri tutan önbelleklerin süresi dolunca görülür."
+    }
+   ],
+   "faq": [
+    {
+     "q": "DNS sorgulama nedir?",
+     "a": "Alan Adı Sistemi'ne bir ad için neleri sakladığını sormaktır: IP adresleri, e-posta sunucuları, metin kayıtları vb. Tarayıcılar bunu her bağlantıdan önce yapar; bu araç yanıtın tamamını gizlemeden gösterir."
+    },
+    {
+     "q": "Yeni DNS kaydım neden henüz görünmüyor?",
+     "a": "Çözümleyiciler TTL süresi dolana kadar önceki yanıtı tutar. Yeni adlar genellikle hemen görünür, ama değiştirilen bir kaydın görünmesi eski TTL kadar sürebilir. Değişikliğin yapıldığını doğrulamanız gerekiyorsa yetkili sunucuları (NS kayıtları) kontrol edin."
+    },
+    {
+     "q": "NXDOMAIN ve “kayıt yok” ne demek?",
+     "a": "NXDOMAIN, adın hiç var olmadığı anlamına gelir. Hatasız boş yanıt ise adın var olduğu ama istediğiniz türde kaydı olmadığı anlamına gelir; örneğin A kayıtları olup AAAA kaydı olmayan bir alan adı."
+    },
+    {
+     "q": "Hangi çözümleyiciyi kullanmalıyım, Cloudflare mi Google mı?",
+     "a": "İkisi de hızlı ve herkese açıktır. Google ağ adresinin bir kısmını ad sunucularına ilettiği için CDN yanıtları konuma daha iyi uyar; Cloudflare gizlilik nedeniyle iletmez. İkisini birlikte görmek için Karşılaştır'ı kullanın."
+    },
+    {
+     "q": "DNSSEC işareti ne anlama gelir?",
+     "a": "Çözümleyici kayıtların DNSSEC imzalarını kontrol etti ve geçerli buldu (AD bayrağı). Bir alan adı DNSSEC kullanıyor ve kontrol başarısız oluyorsa, doğrulama yapan çözümleyiciler yanıt yerine hata döndürür."
+    },
+    {
+     "q": "Bir IP adresinin arkasındaki alan adını sorgulayabilir miyim?",
+     "a": "Evet. IP'yi girin, araç PTR kaydını sorgulasın. Her adresin PTR kaydı yoktur ve adı IP aralığını yöneten belirler; bu yüzden orada barındırılan sitelerle uyuşmayabilir."
+    }
+   ]
+  },
+  "proxy-format-converter": {
+   "title": "Proxy Format Dönüştürücü: host:port:user:pass",
+   "description": "Proxy listelerini host:port:user:pass, user:pass@host:port, URL, CSV ve JSON arasında dönüştürün. Karışık biçim ve IPv6 olur; tarayıcınızda çalışır.",
+   "keywords": [
+    "proxy format dönüştürücü",
+    "host:port:user:pass",
+    "proxy listesi dönüştürme",
+    "proxy formatı değiştirme",
+    "user:pass@ip:port",
+    "proxy formatı",
+    "proxy listesi csv",
+    "proxy url formatı"
+   ],
+   "ogTitle": "Proxy Format Dönüştürücü — BuyProxy Tools",
+   "ogDescription": "Proxy listenizi aracınızın okuduğu biçime dönüştürün: host:port:user:pass, URL, CSV veya JSON.",
+   "crumb": "Proxy Format Dönüştürücü",
+   "h1": "Proxy Format Dönüştürücü",
+   "intro": "Proxy'leri sağlayıcınızın verdiği biçimde yapıştırın (karışık biçimler sorun değil), scraper, tarayıcı veya botunuzun beklediği biçimi seçin ve sonucu kopyalayın ya da indirin. Liste tarayıcınızda dönüştürülür ve hiçbir yere yüklenmez.",
+   "cta": {
+    "title": "Tek ağ geçidi, her biçim",
+    "detail": "Tek ağ geçidinden residential proxy'ler · HTTP ve SOCKS5 · her istekte yeni IP veya sticky oturum",
+    "label": "Residential Al"
+   },
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Dönüştürücünün okuyup yazdığı biçimler"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Biçim",
+      "Görünümü",
+      "Kullananlar"
+     ],
+     "rows": [
+      [
+       "host:port:user:pass",
+       "<code>gw.example.com:8000:alice:s3cret</code>",
+       "Çoğu sağlayıcı paneli, birçok bot ve SEO aracı"
+      ],
+      [
+       "user:pass@host:port",
+       "<code>alice:s3cret@gw.example.com:8000</code>",
+       "curl'ün <code>-x</code> seçeneği, birçok kütüphane ve checker"
+      ],
+      [
+       "user:pass:host:port",
+       "<code>alice:s3cret:gw.example.com:8000</code>",
+       "Bazı botlar ve hesap araçları"
+      ],
+      [
+       "host:port@user:pass",
+       "<code>gw.example.com:8000@alice:s3cret</code>",
+       "Birkaç proxy yöneticisi"
+      ],
+      [
+       "URL",
+       "<code>http://alice:s3cret@gw.example.com:8000</code>",
+       "Python, Node.js, Go, Scrapy, ortam değişkenleri"
+      ],
+      [
+       "host:port",
+       "<code>gw.example.com:8000</code>",
+       "IP'nize göre yetki veren proxy'ler (izin listesi)"
+      ],
+      [
+       "CSV",
+       "<code>host,port,username,password</code>",
+       "Elektronik tablolar ve toplu içe aktarıcılar"
+      ],
+      [
+       "JSON",
+       "<code>[{\"host\": …, \"port\": …}]</code>",
+       "Kendi kodunuz ve yapılandırma dosyalarınız"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Belirsiz satırlar nasıl okunur?"
+    },
+    {
+     "type": "p",
+     "html": "<code>a:b:c:d</code> gibi bir satır <code>host:port:user:pass</code> da olabilir, <code>user:pass:host:port</code> da. Dönüştürücü, host'a benzeyen bir şeyin (IPv4 veya IPv6 adresi, içinde nokta olan bir ad ya da <code>localhost</code>) hemen ardından port olan kısmı (1 ile 65535 arası bir tam sayı) arar. Geriye kalan giriş bilgisidir. İki okuma da mümkünse, örneğin kullanıcı adı bir sayıysa, çoğu panelin dışa aktardığı sıra olan <code>host:port:user:pass</code> seçilir ve kontrol edebilmeniz için satır işaretlenir."
+    },
+    {
+     "type": "p",
+     "html": "IPv6 adresleri zaten iki nokta üst üste içerir, bu yüzden URL'lerin gerektirdiği gibi köşeli parantez içinde yazın: <code>[2001:db8::1]:8080:user:pass</code>. Dönüştürücü, çıktı biçiminin gerektirdiği her yerde parantezleri korur."
+    },
+    {
+     "type": "h2",
+     "text": "Özel karakterli şifreler"
+    },
+    {
+     "type": "p",
+     "html": "URL biçimlerinde kullanıcı adı ve şifredeki <code>@</code>, <code>:</code>, <code>/</code>, <code>#</code>, <code>?</code> ve <code>%</code> gibi karakterler yüzde kodlamasıyla kodlanmalıdır, yoksa istemci URL'yi yanlış yerden böler. Dönüştürücü URL okurken bunları çözer, yazarken kodlar. İki noktayla ayrılan biçimlerde şifre içindeki bir <code>:</code> karakterini kaçırmanın yolu yoktur; bir satır bunu gerektiriyorsa dönüştürücü sizi uyarır, o durumda URL veya JSON kullanın."
+    },
+    {
+     "type": "h2",
+     "text": "Hangi araç proxy'yi nerede bekler?"
+    },
+    {
+     "type": "list",
+     "items": [
+      "<strong>curl</strong>: <code>curl -x http://user:pass@host:port https://example.com</code>",
+      "<strong>Python requests</strong>: URL biçimiyle <code>proxies={\"http\": url, \"https\": url}</code>.",
+      "<strong>Scrapy</strong>: <code>request.meta[\"proxy\"] = \"http://user:pass@host:port\"</code>; yerleşik middleware giriş bilgisini URL'den okur.",
+      "<strong>Playwright</strong>: <code>proxy: { server: \"http://host:port\", username, password }</code>; alanlar ayrıdır, bu yüzden JSON veya CSV kullanın.",
+      "<strong>Puppeteer</strong>: Chrome'u <code>--proxy-server=host:port</code> ile başlatın ve <code>page.authenticate({ username, password })</code> çağırın.",
+      "<strong>Ortam değişkenleri</strong>: <code>HTTPS_PROXY=http://user:pass@host:port</code>; curl, pip, npm, Git ve çoğu HTTP kütüphanesi okur."
+     ]
+    },
+    {
+     "type": "p",
+     "html": "Dönüştürdükten sonra hangi proxy'lerin çalıştığını görmek için listeyi <a href=\"/tools/proxy-tester\">proxy test aracına</a> yapıştırın ya da <a href=\"/tools/socks5-generator\">SOCKS5 yapılandırma oluşturucu</a> ile eksiksiz istemci ayarları oluşturun."
+    }
+   ],
+   "faq": [
+    {
+     "q": "Standart proxy formatı hangisi?",
+     "a": "Tek bir standart yok. URL biçimi (scheme://user:pass@host:port), URL söz dizimine uyduğu için standarda en yakın olanıdır; yine de RFC 3986 URL'lere şifre koymayı önermez. host:port:user:pass ise yalnızca çoğu panelin dışa aktardığı biçimdir."
+    },
+    {
+     "q": "Proxy listem sunucuya yükleniyor mu?",
+     "a": "Hayır. Dönüştürme tarayıcınızda JavaScript ile yapılır; liste ve şifreleri bu sayfadan dışarı çıkmaz."
+    },
+    {
+     "q": "Yinelenen proxy'leri kaldırabilir mi?",
+     "a": "Evet. Yinelenenleri kaldır seçeneğini açın; dönüştürmeden sonra host, port ve giriş bilgisi karşılaştırılarak tekrarlanan satırlar atılır, böylece iki farklı biçimde yazılmış aynı proxy bir kez sayılır."
+    },
+    {
+     "q": "Kullanıcı adı ve şifresi olmayan proxy'ler ne olacak?",
+     "a": "Çıktı olarak host:port veya başka herhangi bir biçimi seçin; giriş bilgisi olmayan satırlar onsuz yazılır. Bu proxy'ler bağlandığınız IP adresine göre yetki verir."
+    },
+    {
+     "q": "Bir seferde kaç proxy dönüştürebilirim?",
+     "a": "Büyük listeler sorun değil: ağ üzerinden hiçbir şey gönderilmediği için on binlerce satır normal bir bilgisayarda bir iki saniyede dönüştürülür."
+    },
+    {
+     "q": "Satırlarımdan biri neden işaretli?",
+     "a": "Dönüştürücü bir host'un yanında port bulamadı ya da satır iki şekilde okunabiliyor. Kontrol edin, sırayı düzeltin veya IPv6 adreslerini köşeli paranteze alın; satır normal şekilde dönüştürülür."
+    }
+   ]
+  },
+  "subnet-calculator": {
+   "title": "Subnet Hesaplama: IPv4 ve IPv6 CIDR, Maske, Aralık",
+   "description": "Her IPv4 veya IPv6 bloğunun ağ, broadcast, maske, wildcard, host aralığı ve boyutu. Subnet bölün veya bir IP aralığını CIDR bloklarına çevirin.",
+   "keywords": [
+    "subnet hesaplama",
+    "cidr hesaplama",
+    "ipv6 subnet hesaplama",
+    "ip aralığı cidr çevirme",
+    "subnet mask hesaplama",
+    "ip subnet hesaplama",
+    "wildcard mask",
+    "alt ağ hesaplama"
+   ],
+   "ogTitle": "Subnet Hesaplama — BuyProxy Tools",
+   "ogDescription": "Her IPv4 veya IPv6 bloğunun aralığı, maskesi, boyutu ve türü; subnet bölme ve aralıktan CIDR'a çevirme.",
+   "crumb": "Subnet Hesaplama",
+   "h1": "Subnet Hesaplama",
+   "intro": "Aralığını, maskesini, boyutunu ve türünü görmek için CIDR gösterimiyle bir blok (<code>10.0.0.0/8</code>, <code>2001:db8::/48</code>), maskeli bir adres veya tek bir IP girin. Bloğu daha küçük subnet'lere bölün ya da başlangıç–bitiş aralığını en az sayıda CIDR bloğuna çevirin.",
+   "cta": {
+    "title": "Blok halinde IPv6 proxy",
+    "detail": "IPv6 kabul eden sitelerde geniş IPv6 aralıklarında IP değiştirin · GB başına ücret",
+    "label": "IPv6 proxy al"
+   },
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Sonucu okumak"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Alan",
+      "Anlamı",
+      "192.168.1.0/24 için"
+     ],
+     "rows": [
+      [
+       "Ağ adresi",
+       "İlk adres; subnet'i adlandırır",
+       "<code>192.168.1.0</code>"
+      ],
+      [
+       "Broadcast adresi",
+       "Son adres; buraya gönderilen paket tüm host'lara ulaşır (yalnızca IPv4)",
+       "<code>192.168.1.255</code>"
+      ],
+      [
+       "Alt ağ maskesi",
+       "Önek uzunluğunun dört sayı olarak yazılışı",
+       "<code>255.255.255.0</code>"
+      ],
+      [
+       "Wildcard maskesi",
+       "Maskenin tersi; Cisco ACL'lerinde ve OSPF'de kullanılır",
+       "<code>0.0.0.255</code>"
+      ],
+      [
+       "Kullanılabilir host",
+       "Cihazlara verebileceğiniz adresler",
+       "254 (<code>.1</code> ile <code>.254</code> arası)"
+      ],
+      [
+       "Toplam adres",
+       "2 üzeri (32 − önek)",
+       "256"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "IPv4 önek tablosu"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Önek",
+      "Maske",
+      "Adres",
+      "Kullanılabilir host"
+     ],
+     "rows": [
+      [
+       "/8",
+       "255.0.0.0",
+       "16.777.216",
+       "16.777.214"
+      ],
+      [
+       "/16",
+       "255.255.0.0",
+       "65.536",
+       "65.534"
+      ],
+      [
+       "/20",
+       "255.255.240.0",
+       "4.096",
+       "4.094"
+      ],
+      [
+       "/22",
+       "255.255.252.0",
+       "1.024",
+       "1.022"
+      ],
+      [
+       "/24",
+       "255.255.255.0",
+       "256",
+       "254"
+      ],
+      [
+       "/25",
+       "255.255.255.128",
+       "128",
+       "126"
+      ],
+      [
+       "/26",
+       "255.255.255.192",
+       "64",
+       "62"
+      ],
+      [
+       "/27",
+       "255.255.255.224",
+       "32",
+       "30"
+      ],
+      [
+       "/28",
+       "255.255.255.240",
+       "16",
+       "14"
+      ],
+      [
+       "/29",
+       "255.255.255.248",
+       "8",
+       "6"
+      ],
+      [
+       "/30",
+       "255.255.255.252",
+       "4",
+       "2"
+      ],
+      [
+       "/31",
+       "255.255.255.254",
+       "2",
+       "2 — noktadan noktaya bağlantılar (RFC 3021)"
+      ],
+      [
+       "/32",
+       "255.255.255.255",
+       "1",
+       "1 — tek bir host"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "IPv6 subnet'leri farklı çalışır"
+    },
+    {
+     "type": "p",
+     "html": "IPv6'da broadcast adresi yoktur, dolayısıyla bloktaki her adres kullanılabilir. Bir ağ segmenti neredeyse her zaman <strong>/64</strong>'tür, çünkü otomatik adres yapılandırması (SLAAC) cihaz kısmı için 64 bit ister. Kurumlar internet sağlayıcısından genellikle /48, evler ise /56 veya /64 alır; yani tek bir müşterinin milyarlarca adresi olabilir. Bu proxy'ler için önemlidir: anti-bot sistemleri IPv6 adreslerini genellikle /64 veya daha büyük bloklara göre gruplar ve bir /64'ü engellemek içindeki tüm adresleri bir anda engeller."
+    },
+    {
+     "type": "table",
+     "head": [
+      "Önek",
+      "Tipik kullanım",
+      "İçindeki /64 ağ sayısı"
+     ],
+     "rows": [
+      [
+       "/32",
+       "Bir internet sağlayıcısına tahsis",
+       "4.294.967.296"
+      ],
+      [
+       "/48",
+       "Bir kurum veya lokasyon",
+       "65.536"
+      ],
+      [
+       "/56",
+       "Bir ev bağlantısı",
+       "256"
+      ],
+      [
+       "/64",
+       "Bir ağ segmenti",
+       "1"
+      ],
+      [
+       "/128",
+       "Tek bir adres",
+       "—"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Özel ve özel amaçlı aralıklar"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Aralık",
+      "Kullanım amacı"
+     ],
+     "rows": [
+      [
+       "<code>10.0.0.0/8</code>, <code>172.16.0.0/12</code>, <code>192.168.0.0/16</code>",
+       "Özel ağlar (RFC 1918)"
+      ],
+      [
+       "<code>100.64.0.0/10</code>",
+       "Carrier-grade NAT (RFC 6598). Modeminizin WAN adresi bu aralıktaysa genel IP'yi başka müşterilerle paylaşıyorsunuz"
+      ],
+      [
+       "<code>127.0.0.0/8</code>",
+       "Loopback: makinenin kendisi"
+      ],
+      [
+       "<code>169.254.0.0/16</code>",
+       "Link-local; DHCP başarısız olunca cihaz kendisi atar"
+      ],
+      [
+       "<code>192.0.2.0/24</code>, <code>198.51.100.0/24</code>, <code>203.0.113.0/24</code>",
+       "Dokümantasyon ve örnekler (RFC 5737)"
+      ],
+      [
+       "<code>224.0.0.0/4</code>",
+       "Multicast"
+      ],
+      [
+       "<code>fc00::/7</code>",
+       "IPv6 benzersiz yerel adresler (RFC 4193)"
+      ],
+      [
+       "<code>fe80::/10</code>",
+       "IPv6 link-local"
+      ],
+      [
+       "<code>2001:db8::/32</code>",
+       "IPv6 dokümantasyon (RFC 3849)"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Bölme ve özetleme"
+    },
+    {
+     "type": "p",
+     "html": "Her ek önek biti bloğu ikiye böler: bir <code>/24</code> iki <code>/25</code>, dört <code>/26</code> veya sekiz <code>/27</code> olur. Ters yönde, ikinin kuvvetine hizalanmayan bir aralık birkaç blok gerektirir. Örneğin <code>10.0.0.5</code> ile <code>10.0.0.20</code> arası <code>10.0.0.5/32</code>, <code>10.0.0.6/31</code>, <code>10.0.0.8/29</code>, <code>10.0.0.16/30</code> ve <code>10.0.0.20/32</code> olur; araç bunu her IPv4 veya IPv6 aralığı için hesaplar, bu da güvenlik duvarı kuralı veya izin listesi yazarken işe yarar. Bir bloktaki adresin kime ait olduğunu öğrenmek için <a href=\"/tools/ip-lookup\">IP sorgulama</a> aracını kullanın."
+    }
+   ],
+   "faq": [
+    {
+     "q": "/24 ne demek?",
+     "a": "Önek uzunluğudur: bir IPv4 adresinin 32 bitinin ilk 24'ü ağı belirtir, kalan 8 biti içindeki host'ları numaralandırır. Bu 2⁸ = 256 adres eder."
+    },
+    {
+     "q": "Bir subnet'in ilk ve son adresini neden kullanamıyorum?",
+     "a": "IPv4'te ilk adres ağı tanımlar, son adres broadcast adresidir; bu yüzden bir /24'te 254 kullanılabilir host vardır. /31 ve /32 istisnadır, IPv6'da ise broadcast adresi hiç yoktur."
+    },
+    {
+     "q": "Bir IPv6 /64'te kaç adres vardır?",
+     "a": "2⁶⁴, yani 18.446.744.073.709.551.616; tüm IPv4 internetinin karesinden fazla. Bir /64 tek bir ağ segmenti olarak düşünülmüştür."
+    },
+    {
+     "q": "Wildcard maskesi nedir?",
+     "a": "Her biti ters çevrilmiş alt ağ maskesidir: 255.255.255.0, 0.0.0.255 olur. Cisco erişim listeleri ve OSPF, bir adresin hangi bitlerinin eşleşmesi gerektiğini bununla belirtir."
+    },
+    {
+     "q": "/31 ağ kullanabilir miyim?",
+     "a": "Evet, iki yönlendirici arasındaki noktadan noktaya bağlantılarda. RFC 3021 iki adresin de kullanılmasına izin verir, çünkü böyle bir bağlantıda ağ veya broadcast adresine gerek yoktur."
+    },
+    {
+     "q": "Alt ağ maskesi ile önek uzunluğu arasındaki fark nedir?",
+     "a": "Aynı şeyi iki şekilde söylerler. /24 ve 255.255.255.0, ilk 24 bitin ağ kısmı olduğu anlamına gelir. IPv6 yalnızca önek uzunluğunu kullanır."
+    }
+   ]
+  }
+ },
+ "extra": {
+  "my-ip": {
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "IPv4 mü IPv6 mı: hangi adresi görüyorsunuz?"
+    },
+    {
+     "type": "p",
+     "html": "Adresinizin yanındaki etiket, tarayıcınızın bu sayfaya hangi protokolle ulaştığını gösterir. İnternet sağlayıcınız IPv6 sunuyorsa tarayıcılar önce onu dener, yavaş kalırsa saniyenin küçük bir kısmında IPv4'e döner (Happy Eyeballs denen teknik, RFC 8305); bu yüzden birçok kişi artık burada IPv6 adresi görüyor. IPv4 ve IPv6 adresleriniz ayrıdır ve bir web sitesi herhangi birini görebilir; yalnızca IPv4'ü kapsayan bir VPN veya proxy'nin IPv6 trafiğini yine de dışarı bırakabilmesinin nedeni budur. Google'a ulaşan kullanıcıların yarıdan fazlası ilk kez 28 Mart 2026'da IPv6 üzerinden geldi."
+    },
+    {
+     "type": "h2",
+     "text": "Genel IP ve özel IP"
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "Genel IP",
+      "Özel (yerel) IP"
+     ],
+     "rows": [
+      [
+       "Nerede kullanılır",
+       "İnternette; web sitelerinin gördüğü adres",
+       "Ev veya ofis ağınızın içinde"
+      ],
+      [
+       "Kim atar",
+       "İnternet sağlayıcınız",
+       "Modeminiz/router'ınız, genellikle DHCP ile"
+      ],
+      [
+       "Tipik aralıklar",
+       "Özel aralıklar dışındaki her şey",
+       "<code>10.x.x.x</code>, <code>172.16–31.x.x</code>, <code>192.168.x.x</code>"
+      ],
+      [
+       "Paylaşılır mı?",
+       "Router'ınızın arkasındaki tüm cihazlarca, bazen başka müşterilerle de (CGNAT)",
+       "Yalnızca kendi ağınızda benzersizdir"
+      ],
+      [
+       "Nasıl bulunur",
+       "Bu sayfa",
+       "Cihazınızın ağ ayarları"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Herhangi bir cihazda yerel IP nasıl bulunur?"
+    },
+    {
+     "type": "list",
+     "items": [
+      "<strong>Windows</strong>: Komut İstemi'ni açıp <code>ipconfig</code> çalıştırın; IPv4 Adresi satırına bakın.",
+      "<strong>macOS</strong>: Sistem Ayarları → Ağ → bağlantınız → Ayrıntılar, ya da Terminal'de <code>ipconfig getifaddr en0</code> çalıştırın.",
+      "<strong>Linux</strong>: <code>ip addr</code> (veya <code>hostname -I</code>) çalıştırın.",
+      "<strong>iPhone ve iPad</strong>: Ayarlar → Wi-Fi → ağınızın yanındaki ⓘ.",
+      "<strong>Android</strong>: Ayarlar → Ağ ve internet → İnternet → ağınız (menüler üreticiye göre değişir).",
+      "Bunlar router'ınızın cihaza verdiği özel adresi gösterir. Web sitelerinin gördüğü genel adres ise bu sayfanın üstündekidir."
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "IP adresiniz neden değişir?"
+    },
+    {
+     "type": "p",
+     "html": "Ev bağlantılarının çoğu <strong>dinamik</strong> bir adres alır; sağlayıcı, modem yeniden başladığında veya kira süresi dolduğunda bunu değiştirebilir. Mobil ağlar çok daha sık yeni adres verir, bazen telefon her yeniden bağlandığında. Birçok sağlayıcı ayrıca <strong>carrier-grade NAT</strong> kullanır: yüzlerce müşteri tek bir genel IPv4 adresini paylaşır ve modemin kendisi <code>100.64.0.0/10</code> aralığından adres alır. Sabit (statik) adres genellikle sağlayıcının ayrıca ücretlendirdiği bir hizmettir. Elbette VPN veya proxy de web sitelerinin gördüğü adresi kendi adresiyle değiştirir."
+    },
+    {
+     "type": "h2",
+     "text": "IP adresiniz neyi açığa çıkarır, neyi çıkarmaz?"
+    },
+    {
+     "type": "leaks",
+     "items": [
+      {
+       "title": "Her web sitesine görünenler",
+       "color": "warn",
+       "points": [
+        "Ülkeniz ve genellikle bölgeniz ile en yakın şehir",
+        "İnternet sağlayıcınız veya kuruluşunuz",
+        "Adresin ait olduğu ağ (ASN)",
+        "Ev, mobil, veri merkezi veya VPN adresine benzeyip benzemediği"
+       ]
+      },
+      {
+       "title": "IP adresinizde olmayanlar",
+       "color": "ok",
+       "points": [
+        "Adınız veya açık adresiniz",
+        "Tarama geçmişiniz",
+        "Hangi cihazı kullandığınız (bu IP'den değil, tarayıcınızdan anlaşılır)",
+        "Bir IP'yi müşteriyle yalnızca sağlayıcınız eşleştirebilir, o da genellikle sadece yasal talepler için"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "IP adresi nasıl gizlenir veya değiştirilir?"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Yöntem",
+      "Neyi kapsar",
+      "Ne için uygun"
+     ],
+     "rows": [
+      [
+       "Proxy sunucusu",
+       "Ayarladığınız uygulamaları",
+       "Scraping, siteleri başka ülkelerden test etme, hesap yönetimi; residential proxy'ler sıradan ev kullanıcısı gibi görünür"
+      ],
+      [
+       "VPN",
+       "Cihazın tamamını",
+       "Herkese açık Wi-Fi'da gizlilik, yerel engelleri aşma"
+      ],
+      [
+       "Tor Browser",
+       "Yalnızca Tor Browser'ı",
+       "Güçlü anonimlik; yavaştır ve birçok site çıkış adreslerini engeller"
+      ],
+      [
+       "Modemi yeniden başlatmak veya mobil veriye geçmek",
+       "Her şeyi",
+       "Aynı bölgede aynı sağlayıcıdan yeni bir adres; farklı bir konum değil"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "html": "Hangisini kullanırsanız kullanın, yeni adresi doğrulamak için bu sayfaya dönün, ardından eskisini hâlâ ele veren bir şey kalmadığından emin olmak için <a href=\"/tools/dns-leak\">DNS ve WebRTC leak testi</a>ni, saat diliminizle dilinizin yeni konuma uyduğunu kontrol etmek için de <a href=\"/tools/browser-fingerprint\">tarayıcı parmak izi testi</a>ni çalıştırın."
+    }
+   ],
+   "faq": [
+    {
+     "q": "IP adresimi paylaşmak güvenli mi?",
+     "a": "Çoğunlukla evet; ziyaret ettiğiniz her site zaten görüyor. Yaklaşık bölgenizi ve sağlayıcınızı gösterir, kimliğinizi veya açık adresinizi değil. Gerçekçi risk, birinin bağlantınızı taraması veya trafiğe boğmasıdır; bunu da genellikle modeminizin güvenlik duvarı ve sağlayıcınız karşılar."
+    },
+    {
+     "q": "Neden IPv4 yerine IPv6 adresi görüyorum?",
+     "a": "Sağlayıcınız IPv6 destekliyor ve tarayıcınız onu tercih ediyor. IPv4 adresiniz de hâlâ var; IPv6 desteklemeyen siteler onu görür."
+    },
+    {
+     "q": "İki cihazın aynı genel IP'si olabilir mi?",
+     "a": "Evet. Router'ınızın arkasındaki her cihaz aynı genel adresi paylaşır; carrier-grade NAT'ta aynı sağlayıcının birçok müşterisi de tek bir adresi paylaşır."
+    }
+   ]
+  },
+  "proxy-tester": {
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Proxy test sonuçları ne anlama gelir?"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Alan",
+      "Size ne söyler"
+     ],
+     "rows": [
+      [
+       "Durum",
+       "Gerçek bir isteğin proxy üzerinden gidip dönüp dönmediği"
+      ],
+      [
+       "Çıkış IP'si",
+       "Hedef web sitesinin gördüğü adres. Kendi IP'niz ise proxy kullanılmamıştır veya şeffaftır"
+      ],
+      [
+       "Gecikme",
+       "Proxy üzerinden tam bir isteğin ne kadar sürdüğü. Aynı türdeki proxy'leri karşılaştırın; residential çıkışlar doğası gereği datacenter olanlardan yavaştır"
+      ],
+      [
+       "Ülke, şehir ve ISP",
+       "Çıkış IP'sinin kayıtlı olduğu yer; böylece konum hedeflemesinin işe yaradığını doğrulayabilirsiniz"
+      ],
+      [
+       "Anonimlik",
+       "Proxy'nin eklediği header'lara göre şeffaf, anonim veya elite"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Yaygın proxy hataları ve anlamları"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Gördüğünüz",
+      "Olası neden",
+      "Ne denemeli"
+     ],
+     "rows": [
+      [
+       "407 Proxy Authentication Required",
+       "Yanlış kullanıcı adı veya şifre, ya da giriş bilgisi yanlış sırada",
+       "Giriş bilgisini kontrol edin; listeyi <a href=\"/tools/proxy-format-converter\">proxy format dönüştürücü</a> ile doğru sıraya getirin"
+      ],
+      [
+       "Connection refused",
+       "Yanlış port veya proxy çevrimdışı",
+       "Portu <a href=\"/tools/port-scanner\">port tarama</a> ile doğrulayın"
+      ],
+      [
+       "Zaman aşımı",
+       "IP'niz sağlayıcının izin listesinde değil, bir güvenlik duvarı trafiği düşürüyor veya proxy aşırı yüklü",
+       "Sunucunun IP'sini izin listesine ekleyin ya da kullanıcı girişiyle doğrulama kullanın"
+      ],
+      [
+       "Proxy'den 502 veya 503",
+       "Çıkış siteye ulaşamadı veya hedeflemenize uyan IP yok",
+       "Tekrar deneyin ya da ülke veya şehir hedeflemesini gevşetin"
+      ],
+      [
+       "SOCKS el sıkışması başarısız",
+       "HTTP portu SOCKS olarak test edildi veya tersi",
+       "Sağlayıcının SOCKS5 portunu kullanın; bkz. <a href=\"/tools/socks5-generator\">SOCKS5 yapılandırma oluşturucu</a>"
+      ],
+      [
+       "Çıkış IP'si kendi IP'nizle aynı",
+       "Proxy kullanılmıyor veya şeffaf",
+       "Biçimi ve anonimlik sonucunu kontrol edin"
+      ]
+     ]
+    }
+   ],
+   "faq": [
+    {
+     "q": "Rotating proxy'leri test edebilir miyim?",
+     "a": "Evet. Rotating bir ağ geçidi her istekte yeni çıkış IP'si verebilir; birkaç kez test ederseniz IP'nin değiştiğini görmelisiniz. Sticky oturum için sağlayıcınızın verdiği oturum girişini kullanın; çıkış IP'si aynı kalmalıdır."
+    }
+   ]
+  },
+  "dns-leak": {
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "DNS sızıntısı nasıl olur?"
+    },
+    {
+     "type": "steps",
+     "items": [
+      {
+       "title": "Bir web sitesinin adını yazarsınız",
+       "desc": "Bağlanmadan önce cihazınızın bir DNS çözümleyicisine sorarak adı IP adresine çevirmesi gerekir."
+      },
+      {
+       "title": "Soru yanlış çözümleyiciye gider",
+       "desc": "Sorgu VPN veya proxy üzerinden geçmek yerine, internet sağlayıcınızın veya Wi-Fi ağının ayarladığı çözümleyiciye, çoğu zaman düz metin olarak gider."
+      },
+      {
+       "title": "Çözümleyici nereye gittiğinizi öğrenir",
+       "desc": "Trafiğiniz gizli olabilir, ama çözümleyiciyi işleten, sorguladığınız her siteyi gerçek IP adresinizle birlikte görür."
+      }
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "DNS sızıntısı nasıl giderilir?"
+    },
+    {
+     "type": "list",
+     "items": [
+      "<strong>VPN uygulamaları</strong>: uygulamanın DNS sızıntı korumasını ve kill switch'i açın, VPN'in kendi DNS sunucularını kullanın.",
+      "<strong>Windows</strong>: Windows DNS sorgularını tüm ağ bağdaştırıcılarından aynı anda gönderebilir. Sorgular VPN bağdaştırıcısının dışına çıkıyorsa Grup İlkesi'nde <em>smart multi-homed name resolution</em> (akıllı çok girişli ad çözümlemesi) ayarını kapatın.",
+      "<strong>IPv6</strong>: VPN'iniz yalnızca IPv4'ü tünelliyorsa IPv6 sorguları ve trafiği onu atlayabilir. IPv6 destekleyen bir VPN kullanın veya bağdaştırıcıda IPv6'yı kapatın.",
+      "<strong>Tarayıcının güvenli DNS'i</strong>: Chrome ve Firefox'un DNS-over-HTTPS ayarı sorguları kendi çözümleyicisine gönderir ve VPN'inkini atlayabilir. VPN'inize uyacak şekilde ayarlayın veya kapatın.",
+      "<strong>SOCKS5 proxy'ler</strong>: uzak DNS kullanın: çoğu araçta <code>socks5h://</code>, Firefox'un bağlantı ayarlarında ise <em>SOCKS v5 kullanırken DNS için proxy kullan</em>. <a href=\"/tools/socks5-generator\">SOCKS5 yapılandırma oluşturucu</a> bunu yapan ayarlar yazar.",
+      "<strong>HTTP proxy'ler</strong>: proxy bağlantıyı açarken adı sizin yerinize çözer, bu yüzden HTTP proxy kullanan tarayıcılar web sitesi sorgularını bu yolla sızdırmaz."
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Her tarayıcıda WebRTC sızıntısını durdurmak"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Tarayıcı",
+      "Ayar"
+     ],
+     "rows": [
+      [
+       "Firefox",
+       "<code>about:config</code> içinde <code>media.peerconnection.enabled</code> değerini false yapın (WebRTC'yi kapatır) veya <code>media.peerconnection.ice.default_address_only</code> değerini true yapın"
+      ],
+      [
+       "Chrome ve Edge",
+       "Yerleşik bir anahtar yoktur. <code>WebRtcIPHandling</code> politikasını veya WebRTC'yi proxy'li yola sınırlayan bir eklenti kullanın"
+      ],
+      [
+       "Brave",
+       "Ayarlar → Gizlilik ve güvenlik → WebRTC IP işleme politikası → <em>Disable non-proxied UDP</em>"
+      ],
+      [
+       "Safari",
+       "Yerel adresleri varsayılan olarak gizler; bir site WebRTC kullandığında genel adresiniz yine görünebilir, bu yüzden burada test edin"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "html": "Modern tarayıcılar WebRTC'de yerel ağ adresinizin yerine rastgele bir <code>.local</code> adı koyar, dolayısıyla bugünkü risk çoğunlukla <strong>genel</strong> adresinizin proxy veya VPN'i aşıp sızmasıdır. Bir ayarı değiştirdikten sonra bu testi yeniden çalıştırın, ardından yeni konumunuza uymayan diğer sinyaller için <a href=\"/tools/browser-fingerprint\">tarayıcı parmak izi testi</a>ne bakın."
+    }
+   ],
+   "faq": [
+    {
+     "q": "DNS over HTTPS DNS sızıntısını önler mi?",
+     "a": "Sorguları şifreler, böylece aradaki ağlar okuyamaz, ama DoH sağlayıcısı yine de her adı IP'nizle birlikte görür. O sağlayıcı VPN'inizinki değilse sorgularınız yine tünelin dışına çıkar, yalnızca şifreli olarak."
+    },
+    {
+     "q": "VPN'deyken test neden internet sağlayıcımın DNS'ini gösteriyor?",
+     "a": "Sorgular tüneli atlıyor. Yaygın nedenler: DNS sızıntı koruması olmayan bir VPN, Windows'un DNS'i tüm bağdaştırıcılardan göndermesi, tünel dışındaki IPv6 veya tarayıcının kendi güvenli DNS ayarı."
+    }
+   ]
+  },
+  "ip-lookup": {
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Bilgiler nereden gelir?"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Alan",
+      "Kaynak",
+      "Güvenilirlik"
+     ],
+     "rows": [
+      [
+       "Ülke",
+       "Bölgesel kayıt kuruluşlarının kayıtları ve konum veritabanları",
+       "Yüksek; genellikle doğrudur"
+      ],
+      [
+       "Bölge ve şehir",
+       "Birçok sinyalden oluşturulan konum veritabanları",
+       "Tahmindir; çoğu zaman kullanıcının ilçesi değil, sağlayıcının en yakın merkezidir"
+      ],
+      [
+       "ISP ve kuruluş",
+       "Kayıt (WHOIS) verileri ve sağlayıcının kendi kayıtları",
+       "Yüksek"
+      ],
+      [
+       "ASN",
+       "İnternet yönlendirmesi (BGP): adresi hangi ağın duyurduğu",
+       "Kesin"
+      ],
+      [
+       "Proxy, hosting ve mobil işaretleri",
+       "Veritabanı sağlayıcısının sınıflandırması",
+       "Veri merkezleri için iyi; VPN ve proxy tespiti hiçbir zaman eksiksiz değildir"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "IP sorgulama, WHOIS ve ters DNS"
+    },
+    {
+     "type": "list",
+     "items": [
+      "<strong>IP sorgulama</strong> (bu araç): konum, sağlayıcı, ağ ve işaretler; adresin kısa profili.",
+      "<strong>WHOIS</strong>: adresin ait olduğu bloğun kayıt bilgisi: sahibi kuruluş, kötüye kullanım iletişim adresi ve tahsis tarihi.",
+      "<strong>Ters DNS</strong>: adres için belirlenen host adı (PTR kaydı); çoğu zaman sağlayıcıyı veya sunucuyu belirtir. <a href=\"/tools/dns-lookup\">DNS sorgulama</a> ile bakabilirsiniz."
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Beş bölgesel internet kayıt kuruluşu"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Kuruluş",
+      "Bölge"
+     ],
+     "rows": [
+      [
+       "ARIN",
+       "ABD, Kanada ve Karayipler'in bir kısmı"
+      ],
+      [
+       "RIPE NCC",
+       "Avrupa, Orta Doğu ve Orta Asya"
+      ],
+      [
+       "APNIC",
+       "Asya ve Pasifik"
+      ],
+      [
+       "LACNIC",
+       "Latin Amerika ve Karayipler"
+      ],
+      [
+       "AFRINIC",
+       "Afrika"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "html": "Her genel IP adresi bu beş kuruluştan biri tarafından bir sağlayıcıya veya kuruluşa verilir. Bu yüzden ülke, bir sorgunun en güvenilir kısmıdır; bir adresin yanlış şehirde görünebilmesinin nedeni de budur: kayıt, adresin kimde olduğunu tutar, her müşterinin nerede oturduğunu değil."
+    },
+    {
+     "type": "h2",
+     "text": "IP sorgulamanın yaygın nedenleri"
+    },
+    {
+     "type": "list",
+     "items": [
+      "Tanımadığınız bir adresten veya ülkeden gelen giriş uyarısı.",
+      "Sunucu günlüklerindeki şüpheli kayıtlar ya da güvenlik duvarında engellemek istediğiniz bir adres.",
+      "Bir proxy'nin çıkış IP'sinin, parasını ödediğiniz ülke ve ağda olduğunu doğrulamak.",
+      "Bir e-postanın izini sürmek: özgün iletiyi açın, <code>Received:</code> satırlarını aşağıdan yukarıya okuyun ve ilk dış adresi sorgulayın.",
+      "Bir adresin spam listelerinde olup olmadığını <a href=\"/tools/blacklist-checker\">blacklist sorgulama</a> ile kontrol etmek."
+     ]
+    }
+   ],
+   "faq": [
+    {
+     "q": "IP sorgulama birinin ev adresini bulabilir mi?",
+     "a": "Hayır. Yaklaşık bir bölge ve sağlayıcıyı verir. Bir adresi müşteriyle yalnızca sağlayıcı eşleştirebilir ve bunu normalde sadece mahkeme kararı veya polis talebiyle yapar."
+    },
+    {
+     "q": "IP sorgulama ile ters IP sorgulama arasındaki fark nedir?",
+     "a": "IP sorgulama adresi tanımlar: konum, sağlayıcı, ağ. Ters IP sorgulama o adreste barındırılan alan adlarını listeler; DNS terimleriyle ise PTR kaydında belirlenen host adını bulur."
+    }
+   ]
+  },
+  "user-agent": {
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "User-Agent Client Hints"
+    },
+    {
+     "type": "p",
+     "html": "Chromium tabanlı tarayıcılar (Chrome, Edge, Opera, Brave) artık user agent ile birlikte kısa bir <strong>client hints</strong> seti, istek üzerine de daha fazlasını gönderiyor. Aynı zamanda eski dizenin bazı kısımlarını dondurdular: Chrome 101'den beri alt sürüm numarası <code>0.0.0</code> görünür, Chrome 107'den beri de masaüstünde her Windows sürümü <code>Windows NT 10.0</code> olarak bildirilir. Windows 11'in user agent'ta Windows 10 gibi görünmesinin nedeni budur; <code>Sec-CH-UA-Platform-Version</code> ipucu ikisini ayırır (13 ve üzeri Windows 11'dir). Firefox ve Safari client hints göndermez."
+    },
+    {
+     "type": "table",
+     "head": [
+      "Header",
+      "Örnek",
+      "Ne zaman gönderilir"
+     ],
+     "rows": [
+      [
+       "<code>Sec-CH-UA</code>",
+       "<code>\"Google Chrome\";v=\"156\", \"Chromium\";v=\"156\", \"Not A(Brand\";v=\"24\"</code>",
+       "Her zaman, HTTPS üzerinden"
+      ],
+      [
+       "<code>Sec-CH-UA-Mobile</code>",
+       "<code>?0</code>",
+       "Her zaman"
+      ],
+      [
+       "<code>Sec-CH-UA-Platform</code>",
+       "<code>\"Windows\"</code>",
+       "Her zaman"
+      ],
+      [
+       "<code>Sec-CH-UA-Platform-Version</code>",
+       "<code>\"15.0.0\"</code>",
+       "Site istediğinde (Accept-CH)"
+      ],
+      [
+       "<code>Sec-CH-UA-Full-Version-List</code>",
+       "<code>\"Google Chrome\";v=\"156.0.7781.60\"</code>",
+       "Site istediğinde"
+      ],
+      [
+       "<code>Sec-CH-UA-Model</code>",
+       "<code>\"Pixel 9\"</code>",
+       "Site istediğinde, Android'de"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Scraping ve otomasyonda user agent"
+    },
+    {
+     "type": "p",
+     "html": "HTTP kütüphaneleri, siz değiştirmezseniz kendilerini tanıtır: <code>python-requests/2.32</code>, <code>curl/8.11</code>, <code>Go-http-client/1.1</code>, <code>axios/1.7</code>; headless Chrome'un dizesinde de <code>HeadlessChrome</code> geçer. Çoğu web sitesi bunları görür görmez engeller veya doğrulamaya sokar. Yine de yalnızca tarayıcı user agent'ı takmak yetmez: TLS el sıkışması, header sırası, HTTP/2 ayarları ve client hints gerçek istemciyi ele verir; Python TLS parmak iziyle gelen bir Chrome user agent'ı, dürüst olandan daha çok göze batar. Tüm sinyallerinizin nasıl göründüğünü <a href=\"/tools/browser-fingerprint\">tarayıcı parmak izi testi</a> ile kontrol edin."
+    },
+    {
+     "type": "h2",
+     "text": "User agent nasıl değiştirilir?"
+    },
+    {
+     "type": "list",
+     "items": [
+      "<strong>Chrome ve Edge</strong>: DevTools → ⋮ → More tools → Network conditions → <em>Use browser default</em> işaretini kaldırın.",
+      "<strong>Firefox</strong>: <code>about:config</code> içinde istediğiniz dizeyle <code>general.useragent.override</code> oluşturun.",
+      "<strong>Safari</strong>: Geliştir menüsünü açın, ardından Geliştir → Kullanıcı Aracısı.",
+      "<strong>curl</strong>: <code>curl -A \"Mozilla/5.0 …\" https://example.com</code>",
+      "<strong>Python requests</strong>: <code>requests.get(url, headers={\"User-Agent\": \"…\"})</code>",
+      "<strong>Playwright</strong>: <code>browser.newContext({ userAgent: \"…\" })</code>; <strong>Puppeteer</strong>: <code>page.setUserAgent(\"…\")</code>"
+     ]
+    }
+   ],
+   "faq": [
+    {
+     "q": "Windows 11'de user agent'ım neden Windows NT 10.0 diyor?",
+     "a": "Tarayıcılar user agent'taki Windows sürümünü dondurdu, bu yüzden Windows 10 ve 11 aynı dizeyi gönderir. Chromium tarayıcıları, bir site istediğinde gerçek sürümü Sec-CH-UA-Platform-Version client hint'inde bildirir."
+    },
+    {
+     "q": "Chrome sürümü neden hep .0.0.0 ile bitiyor?",
+     "a": "Chrome derleme numarasını gizlemek için user agent'ını kısalttı; böylece dize parmak izi çıkarmaya daha az yarar. Yalnızca ana sürüm gerçektir; tam sürüm client hints ile alınabilir."
+    },
+    {
+     "q": "User agent'ım bir gizlilik riski mi?",
+     "a": "Tek başına pek bir şey söylemez; milyonlarca kişi aynı dizeyi paylaşır. Ekranınız, yazı tipleriniz, saat diliminiz ve diğer ayrıntılarla birleşince tarayıcı parmak izinin bir parçası olur."
+    }
+   ]
+  },
+  "port-scanner": {
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Tarama nasıl çalışır?"
+    },
+    {
+     "type": "p",
+     "html": "Tarayıcı, sunucumuzdan bir <strong>TCP connect taraması</strong> yapar: her port için normal bir TCP el sıkışması başlatır. Host yanıt verir ve el sıkışma tamamlanırsa port <strong>açıktır</strong> ve bağlantı hemen kapatılır. Host reset ile yanıt verirse port <strong>kapalıdır</strong>. Zaman aşımından önce hiçbir şey dönmezse büyük olasılıkla bir güvenlik duvarı trafiği düşürüyordur ve port <strong>filtrelenmiştir</strong>. Tarama internetten geldiği için kendi ağınızın içinde neyin çalıştığını değil, dünyanın geri kalanının neye ulaşabildiğini gösterir."
+    },
+    {
+     "type": "h2",
+     "text": "Port yönlendirmeyi kontrol etme"
+    },
+    {
+     "type": "steps",
+     "items": [
+      {
+       "title": "Cihazın yerel IP'sini bulun",
+       "desc": "Bilgisayarın veya konsolun ağınızdaki adresi, örneğin 192.168.1.20."
+      },
+      {
+       "title": "Modemde bir yönlendirme kuralı ekleyin",
+       "desc": "Dış portu TCP için o yerel IP ve porta yönlendirin."
+      },
+      {
+       "title": "Cihazın güvenlik duvarında izin verin",
+       "desc": "Windows Defender Güvenlik Duvarı, macOS ve Linux güvenlik duvarları gelen bağlantıları varsayılan olarak engeller."
+      },
+      {
+       "title": "Genel IP'nizi tarayın",
+       "desc": "IP Adresim Nedir sayfasındaki adresi ve portu girin. Program çalışıyor ve dinliyor olmalıdır, yoksa port kapalı görünür."
+      }
+     ]
+    },
+    {
+     "type": "p",
+     "html": "Modemin WAN adresi <code>100.64</code> ile <code>100.127</code> arasında başlıyorsa sağlayıcınız carrier-grade NAT kullanıyordur ve gelen bağlantılar modeminize hiç ulaşmaz; sağlayıcı size genel bir adres verene kadar yönlendirme çalışmaz. Bir adresin hangi aralığa ait olduğunu <a href=\"/tools/subnet-calculator\">subnet hesaplama</a> aracı gösterir."
+    },
+    {
+     "type": "h2",
+     "text": "İnternete açık olmaması gereken portlar"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Port",
+      "Hizmet",
+      "Neden"
+     ],
+     "rows": [
+      [
+       "23",
+       "Telnet",
+       "Şifrelenmemiş girişler; botnet'lerin gözdesi"
+      ],
+      [
+       "445",
+       "SMB (Windows dosya paylaşımı)",
+       "WannaCry gibi solucanlar istismar eder"
+      ],
+      [
+       "3389",
+       "Uzak Masaüstü",
+       "Sürekli şifre tahmin saldırıları"
+      ],
+      [
+       "3306 / 5432",
+       "MySQL / PostgreSQL",
+       "Veritabanları yalnızca uygulamanızı dinlemelidir"
+      ],
+      [
+       "6379",
+       "Redis",
+       "Çoğu zaman şifresiz çalışır"
+      ],
+      [
+       "9200",
+       "Elasticsearch",
+       "Açıkta kalan indeksler milyonlarca kaydı sızdırdı"
+      ],
+      [
+       "27017",
+       "MongoDB",
+       "Aynı şekilde; güvenlik duvarı veya VPN arkasına alın"
+      ]
+     ]
+    }
+   ],
+   "faq": [
+    {
+     "q": "Port taraması yasal mı?",
+     "a": "Kendi sunucularınızı ve cihazlarınızı taramak sorun değildir. Başkalarının sistemlerini izinsiz taramak, sağlayıcının kullanım koşullarını veya bazı ülkelerde yasaları ihlal edebilir. Yalnızca sahibi olduğunuz veya test etme izniniz olan host'ları tarayın."
+    },
+    {
+     "q": "UDP portlarını tarayabilir mi?",
+     "a": "Hayır. Web sunucuları, proxy'ler, SSH, e-posta ve veritabanlarını kapsayan TCP portlarını kontrol eder. UDP bu yolla güvenilir biçimde kontrol edilemez, çünkü kapalı bir UDP portu çoğu zaman hiç yanıt vermez."
+    }
+   ]
+  },
+  "headers": {
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "İstek header'ları ve yanıt header'ları"
+    },
+    {
+     "type": "p",
+     "html": "Bu sayfa <strong>istek</strong> (request) header'larını, yani tarayıcınızın veya proxy'nizin her istekle sunucuya gönderdiklerini gösterir. Bir web sitesinin <strong>yanıt</strong> (response) header'ları (güvenlik header'ları, önbellekleme, çerezler, yönlendirmeler) ters yönde gider. Onları görmek için <code>curl -I https://example.com</code> çalıştırın ya da tarayıcınızın geliştirici araçlarını açıp Network sekmesinde sayfanın ilk isteğine tıklayın."
+    },
+    {
+     "type": "h2",
+     "text": "Yol üzerinde eklenen header'lar"
+    },
+    {
+     "type": "p",
+     "html": "Gördüğünüz her header tarayıcınız tarafından yazılmaz. Proxy'ler <code>Via</code>, <code>X-Forwarded-For</code> veya <code>Forwarded</code> ekleyebilir; bu siteyi barındıran platform da kendi edge katmanı ile sunucumuz arasında kendi yönlendirme ve izleme header'larını ekler. Anonimlik açısından önemli olanlar gerçek IP adresinizi söyleyen header'lardır; araç proxy ile ilgili olanları vurgular."
+    },
+    {
+     "type": "h2",
+     "text": "Header sırası da bir parmak izidir"
+    },
+    {
+     "type": "p",
+     "html": "Gerçek tarayıcılar header'larını sabit bir sırayla ve sabit büyük/küçük harf düzeniyle gönderir; HTTP/2'de de her tarayıcı sözde header'larını kendine göre sıralar: Chrome <code>:method</code>, <code>:authority</code>, <code>:scheme</code>, <code>:path</code> gönderirken Firefox <code>:path</code>'i ikinci sıraya koyar. Anti-bot sistemleri bu ayrıntıları user agent ile karşılaştırır. Chrome'un <code>User-Agent</code>'ını kopyalayıp header'ları kendi kütüphanesinin sırasıyla gönderen bir betik kolayca fark edilir."
+    },
+    {
+     "type": "h2",
+     "text": "Bir proxy'nin header'larını adım adım test etme"
+    },
+    {
+     "type": "steps",
+     "items": [
+      {
+       "title": "Bu sayfayı proxy olmadan açın",
+       "desc": "Gerçek IP adresinizi ve tarayıcınızın gönderdiği header'ları not edin."
+      },
+      {
+       "title": "Proxy'yi açıp sayfayı yenileyin",
+       "desc": "Görünen IP artık proxy'nin çıkış IP'si olmalıdır."
+      },
+      {
+       "title": "Gerçek IP'nizi arayın",
+       "desc": "X-Forwarded-For, Forwarded veya başka bir header'da görünüyorsa proxy şeffaftır."
+      },
+      {
+       "title": "Proxy header'larını arayın",
+       "desc": "IP'niz olmadan Via veya Proxy-Connection varsa anonim, hiç proxy header'ı yoksa elite demektir."
+      }
+     ]
+    }
+   ],
+   "faq": [
+    {
+     "q": "Göndermediğim header'ları neden görüyorum?",
+     "a": "Bazıları sizinle sunucumuz arasındaki ağ tarafından eklenir: bir proxy, kurumsal bir ağ geçidi veya bu sitenin önündeki barındırma platformu. Dikkat etmeniz gerekenler, kendi IP'nizi taşıyan yönlendirme header'larıdır."
+    },
+    {
+     "q": "Proxy HTTPS'te header'larımı görebilir veya değiştirebilir mi?",
+     "a": "Normalde hayır. HTTPS'te proxy yalnızca bir tünel açıp şifreli veriyi aktarır; içindeki header'ları okuyamaz veya ekleyemez. Bunu ancak bazı kurumsal filtreler gibi kendi sertifikasıyla TLS'i açan bir proxy yapabilir."
+    }
+   ]
+  },
+  "speed-test": {
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Bu hız testi nasıl çalışır?"
+    },
+    {
+     "type": "p",
+     "html": "Test, tarayıcınız ile Amerika Birleşik Devletleri'ndeki sunucumuz arasında üç şeyi ölçer: <strong>ping</strong> (küçücük bir isteğin ne kadar sürede döndüğü), <strong>indirme</strong> (test verisinin ne kadar hızlı geldiği) ve <strong>yükleme</strong> (tarayıcınızın veriyi ne kadar hızlı gönderebildiği). Proxy üzerinden her ölçüm proxy'den geçen ek yolu da içerir; proxy'nin size neye mal olduğunu görmek için testi bir kez proxy'siz, bir kez proxy ile çalıştırın. Mesafe önemlidir: Avrupa veya Asya'dan ping, proxy devreye girmeden önce de daha yüksektir."
+    },
+    {
+     "type": "h2",
+     "text": "Proxy neden kendi bağlantınızdan yavaştır?"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Neden",
+      "Etkisi"
+     ],
+     "rows": [
+      [
+       "Fazladan bir durak",
+       "Her istek önce proxy'ye, sonra siteye gider ve aynı yoldan döner"
+      ],
+      [
+       "Çıkış noktasına uzaklık",
+       "Başka bir kıtadaki çıkış her gidiş-dönüşe yüz milisaniye veya daha fazlasını ekler"
+      ],
+      [
+       "Ev bağlantıları",
+       "Residential çıkışlar gerçek kullanıcıların hatlarında, onların sınırlı yükleme hızıyla çalışır"
+      ],
+      [
+       "Her istekte yeni IP",
+       "IP değiştirmek, yeniden kullanılan bağlantılar yerine yeni bağlantılar ve TLS el sıkışmaları demektir"
+      ],
+      [
+       "Yoğun havuzlar",
+       "Ucuz veya aşırı yüklü proxy'ler yoğun saatlerde istekleri kuyruğa alır"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Scraping'de gecikme bant genişliğinden önemlidir"
+    },
+    {
+     "type": "p",
+     "html": "Scraping işlerinin çoğu çok sayıda küçük sayfa çeker, bu yüzden sizi bant genişliğinden çok önce istek başına süre sınırlar. İstek başına 500 ms ile tek bağlantı saniyede yaklaşık 2 istek yapar; 50 paralel bağlantı yaklaşık 100 istek yapar. Sitenin kaldırabildiği ölçüde eşzamanlılığı artırmak, genellikle daha hızlı bir paketten çok daha fazla işe yarar. Bunun ne kadar trafik oluşturacağını tahmin etmek için <a href=\"/tools/bandwidth-calculator\">proxy trafik hesaplama</a> aracını kullanın."
+    },
+    {
+     "type": "h2",
+     "text": "Adil bir sonuç için ipuçları"
+    },
+    {
+     "type": "tips",
+     "items": [
+      "Bağlantıyı kullanan indirmeleri, yayınları ve diğer sekmeleri kapatın.",
+      "Testi üç kez çalıştırıp ortadaki sonucu alın.",
+      "Proxy'leri günün aynı saatinde karşılaştırın; residential havuzlar en çok akşamları yoğundur.",
+      "Çıkışları kendinize yakın değil, kullanacağınız sitelere yakın test edin.",
+      "Mümkünse kablolu bağlantı kullanın; Wi-Fi kendi gecikmesini ve dalgalanmasını ekler."
+     ]
+    }
+   ],
+   "faq": [
+    {
+     "q": "Mbps ile MB/s arasındaki fark nedir?",
+     "a": "Mbps saniyede megabittir; hız testlerinin ve sağlayıcıların kullandığı birimdir. MB/s ise saniyede megabayttır; indirme yöneticileri bunu gösterir. Bir bayt sekiz bit olduğundan 100 Mbps yaklaşık 12,5 MB/s eder."
+    },
+    {
+     "q": "Proxy'nin konumu hızı etkiler mi?",
+     "a": "Evet. Her istek önce çıkış noktasına, oradan da siteye gider; hem size hem siteye uzak bir çıkış her isteğe gecikme ekler. Çalıştığınız sitelere yakın çıkışlar seçin."
+    }
+   ]
+  }
+ },
+ "tools": {
+  "socks5": {
+   "paste": "Bir proxy satırı yapıştırın",
+   "pastePlaceholder": "host:port:user:pass, user:pass@host:port veya socks5://…",
+   "pasteHint": "Yaygın biçimlerden herhangi biri. Aşağıdaki alanlar ondan doldurulur.",
+   "pasteError": "Bu satırda host ve port bulunamadı.",
+   "host": "Host",
+   "port": "Port",
+   "username": "Kullanıcı adı",
+   "password": "Şifre",
+   "optional": "isteğe bağlı",
+   "show": "Göster",
+   "hide": "Gizle",
+   "remoteDns": "DNS'i proxy üzerinden çöz (socks5h)",
+   "remoteDnsHint": "Önerilir: her sitenin adresini proxy sorgular, kendi DNS sunucunuz bunu hiç görmez.",
+   "example": "Alanlarda bir örnek var. Ayarlarınızı almak için kendi proxy'nizi girin.",
+   "copy": "Kopyala",
+   "copied": "Kopyalandı",
+   "snippets": {
+    "url": "Bağlantı dizesi",
+    "curl": "curl",
+    "python": "Python (requests)",
+    "node": "Node.js",
+    "go": "Go (net/http)",
+    "git": "Git",
+    "proxychains": "proxychains",
+    "env": "Kabuk ortam değişkenleri"
+   },
+   "proxychainsHost": "proxychains bu satırda yalnızca IP adresi kabul eder. {host} yerine onun IP adresini yazın; örneğin DNS Sorgulama aracından bulabilirsiniz.",
+   "proxychainsSpace": "proxychains boşluk içeren kullanıcı adı veya şifreyi okuyamaz.",
+   "goNote": "Go, socks5:// ile de host adını proxy'ye gönderir; yani DNS her iki durumda da proxy'de çözülür.",
+   "private": "Tarayıcınızda oluşturulur. Buraya yazdıklarınız hiçbir yere gönderilmez."
+  },
+  "blacklist": {
+   "placeholder": "IPv4 adresi veya host adı, örn. 203.0.113.7",
+   "button": "Sorgula",
+   "useMyIp": "IP'mi sorgula",
+   "checking": "{count} kara liste sorgulanıyor…",
+   "resolved": "{host} için çözülen IP: {ip}",
+   "summaryClean": "Yanıt veren {count} kara listenin hiçbirinde listede değil",
+   "summaryListed": "{count} kara listeden {listed} tanesinde listede",
+   "summaryUnknown": "{count} liste kontrol edilemedi",
+   "status": {
+    "listed": "Listede",
+    "clean": "Listede değil",
+    "unknown": "Kontrol edilemedi"
+   },
+   "columns": {
+    "list": "Kara liste",
+    "lists": "Neleri listeler",
+    "result": "Sonuç"
+   },
+   "categories": {
+    "spam": "Spam kaynakları",
+    "attacks": "Saldırılar ve brute-force",
+    "infected": "Virüslü cihazlar ve açık proxy'ler",
+    "ranges": "Çok sayıda listelenmiş IP içeren ağlar",
+    "tor": "Tor çıkış düğümleri"
+   },
+   "spamhaus": {
+    "sbl": "SBL: spam kaynağı",
+    "css": "CSS: düşük itibarlı e-posta göndericisi",
+    "xbl": "XBL: virüslü veya istismar edilmiş cihaz",
+    "pbl": "PBL: doğrudan e-posta göndermemesi gereken son kullanıcı aralığı",
+    "drop": "DROP: ele geçirilmiş veya suç amaçlı ağ"
+   },
+   "spamhausRefused": "Spamhaus bulut sunucularından gelen sorguları reddeder.",
+   "open": "Listenin sitesinde sorgula",
+   "again": "Tekrar sorgula",
+   "errors": {
+    "invalid": "Genel bir IPv4 adresi veya host adı girin.",
+    "ipv6": "Bu kara listeler yalnızca IPv4'ü kapsar. Bir IPv4 adresi girin.",
+    "notFound": "Bu host adının IPv4 adresi yok.",
+    "private": "Özel ve ayrılmış adresler herkese açık kara listelerde yer almaz.",
+    "rateLimited": "Adresinizden çok fazla sorgu geldi. Bir dakika bekleyip tekrar deneyin.",
+    "failed": "Sorgu başarısız oldu. Tekrar deneyin."
+   }
+  },
+  "fingerprint": {
+   "running": "Tarayıcınız okunuyor…",
+   "summaryOk": "Tarayıcınız IP adresinizle tutarlı görünüyor",
+   "summaryWarn": "IP adresinize göre {count} şey olağan dışı görünüyor",
+   "summaryBad": "Bir web sitesinin görebileceği {count} belirgin uyumsuzluk",
+   "ipLine": "IP adresi {ip} · {place}",
+   "noGeo": "Konum bilinmiyor",
+   "again": "Yeniden çalıştır",
+   "checks": {
+    "timezone": "Saat dilimi",
+    "languages": "Diller",
+    "webrtc": "WebRTC",
+    "clientHints": "User agent ve client hints",
+    "os": "İşletim sistemi",
+    "automation": "Otomasyon bayrağı",
+    "gpu": "Grafik işleyici",
+    "screen": "Ekran ve pencere"
+   },
+   "results": {
+    "tzMatch": "Tarayıcı: {browser} · IP konumu: {ip}",
+    "tzOffset": "Tarayıcı: {browser} · IP konumu: {ip} (saat aynı)",
+    "tzMismatch": "Tarayıcı: {browser} · IP konumu: {ip} — saat farklı",
+    "tzUnknown": "Tarayıcı: {browser} · IP konumunun saat dilimi bilinmiyor",
+    "langMatch": "{langs} — {country} ile uyumlu",
+    "langOther": "{langs} — {country} için alışılmadık, ama hiçbir şeyi kanıtlamaz",
+    "langUnknown": "{langs}",
+    "rtcNone": "Açığa çıkan adres yok — WebRTC kapalı veya engelli",
+    "rtcSame": "{ips} gösteriyor — bu sayfanın gördüğü adresle aynı",
+    "rtcLocal": "Yalnızca yerel adresleri gösteriyor ({ips})",
+    "rtcLeak": "{ips} gösteriyor — bu sayfanın gördüğünden farklı bir adres",
+    "chMatch": "Client hints, user agent ile uyumlu ({brand} {version})",
+    "chMismatch": "User agent: {ua}, client hints: {ch}",
+    "chMissing": "Bu tarayıcı client hints göndermiyor",
+    "chSpoofed": "User agent {ua} diyor, ama tarayıcıda yalnızca Chromium'a özgü client hints var",
+    "osMatch": "Hem user agent'ta hem platformda {os}",
+    "osMismatch": "User agent: {ua}, platform: {platform}",
+    "webdriverOn": "navigator.webdriver true — tarayıcı otomasyon yazılımıyla yönetiliyor",
+    "webdriverOff": "navigator.webdriver false",
+    "gpuHardware": "{renderer}",
+    "gpuSoftware": "{renderer} — yazılımsal işleme; sunuculara ve headless tarayıcılara özgü",
+    "gpuHidden": "Tarayıcı ekran kartını gizliyor",
+    "screenOk": "Ekran {screen}, pencere {window}",
+    "screenOdd": "Ekran {screen}, pencere {window} — pencere ekrandan büyük",
+    "screenHeadless": "Ekran {screen} — headless Chrome'un eski varsayılan boyutu"
+   },
+   "moreTitle": "Tarayıcınızın web sitelerine söylediği diğer her şey",
+   "more": {
+    "userAgent": "User agent",
+    "platform": "Platform",
+    "cores": "CPU çekirdeği",
+    "memory": "Cihaz belleği",
+    "touch": "Dokunma noktası",
+    "colorDepth": "Renk derinliği",
+    "pixelRatio": "Piksel oranı",
+    "cookies": "Çerezler",
+    "doNotTrack": "Do Not Track",
+    "gpc": "Global Privacy Control",
+    "canvas": "Canvas parmak izi",
+    "fonts": "Tespit edilen yazı tipleri"
+   },
+   "on": "Açık",
+   "off": "Kapalı",
+   "notSent": "Gönderilmiyor",
+   "memoryValue": "{n} GB veya daha fazla",
+   "private": "Kontroller tarayıcınızda çalışır. Yalnızca IP sorgusu sunucumuzdan geçer ve hiçbir şey saklanmaz."
+  },
+  "bandwidth": {
+   "requests": "İstekler",
+   "perDay": "günde",
+   "perMonth": "ayda",
+   "size": "İstek başına ortalama aktarım",
+   "retries": "Tekrarlanan veya başarısız istekler",
+   "presetsLabel": "Tipik boyutlar:",
+   "presets": {
+    "api": "JSON API",
+    "html": "HTML sayfası",
+    "blocked": "Tarayıcı, görseller engelli",
+    "full": "Tarayıcıda tam sayfa"
+   },
+   "results": {
+    "perRequest": "İstek başına, tekrarlar dahil",
+    "day": "Günlük",
+    "month": "Aylık (30 gün)",
+    "requestsPerGb": "GB başına istek"
+   },
+   "costTitle": "Her BuyProxy paketinde aylık maliyet",
+   "columns": {
+    "plan": "Paket",
+    "price": "GB fiyatı",
+    "cost": "Aylık"
+   },
+   "units": "Buradaki GB, proxy sağlayıcılarının faturalandırdığı gibi 1.000 MB'tır.",
+   "buy": "Paketi gör"
+  },
+  "dnsLookup": {
+   "placeholder": "example.com veya PTR adı için bir IP adresi",
+   "button": "Sorgula",
+   "resolver": "Çözümleyici",
+   "resolvers": {
+    "cloudflare": "Cloudflare 1.1.1.1",
+    "google": "Google 8.8.8.8",
+    "both": "İkisini karşılaştır"
+   },
+   "examples": "Deneyin:",
+   "columns": {
+    "type": "Tür",
+    "name": "Ad",
+    "ttl": "TTL",
+    "value": "Değer"
+   },
+   "noRecords": "{type} kaydı yok",
+   "dnssecOn": "DNSSEC: imzalı ve doğrulandı",
+   "dnssecOff": "DNSSEC: imzalı değil",
+   "agree": "İki çözümleyici de aynı kayıtları döndürüyor",
+   "differ": "Çözümleyicilerin farklı yanıt verdiği türler: {types}",
+   "onlyIn": "Yalnızca {resolver}",
+   "ttlUnits": {
+    "s": "{n} sn",
+    "min": "{n} dk",
+    "h": "{n} sa",
+    "d": "{n} gün"
+   },
+   "errors": {
+    "invalid": "example.com gibi bir alan adı veya bir IP adresi girin.",
+    "nxdomain": "Bu alan adı yok (NXDOMAIN).",
+    "servfail": "Çözümleyici yanıt alamadı (SERVFAIL). Alan adının DNS sunucuları kapalı veya yanlış yapılandırılmış olabilir.",
+    "rateLimited": "Adresinizden çok fazla sorgu geldi. Bir dakika bekleyip tekrar deneyin.",
+    "failed": "Sorgu başarısız oldu. Tekrar deneyin."
+   }
+  },
+  "formatConverter": {
+   "input": "Proxy'leriniz",
+   "inputPlaceholder": "Her satıra bir proxy, herhangi bir biçimde:\n203.0.113.7:8080:user:pass\nuser:pass@203.0.113.8:8080\nsocks5://user:pass@gw.example.com:1080",
+   "loadExample": "Örnek yükle",
+   "clear": "Temizle",
+   "output": "Çıktı biçimi",
+   "formats": {
+    "host:port:user:pass": "host:port:user:pass",
+    "user:pass@host:port": "user:pass@host:port",
+    "user:pass:host:port": "user:pass:host:port",
+    "host:port@user:pass": "host:port@user:pass",
+    "url": "URL (scheme://user:pass@host:port)",
+    "host:port": "host:port (girişsiz)",
+    "csv": "CSV",
+    "json": "JSON"
+   },
+   "scheme": "Protokol",
+   "keepScheme": "Girdideki gibi (yoksa http)",
+   "dedupe": "Yinelenenleri kaldır",
+   "copy": "Kopyala",
+   "copied": "Kopyalandı",
+   "download": "İndir",
+   "result": "Sonuç",
+   "stats": {
+    "proxies": "{n} proxy",
+    "duplicates": "{n} yinelenen kaldırıldı",
+    "ambiguous": "{n} satır iki şekilde okunabiliyor: host:port:user:pass olarak okuduk",
+    "skipped": "{n} satır atlandı"
+   },
+   "problems": {
+    "noPort": "port bulunamadı",
+    "bad": "bu satır okunamadı"
+   },
+   "lineProblem": "Satır {line}: {problem}",
+   "colonWarning": "{n} giriş bilgisi iki nokta içeriyor; iki noktayla ayrılan biçimler bunu taşıyamaz. Bunun yerine URL veya user:pass@host:port seçin.",
+   "empty": "Dönüştürülen liste burada görünür.",
+   "private": "Tarayıcınızda dönüştürülür. Listeniz hiçbir yere yüklenmez."
+  },
+  "subnet": {
+   "placeholder": "192.168.1.0/24, 10.0.0.5 255.255.255.0 veya 2001:db8::/48",
+   "examples": "Deneyin:",
+   "fields": {
+    "network": "Ağ adresi",
+    "broadcast": "Broadcast adresi",
+    "last": "Son adres",
+    "firstUsable": "İlk kullanılabilir",
+    "lastUsable": "Son kullanılabilir",
+    "total": "Toplam adres",
+    "usable": "Kullanılabilir host",
+    "mask": "Alt ağ maskesi",
+    "wildcard": "Wildcard maskesi",
+    "binary": "İkilik maske",
+    "prefix": "Önek uzunluğu",
+    "type": "Adres türü",
+    "reverse": "Ters DNS bölgesi",
+    "expanded": "Açık yazım"
+   },
+   "types": {
+    "private": "Özel (RFC 1918)",
+    "cgnat": "Carrier-grade NAT (RFC 6598)",
+    "loopback": "Loopback",
+    "linkLocal": "Link-local",
+    "documentation": "Yalnızca dokümantasyon",
+    "multicast": "Multicast",
+    "reserved": "Ayrılmış",
+    "public": "Genel",
+    "uniqueLocal": "Benzersiz yerel (fc00::/7)",
+    "unspecified": "Belirtilmemiş",
+    "mapped": "IPv4 eşlemeli IPv6",
+    "benchmark": "Performans testi (RFC 2544)",
+    "thisNetwork": "\"Bu ağ\" (0.0.0.0/8)"
+   },
+   "notes": {
+    "defaulted": "Önek verilmediği için adresi içeren /{prefix} bloğu gösteriliyor.",
+    "hostBits": "{address} bu bloğun içinde; ağ adresi: {network}.",
+    "p31": "/31: noktadan noktaya bağlantıda iki adres de kullanılabilir (RFC 3021).",
+    "p32": "/32: tek bir adres."
+   },
+   "errors": {
+    "invalid": "Önekli, maskeli veya yalın bir IPv4 ya da IPv6 adresi girin.",
+    "mask": "Bu maske geçerli değil: 1 bitleri 255.255.255.0'daki gibi bitişik olmalıdır.",
+    "prefix": "Önek bu adres ailesi için fazla uzun."
+   },
+   "split": "Şuna böl",
+   "splitShowing": "{count} subnet'ten ilk {shown} tanesi gösteriliyor",
+   "splitCount": "Her biri {size} adreslik {count} subnet",
+   "columns": {
+    "subnet": "Subnet",
+    "range": "Aralık",
+    "hosts": "Kullanılabilir host"
+   },
+   "rangeTitle": "Aralıktan CIDR'a",
+   "rangeStart": "İlk adres",
+   "rangeEnd": "Son adres",
+   "rangeResult": "{count} CIDR bloğu bu aralığı tam olarak kapsıyor",
+   "rangeError": "Aynı aileden iki adres girin; ilki daha küçük olmalı."
+  }
+ }
+}

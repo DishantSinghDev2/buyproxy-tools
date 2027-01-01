@@ -35,6 +35,11 @@ export function localBuyproxyUrl(lang: string | undefined, path: string, placeme
  */
 const CURRENT_PRICES: Record<string, string> = { premium: '$1.99', 'static-isp': '$3.98', 'dedicated-ipv4': '$1.34' }
 
+/** A product's starting price as buyproxy.org shows it today. */
+export function currentPrice(key: string): string | undefined {
+  return CURRENT_PRICES[key] ?? ALL_PRODUCTS.find(x => x.key === key)?.price
+}
+
 /** A product with its text in the page's language. */
 export function localProduct(key: string, t: ProductStrings): BuyProxyProduct {
   const p = ALL_PRODUCTS.find(x => x.key === key)

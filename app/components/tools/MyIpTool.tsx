@@ -6,8 +6,9 @@ import { getJson } from '../../lib/early'
 import { COPY_BUTTON, EARLY_IP_ID, IP_HEADING, IP_ROW, IP_TEXT, IP_VERSION, ipVersion } from '../../lib/my-ip-view'
 import { chipStyle } from '../../lib/tint'
 
-interface GeoData {
+export interface GeoData {
   clientIp: string
+  /** 'pending' while the server is still looking up the location of an address it already shows. */
   status: string
   country?: string
   countryCode?: string
@@ -48,9 +49,10 @@ function Badge({ label, notLabel, value, color }: { label: string; notLabel: str
   )
 }
 
-export default function MyIpTool({ t = MY_IP, lang }: { t?: MyIpStrings; lang?: string }) {
-  const [data, setData] = useState<GeoData | null>(null)
-  const [loading, setLoading] = useState(true)
+/** `initial` is the visitor's address (and its location, once known) from the server, so it is in the HTML. */
+export default function MyIpTool({ t = MY_IP, lang, initial }: { t?: MyIpStrings; lang?: string; initial?: GeoData }) {
+  const [data, setData] = useState<GeoData | null>(initial ?? null)
+  const [loading, setLoading] = useState(!initial)
   const [copied, setCopied] = useState(false)
 
   const load = async () => {
@@ -65,7 +67,9 @@ export default function MyIpTool({ t = MY_IP, lang }: { t?: MyIpStrings; lang?: 
     }
   }
 
-  useEffect(() => { load() }, [])
+  // Look the address up here only when the server didn't send it.
+  useEffect(() => { if (!initial) load() }, [initial])
+  const pending = data?.status === 'pending'
 
   const copyIp = () => {
     if (!data?.clientIp) return
@@ -140,7 +144,7 @@ export default function MyIpTool({ t = MY_IP, lang }: { t?: MyIpStrings; lang?: 
       </div>
 
       {/* Empty cards the size of the details, so the page doesn't move when those arrive */}
-      {loading && (
+      {(loading || pending) && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6" aria-hidden="true">
           {Array.from({ length: 10 }, (_, i) => <div key={i} className="h-[74px] rounded-xl border border-line bg-muted" />)}
         </div>
@@ -170,10 +174,10 @@ export default function MyIpTool({ t = MY_IP, lang }: { t?: MyIpStrings; lang?: 
       <div className="flex justify-center">
         <button
           onClick={load}
-          disabled={loading}
+          disabled={loading || pending}
           className="px-4 py-2 rounded-lg text-sm font-medium border border-line-strong text-ink-2 hover:text-ink hover:border-ink-4 transition-colors disabled:opacity-40"
         >
-          {loading ? t.checking : `↺ ${t.refresh}`}
+          {loading || pending ? t.checking : `↺ ${t.refresh}`}
         </button>
       </div>
     </div>

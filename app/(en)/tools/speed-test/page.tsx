@@ -1,4 +1,7 @@
 import type { Metadata } from 'next'
+import Blocks from '../../../components/Blocks'
+import ToolSchema from '../../../components/ToolSchema'
+import { MORE_EN } from '../../../i18n/content'
 import Link from 'next/link'
 import ProductCta from '../../../components/ProductCta'
 import { siteUrl } from '../../../lib/site'
@@ -45,10 +48,13 @@ const FAQ = [
   },
 ]
 
+/** The page's own questions, then the ones added with the longer guide (content/en/tools-more.json). */
+const ALL_FAQ = [...FAQ, ...MORE_EN.extra['speed-test'].faq]
+
 const faqSchema = {
   '@context': 'https://schema.org',
   '@type': 'FAQPage',
-  mainEntity: FAQ.map(({ q, a }) => ({
+  mainEntity: ALL_FAQ.map(({ q, a }) => ({
     '@type': 'Question',
     name: q,
     acceptedAnswer: { '@type': 'Answer', text: a },
@@ -59,6 +65,14 @@ export default function SpeedTestPage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} />
+      <ToolSchema
+        name={"Proxy Speed Test"}
+        crumb={"Speed Test"}
+        description={String(metadata.description)}
+        url={siteUrl('/tools/speed-test')}
+        homeUrl={siteUrl('/')}
+        homeName="Tools"
+      />
       <main className="flex-1 w-full max-w-5xl mx-auto px-4 md:px-6 py-10 md:py-16">
         <div className="mb-8">
           <div className="flex items-center gap-2 text-xs text-ink-3 font-mono mb-4">
@@ -110,9 +124,11 @@ export default function SpeedTestPage() {
             ))}
           </div>
 
+          <Blocks blocks={MORE_EN.extra['speed-test'].blocks} />
+
           <h2 className="text-xl font-bold text-ink mb-6 mt-8">Frequently Asked Questions</h2>
           <div className="space-y-4">
-            {FAQ.map(({ q, a }) => (
+            {ALL_FAQ.map(({ q, a }) => (
               <details key={q} className="group border border-line rounded-xl overflow-hidden">
                 <summary className="flex items-center justify-between px-4 py-3 cursor-pointer text-sm font-medium text-ink hover:bg-muted transition-colors list-none">
                   {q}

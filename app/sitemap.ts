@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next'
 import { POSTS } from './(en)/blog/posts'
+import { NEW_TOOL_SLUGS } from './i18n/chrome-strings'
 import { getLocalPosts } from './i18n/content'
 import { LOCALES, localPath } from './i18n/locales'
 import { siteUrl } from './lib/site'
@@ -13,6 +14,7 @@ const TOOL_PATHS = [
   '/tools/port-scanner',
   '/tools/headers',
   '/tools/speed-test',
+  ...NEW_TOOL_SLUGS.map(slug => `/tools/${slug}`),
 ]
 
 /**

@@ -1,0 +1,2466 @@
+{
+ "toolLinks": {
+  "socks5-generator": "SOCKS5 Generator",
+  "blacklist-checker": "Cek Blacklist IP",
+  "browser-fingerprint": "Browser Fingerprint",
+  "bandwidth-calculator": "Kalkulator Bandwidth",
+  "dns-lookup": "DNS Lookup",
+  "proxy-format-converter": "Konverter Format Proxy",
+  "subnet-calculator": "Kalkulator Subnet"
+ },
+ "home": {
+  "socks5-generator": {
+   "name": "Generator Konfigurasi SOCKS5",
+   "description": "Ubah proxy SOCKS5 menjadi pengaturan siap pakai untuk curl, Python, Node.js, Go, Git dan proxychains, dengan DNS di-resolve di sisi exit.",
+   "keywords": [
+    "curl",
+    "Python",
+    "socks5h"
+   ]
+  },
+  "blacklist-checker": {
+   "name": "Cek Blacklist IP",
+   "description": "Cek IP atau mail server di 17 DNS blocklist, termasuk Spamhaus, SpamCop, Barracuda dan UCEPROTECT.",
+   "keywords": [
+    "DNSBL",
+    "spam",
+    "email"
+   ]
+  },
+  "browser-fingerprint": {
+   "name": "Tes Browser Fingerprint",
+   "description": "Lihat apakah zona waktu, bahasa, WebRTC dan user agent Anda cocok dengan IP — ketidakcocokan inilah yang membongkar proxy.",
+   "keywords": [
+    "zona waktu",
+    "WebRTC",
+    "anti-bot"
+   ]
+  },
+  "bandwidth-calculator": {
+   "name": "Kalkulator Bandwidth Proxy",
+   "description": "Perkirakan berapa GB yang dipakai pekerjaan scraping per hari dan per bulan, serta biayanya di tiap jenis proxy.",
+   "keywords": [
+    "GB",
+    "biaya",
+    "scraping"
+   ]
+  },
+  "dns-lookup": {
+   "name": "DNS Lookup",
+   "description": "Baca record A, AAAA, CNAME, MX, NS, TXT, SOA, CAA dan HTTPS sebuah domain beserta TTL-nya, atau nama di balik sebuah IP.",
+   "keywords": [
+    "MX",
+    "TXT",
+    "PTR"
+   ]
+  },
+  "proxy-format-converter": {
+   "name": "Konverter Format Proxy",
+   "description": "Ubah daftar proxy antara host:port:user:pass, user:pass@host:port, URL, CSV dan JSON — format campuran juga bisa.",
+   "keywords": [
+    "daftar",
+    "format",
+    "massal"
+   ]
+  },
+  "subnet-calculator": {
+   "name": "Kalkulator Subnet",
+   "description": "Network, broadcast, mask, rentang host dan ukuran blok IPv4 atau IPv6 apa pun. Pecah subnet atau ubah rentang menjadi CIDR.",
+   "keywords": [
+    "CIDR",
+    "IPv6",
+    "mask"
+   ]
+  }
+ },
+ "toolPages": {
+  "socks5-generator": {
+   "title": "Generator SOCKS5 — Config curl, Python, Node.js & Go",
+   "description": "Tempel proxy SOCKS5 atau isi detailnya untuk mendapat konfigurasi curl, Python, Node.js, Go, Git, proxychains dan shell. Berjalan di browser Anda.",
+   "keywords": [
+    "generator config socks5",
+    "cara pakai proxy socks5",
+    "curl socks5",
+    "socks5h",
+    "python requests socks5",
+    "config proxychains",
+    "git proxy socks5",
+    "ALL_PROXY socks5"
+   ],
+   "ogTitle": "Generator Konfigurasi SOCKS5 — BuyProxy Tools",
+   "ogDescription": "Pengaturan SOCKS5 siap tempel untuk curl, Python, Node.js, Go, Git dan proxychains, dengan DNS di-resolve di proxy.",
+   "crumb": "Generator SOCKS5",
+   "h1": "Generator Konfigurasi SOCKS5",
+   "intro": "Tempel baris proxy dalam format umum apa pun, atau isi kolomnya, lalu salin pengaturan SOCKS5 siap pakai untuk curl, Python, Node.js, Go, Git, proxychains dan shell Anda. Semuanya dibuat di browser Anda: login yang Anda ketik tidak pernah keluar dari halaman ini.",
+   "cta": {
+    "title": "Proxy residential dengan SOCKS5",
+    "detail": "IP rumahan asli di 195+ negara · IP baru per request atau sesi sticky · HTTP dan SOCKS5",
+    "label": "Beli Residential"
+   },
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Apa yang dihasilkan generator ini"
+    },
+    {
+     "type": "p",
+     "html": "Generator ini membaca host, port, username dan password dari apa pun yang Anda tempel — <code>host:port:user:pass</code>, <code>user:pass@host:port</code> atau URL <code>socks5://</code> lengkap — lalu menuliskan proxy yang sama untuk alat yang memang biasa dipasangi proxy: connection string, <strong>curl</strong>, <strong>Python requests</strong>, <strong>Node.js</strong>, <strong>Go</strong>, <strong>Git</strong>, <strong>proxychains</strong> dan environment variable <code>ALL_PROXY</code>. Setiap potongan kode mengirim DNS lookup lewat proxy dan tetap berfungsi dengan karakter apa pun di password, dua hal yang paling sering salah pada konfigurasi yang ditulis tangan."
+    },
+    {
+     "type": "h2",
+     "text": "socks5:// atau socks5h:// — di mana DNS di-resolve"
+    },
+    {
+     "type": "p",
+     "html": "Dengan <code>socks5://</code>, banyak client mencari hostname di komputer <strong>Anda</strong> dan hanya memberikan alamat IP ke proxy. Lookup itu pergi ke resolver ISP Anda sendiri, sehingga terlihat situs apa yang Anda kunjungi, dan CDN bisa menjawab dengan server dekat Anda alih-alih dekat IP exit — halaman pun dimuat dari negara yang salah. Dengan <code>socks5h://</code> (<code>--socks5-hostname</code> di curl), client meneruskan hostname ke proxy dan lookup terjadi di sisi exit. Gunakan bentuk DNS jarak jauh ini setiap kali client Anda mendukungnya."
+    },
+    {
+     "type": "table",
+     "head": [
+      "Client",
+      "Resolve DNS di proxy dengan"
+     ],
+     "rows": [
+      [
+       "curl",
+       "<code>--socks5-hostname host:port</code> atau <code>-x socks5h://…</code>"
+      ],
+      [
+       "Python requests",
+       "<code>socks5h://</code> di <code>proxies</code> (butuh <code>pip install \"requests[socks]\"</code>)"
+      ],
+      [
+       "Node.js (socks-proxy-agent)",
+       "<code>socks5h://</code> di URL agent"
+      ],
+      [
+       "Git",
+       "<code>socks5h://</code> di <code>http.proxy</code>"
+      ],
+      [
+       "Go (net/http)",
+       "<code>socks5://</code> — Go meneruskan hostname ke proxy"
+      ],
+      [
+       "proxychains-ng",
+       "baris <code>proxy_dns</code> di <code>proxychains.conf</code>"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Mengapa password bisa merusak connection string"
+    },
+    {
+     "type": "p",
+     "html": "Password proxy sering berupa string acak, dan string acak mengandung karakter yang punya arti khusus di URL. Pada <code>user:pass@host:port</code>, <code>@</code> atau <code>:</code> di dalam password membuat client memotong baris di tempat yang salah, dan proxy membalas dengan error autentikasi untuk login yang sebenarnya benar. Generator ini melakukan percent-encoding pada username dan password di setiap URL serta memberi tanda kutip untuk shell, sehingga karakter apa pun aman. Jika Anda menyalin string ke tempat lain, pertahankan bentuk yang sudah di-encode."
+    },
+    {
+     "type": "table",
+     "head": [
+      "Karakter",
+      "Di URL menjadi"
+     ],
+     "rows": [
+      [
+       "<code>@</code>",
+       "<code>%40</code>"
+      ],
+      [
+       "<code>:</code>",
+       "<code>%3A</code>"
+      ],
+      [
+       "<code>/</code>",
+       "<code>%2F</code>"
+      ],
+      [
+       "<code>#</code>",
+       "<code>%23</code>"
+      ],
+      [
+       "<code>?</code>",
+       "<code>%3F</code>"
+      ],
+      [
+       "<code>%</code>",
+       "<code>%25</code>"
+      ],
+      [
+       "spasi",
+       "<code>%20</code>"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "SOCKS5 atau HTTP proxy?"
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "SOCKS5",
+      "HTTP(S) proxy"
+     ],
+     "rows": [
+      [
+       "Lalu lintas yang dibawa",
+       "Koneksi TCP apa pun — web, SMTP, SSH, database; UDP hanya jika penyedia mendukungnya",
+       "HTTP, dan HTTPS lewat tunnel <code>CONNECT</code>"
+      ],
+      [
+       "Membaca atau mengubah header Anda",
+       "Tidak pernah — hanya meneruskan byte",
+       "Bisa pada HTTP biasa; untuk HTTPS hanya melihat baris <code>CONNECT</code>"
+      ],
+      [
+       "Menambahkan Via atau X-Forwarded-For",
+       "Tidak",
+       "Sebagian proxy melakukannya pada HTTP biasa"
+      ],
+      [
+       "Login",
+       "Username dan password (RFC 1929)",
+       "Header <code>Proxy-Authorization</code>"
+      ],
+      [
+       "Login di pengaturan browser",
+       "Pengaturan Chrome dan Firefox tidak bisa menyimpan login SOCKS5",
+       "Browser akan memintanya"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "html": "SOCKS5 lebih cocok untuk apa pun yang bukan HTTP, dan untuk alat yang requestnya tidak ingin Anda sentuh sama sekali lewat proxy. Untuk browser, port HTTP biasanya lebih mudah karena browser akan meminta login. Sebelum memasang proxy ke dalam skrip, uji dulu dengan <a href=\"/tools/proxy-tester\">Cek Proxy</a> untuk memastikan proxy berfungsi dan melihat IP exit-nya."
+    },
+    {
+     "type": "h2",
+     "text": "Mengatasi masalah koneksi SOCKS5"
+    },
+    {
+     "type": "list",
+     "items": [
+      "<strong>Connection refused atau langsung di-reset</strong> — biasanya port salah. Banyak penyedia menjalankan SOCKS5 di port yang berbeda dari HTTP, dan port HTTP menutup handshake SOCKS yang tidak dipahaminya. Cek portnya di <a href=\"/tools/port-scanner\">Port Scanner</a>.",
+      "<strong>“No acceptable authentication methods”</strong> — server meminta login yang tidak Anda kirim, atau hanya menerima IP yang ada di allowlist dan IP Anda tidak terdaftar.",
+      "<strong>curl menyatakan user ditolak</strong> — username atau password salah, atau masih mengandung <code>@</code> atau <code>:</code> yang belum di-encode.",
+      "<strong>“Missing dependencies for SOCKS support”</strong> di Python — pasang paket tambahannya: <code>pip install \"requests[socks]\"</code>.",
+      "<strong>Host unreachable</strong> — proxy tersambung, tetapi tidak bisa menjangkau situs. Dengan <code>socks5h</code> ini bisa juga berarti DNS gagal di sisi exit; coba exit atau lokasi lain.",
+      "<strong>Berfungsi di curl, tidak di browser</strong> — browser tidak bisa mengirim login SOCKS5. Gunakan port HTTP, allowlist IP, atau ekstensi yang menangani login proxy."
+     ]
+    },
+    {
+     "type": "h3",
+     "text": "Kode balasan SOCKS5 (RFC 1928)"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Kode",
+      "Arti"
+     ],
+     "rows": [
+      [
+       "<code>0x00</code>",
+       "Berhasil"
+      ],
+      [
+       "<code>0x01</code>",
+       "Kegagalan umum pada server SOCKS"
+      ],
+      [
+       "<code>0x02</code>",
+       "Koneksi tidak diizinkan oleh aturan"
+      ],
+      [
+       "<code>0x03</code>",
+       "Jaringan tidak dapat dijangkau"
+      ],
+      [
+       "<code>0x04</code>",
+       "Host tidak dapat dijangkau"
+      ],
+      [
+       "<code>0x05</code>",
+       "Koneksi ditolak oleh tujuan"
+      ],
+      [
+       "<code>0x06</code>",
+       "TTL habis"
+      ],
+      [
+       "<code>0x07</code>",
+       "Perintah tidak didukung (sering kali UDP atau BIND)"
+      ],
+      [
+       "<code>0x08</code>",
+       "Jenis alamat tidak didukung"
+      ]
+     ]
+    }
+   ],
+   "faq": [
+    {
+     "q": "Apa itu proxy SOCKS5?",
+     "a": "SOCKS5 adalah protokol proxy (RFC 1928) yang meneruskan koneksi TCP apa pun, dan secara opsional UDP, antara perangkat Anda dan server. Berbeda dengan HTTP proxy, ia tidak membaca atau menulis ulang lalu lintas; ia membuka koneksi yang Anda minta dan meneruskan byte ke dua arah."
+    },
+    {
+     "q": "Apa bedanya socks5 dan socks5h?",
+     "a": "Keduanya memakai protokol SOCKS5 yang sama. Dengan socks5h, client mengirim hostname ke proxy yang me-resolve-nya di sisi exit; dengan socks5, banyak client me-resolve nama secara lokal dulu. socks5h mencegah DNS leak dan mendapat jawaban DNS sesuai lokasi exit."
+    },
+    {
+     "q": "Apakah login proxy saya dikirim ke mana pun?",
+     "a": "Tidak. Potongan kode dibuat di browser Anda dengan JavaScript; halaman ini tidak mengirim request apa pun berisi host, username atau password Anda. Anda bisa memutus internet setelah halaman dimuat dan alat tetap berfungsi."
+    },
+    {
+     "q": "Apakah SOCKS5 mengenkripsi lalu lintas saya?",
+     "a": "Tidak. SOCKS5 membawa data apa adanya, dan username serta password-nya dikirim tanpa enkripsi (RFC 1929). Lalu lintas Anda hanya privat jika koneksi di dalamnya terenkripsi, seperti HTTPS atau SSH."
+    },
+    {
+     "q": "SOCKS5 memakai port berapa?",
+     "a": "1080 adalah port terdaftar untuk SOCKS, tetapi penyedia memilih sendiri. Gunakan port SOCKS5 yang dicantumkan penyedia Anda — sering kali berbeda dari port HTTP pada gateway yang sama."
+    },
+    {
+     "q": "Bisakah memakai proxy SOCKS5 dengan login di Chrome?",
+     "a": "Tidak lewat pengaturan: Chrome dan Firefox tidak bisa menyimpan username dan password SOCKS5. Gunakan port HTTP dari penyedia, masukkan IP Anda ke allowlist agar tidak perlu login, atau pakai ekstensi atau forwarder lokal yang menangani login."
+    }
+   ]
+  },
+  "blacklist-checker": {
+   "title": "Cek Blacklist IP — 17 DNS Blocklist Sekaligus",
+   "description": "Cek apakah IP atau mail server masuk Spamhaus, SpamCop, Barracuda, UCEPROTECT dan 13 DNS blocklist lain, beserta arti tiap listing dan cara keluarnya.",
+   "keywords": [
+    "cek blacklist ip",
+    "cek ip blacklist",
+    "blacklist checker",
+    "cek ip spamhaus",
+    "ip kena blacklist",
+    "cek blacklist mail server",
+    "dnsbl lookup",
+    "rbl check"
+   ],
+   "ogTitle": "Cek Blacklist IP — BuyProxy Tools",
+   "ogDescription": "Cek IP atau mail server di 17 DNS blocklist, beserta arti tiap listing dan cara delisting.",
+   "crumb": "Cek Blacklist",
+   "h1": "Cek Blacklist IP",
+   "intro": "Masukkan alamat IPv4 atau hostname untuk melihat apakah ia tercantum di 17 DNS blocklist (DNSBL) publik — sumber spam, perangkat terinfeksi, penyerang brute force dan exit Tor. Cek mail server, VPS baru atau IP proxy sebelum Anda memakainya.",
+   "cta": {
+    "title": "Butuh IP yang belum tercemar?",
+    "detail": "IP residential dari koneksi rumahan asli · IP baru per request atau sesi sticky · 195+ negara",
+    "label": "Beli Residential"
+   },
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Cara kerja lookup DNS blocklist"
+    },
+    {
+     "type": "p",
+     "html": "DNSBL menerbitkan daftarnya lewat DNS. Untuk menanyakan apakah <code>203.0.113.7</code> terdaftar di SpamCop, mail server membalik alamatnya lalu mencari <code>7.113.0.203.bl.spamcop.net</code>. Jika nama itu tidak ada (NXDOMAIN), alamat tidak terdaftar. Jawaban di dalam <code>127.0.0.0/8</code> berarti terdaftar, dan angka terakhirnya sering menjelaskan alasannya. Alat ini menjalankan lookup yang sama dari server kami, satu per daftar, semuanya sekaligus — persis seperti yang dilakukan mail server penerima saat pesan Anda tiba (konvensinya tertulis di RFC 5782)."
+    },
+    {
+     "type": "code",
+     "label": "Pengecekan yang sama secara manual",
+     "code": "$ dig +short 7.113.0.203.bl.spamcop.net\n(empty: not listed)\n\n$ dig +short 2.0.0.127.bl.spamcop.net\n127.0.0.2   (127.0.0.2 is the test address every list must flag)"
+    },
+    {
+     "type": "h2",
+     "text": "Blocklist yang kami cek"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Daftar",
+      "Penyebab sebuah alamat terdaftar"
+     ],
+     "rows": [
+      [
+       "Spamhaus ZEN",
+       "Satu query untuk empat daftar: SBL (sumber spam yang diketahui), CSS (pengirim bereputasi rendah), XBL (perangkat yang dibajak dan terinfeksi) dan PBL (rentang yang seharusnya tidak mengirim email langsung, seperti koneksi rumahan)"
+      ],
+      [
+       "SpamCop",
+       "Spam yang dilaporkan penerimanya; listing kedaluwarsa sendiri sekitar 24 jam setelah laporan berhenti"
+      ],
+      [
+       "Barracuda (BRBL)",
+       "Email yang terdeteksi sebagai spam di jaringan Barracuda; dipakai oleh gateway email Barracuda"
+      ],
+      [
+       "PSBL",
+       "Passive Spam Block List: alamat yang mengirim email ke spam trap-nya"
+      ],
+      [
+       "Mailspike",
+       "Reputasi yang dibangun dari jaringan besar sensor email"
+      ],
+      [
+       "UCEPROTECT Level 1",
+       "Satu alamat yang mengenai spam trap-nya; kedaluwarsa setelah beberapa hari tanpa kejadian baru"
+      ],
+      [
+       "UCEPROTECT Level 2",
+       "Seluruh alokasi di sekitarnya, jika beberapa alamat di dalamnya terdaftar"
+      ],
+      [
+       "UCEPROTECT Level 3",
+       "Seluruh jaringan (ASN), jika sangat banyak alamat di dalamnya terdaftar"
+      ],
+      [
+       "s5h.net",
+       "Temuan spam trap dan host yang berperilaku abusif"
+      ],
+      [
+       "DroneBL",
+       "Bot botnet, open proxy dan host yang disalahgunakan, dilaporkan oleh jaringan IRC"
+      ],
+      [
+       "0spam",
+       "Sumber spam yang dilaporkan jaringannya"
+      ],
+      [
+       "GBUdb Truncate",
+       "Alamat yang emailnya hampir selalu spam menurut statistik bersama GBUdb"
+      ],
+      [
+       "blocklist.de",
+       "Penyerang yang dilaporkan server: brute force SSH, email, FTP dan login web"
+      ],
+      [
+       "InterServer RBL",
+       "Serangan dan spam yang terlihat di jaringan sebuah penyedia hosting"
+      ],
+      [
+       "JustSpam",
+       "Sumber email yang mencapai spam trap-nya"
+      ],
+      [
+       "anonmails.de",
+       "Temuan spam trap"
+      ],
+      [
+       "Tor exit list (dan.me.uk)",
+       "Alamat tersebut adalah Tor exit relay — sebuah fakta, bukan listing spam"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Membaca hasilnya"
+    },
+    {
+     "type": "levels",
+     "items": [
+      {
+       "title": "Tidak terdaftar",
+       "desc": "Daftar menjawab dan alamat tidak ada di dalamnya.",
+       "color": "ok"
+      },
+      {
+       "title": "Tidak bisa dicek",
+       "desc": "Daftar tidak menjawab tepat waktu, atau menolak query kami. Ini tidak berarti apa-apa tentang alamat tersebut.",
+       "color": "warn"
+      },
+      {
+       "title": "Terdaftar",
+       "desc": "Alamat ada di daftar. Mail server yang memakainya bisa menolak email Anda atau memasukkannya ke folder spam.",
+       "color": "bad"
+      }
+     ]
+    },
+    {
+     "type": "p",
+     "html": "<strong>Tentang Spamhaus:</strong> Spamhaus menolak query yang datang lewat DNS resolver publik atau cloud dan menjawabnya dengan kode error (<code>127.255.255.254</code>), bukan hasil. Server kami berjalan di pusat data cloud, jadi Spamhaus ZEN bisa tampil sebagai <em>Tidak bisa dicek</em> — gunakan tautan pada hasil untuk mengecek alamat di situs Spamhaus sendiri. Kami tidak pernah menghitung kode error sebagai listing."
+    },
+    {
+     "type": "h2",
+     "text": "Terdaftar? Ini langkah selanjutnya"
+    },
+    {
+     "type": "steps",
+     "items": [
+      {
+       "title": "Cari penyebabnya dulu",
+       "desc": "Akun email yang diretas, situs web yang dibobol dan mengirim email, malware di perangkat di balik IP, open relay, atau mailing list penuh alamat lama. Delisting tanpa memperbaikinya hanya membuat Anda terdaftar lagi."
+      },
+      {
+       "title": "Perbaiki",
+       "desc": "Reset password, hapus malware, tutup relay, tambahkan SPF, DKIM dan DMARC, serta bersihkan daftar email. Di jaringan bersama, beri tahu pemilik jaringan."
+      },
+      {
+       "title": "Minta dihapus dari daftar",
+       "desc": "Gunakan halaman removal milik daftar tersebut. Banyak daftar (SpamCop, UCEPROTECT Level 1, blocklist.de) menghapus listing sendiri setelah masalahnya berhenti. Anda tidak perlu membayar pihak ketiga untuk delisting."
+      },
+      {
+       "title": "Cek lagi",
+       "desc": "Jalankan pengecekan ini lagi setelah beberapa jam. Mail server menyimpan cache jawaban DNS, jadi penghapusan butuh waktu untuk terlihat di mana-mana."
+      }
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Blocklist dan proxy"
+    },
+    {
+     "type": "p",
+     "html": "IP exit yang terdaftar menandakan masalah bukan hanya untuk email. Banyak situs dan CDN memakai data reputasi yang sama untuk pertahanan anti-bot, sehingga alamat terdaftar lebih sering menemui CAPTCHA, blokir dan verifikasi login. Rentang datacenter cepat kena listing — UCEPROTECT Level 3 bisa mencakup seluruh jaringan hosting — sedangkan alamat residential biasanya hanya muncul di Spamhaus PBL, yang sekadar menyatakan alamat itu milik pengguna rumahan dan hanya berpengaruh untuk pengiriman email langsung. Untuk melihat siapa pemilik sebuah alamat, gunakan <a href=\"/tools/ip-lookup\">Cek Lokasi IP</a>; untuk mengecek alamat yang Anda pakai sekarang, mulai dari <a href=\"/tools/my-ip\">Cek IP Saya</a>."
+    }
+   ],
+   "faq": [
+    {
+     "q": "Apa itu blacklist IP?",
+     "a": "Daftar alamat IP yang pernah mengirim spam, menyerang server atau menunjukkan penyalahgunaan lain, diterbitkan agar mail server dan firewall bisa menolaknya. Sebagian besar berupa DNS blocklist (DNSBL) yang bisa di-query siapa saja lewat DNS."
+    },
+    {
+     "q": "Mengapa IP rumah saya ada di Spamhaus PBL?",
+     "a": "Policy Block List berisi rentang alamat yang, menurut kebijakan pemiliknya, seharusnya tidak mengirim email langsung ke mail server lain — sebagian besar koneksi rumahan dan seluler. Itu bukan tuduhan. Kirim email lewat mail server penyedia Anda dan listing ini tidak berpengaruh."
+    },
+    {
+     "q": "Mengapa sebuah daftar menampilkan “Tidak bisa dicek”?",
+     "a": "Daftar tidak menjawab dalam beberapa detik, atau menolak query. Spamhaus khususnya menolak query yang datang lewat DNS resolver cloud dan publik. Itu tidak mengatakan apa pun tentang alamatnya; cek di situs daftar tersebut."
+    },
+    {
+     "q": "Berapa lama listing blacklist bertahan?",
+     "a": "Tergantung daftarnya. Listing SpamCop kedaluwarsa sekitar sehari setelah laporan berhenti, UCEPROTECT Level 1 setelah beberapa hari tanpa kejadian baru, dan entri Spamhaus SBL bertahan sampai masalah diperbaiki dan penghapusan diminta."
+    },
+    {
+     "q": "Bisakah mengecek alamat IPv6?",
+     "a": "Belum. Sebagian besar DNS blocklist hanya mencakup IPv4, jadi alat ini menerima alamat IPv4 dan hostname yang memiliki alamat IPv4."
+    },
+    {
+     "q": "Apakah masuk blacklist memengaruhi browsing?",
+     "a": "Terutama memengaruhi email, tetapi banyak situs dan layanan anti-bot memakai data reputasi yang sama, sehingga alamat terdaftar juga bisa lebih sering menemui CAPTCHA dan blokir saat browsing."
+    }
+   ]
+  },
+  "browser-fingerprint": {
+   "title": "Tes Browser Fingerprint — Cocokkah dengan IP Anda?",
+   "description": "Cek apakah zona waktu, bahasa, WebRTC, user agent dan layar Anda cocok dengan alamat IP — ketidakcocokan yang membongkar proxy atau VPN.",
+   "keywords": [
+    "cek browser fingerprint",
+    "tes fingerprint browser",
+    "browser fingerprinting",
+    "fingerprint checker",
+    "zona waktu tidak sesuai ip",
+    "webrtc leak",
+    "navigator.webdriver",
+    "cek deteksi proxy"
+   ],
+   "ogTitle": "Tes Browser Fingerprint — BuyProxy Tools",
+   "ogDescription": "Lihat apa yang diberitahukan browser Anda ke situs web dan apakah cocok dengan negara, zona waktu dan bahasa IP Anda.",
+   "crumb": "Browser Fingerprint",
+   "h1": "Tes Browser Fingerprint",
+   "intro": "Lihat apa yang diberitahukan browser Anda ke setiap situs web — zona waktu, bahasa, layar, kartu grafis, user agent, client hints dan WebRTC — serta apakah semuanya sesuai dengan alamat IP yang Anda pakai. Ketidakcocokan inilah yang dicari sistem anti-bot saat Anda browsing lewat proxy atau VPN.",
+   "cta": {
+    "title": "Proxy yang cocok dengan browser asli",
+    "detail": "IP residential dari koneksi rumahan asli · pilih negara dan kota · sesi sticky",
+    "label": "Beli Residential"
+   },
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Apa yang dibandingkan tes ini"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Pengecekan",
+      "Dibandingkan dengan",
+      "Mengapa penting"
+     ],
+     "rows": [
+      [
+       "Zona waktu (API <code>Intl</code>)",
+       "Zona waktu lokasi IP Anda",
+       "Petunjuk paling umum: IP AS dengan jam browser diatur ke India atau Jerman"
+      ],
+      [
+       "Bahasa",
+       "Negara IP Anda",
+       "IP di Brasil yang hanya memakai bahasa Inggris itu tidak lazim, meski bukan bukti apa pun"
+      ],
+      [
+       "WebRTC",
+       "IP yang dipakai memuat halaman ini",
+       "WebRTC bisa mengungkap alamat asli di balik proxy"
+      ],
+      [
+       "User agent dan client hints",
+       "Satu sama lain",
+       "Mengubah string user agent saja membuat <code>Sec-CH-UA</code> tetap mengatakan yang sebenarnya"
+      ],
+      [
+       "Sistem operasi",
+       "Platform yang dilaporkan JavaScript",
+       "User agent Windows pada browser yang melaporkan Linux"
+      ],
+      [
+       "Penanda otomasi",
+       "—",
+       "<code>navigator.webdriver</code> bernilai true di browser yang dikendalikan Selenium, Puppeteer atau Playwright"
+      ],
+      [
+       "Renderer grafis",
+       "—",
+       "SwiftShader atau llvmpipe berarti rendering lewat software, ciri khas server dan headless browser"
+      ],
+      [
+       "Layar dan jendela",
+       "Satu sama lain",
+       "Jendela lebih besar daripada layar, atau ukuran default headless lama 800 × 600"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Apa itu browser fingerprint"
+    },
+    {
+     "type": "p",
+     "html": "Selain lewat cookie, situs web bisa mengenali browser dengan menggabungkan banyak fakta kecil tentangnya: font dan kartu grafis, ukuran layar, zona waktu, bahasa, fitur yang terpasang dan cara persisnya menggambar gambar tersembunyi. Satu per satu tidak mengidentifikasi Anda, tetapi gabungannya sering kali unik. Dalam studi terkenal tahun 2010 untuk EFF, Peter Eckersley menemukan bahwa <strong>83,6%</strong> browser yang ia ukur memiliki fingerprint unik. Karena fingerprint melekat pada browser, menghapus cookie atau mengganti IP tidak mengubahnya."
+    },
+    {
+     "type": "h2",
+     "text": "Untuk proxy, konsistensi lebih penting daripada keunikan"
+    },
+    {
+     "type": "p",
+     "html": "Saat browsing lewat proxy, menjadi unik jarang jadi masalah — yang jadi masalah adalah <strong>tidak konsisten</strong>. Sistem anti-bot menilai seberapa masuk akal seorang pengunjung: IP residential di Chicago yang browsernya memakai waktu Moskow, berbahasa Vietnam, melaporkan user agent Windows dengan GPU Linux, dan membocorkan IP lain lewat WebRTC tidak tampak seperti satu orang sungguhan. Tiap ketidakcocokan sendirian mungkin lolos; bersama-sama mereka memicu CAPTCHA dan blokir. Tes ini menampilkan setiap sinyal di samping apa kata IP Anda, sehingga Anda bisa memperbaiki yang tidak cocok."
+    },
+    {
+     "type": "h2",
+     "text": "Cara memperbaiki ketidakcocokan umum"
+    },
+    {
+     "type": "list",
+     "items": [
+      "<strong>Zona waktu</strong> — atur zona waktu sistem operasi ke lokasi proxy, atau atur per browser context: <code>timezoneId</code> di Playwright, <code>page.emulateTimezone()</code> di Puppeteer.",
+      "<strong>Bahasa</strong> — atur bahasa pilihan browser, atau <code>locale</code> di Playwright dan flag <code>--lang</code> di Chrome, agar sesuai dengan negara tempat Anda tampak berada.",
+      "<strong>WebRTC</strong> — di Firefox setel <code>media.peerconnection.enabled</code> ke false; di Chrome atau Edge gunakan policy <code>WebRtcIPHandling</code> (nonaktifkan UDP yang tidak lewat proxy) atau ekstensi dengan fungsi serupa. Lalu cek dengan <a href=\"/tools/dns-leak\">Tes DNS Leak dan WebRTC</a>.",
+      "<strong>User agent</strong> — jangan hanya mengubah string user agent. Chromium juga mengirim client hints, yang tetap melaporkan browser asli. Emulasikan satu perangkat secara utuh, atau pertahankan user agent asli. Bandingkan keduanya di <a href=\"/tools/user-agent\">Cek User Agent</a>.",
+      "<strong>Otomasi</strong> — <code>navigator.webdriver</code> disetel oleh protokol otomasi itu sendiri. Gunakan profil browser asli, atau alat yang dibuat untuk menghindari penanda ini, jika situsnya ketat.",
+      "<strong>Lokasi</strong> — pilih exit proxy di kota dan negara yang sesuai dengan pengaturan Anda yang lain, daripada menyesuaikan semua pengaturan ke exit acak."
+     ]
+    }
+   ],
+   "faq": [
+    {
+     "q": "Bisakah situs web melihat IP asli saya lewat WebRTC?",
+     "a": "Bisa, jika WebRTC tidak dirutekan lewat proxy atau VPN Anda. Untuk membangun panggilan, WebRTC menanyakan alamat publik Anda ke server STUN lewat UDP, yang tidak dibawa banyak proxy, sehingga jawabannya berasal dari koneksi asli Anda. Tes ini menampilkan alamat yang dilaporkan WebRTC di samping alamat yang dilihat halaman ini."
+    },
+    {
+     "q": "Apakah VPN atau proxy mengubah browser fingerprint saya?",
+     "a": "Tidak. Ia mengubah alamat IP yang dilihat situs web, bukan apa pun di browser. Zona waktu, bahasa, layar, font dan kartu grafis Anda tetap sama — karena itulah semuanya bisa bertentangan dengan lokasi IP baru."
+    },
+    {
+     "q": "Apakah ada yang disimpan?",
+     "a": "Tidak. Pengecekan berjalan di browser Anda. Hanya alamat IP Anda yang dicari, lewat server kami, untuk mengetahui lokasi dan zona waktunya, dan tidak ada yang disimpan."
+    },
+    {
+     "q": "Mengapa zona waktu saya ditandai padahal tidak pakai proxy?",
+     "a": "Geolokasi IP kadang salah, terutama pada jaringan seluler dan sebagian ISP yang merutekan pelanggan lewat wilayah lain. Jika lokasi IP meleset, zona waktunya juga; Anda bisa memastikan lokasinya di halaman Cek IP Saya."
+    },
+    {
+     "q": "Apa itu navigator.webdriver?",
+     "a": "Properti browser yang bernilai true selama browser dikendalikan perangkat lunak otomasi lewat WebDriver atau protokol DevTools. Situs web membacanya untuk mengenali bot, jadi ini termasuk hal pertama yang dicek skrip anti-bot."
+    },
+    {
+     "q": "Bagaimana agar browser saya lebih sulit di-fingerprint?",
+     "a": "Gunakan browser yang membuat penggunanya terlihat serupa, seperti Tor Browser, atau Firefox dengan resistFingerprinting aktif, serta hindari ekstensi dan font yang tidak lazim. Membaur lebih efektif daripada mengacak setiap nilai."
+    }
+   ]
+  },
+  "bandwidth-calculator": {
+   "title": "Kalkulator Bandwidth Proxy — Butuh Berapa GB?",
+   "description": "Hitung berapa GB yang dipakai scraping dari jumlah request, ukuran halaman dan retry, serta biayanya di proxy residential, ISP, mobile dan datacenter.",
+   "keywords": [
+    "kalkulator bandwidth proxy",
+    "berapa gb proxy",
+    "kuota proxy residential",
+    "bandwidth scraping",
+    "hitung biaya proxy",
+    "pemakaian data proxy",
+    "harga proxy per gb",
+    "biaya web scraping"
+   ],
+   "ogTitle": "Kalkulator Bandwidth Proxy — BuyProxy Tools",
+   "ogDescription": "Perkirakan GB yang dipakai scraping per hari dan per bulan, serta biayanya di tiap jenis proxy.",
+   "crumb": "Kalkulator Bandwidth",
+   "h1": "Kalkulator Bandwidth Proxy",
+   "intro": "Proxy residential dan mobile ditagih per GB, jadi ukuran setiap respons berpengaruh. Masukkan jumlah request, ukuran masing-masing dan berapa yang di-retry, lalu lihat GB per hari dan per bulan — beserta harga di tiap paket BuyProxy.",
+   "cta": {
+    "title": "Bayar hanya GB yang Anda pakai",
+    "detail": "Proxy residential, ISP, mobile dan datacenter per GB · bandingkan semua paket berdampingan",
+    "label": "Lihat harga"
+   },
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Cara lalu lintas proxy dihitung"
+    },
+    {
+     "type": "p",
+     "html": "Proxy per GB mengukur setiap byte yang melewatinya, ke dua arah: baris request, header dan cookie, isi form atau JSON yang Anda kirim, respons beserta header-nya, dan byte dari percobaan yang gagal. Untuk HTTPS, proxy meneruskan tunnel terenkripsi, sehingga TLS handshake — termasuk rantai sertifikat situs, sering kali beberapa kilobyte — ikut dihitung, sekali per koneksi baru. Memakai ulang koneksi dengan keep-alive menghemat overhead itu pada setiap request berikutnya."
+    },
+    {
+     "type": "p",
+     "html": "Respons biasanya dikirim dalam keadaan terkompresi dengan gzip atau Brotli, dan ukuran terkompresi itulah yang Anda bayar. Untuk mengukur halaman nyata, buka developer tools browser, masuk ke tab Network, muat ulang, lalu baca total <strong>transferred</strong> di bagian bawah — bukan angka <em>resources</em> yang lebih besar, yaitu ukuran setelah didekompresi."
+    },
+    {
+     "type": "h2",
+     "text": "Ukuran transfer yang umum"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Yang Anda ambil",
+      "Ukuran transfer umum"
+     ],
+     "rows": [
+      [
+       "Respons JSON dari API",
+       "2–50 KB"
+      ],
+      [
+       "HTML halaman pencarian atau produk, tanpa aset",
+       "30–250 KB"
+      ],
+      [
+       "Halaman penuh di headless browser, semua dimuat",
+       "1–5 MB (median halaman web sekitar 2,3 MB di mobile, menurut HTTP Archive)"
+      ],
+      [
+       "Halaman yang sama dengan gambar, font dan video diblokir",
+       "0,3–1,5 MB"
+      ],
+      [
+       "Halaman dengan video tersemat yang autoplay",
+       "10 MB ke atas"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "html": "Rentang ini berasal dari situs nyata, tetapi perbedaan antarhalaman bisa lebih dari sepuluh kali lipat. Ukur dua atau tiga halaman target Anda sekali, lalu masukkan angkanya ke kalkulator."
+    },
+    {
+     "type": "h2",
+     "text": "Contoh perhitungan"
+    },
+    {
+     "type": "p",
+     "html": "Misalkan Anda mengambil <strong>100.000 halaman produk per hari</strong> berupa HTML biasa, masing-masing <strong>120 KB</strong>, dan <strong>10%</strong> request di-retry. Hasilnya 100.000 × 1,10 × 120 KB = 13,2 juta KB, atau sekitar <strong>13,2 GB per hari</strong> dan <strong>396 GB dalam 30 hari</strong>. Muat halaman yang sama di headless browser sebesar 2 MB per halaman dan angkanya menjadi 220 GB per hari — lebih dari 6,5 TB per bulan. Gigabyte termurah adalah yang tidak pernah Anda unduh."
+    },
+    {
+     "type": "h2",
+     "text": "Delapan cara menghemat GB"
+    },
+    {
+     "type": "list",
+     "items": [
+      "<strong>Blokir yang tidak perlu.</strong> Di Playwright atau Puppeteer, batalkan request untuk gambar, font, media dan skrip pihak ketiga. Ukuran halaman sering berkurang lebih dari setengah.",
+      "<strong>Pakai API situs itu sendiri.</strong> JSON sumber data sebuah halaman biasanya hanya sebagian kecil dari halaman yang dirender.",
+      "<strong>Minta kompresi.</strong> Kirim <code>Accept-Encoding: gzip, br</code>; banyak library HTTP tidak melakukannya secara default.",
+      "<strong>Jaga koneksi tetap terbuka.</strong> Keep-alive dan HTTP/2 menghemat TLS handshake di setiap request.",
+      "<strong>Gunakan cache.</strong> Jangan unduh halaman yang tidak berubah; manfaatkan sitemap, <code>ETag</code> atau <code>Last-Modified</code> jika situs mendukungnya.",
+      "<strong>Retry dengan bijak.</strong> Beri jeda pada jawaban 429 dan 403, jangan langsung mengulang — request yang diblokir tetap memakan byte.",
+      "<strong>Sesuaikan proxy dengan target.</strong> Pakai proxy datacenter atau ISP yang lebih murah untuk situs yang tidak butuh IP residential, dan simpan trafik residential untuk yang membutuhkannya.",
+      "<strong>Ambil lebih sedikit.</strong> Saring daftar URL sebelum crawling; parameter paginasi, pengurutan dan pelacakan menimbulkan duplikat."
+     ]
+    },
+    {
+     "type": "p",
+     "html": "Kalkulator memakai 1 GB = 1.000 MB = 1.000.000 KB. Sebagian dashboard menghitung dalam satuan biner (1 GB = 1.024 MB), sehingga trafik yang sama tampak sekitar 7% lebih kecil; selisihnya jarang mengubah paket yang sebaiknya dibeli. Untuk melihat seberapa cepat koneksi Anda memindahkan trafik itu, coba <a href=\"/tools/speed-test\">Tes Kecepatan Proxy</a>."
+    }
+   ],
+   "faq": [
+    {
+     "q": "Apakah penyedia proxy menghitung upload dan download?",
+     "a": "Biasanya keduanya. Semua yang melewati proxy diukur — request yang Anda kirim dan respons yang Anda terima. Pada sebagian besar scraping, respons jauh lebih besar, sehingga download mendominasi total."
+    },
+    {
+     "q": "Apakah request gagal memakai bandwidth?",
+     "a": "Ya. Halaman yang diblokir, halaman error, atau timeout setelah sebagian respons tiba tetap memindahkan byte lewat proxy. Karena itu kalkulator menambahkan tingkat retry Anda."
+    },
+    {
+     "q": "Berapa bandwidth yang dipakai headless browser?",
+     "a": "Sebanyak kunjungan biasa: setiap gambar, skrip, font dan tracker dimuat. Umumnya 1–5 MB per halaman, dibanding 30–250 KB untuk HTML saja. Memblokir gambar, font dan media biasanya memangkas setengahnya."
+    },
+    {
+     "q": "1 GB itu 1.000 MB atau 1.024 MB?",
+     "a": "Kalkulator ini memakai 1.000 MB, definisi desimal. Sebagian penyedia menghitung 1.024 MB per GB. Selisihnya di bawah 7,5% dan jarang mengubah paket yang Anda butuhkan, tetapi cek dashboard penyedia jika sudah mendekati batas."
+    },
+    {
+     "q": "Lebih murah harga per GB atau per IP?",
+     "a": "Harga per GB unggul saat Anda butuh banyak IP berbeda dan sering rotasi. Jika Anda mengirim banyak trafik lewat beberapa alamat tetap, proxy ISP statis atau dedicated yang ditagih per IP, sering kali dengan trafik tak terbatas, biasanya lebih murah."
+    },
+    {
+     "q": "Apakah HTTPS memakai bandwidth lebih banyak daripada HTTP?",
+     "a": "Sedikit. Setiap koneksi baru menambah TLS handshake beberapa kilobyte. Dengan keep-alive, biaya itu dibayar sekali lalu terbagi ke semua request pada koneksi tersebut."
+    }
+   ]
+  },
+  "dns-lookup": {
+   "title": "DNS Lookup — Cek Record A, AAAA, MX, TXT, NS & CNAME",
+   "description": "Lihat semua record DNS domain sekaligus — A, AAAA, CNAME, MX, NS, TXT, SOA, CAA, HTTPS — beserta TTL, lewat DNS Cloudflare atau Google. Bisa reverse IP.",
+   "keywords": [
+    "dns lookup",
+    "cek dns",
+    "cek dns domain",
+    "cek mx record",
+    "cek txt record",
+    "nslookup online",
+    "reverse dns lookup",
+    "cek record dns"
+   ],
+   "ogTitle": "DNS Lookup — BuyProxy Tools",
+   "ogDescription": "Semua record DNS umum sebuah domain beserta TTL, dari DNS Cloudflare atau Google — atau keduanya berdampingan.",
+   "crumb": "DNS Lookup",
+   "h1": "DNS Lookup",
+   "intro": "Masukkan domain untuk melihat semua record DNS umumnya — A, AAAA, CNAME, MX, NS, TXT, SOA, CAA dan HTTPS — beserta TTL, persis seperti yang dikembalikan resolver publik Cloudflare atau Google saat ini. Bandingkan kedua resolver berdampingan, atau masukkan alamat IP untuk melihat nama reverse (PTR)-nya.",
+   "cta": {
+    "title": "Lihat situs seperti dilihat dari negara lain",
+    "detail": "Proxy residential di 195+ negara · DNS di-resolve di sisi exit dengan SOCKS5 · IP baru per request",
+    "label": "Beli Residential"
+   },
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Arti tiap jenis record"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Jenis",
+      "Isinya",
+      "Contoh"
+     ],
+     "rows": [
+      [
+       "A",
+       "Alamat IPv4 untuk nama tersebut",
+       "<code>192.0.2.10</code>"
+      ],
+      [
+       "AAAA",
+       "Alamat IPv6 untuk nama tersebut",
+       "<code>2001:db8::10</code>"
+      ],
+      [
+       "CNAME",
+       "Alias: nama itu sebenarnya nama lain",
+       "<code>shop.example.com → stores.example.net</code>"
+      ],
+      [
+       "MX",
+       "Mail server, angka terkecil dicoba lebih dulu",
+       "<code>10 mx1.example.com</code>"
+      ],
+      [
+       "NS",
+       "Name server yang otoritatif untuk domain",
+       "<code>ns1.example.com</code>"
+      ],
+      [
+       "TXT",
+       "Teks bebas — SPF, DMARC, kunci DKIM dan token verifikasi situs",
+       "<code>v=spf1 include:_spf.example.net ~all</code>"
+      ],
+      [
+       "SOA",
+       "Server utama zona, email admin, nomor serial dan timer",
+       "<code>ns1.example.com hostmaster.example.com 2027010101 …</code>"
+      ],
+      [
+       "CAA",
+       "Certificate authority mana yang boleh menerbitkan sertifikat",
+       "<code>0 issue \"letsencrypt.org\"</code>"
+      ],
+      [
+       "HTTPS",
+       "Petunjuk koneksi: dukungan HTTP/3, petunjuk IP, ClientHello terenkripsi",
+       "<code>1 . alpn=\"h3,h2\"</code>"
+      ],
+      [
+       "PTR",
+       "Reverse DNS: nama di balik alamat IP",
+       "<code>10.2.0.192.in-addr.arpa → host.example.com</code>"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Mengapa tiap resolver bisa memberi jawaban berbeda"
+    },
+    {
+     "type": "p",
+     "html": "Resolver menyimpan setiap jawaban di cache selama yang ditentukan <strong>TTL</strong>. Saat Anda mengubah record, resolver yang sudah menyimpan versi lama akan terus menyajikannya sampai waktu itu habis — inilah yang disebut <em>propagasi DNS</em>; sebenarnya tidak ada yang berpindah, cache hanya kedaluwarsa. Situs di belakang CDN juga menjawab berdasarkan lokasi: Google Public DNS meneruskan sebagian alamat jaringan Anda ke name server domain (EDNS Client Subnet), sedangkan 1.1.1.1 milik Cloudflare tidak, demi privasi. Jadi keduanya bisa mengembalikan IP berbeda untuk nama yang sama dan sama-sama benar. Opsi <strong>Bandingkan</strong> menanyakan keduanya dan menyorot perbedaannya."
+    },
+    {
+     "type": "p",
+     "html": "Proxy juga mengubah tempat lookup terjadi. Dengan proxy SOCKS5 dan DNS jarak jauh (<code>socks5h</code>), nama di-resolve di sisi exit, sehingga CDN mengarahkan Anda ke server dekat negara exit — lihat <a href=\"/tools/socks5-generator\">Generator Konfigurasi SOCKS5</a>. Jika yang dipakai malah resolver Anda sendiri, <a href=\"/tools/dns-leak\">Tes DNS Leak</a> akan menunjukkannya."
+    },
+    {
+     "type": "h2",
+     "text": "Cek record email: SPF, DKIM dan DMARC"
+    },
+    {
+     "type": "list",
+     "items": [
+      "<strong>SPF</strong> adalah record TXT pada domain itu sendiri, diawali <code>v=spf1</code>. Satu domain hanya boleh punya satu.",
+      "<strong>DMARC</strong> adalah record TXT di <code>_dmarc.</code> di depan domain — cari <code>_dmarc.example.com</code> untuk melihatnya.",
+      "Kunci <strong>DKIM</strong> berada di <code>selector._domainkey.example.com</code>. Selector-nya ada di tag <code>s=</code> pada header DKIM-Signature dari pesan yang dikirim domain tersebut.",
+      "Sejak Februari 2024, Gmail dan Yahoo mewajibkan pengirim massal memasang SPF, DKIM dan DMARC, jadi record yang hilang kini merugikan deliverability."
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Membaca TTL"
+    },
+    {
+     "type": "p",
+     "html": "TTL dinyatakan dalam detik: <code>300</code> berarti lima menit, <code>86400</code> berarti sehari. TTL yang Anda lihat di sini berasal dari cache resolver, jadi terus berkurang di antara lookup dan kembali penuh saat resolver mengambil record lagi. Sebelum memindahkan situs atau mail server, turunkan TTL menjadi beberapa menit <strong>setidaknya satu periode TTL lama sebelumnya</strong> — menurunkannya baru berpengaruh setelah cache yang menyimpan nilai lama yang lebih panjang kedaluwarsa."
+    }
+   ],
+   "faq": [
+    {
+     "q": "Apa itu DNS lookup?",
+     "a": "Menanyakan ke Domain Name System apa yang disimpannya untuk sebuah nama — alamat IP, mail server, record teks dan sebagainya. Browser melakukannya sebelum setiap koneksi; alat ini menampilkan jawaban lengkapnya."
+    },
+    {
+     "q": "Mengapa record DNS baru saya belum muncul?",
+     "a": "Resolver masih menyimpan jawaban sebelumnya sampai TTL-nya habis. Nama baru biasanya langsung muncul, tetapi record yang diubah bisa butuh waktu selama TTL lamanya. Cek server otoritatif (record NS) jika perlu memastikan perubahannya."
+    },
+    {
+     "q": "Apa arti NXDOMAIN dan “tidak ada record”?",
+     "a": "NXDOMAIN berarti nama itu tidak ada sama sekali. Jawaban kosong tanpa error berarti namanya ada tetapi tidak punya record jenis yang Anda minta — misalnya domain yang punya record A tetapi tidak punya AAAA."
+    },
+    {
+     "q": "Pakai resolver mana, Cloudflare atau Google?",
+     "a": "Keduanya cepat dan publik. Google meneruskan sebagian alamat jaringan ke name server, sehingga jawaban CDN lebih sesuai lokasi; Cloudflare tidak, demi privasi. Gunakan Bandingkan untuk melihat keduanya sekaligus."
+    },
+    {
+     "q": "Apa arti penanda DNSSEC?",
+     "a": "Resolver memeriksa tanda tangan DNSSEC pada record dan hasilnya valid (flag AD). Jika domain memakai DNSSEC dan pemeriksaan gagal, resolver yang memvalidasi mengembalikan error, bukan jawaban."
+    },
+    {
+     "q": "Bisakah mencari domain di balik alamat IP?",
+     "a": "Bisa. Masukkan IP dan alat ini akan mencari record PTR-nya. Tidak semua alamat memilikinya, dan namanya ditentukan oleh pihak yang mengendalikan rentang IP, jadi bisa saja tidak cocok dengan situs yang di-hosting di sana."
+    }
+   ]
+  },
+  "proxy-format-converter": {
+   "title": "Konverter Format Proxy — host:port:user:pass",
+   "description": "Ubah daftar proxy antara host:port:user:pass, user:pass@host:port, URL, CSV dan JSON. Format campuran dan IPv6 bisa; berjalan di browser Anda.",
+   "keywords": [
+    "konverter format proxy",
+    "ubah format proxy",
+    "host:port:user:pass",
+    "proxy format converter",
+    "user:pass@ip:port",
+    "format proxy",
+    "daftar proxy ke csv",
+    "format url proxy"
+   ],
+   "ogTitle": "Konverter Format Proxy — BuyProxy Tools",
+   "ogDescription": "Ubah daftar proxy ke format yang dibaca alat Anda: host:port:user:pass, URL, CSV atau JSON.",
+   "crumb": "Konverter Format Proxy",
+   "h1": "Konverter Format Proxy",
+   "intro": "Tempel proxy dalam format apa pun dari penyedia Anda — format campuran tidak masalah — pilih format yang diminta scraper, browser atau bot Anda, lalu salin atau unduh hasilnya. Daftar dikonversi di browser Anda dan tidak pernah diunggah.",
+   "cta": {
+    "title": "Satu gateway, format apa pun",
+    "detail": "Proxy residential lewat satu gateway · HTTP dan SOCKS5 · IP baru per request atau sesi sticky",
+    "label": "Beli Residential"
+   },
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Format yang dibaca dan ditulis konverter"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Format",
+      "Bentuknya",
+      "Dipakai oleh"
+     ],
+     "rows": [
+      [
+       "host:port:user:pass",
+       "<code>gw.example.com:8000:alice:s3cret</code>",
+       "Sebagian besar dashboard penyedia, banyak bot dan alat SEO"
+      ],
+      [
+       "user:pass@host:port",
+       "<code>alice:s3cret@gw.example.com:8000</code>",
+       "Opsi <code>-x</code> di curl, banyak library dan checker"
+      ],
+      [
+       "user:pass:host:port",
+       "<code>alice:s3cret:gw.example.com:8000</code>",
+       "Sebagian bot dan alat pengelola akun"
+      ],
+      [
+       "host:port@user:pass",
+       "<code>gw.example.com:8000@alice:s3cret</code>",
+       "Beberapa proxy manager"
+      ],
+      [
+       "URL",
+       "<code>http://alice:s3cret@gw.example.com:8000</code>",
+       "Python, Node.js, Go, Scrapy, environment variable"
+      ],
+      [
+       "host:port",
+       "<code>gw.example.com:8000</code>",
+       "Proxy yang mengotorisasi berdasarkan IP Anda (allowlist)"
+      ],
+      [
+       "CSV",
+       "<code>host,port,username,password</code>",
+       "Spreadsheet dan importer massal"
+      ],
+      [
+       "JSON",
+       "<code>[{\"host\": …, \"port\": …}]</code>",
+       "Kode dan file konfigurasi Anda sendiri"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Cara membaca baris yang ambigu"
+    },
+    {
+     "type": "p",
+     "html": "Baris seperti <code>a:b:c:d</code> bisa berarti <code>host:port:user:pass</code> atau <code>user:pass:host:port</code>. Konverter mencari bagian yang merupakan port — bilangan bulat dari 1 sampai 65535 — tepat setelah sesuatu yang tampak seperti host: alamat IPv4 atau IPv6, nama yang mengandung titik, atau <code>localhost</code>. Sisanya adalah login. Jika kedua pembacaan mungkin, misalnya saat username berupa angka, konverter memilih <code>host:port:user:pass</code>, urutan yang diekspor sebagian besar dashboard, dan menandai baris itu agar Anda bisa memeriksanya."
+    },
+    {
+     "type": "p",
+     "html": "Alamat IPv6 sendiri mengandung titik dua, jadi tulislah dalam kurung siku — <code>[2001:db8::1]:8080:user:pass</code> — seperti yang diwajibkan URL. Konverter mempertahankan kurung siku di mana pun format keluaran membutuhkannya."
+    },
+    {
+     "type": "h2",
+     "text": "Password dengan karakter khusus"
+    },
+    {
+     "type": "p",
+     "html": "Pada format URL, karakter seperti <code>@</code>, <code>:</code>, <code>/</code>, <code>#</code>, <code>?</code> dan <code>%</code> harus di-percent-encode di username dan password, jika tidak client akan memotong URL di tempat yang salah. Konverter men-decode-nya saat membaca URL dan meng-encode-nya saat menulis. Format yang dipisahkan titik dua tidak punya cara meng-escape <code>:</code> di dalam password; jika sebuah baris membutuhkannya, konverter memberi peringatan dan sebaiknya Anda memakai URL atau JSON."
+    },
+    {
+     "type": "h2",
+     "text": "Di mana tiap alat mengharapkan proxy"
+    },
+    {
+     "type": "list",
+     "items": [
+      "<strong>curl</strong>: <code>curl -x http://user:pass@host:port https://example.com</code>",
+      "<strong>Python requests</strong>: <code>proxies={\"http\": url, \"https\": url}</code> dengan bentuk URL.",
+      "<strong>Scrapy</strong>: <code>request.meta[\"proxy\"] = \"http://user:pass@host:port\"</code> — middleware bawaan membaca login dari URL.",
+      "<strong>Playwright</strong>: <code>proxy: { server: \"http://host:port\", username, password }</code> — kolom terpisah, jadi gunakan JSON atau CSV.",
+      "<strong>Puppeteer</strong>: jalankan Chrome dengan <code>--proxy-server=host:port</code> lalu panggil <code>page.authenticate({ username, password })</code>.",
+      "<strong>Environment variable</strong>: <code>HTTPS_PROXY=http://user:pass@host:port</code>, dibaca oleh curl, pip, npm, Git dan sebagian besar library HTTP."
+     ]
+    },
+    {
+     "type": "p",
+     "html": "Setelah konversi, tempel daftarnya ke <a href=\"/tools/proxy-tester\">Cek Proxy</a> untuk melihat proxy mana yang aktif, atau buat konfigurasi client lengkap dengan <a href=\"/tools/socks5-generator\">Generator Konfigurasi SOCKS5</a>."
+    }
+   ],
+   "faq": [
+    {
+     "q": "Format proxy mana yang standar?",
+     "a": "Tidak ada. Bentuk URL (scheme://user:pass@host:port) paling mendekati standar karena mengikuti sintaks URL, meskipun RFC 3986 tidak menganjurkan menaruh password di URL. host:port:user:pass hanyalah yang diekspor sebagian besar dashboard."
+    },
+    {
+     "q": "Apakah daftar proxy saya diunggah?",
+     "a": "Tidak. Konversi berjalan di browser Anda dengan JavaScript; daftar beserta password-nya tidak pernah keluar dari halaman ini."
+    },
+    {
+     "q": "Bisakah menghapus proxy duplikat?",
+     "a": "Bisa. Aktifkan Hapus duplikat dan baris berulang akan dibuang, dengan membandingkan host, port dan login setelah konversi, sehingga proxy yang sama dalam dua format dihitung sekali."
+    },
+    {
+     "q": "Bagaimana dengan proxy tanpa username dan password?",
+     "a": "Pilih host:port sebagai keluaran, atau format lain apa pun — baris tanpa login ditulis tanpa login. Proxy semacam itu mengotorisasi berdasarkan alamat IP yang Anda pakai."
+    },
+    {
+     "q": "Berapa proxy yang bisa dikonversi sekaligus?",
+     "a": "Daftar besar tidak masalah — puluhan ribu baris selesai dalam satu atau dua detik di komputer biasa, karena tidak ada yang dikirim lewat jaringan."
+    },
+    {
+     "q": "Mengapa salah satu baris saya ditandai?",
+     "a": "Konverter tidak menemukan port di sebelah host, atau baris itu bisa dibaca dua cara. Periksa, perbaiki urutannya atau taruh alamat IPv6 dalam kurung siku, dan baris akan terkonversi normal."
+    }
+   ]
+  },
+  "subnet-calculator": {
+   "title": "Kalkulator Subnet — CIDR, Subnet Mask IPv4 & IPv6",
+   "description": "Network, broadcast, mask, wildcard, rentang host dan ukuran blok IPv4 atau IPv6 apa pun. Pecah subnet atau ubah rentang IP menjadi blok CIDR.",
+   "keywords": [
+    "kalkulator subnet",
+    "subnet calculator",
+    "hitung subnetting",
+    "kalkulator cidr",
+    "kalkulator subnet mask",
+    "subnet calculator ipv6",
+    "ip range ke cidr",
+    "wildcard mask"
+   ],
+   "ogTitle": "Kalkulator Subnet — BuyProxy Tools",
+   "ogDescription": "Rentang, mask, ukuran dan jenis blok IPv4 atau IPv6 apa pun, pemecahan subnet dan rentang ke CIDR.",
+   "crumb": "Kalkulator Subnet",
+   "h1": "Kalkulator Subnet",
+   "intro": "Masukkan blok dalam notasi CIDR (<code>10.0.0.0/8</code>, <code>2001:db8::/48</code>), alamat dengan mask, atau satu IP untuk mendapatkan rentang, mask, ukuran dan jenisnya. Pecah menjadi subnet lebih kecil, atau ubah rentang awal–akhir menjadi blok CIDR paling sedikit.",
+   "cta": {
+    "title": "Proxy IPv6 per blok",
+    "detail": "Rotasi di rentang IPv6 besar pada situs yang menerima IPv6 · ditagih per GB",
+    "label": "Beli proxy IPv6"
+   },
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Membaca hasilnya"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Kolom",
+      "Artinya",
+      "Untuk 192.168.1.0/24"
+     ],
+     "rows": [
+      [
+       "Alamat network",
+       "Alamat pertama; menjadi nama subnet",
+       "<code>192.168.1.0</code>"
+      ],
+      [
+       "Alamat broadcast",
+       "Alamat terakhir; paket ke alamat ini mencapai semua host (hanya IPv4)",
+       "<code>192.168.1.255</code>"
+      ],
+      [
+       "Subnet mask",
+       "Panjang prefix yang ditulis sebagai empat angka",
+       "<code>255.255.255.0</code>"
+      ],
+      [
+       "Wildcard mask",
+       "Kebalikan mask; dipakai di ACL Cisco dan OSPF",
+       "<code>0.0.0.255</code>"
+      ],
+      [
+       "Host yang bisa dipakai",
+       "Alamat yang bisa diberikan ke perangkat",
+       "254 (<code>.1</code> sampai <code>.254</code>)"
+      ],
+      [
+       "Total alamat",
+       "2 pangkat (32 − prefix)",
+       "256"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Tabel ringkas prefix IPv4"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Prefix",
+      "Mask",
+      "Alamat",
+      "Host terpakai"
+     ],
+     "rows": [
+      [
+       "/8",
+       "255.0.0.0",
+       "16.777.216",
+       "16.777.214"
+      ],
+      [
+       "/16",
+       "255.255.0.0",
+       "65.536",
+       "65.534"
+      ],
+      [
+       "/20",
+       "255.255.240.0",
+       "4.096",
+       "4.094"
+      ],
+      [
+       "/22",
+       "255.255.252.0",
+       "1.024",
+       "1.022"
+      ],
+      [
+       "/24",
+       "255.255.255.0",
+       "256",
+       "254"
+      ],
+      [
+       "/25",
+       "255.255.255.128",
+       "128",
+       "126"
+      ],
+      [
+       "/26",
+       "255.255.255.192",
+       "64",
+       "62"
+      ],
+      [
+       "/27",
+       "255.255.255.224",
+       "32",
+       "30"
+      ],
+      [
+       "/28",
+       "255.255.255.240",
+       "16",
+       "14"
+      ],
+      [
+       "/29",
+       "255.255.255.248",
+       "8",
+       "6"
+      ],
+      [
+       "/30",
+       "255.255.255.252",
+       "4",
+       "2"
+      ],
+      [
+       "/31",
+       "255.255.255.254",
+       "2",
+       "2 — link point-to-point (RFC 3021)"
+      ],
+      [
+       "/32",
+       "255.255.255.255",
+       "1",
+       "1 — satu host"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Subnet IPv6 bekerja berbeda"
+    },
+    {
+     "type": "p",
+     "html": "IPv6 tidak punya alamat broadcast, jadi setiap alamat dalam blok bisa dipakai. Satu segmen jaringan hampir selalu berupa <strong>/64</strong>, karena konfigurasi alamat otomatis (SLAAC) butuh 64 bit untuk bagian perangkat. Organisasi biasanya menerima /48 dan rumah tangga /56 atau /64 dari ISP, sehingga satu pelanggan bisa memegang miliaran alamat. Ini penting untuk proxy: sistem anti-bot biasanya mengelompokkan alamat IPv6 per /64 atau blok lebih besar, dan memblokir satu /64 berarti memblokir semua alamat di dalamnya sekaligus."
+    },
+    {
+     "type": "table",
+     "head": [
+      "Prefix",
+      "Penggunaan umum",
+      "Jumlah jaringan /64 di dalamnya"
+     ],
+     "rows": [
+      [
+       "/32",
+       "Alokasi sebuah ISP",
+       "4.294.967.296"
+      ],
+      [
+       "/48",
+       "Satu organisasi atau lokasi",
+       "65.536"
+      ],
+      [
+       "/56",
+       "Koneksi rumahan",
+       "256"
+      ],
+      [
+       "/64",
+       "Satu segmen jaringan",
+       "1"
+      ],
+      [
+       "/128",
+       "Satu alamat",
+       "—"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Rentang privat dan penggunaan khusus"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Rentang",
+      "Digunakan untuk"
+     ],
+     "rows": [
+      [
+       "<code>10.0.0.0/8</code>, <code>172.16.0.0/12</code>, <code>192.168.0.0/16</code>",
+       "Jaringan privat (RFC 1918)"
+      ],
+      [
+       "<code>100.64.0.0/10</code>",
+       "Carrier-grade NAT (RFC 6598). Jika alamat WAN router Anda ada di sini, Anda berbagi IP publik dengan pelanggan lain"
+      ],
+      [
+       "<code>127.0.0.0/8</code>",
+       "Loopback — mesin itu sendiri"
+      ],
+      [
+       "<code>169.254.0.0/16</code>",
+       "Link-local, ditetapkan sendiri saat DHCP gagal"
+      ],
+      [
+       "<code>192.0.2.0/24</code>, <code>198.51.100.0/24</code>, <code>203.0.113.0/24</code>",
+       "Dokumentasi dan contoh (RFC 5737)"
+      ],
+      [
+       "<code>224.0.0.0/4</code>",
+       "Multicast"
+      ],
+      [
+       "<code>fc00::/7</code>",
+       "Alamat unique local IPv6 (RFC 4193)"
+      ],
+      [
+       "<code>fe80::/10</code>",
+       "Link-local IPv6"
+      ],
+      [
+       "<code>2001:db8::/32</code>",
+       "Dokumentasi IPv6 (RFC 3849)"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Memecah dan meringkas blok"
+    },
+    {
+     "type": "p",
+     "html": "Setiap tambahan satu bit prefix membagi dua sebuah blok: <code>/24</code> terbagi menjadi dua <code>/25</code>, empat <code>/26</code> atau delapan <code>/27</code>. Sebaliknya, rentang yang tidak pas dengan pangkat dua membutuhkan beberapa blok. Misalnya, <code>10.0.0.5</code> sampai <code>10.0.0.20</code> menjadi <code>10.0.0.5/32</code>, <code>10.0.0.6/31</code>, <code>10.0.0.8/29</code>, <code>10.0.0.16/30</code> dan <code>10.0.0.20/32</code> — alat ini menghitungnya untuk rentang IPv4 atau IPv6 apa pun, berguna saat menulis aturan firewall atau allowlist. Untuk mengecek pemilik alamat dalam sebuah blok, gunakan <a href=\"/tools/ip-lookup\">Cek Lokasi IP</a>."
+    }
+   ],
+   "faq": [
+    {
+     "q": "Apa arti /24?",
+     "a": "Itu panjang prefix: 24 bit pertama dari 32 bit alamat IPv4 mengidentifikasi jaringan, dan 8 bit sisanya menomori host di dalamnya. Hasilnya 2⁸ = 256 alamat."
+    },
+    {
+     "q": "Mengapa alamat pertama dan terakhir subnet tidak bisa dipakai?",
+     "a": "Di IPv4 alamat pertama mengidentifikasi jaringan dan yang terakhir adalah alamat broadcast, sehingga /24 punya 254 host yang bisa dipakai. /31 dan /32 adalah pengecualian, dan IPv6 sama sekali tidak punya alamat broadcast."
+    },
+    {
+     "q": "Berapa jumlah alamat dalam IPv6 /64?",
+     "a": "2⁶⁴, yaitu 18.446.744.073.709.551.616 — lebih besar daripada kuadrat seluruh internet IPv4. Satu /64 memang dimaksudkan sebagai satu segmen jaringan."
+    },
+    {
+     "q": "Apa itu wildcard mask?",
+     "a": "Subnet mask dengan semua bit dibalik: 255.255.255.0 menjadi 0.0.0.255. Access list Cisco dan OSPF memakainya untuk menentukan bit alamat mana yang harus cocok."
+    },
+    {
+     "q": "Bisakah memakai jaringan /31?",
+     "a": "Bisa, pada link point-to-point antara dua router. RFC 3021 memungkinkan kedua alamat dipakai, karena link seperti itu tidak butuh alamat network atau broadcast."
+    },
+    {
+     "q": "Apa bedanya subnet mask dan panjang prefix?",
+     "a": "Keduanya menyatakan hal yang sama dengan dua cara. /24 dan 255.255.255.0 sama-sama berarti 24 bit pertama adalah bagian jaringan. IPv6 hanya memakai panjang prefix."
+    }
+   ]
+  }
+ },
+ "extra": {
+  "my-ip": {
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "IPv4 atau IPv6: alamat mana yang Anda lihat"
+    },
+    {
+     "type": "p",
+     "html": "Label di samping alamat Anda menunjukkan protokol yang dipakai browser untuk mencapai halaman ini. Jika ISP Anda menyediakan IPv6, browser mencobanya lebih dulu dan beralih ke IPv4 dalam sepersekian detik bila lambat (teknik bernama Happy Eyeballs, RFC 8305), jadi kini banyak orang melihat alamat IPv6 di sini. Alamat IPv4 dan IPv6 Anda terpisah, dan situs web bisa melihat salah satunya — itulah sebabnya VPN atau proxy yang hanya mencakup IPv4 masih bisa meloloskan trafik IPv6. Lebih dari separuh pengguna yang mengakses Google datang lewat IPv6 untuk pertama kalinya pada 28 Maret 2026."
+    },
+    {
+     "type": "h2",
+     "text": "IP publik vs IP privat"
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "IP publik",
+      "IP privat (lokal)"
+     ],
+     "rows": [
+      [
+       "Tempat digunakan",
+       "Di internet — yang dilihat situs web",
+       "Di dalam jaringan rumah atau kantor"
+      ],
+      [
+       "Siapa yang memberi",
+       "Penyedia internet Anda",
+       "Router Anda, biasanya lewat DHCP"
+      ],
+      [
+       "Rentang umum",
+       "Apa pun di luar rentang privat",
+       "<code>10.x.x.x</code>, <code>172.16–31.x.x</code>, <code>192.168.x.x</code>"
+      ],
+      [
+       "Dipakai bersama?",
+       "Oleh semua perangkat di belakang router, dan kadang oleh pelanggan lain (CGNAT)",
+       "Unik hanya di dalam jaringan Anda"
+      ],
+      [
+       "Cara mengetahuinya",
+       "Halaman ini",
+       "Pengaturan jaringan perangkat Anda"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Cara melihat IP lokal di perangkat apa pun"
+    },
+    {
+     "type": "list",
+     "items": [
+      "<strong>Windows</strong>: buka Command Prompt dan jalankan <code>ipconfig</code>; cari IPv4 Address.",
+      "<strong>macOS</strong>: System Settings → Network → koneksi Anda → Details, atau jalankan <code>ipconfig getifaddr en0</code> di Terminal.",
+      "<strong>Linux</strong>: jalankan <code>ip addr</code> (atau <code>hostname -I</code>).",
+      "<strong>iPhone dan iPad</strong>: Settings → Wi-Fi → ikon ⓘ di samping jaringan Anda.",
+      "<strong>Android</strong>: Settings → Network & internet → Internet → jaringan Anda (menu berbeda tiap merek).",
+      "Semua itu menampilkan alamat privat yang diberikan router ke perangkat. Alamat publik — yang dilihat situs web — adalah yang ada di bagian atas halaman ini."
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Mengapa alamat IP Anda berubah"
+    },
+    {
+     "type": "p",
+     "html": "Sebagian besar koneksi rumahan mendapat alamat <strong>dinamis</strong> yang bisa diganti penyedia saat router dimulai ulang atau masa sewanya habis. Jaringan seluler jauh lebih sering memberi alamat baru, kadang setiap kali ponsel tersambung ulang. Banyak penyedia juga memakai <strong>carrier-grade NAT</strong>: ratusan pelanggan berbagi satu alamat IPv4 publik, dan router sendiri mendapat alamat dari <code>100.64.0.0/10</code>. Alamat tetap (statis) biasanya layanan tambahan berbayar. Dan tentu saja VPN atau proxy mengganti alamat yang dilihat situs web dengan alamatnya sendiri."
+    },
+    {
+     "type": "h2",
+     "text": "Apa yang diungkap IP Anda — dan apa yang tidak"
+    },
+    {
+     "type": "leaks",
+     "items": [
+      {
+       "title": "Terlihat oleh setiap situs web",
+       "color": "warn",
+       "points": [
+        "Negara Anda, biasanya juga wilayah dan kota terdekat",
+        "Penyedia internet atau organisasi Anda",
+        "Jaringan (ASN) pemilik alamat",
+        "Apakah tampak seperti alamat rumahan, seluler, data center atau VPN"
+       ]
+      },
+      {
+       "title": "Tidak ada di alamat IP Anda",
+       "color": "ok",
+       "points": [
+        "Nama atau alamat rumah Anda",
+        "Riwayat browsing Anda",
+        "Perangkat yang Anda pakai (itu berasal dari browser, bukan IP)",
+        "Hanya penyedia Anda yang bisa menghubungkan IP dengan pelanggan, biasanya hanya atas permintaan hukum"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Cara menyembunyikan atau mengganti alamat IP"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Metode",
+      "Cakupan",
+      "Cocok untuk"
+     ],
+     "rows": [
+      [
+       "Server proxy",
+       "Aplikasi yang Anda atur memakainya",
+       "Scraping, menguji situs dari negara lain, mengelola akun; proxy residential terlihat seperti pengguna rumahan biasa"
+      ],
+      [
+       "VPN",
+       "Seluruh perangkat",
+       "Privasi di Wi-Fi publik, melewati blokir lokal"
+      ],
+      [
+       "Tor Browser",
+       "Hanya Tor Browser",
+       "Anonimitas kuat; lambat, dan banyak situs memblokir alamat exit-nya"
+      ],
+      [
+       "Restart router atau pindah ke data seluler",
+       "Semuanya",
+       "Alamat baru dari penyedia yang sama di area yang sama — bukan lokasi berbeda"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "html": "Apa pun yang Anda pakai, kembalilah ke halaman ini untuk memastikan alamat barunya, lalu jalankan <a href=\"/tools/dns-leak\">Tes DNS Leak dan WebRTC</a> untuk memastikan tidak ada yang masih mengungkap alamat lama, dan <a href=\"/tools/browser-fingerprint\">Tes Browser Fingerprint</a> untuk mengecek bahwa zona waktu dan bahasa Anda sesuai dengan lokasi baru."
+    }
+   ],
+   "faq": [
+    {
+     "q": "Apakah aman membagikan alamat IP saya?",
+     "a": "Sebagian besar aman — setiap situs yang Anda kunjungi toh melihatnya. IP menunjukkan perkiraan area dan penyedia, bukan identitas atau alamat rumah. Risiko realistisnya adalah seseorang memindai atau membanjiri koneksi Anda, yang biasanya ditangani firewall router dan penyedia."
+    },
+    {
+     "q": "Mengapa yang muncul alamat IPv6, bukan IPv4?",
+     "a": "Penyedia Anda mendukung IPv6 dan browser memprioritaskannya. Anda tetap punya alamat IPv4; situs yang tidak mendukung IPv6 akan melihat alamat itu."
+    },
+    {
+     "q": "Bisakah dua perangkat punya IP publik yang sama?",
+     "a": "Bisa. Semua perangkat di belakang router berbagi alamat publiknya, dan dengan carrier-grade NAT banyak pelanggan satu penyedia juga berbagi satu alamat."
+    }
+   ]
+  },
+  "proxy-tester": {
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Penjelasan hasil cek proxy"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Kolom",
+      "Informasinya"
+     ],
+     "rows": [
+      [
+       "Status",
+       "Apakah request sungguhan berhasil melewati proxy dan kembali"
+      ],
+      [
+       "IP exit",
+       "Alamat yang dilihat situs tujuan. Jika sama dengan IP Anda sendiri, proxy tidak terpakai atau transparan"
+      ],
+      [
+       "Latensi",
+       "Lama satu request penuh lewat proxy. Bandingkan proxy sejenis — exit residential memang lebih lambat daripada datacenter"
+      ],
+      [
+       "Negara, kota dan ISP",
+       "Tempat IP exit terdaftar, untuk memastikan geo-targeting berhasil"
+      ],
+      [
+       "Anonimitas",
+       "Transparent, anonymous atau elite, berdasarkan header yang ditambahkan proxy"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Error proxy yang umum dan artinya"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Yang Anda lihat",
+      "Kemungkinan penyebab",
+      "Yang bisa dicoba"
+     ],
+     "rows": [
+      [
+       "407 Proxy Authentication Required",
+       "Username atau password salah, atau urutan login keliru",
+       "Periksa login; susun daftar ke urutan yang benar dengan <a href=\"/tools/proxy-format-converter\">Konverter Format Proxy</a>"
+      ],
+      [
+       "Connection refused",
+       "Port salah, atau proxy offline",
+       "Pastikan portnya dengan <a href=\"/tools/port-scanner\">Port Scanner</a>"
+      ],
+      [
+       "Timeout",
+       "IP Anda tidak ada di allowlist penyedia, firewall membuang trafik, atau proxy kelebihan beban",
+       "Tambahkan IP server ke allowlist, atau pakai autentikasi login"
+      ],
+      [
+       "502 atau 503 dari proxy",
+       "Exit tidak bisa menjangkau situs, atau tidak ada IP yang cocok dengan target Anda",
+       "Coba lagi, atau longgarkan target negara atau kota"
+      ],
+      [
+       "SOCKS handshake failed",
+       "Port HTTP diuji sebagai SOCKS, atau sebaliknya",
+       "Gunakan port SOCKS5 dari penyedia; lihat <a href=\"/tools/socks5-generator\">Generator Konfigurasi SOCKS5</a>"
+      ],
+      [
+       "IP exit sama dengan IP Anda",
+       "Proxy tidak dipakai, atau transparan",
+       "Periksa format dan hasil anonimitas"
+      ]
+     ]
+    }
+   ],
+   "faq": [
+    {
+     "q": "Bisakah menguji proxy rotating?",
+     "a": "Bisa. Gateway rotating bisa memberi IP exit baru di setiap request, jadi uji beberapa kali dan Anda akan melihat IP-nya berganti. Untuk sesi sticky, gunakan login sesi dari penyedia dan IP exit seharusnya tetap sama."
+    }
+   ]
+  },
+  "dns-leak": {
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Bagaimana DNS leak terjadi"
+    },
+    {
+     "type": "steps",
+     "items": [
+      {
+       "title": "Anda mengetik nama situs",
+       "desc": "Sebelum tersambung, perangkat harus mengubah nama itu menjadi alamat IP dengan bertanya ke DNS resolver."
+      },
+      {
+       "title": "Pertanyaan pergi ke resolver yang salah",
+       "desc": "Alih-alih lewat VPN atau proxy, lookup pergi ke resolver yang disetel ISP atau jaringan Wi-Fi — sering kali berupa teks biasa."
+      },
+      {
+       "title": "Resolver tahu ke mana Anda pergi",
+       "desc": "Trafik Anda mungkin tersembunyi, tetapi operator resolver melihat setiap situs yang Anda cari, beserta alamat IP asli Anda."
+      }
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Cara mengatasi DNS leak"
+    },
+    {
+     "type": "list",
+     "items": [
+      "<strong>Aplikasi VPN</strong>: aktifkan perlindungan DNS leak dan kill switch di aplikasi, serta gunakan DNS server milik VPN.",
+      "<strong>Windows</strong>: Windows bisa mengirim query DNS lewat semua adapter jaringan sekaligus. Matikan <em>smart multi-homed name resolution</em> di Group Policy jika lookup lolos dari adapter VPN.",
+      "<strong>IPv6</strong>: jika VPN hanya men-tunnel IPv4, lookup dan trafik IPv6 bisa melewatinya. Gunakan VPN yang mendukung IPv6, atau nonaktifkan IPv6 pada adapter.",
+      "<strong>Secure DNS browser</strong>: pengaturan DNS-over-HTTPS di Chrome dan Firefox mengirim lookup ke resolver-nya sendiri, yang bisa melewati resolver VPN. Sesuaikan dengan VPN Anda atau matikan.",
+      "<strong>Proxy SOCKS5</strong>: gunakan DNS jarak jauh — <code>socks5h://</code> di sebagian besar alat, atau <em>Proxy DNS when using SOCKS v5</em> di pengaturan koneksi Firefox. <a href=\"/tools/socks5-generator\">Generator Konfigurasi SOCKS5</a> membuat konfigurasi yang melakukannya.",
+      "<strong>HTTP proxy</strong>: proxy me-resolve nama untuk Anda saat membuka koneksi, jadi browser yang memakai HTTP proxy tidak membocorkan lookup situs dengan cara ini."
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Menghentikan WebRTC leak di tiap browser"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Browser",
+      "Pengaturan"
+     ],
+     "rows": [
+      [
+       "Firefox",
+       "Di <code>about:config</code>, setel <code>media.peerconnection.enabled</code> ke false (mematikan WebRTC), atau <code>media.peerconnection.ice.default_address_only</code> ke true"
+      ],
+      [
+       "Chrome dan Edge",
+       "Tidak ada tombol bawaan. Gunakan policy <code>WebRtcIPHandling</code> atau ekstensi yang membatasi WebRTC ke rute proxy"
+      ],
+      [
+       "Brave",
+       "Settings → Privacy and security → WebRTC IP handling policy → <em>Disable non-proxied UDP</em>"
+      ],
+      [
+       "Safari",
+       "Menyembunyikan alamat lokal secara default; alamat publik Anda masih bisa muncul saat situs memakai WebRTC, jadi ujilah di sini"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "html": "Browser modern mengganti alamat jaringan lokal Anda di WebRTC dengan nama <code>.local</code> acak, jadi risiko saat ini terutama alamat <strong>publik</strong> Anda yang bocor melewati proxy atau VPN. Setelah mengubah pengaturan, jalankan tes ini lagi, lalu cek <a href=\"/tools/browser-fingerprint\">Tes Browser Fingerprint</a> untuk sinyal lain yang tidak cocok dengan lokasi baru Anda."
+    }
+   ],
+   "faq": [
+    {
+     "q": "Apakah DNS over HTTPS menghentikan DNS leak?",
+     "a": "DoH mengenkripsi lookup sehingga jaringan di tengah tidak bisa membacanya, tetapi penyedia DoH tetap melihat setiap nama beserta IP Anda. Jika penyedia itu bukan milik VPN Anda, lookup tetap keluar dari tunnel — hanya saja terenkripsi."
+    },
+    {
+     "q": "Mengapa tes menampilkan DNS ISP saya padahal sedang pakai VPN?",
+     "a": "Lookup melewati tunnel. Penyebab umumnya VPN tanpa perlindungan DNS leak, Windows mengirim DNS lewat semua adapter, IPv6 di luar tunnel, atau pengaturan secure DNS di browser."
+    }
+   ]
+  },
+  "ip-lookup": {
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Dari mana informasinya berasal"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Kolom",
+      "Sumber",
+      "Seberapa andal"
+     ],
+     "rows": [
+      [
+       "Negara",
+       "Catatan registry regional dan database geolokasi",
+       "Tinggi — biasanya benar"
+      ],
+      [
+       "Wilayah dan kota",
+       "Database geolokasi yang dibangun dari banyak sinyal",
+       "Perkiraan; sering kali hub terdekat penyedia, bukan kota pengguna"
+      ],
+      [
+       "ISP dan organisasi",
+       "Data registry (WHOIS) dan catatan penyedia sendiri",
+       "Tinggi"
+      ],
+      [
+       "ASN",
+       "Routing internet (BGP) — jaringan mana yang mengumumkan alamat",
+       "Tepat"
+      ],
+      [
+       "Penanda proxy, hosting dan mobile",
+       "Klasifikasi penyedia database",
+       "Baik untuk data center; deteksi VPN dan proxy tidak pernah lengkap"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "IP lookup, WHOIS dan reverse DNS"
+    },
+    {
+     "type": "list",
+     "items": [
+      "<strong>IP lookup</strong> (alat ini): lokasi, penyedia, jaringan dan penanda — profil singkat sebuah alamat.",
+      "<strong>WHOIS</strong>: catatan registry untuk blok tempat alamat itu berada — organisasi pemilik, kontak abuse dan tanggal alokasi.",
+      "<strong>Reverse DNS</strong>: hostname yang disetel untuk alamat (record PTR), sering kali menyebut penyedia atau server. Carilah dengan <a href=\"/tools/dns-lookup\">DNS Lookup</a>."
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Lima regional internet registry"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Registry",
+      "Wilayah"
+     ],
+     "rows": [
+      [
+       "ARIN",
+       "Amerika Serikat, Kanada dan sebagian Karibia"
+      ],
+      [
+       "RIPE NCC",
+       "Eropa, Timur Tengah dan Asia Tengah"
+      ],
+      [
+       "APNIC",
+       "Asia dan Pasifik"
+      ],
+      [
+       "LACNIC",
+       "Amerika Latin dan Karibia"
+      ],
+      [
+       "AFRINIC",
+       "Afrika"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "html": "Setiap alamat IP publik dibagikan oleh salah satu dari lima registry ini kepada penyedia atau organisasi, karena itu negara adalah bagian paling bisa diandalkan dari sebuah lookup — dan karena itu pula alamat bisa muncul di kota yang salah: registry mencatat siapa pemegangnya, bukan di mana tiap pelanggan berada."
+    },
+    {
+     "type": "h2",
+     "text": "Alasan umum mengecek sebuah IP"
+    },
+    {
+     "type": "list",
+     "items": [
+      "Peringatan login dari alamat atau negara yang tidak Anda kenali.",
+      "Entri mencurigakan di log server, atau alamat yang ingin Anda blokir di firewall.",
+      "Memastikan IP exit proxy berada di negara dan jaringan yang Anda bayar.",
+      "Melacak email: buka pesan asli, baca baris <code>Received:</code> dari bawah ke atas, lalu cek alamat eksternal pertama.",
+      "Memeriksa apakah alamat sudah masuk daftar spam, dengan <a href=\"/tools/blacklist-checker\">Cek Blacklist IP</a>."
+     ]
+    }
+   ],
+   "faq": [
+    {
+     "q": "Bisakah IP lookup menemukan alamat rumah seseorang?",
+     "a": "Tidak. Ia hanya memberi perkiraan area dan penyedia. Hanya penyedia yang bisa mencocokkan alamat dengan pelanggan, dan biasanya hanya atas perintah pengadilan atau permintaan polisi."
+    },
+    {
+     "q": "Apa bedanya IP lookup dan reverse IP lookup?",
+     "a": "IP lookup menggambarkan alamat — lokasi, penyedia, jaringan. Reverse IP lookup mencantumkan nama domain yang di-hosting di alamat itu, atau dalam istilah DNS, mencari hostname yang disetel di record PTR-nya."
+    }
+   ]
+  },
+  "user-agent": {
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "User-Agent Client Hints"
+    },
+    {
+     "type": "p",
+     "html": "Browser berbasis Chromium — Chrome, Edge, Opera, Brave — kini mengirim sekumpulan singkat <strong>client hints</strong> bersama user agent, dan lebih banyak jika diminta. Pada saat yang sama mereka membekukan sebagian string lama: sejak Chrome 101 versi minor tertulis <code>0.0.0</code>, dan sejak Chrome 107 di desktop semua versi Windows dilaporkan sebagai <code>Windows NT 10.0</code>. Karena itu Windows 11 terlihat seperti Windows 10 di user agent; hint <code>Sec-CH-UA-Platform-Version</code> yang membedakannya (13 ke atas berarti Windows 11). Firefox dan Safari tidak mengirim client hints."
+    },
+    {
+     "type": "table",
+     "head": [
+      "Header",
+      "Contoh",
+      "Dikirim"
+     ],
+     "rows": [
+      [
+       "<code>Sec-CH-UA</code>",
+       "<code>\"Google Chrome\";v=\"156\", \"Chromium\";v=\"156\", \"Not A(Brand\";v=\"24\"</code>",
+       "Selalu, lewat HTTPS"
+      ],
+      [
+       "<code>Sec-CH-UA-Mobile</code>",
+       "<code>?0</code>",
+       "Selalu"
+      ],
+      [
+       "<code>Sec-CH-UA-Platform</code>",
+       "<code>\"Windows\"</code>",
+       "Selalu"
+      ],
+      [
+       "<code>Sec-CH-UA-Platform-Version</code>",
+       "<code>\"15.0.0\"</code>",
+       "Jika situs meminta (Accept-CH)"
+      ],
+      [
+       "<code>Sec-CH-UA-Full-Version-List</code>",
+       "<code>\"Google Chrome\";v=\"156.0.7781.60\"</code>",
+       "Jika situs meminta"
+      ],
+      [
+       "<code>Sec-CH-UA-Model</code>",
+       "<code>\"Pixel 9\"</code>",
+       "Jika situs meminta, di Android"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "User agent dalam scraping dan otomasi"
+    },
+    {
+     "type": "p",
+     "html": "Library HTTP memperkenalkan dirinya kecuali Anda mengubahnya: <code>python-requests/2.32</code>, <code>curl/8.11</code>, <code>Go-http-client/1.1</code>, <code>axios/1.7</code>, dan headless Chrome menyertakan <code>HeadlessChrome</code> di string-nya. Sebagian besar situs langsung memblokir atau menantang semua itu. Namun mengganti dengan user agent browser saja tidak cukup: TLS handshake, urutan header, pengaturan HTTP/2 dan client hints semuanya mengidentifikasi client asli, dan user agent Chrome yang datang dengan TLS fingerprint Python justru lebih mencolok daripada yang jujur. Cek bagaimana keseluruhan sinyal Anda terlihat dengan <a href=\"/tools/browser-fingerprint\">Tes Browser Fingerprint</a>."
+    },
+    {
+     "type": "h2",
+     "text": "Cara mengganti user agent"
+    },
+    {
+     "type": "list",
+     "items": [
+      "<strong>Chrome dan Edge</strong>: DevTools → ⋮ → More tools → Network conditions → hilangkan centang <em>Use browser default</em>.",
+      "<strong>Firefox</strong>: di <code>about:config</code>, buat <code>general.useragent.override</code> dengan string yang Anda inginkan.",
+      "<strong>Safari</strong>: aktifkan menu Develop, lalu Develop → User Agent.",
+      "<strong>curl</strong>: <code>curl -A \"Mozilla/5.0 …\" https://example.com</code>",
+      "<strong>Python requests</strong>: <code>requests.get(url, headers={\"User-Agent\": \"…\"})</code>",
+      "<strong>Playwright</strong>: <code>browser.newContext({ userAgent: \"…\" })</code>; <strong>Puppeteer</strong>: <code>page.setUserAgent(\"…\")</code>"
+     ]
+    }
+   ],
+   "faq": [
+    {
+     "q": "Mengapa user agent saya menulis Windows NT 10.0 padahal Windows 11?",
+     "a": "Browser membekukan versi Windows di user agent, sehingga Windows 10 dan 11 mengirim string yang sama. Browser Chromium melaporkan versi aslinya di client hint Sec-CH-UA-Platform-Version saat situs memintanya."
+    },
+    {
+     "q": "Mengapa versi Chrome selalu berakhiran .0.0.0?",
+     "a": "Chrome memangkas user agent-nya untuk menyembunyikan nomor build, sehingga string itu kurang berguna untuk fingerprinting. Hanya versi mayor yang asli; versi lengkap tersedia lewat client hints."
+    },
+    {
+     "q": "Apakah user agent saya berisiko bagi privasi?",
+     "a": "Sendirian tidak banyak artinya — jutaan orang memakai string yang sama. Digabung dengan layar, font, zona waktu dan detail lain, ia menjadi bagian dari browser fingerprint."
+    }
+   ]
+  },
+  "port-scanner": {
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Cara kerja pemindaian"
+    },
+    {
+     "type": "p",
+     "html": "Scanner menjalankan <strong>TCP connect scan</strong> dari server kami: untuk setiap port ia memulai TCP handshake biasa. Jika host menjawab dan handshake selesai, port <strong>terbuka</strong> dan koneksi langsung ditutup. Jika host menjawab dengan reset, port <strong>tertutup</strong>. Jika tidak ada jawaban sampai timeout, kemungkinan besar firewall membuang trafiknya dan port berstatus <strong>filtered</strong>. Karena pemindaian datang dari internet, hasilnya menunjukkan apa yang bisa dijangkau dunia luar — bukan apa yang berfungsi di dalam jaringan Anda sendiri."
+    },
+    {
+     "type": "h2",
+     "text": "Cek port forwarding"
+    },
+    {
+     "type": "steps",
+     "items": [
+      {
+       "title": "Cari IP lokal perangkat",
+       "desc": "Alamat komputer atau konsol di jaringan Anda, misalnya 192.168.1.20."
+      },
+      {
+       "title": "Tambahkan aturan forwarding di router",
+       "desc": "Teruskan port eksternal ke IP lokal dan port tersebut, untuk TCP."
+      },
+      {
+       "title": "Izinkan di firewall perangkat",
+       "desc": "Windows Defender Firewall serta firewall macOS dan Linux memblokir koneksi masuk secara default."
+      },
+      {
+       "title": "Pindai IP publik Anda",
+       "desc": "Masukkan alamat dari Cek IP Saya beserta portnya. Programnya harus berjalan dan listening, jika tidak port akan tampak tertutup."
+      }
+     ]
+    },
+    {
+     "type": "p",
+     "html": "Jika alamat WAN router diawali <code>100.64</code> sampai <code>100.127</code>, penyedia Anda memakai carrier-grade NAT dan koneksi masuk tidak pernah sampai ke router — forwarding tidak akan berfungsi sampai penyedia memberi Anda alamat publik. <a href=\"/tools/subnet-calculator\">Kalkulator Subnet</a> menunjukkan sebuah alamat termasuk rentang apa."
+    },
+    {
+     "type": "h2",
+     "text": "Port yang sebaiknya tidak terbuka ke internet"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Port",
+      "Layanan",
+      "Alasan"
+     ],
+     "rows": [
+      [
+       "23",
+       "Telnet",
+       "Login tanpa enkripsi; sasaran favorit botnet"
+      ],
+      [
+       "445",
+       "SMB (berbagi file Windows)",
+       "Dieksploitasi worm seperti WannaCry"
+      ],
+      [
+       "3389",
+       "Remote Desktop",
+       "Terus-menerus diserang tebak password"
+      ],
+      [
+       "3306 / 5432",
+       "MySQL / PostgreSQL",
+       "Database seharusnya hanya listening untuk aplikasi Anda"
+      ],
+      [
+       "6379",
+       "Redis",
+       "Sering berjalan tanpa password"
+      ],
+      [
+       "9200",
+       "Elasticsearch",
+       "Index yang terbuka pernah membocorkan jutaan data"
+      ],
+      [
+       "27017",
+       "MongoDB",
+       "Sama — letakkan di balik firewall atau VPN"
+      ]
+     ]
+    }
+   ],
+   "faq": [
+    {
+     "q": "Apakah port scanning legal?",
+     "a": "Memindai server dan perangkat milik sendiri tidak masalah. Memindai sistem orang lain tanpa izin bisa melanggar ketentuan layanan penyedia atau hukum di sebagian negara. Pindai hanya host milik Anda atau yang diizinkan untuk diuji."
+    },
+    {
+     "q": "Bisakah memindai port UDP?",
+     "a": "Tidak. Alat ini mengecek port TCP, yang mencakup web server, proxy, SSH, email dan database. UDP tidak bisa dicek secara andal dengan cara ini, karena port UDP yang tertutup sering tidak menjawab sama sekali."
+    }
+   ]
+  },
+  "headers": {
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Request header vs response header"
+    },
+    {
+     "type": "p",
+     "html": "Halaman ini menampilkan <strong>request</strong> header — yang dikirim browser atau proxy Anda ke server di setiap request. <strong>Response</strong> header milik situs web (header keamanan, caching, cookie, redirect) berjalan ke arah sebaliknya. Untuk melihatnya, jalankan <code>curl -I https://example.com</code>, atau buka developer tools browser, pilih tab Network dan klik request pertama halaman."
+    },
+    {
+     "type": "h2",
+     "text": "Header yang ditambahkan di sepanjang jalan"
+    },
+    {
+     "type": "p",
+     "html": "Tidak semua header yang Anda lihat ditulis oleh browser. Proxy bisa menambahkan <code>Via</code>, <code>X-Forwarded-For</code> atau <code>Forwarded</code>, dan platform hosting yang melayani situs ini menambahkan header forwarding dan tracing miliknya sendiri antara edge dan server kami. Header yang menyebut alamat IP asli Anda adalah yang penting untuk anonimitas; alat ini menyorot header yang terkait proxy."
+    },
+    {
+     "type": "h2",
+     "text": "Urutan header juga merupakan fingerprint"
+    },
+    {
+     "type": "p",
+     "html": "Browser asli mengirim header dalam urutan dan penulisan huruf yang tetap, dan pada HTTP/2 tiap browser mengurutkan pseudo-header dengan caranya sendiri — Chrome mengirim <code>:method</code>, <code>:authority</code>, <code>:scheme</code>, <code>:path</code>, sedangkan Firefox menaruh <code>:path</code> di urutan kedua. Sistem anti-bot membandingkan detail ini dengan user agent. Skrip yang meniru <code>User-Agent</code> Chrome tetapi mengirim header dengan urutan library-nya mudah dikenali."
+    },
+    {
+     "type": "h2",
+     "text": "Menguji header proxy langkah demi langkah"
+    },
+    {
+     "type": "steps",
+     "items": [
+      {
+       "title": "Buka halaman ini tanpa proxy",
+       "desc": "Catat alamat IP asli Anda dan header yang dikirim browser."
+      },
+      {
+       "title": "Aktifkan proxy lalu muat ulang",
+       "desc": "IP yang terlihat sekarang seharusnya IP exit proxy."
+      },
+      {
+       "title": "Cari IP asli Anda",
+       "desc": "Jika muncul di X-Forwarded-For, Forwarded atau header lain, proxy tersebut transparan."
+      },
+      {
+       "title": "Cari header proxy",
+       "desc": "Via atau Proxy-Connection tanpa IP Anda berarti anonymous; tanpa header proxy sama sekali berarti elite."
+      }
+     ]
+    }
+   ],
+   "faq": [
+    {
+     "q": "Mengapa ada header yang tidak saya kirim?",
+     "a": "Sebagian ditambahkan oleh jaringan di antara Anda dan server kami — proxy, gateway kantor, atau platform hosting di depan situs ini. Yang perlu diperhatikan adalah header forwarding yang membawa IP Anda."
+    },
+    {
+     "q": "Bisakah proxy melihat atau mengubah header saya di HTTPS?",
+     "a": "Normalnya tidak. Untuk HTTPS, proxy hanya membuka tunnel dan meneruskan data terenkripsi, jadi tidak bisa membaca atau menambah header di dalamnya. Hanya proxy yang membongkar TLS dengan sertifikatnya sendiri, seperti sebagian filter kantor, yang bisa."
+    }
+   ]
+  },
+  "speed-test": {
+   "blocks": [
+    {
+     "type": "h2",
+     "text": "Cara kerja tes kecepatan ini"
+    },
+    {
+     "type": "p",
+     "html": "Tes ini mengukur tiga hal antara browser Anda dan server kami di Amerika Serikat: <strong>ping</strong> (berapa lama request kecil kembali), <strong>download</strong> (seberapa cepat data uji tiba) dan <strong>upload</strong> (seberapa cepat browser bisa mengirimnya). Lewat proxy, setiap pengukuran mencakup perjalanan tambahan melalui proxy, jadi jalankan sekali tanpa proxy dan sekali dengan proxy untuk melihat dampaknya. Jarak berpengaruh: dari Eropa atau Asia, ping sudah lebih tinggi bahkan sebelum ada proxy."
+    },
+    {
+     "type": "h2",
+     "text": "Mengapa proxy lebih lambat daripada koneksi Anda sendiri"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Penyebab",
+      "Dampak"
+     ],
+     "rows": [
+      [
+       "Satu hop tambahan",
+       "Setiap request pergi ke proxy dulu, lalu ke situs, dan kembali lewat jalur yang sama"
+      ],
+      [
+       "Jarak ke exit",
+       "Exit di benua lain menambah seratus milidetik atau lebih per perjalanan bolak-balik"
+      ],
+      [
+       "Koneksi rumahan",
+       "Exit residential berjalan di jalur pengguna nyata, dengan kecepatan upload terbatas"
+      ],
+      [
+       "IP baru per request",
+       "Rotasi berarti koneksi dan TLS handshake baru, bukan yang dipakai ulang"
+      ],
+      [
+       "Pool yang sibuk",
+       "Proxy murah atau kelebihan beban mengantrekan request pada jam sibuk"
+      ]
+     ]
+    },
+    {
+     "type": "h2",
+     "text": "Untuk scraping, latensi lebih penting daripada bandwidth"
+    },
+    {
+     "type": "p",
+     "html": "Sebagian besar scraping mengambil banyak halaman kecil, sehingga waktu per request membatasi Anda jauh sebelum bandwidth. Dengan 500 ms per request, satu koneksi menangani sekitar 2 request per detik; 50 koneksi paralel sekitar 100. Menaikkan concurrency — dalam batas toleransi situs — biasanya jauh lebih membantu daripada paket yang lebih cepat. Untuk memperkirakan trafik yang dihasilkan, gunakan <a href=\"/tools/bandwidth-calculator\">Kalkulator Bandwidth Proxy</a>."
+    },
+    {
+     "type": "h2",
+     "text": "Tips agar hasilnya adil"
+    },
+    {
+     "type": "tips",
+     "items": [
+      "Tutup unduhan, streaming dan tab lain yang memakai koneksi.",
+      "Jalankan tes tiga kali dan ambil hasil tengahnya.",
+      "Bandingkan proxy pada jam yang sama; pool residential paling sibuk di malam hari.",
+      "Uji exit yang dekat dengan situs yang akan Anda akses, bukan dekat dengan Anda.",
+      "Gunakan koneksi kabel jika bisa; Wi-Fi menambah delay dan variasinya sendiri."
+     ]
+    }
+   ],
+   "faq": [
+    {
+     "q": "Apa bedanya Mbps dan MB/s?",
+     "a": "Mbps adalah megabit per detik, satuan yang dipakai speed test dan penyedia; MB/s adalah megabyte per detik, yang ditampilkan download manager. Satu byte sama dengan delapan bit, jadi 100 Mbps kira-kira 12,5 MB/s."
+    },
+    {
+     "q": "Apakah lokasi proxy memengaruhi kecepatan?",
+     "a": "Ya. Setiap request menuju exit lalu dari sana ke situs, jadi exit yang jauh dari Anda dan dari situs menambah delay di setiap request. Pilih exit dekat situs yang Anda kerjakan."
+    }
+   ]
+  }
+ },
+ "tools": {
+  "socks5": {
+   "paste": "Tempel baris proxy",
+   "pastePlaceholder": "host:port:user:pass, user:pass@host:port atau socks5://…",
+   "pasteHint": "Format umum apa pun. Kolom di bawah terisi darinya.",
+   "pasteError": "Host dan port tidak ditemukan di baris itu.",
+   "host": "Host",
+   "port": "Port",
+   "username": "Username",
+   "password": "Password",
+   "optional": "opsional",
+   "show": "Tampilkan",
+   "hide": "Sembunyikan",
+   "remoteDns": "Resolve DNS lewat proxy (socks5h)",
+   "remoteDnsHint": "Disarankan: proxy yang mencari alamat tiap situs, jadi DNS server Anda sendiri tidak pernah melihatnya.",
+   "example": "Kolom berisi contoh. Masukkan proxy Anda sendiri untuk mendapat konfigurasinya.",
+   "copy": "Salin",
+   "copied": "Tersalin",
+   "snippets": {
+    "url": "Connection string",
+    "curl": "curl",
+    "python": "Python (requests)",
+    "node": "Node.js",
+    "go": "Go (net/http)",
+    "git": "Git",
+    "proxychains": "proxychains",
+    "env": "Environment shell"
+   },
+   "proxychainsHost": "proxychains hanya menerima alamat IP di baris ini. Ganti {host} dengan alamat IP-nya, misalnya dari alat DNS Lookup.",
+   "proxychainsSpace": "proxychains tidak bisa membaca username atau password yang mengandung spasi.",
+   "goNote": "Go juga mengirim hostname ke proxy dengan socks5://, jadi DNS tetap di-resolve di proxy.",
+   "private": "Dibuat di browser Anda. Apa pun yang Anda ketik di sini tidak dikirim ke mana pun."
+  },
+  "blacklist": {
+   "placeholder": "Alamat IPv4 atau hostname, mis. 203.0.113.7",
+   "button": "Cek",
+   "useMyIp": "Cek IP saya",
+   "checking": "Mengecek {count} blocklist…",
+   "resolved": "{host} mengarah ke {ip}",
+   "summaryClean": "Tidak terdaftar di {count} blocklist yang menjawab",
+   "summaryListed": "Terdaftar di {listed} dari {count} blocklist",
+   "summaryUnknown": "{count} daftar tidak bisa dicek",
+   "status": {
+    "listed": "Terdaftar",
+    "clean": "Tidak terdaftar",
+    "unknown": "Tidak bisa dicek"
+   },
+   "columns": {
+    "list": "Blocklist",
+    "lists": "Apa yang didaftar",
+    "result": "Hasil"
+   },
+   "categories": {
+    "spam": "Sumber spam",
+    "attacks": "Serangan dan brute force",
+    "infected": "Perangkat terinfeksi dan open proxy",
+    "ranges": "Jaringan dengan banyak IP terdaftar",
+    "tor": "Exit node Tor"
+   },
+   "spamhaus": {
+    "sbl": "SBL: sumber spam",
+    "css": "CSS: pengirim email bereputasi rendah",
+    "xbl": "XBL: perangkat terinfeksi atau dieksploitasi",
+    "pbl": "PBL: rentang pengguna akhir yang seharusnya tidak mengirim email langsung",
+    "drop": "DROP: jaringan yang dibajak atau kriminal"
+   },
+   "spamhausRefused": "Spamhaus menolak query dari server cloud.",
+   "open": "Cek di situs daftar",
+   "again": "Cek lagi",
+   "errors": {
+    "invalid": "Masukkan alamat IPv4 publik atau hostname.",
+    "ipv6": "Blocklist ini hanya mencakup IPv4. Masukkan alamat IPv4.",
+    "notFound": "Hostname tersebut tidak punya alamat IPv4.",
+    "private": "Alamat privat dan reserved tidak pernah masuk blocklist publik.",
+    "rateLimited": "Terlalu banyak pengecekan dari alamat Anda. Tunggu satu menit lalu coba lagi.",
+    "failed": "Pengecekan gagal. Coba lagi."
+   }
+  },
+  "fingerprint": {
+   "running": "Membaca browser Anda…",
+   "summaryOk": "Browser Anda tampak konsisten dengan alamat IP Anda",
+   "summaryWarn": "{count} hal tampak tidak lazim untuk alamat IP Anda",
+   "summaryBad": "{count} ketidakcocokan jelas yang bisa dilihat situs web",
+   "ipLine": "Alamat IP {ip} · {place}",
+   "noGeo": "Lokasi tidak diketahui",
+   "again": "Ulangi tes",
+   "checks": {
+    "timezone": "Zona waktu",
+    "languages": "Bahasa",
+    "webrtc": "WebRTC",
+    "clientHints": "User agent dan client hints",
+    "os": "Sistem operasi",
+    "automation": "Penanda otomasi",
+    "gpu": "Renderer grafis",
+    "screen": "Layar dan jendela"
+   },
+   "results": {
+    "tzMatch": "Browser: {browser} · Lokasi IP: {ip}",
+    "tzOffset": "Browser: {browser} · Lokasi IP: {ip} (jam yang sama)",
+    "tzMismatch": "Browser: {browser} · Lokasi IP: {ip} — jamnya berbeda",
+    "tzUnknown": "Browser: {browser} · lokasi IP tidak punya zona waktu",
+    "langMatch": "{langs} — sesuai dengan {country}",
+    "langOther": "{langs} — tidak lazim untuk {country}, meski bukan bukti apa pun",
+    "langUnknown": "{langs}",
+    "rtcNone": "Tidak ada alamat terekspos — WebRTC mati atau diblokir",
+    "rtcSame": "Menampilkan {ips} — alamat yang sama dengan yang dilihat halaman ini",
+    "rtcLocal": "Hanya menampilkan alamat lokal ({ips})",
+    "rtcLeak": "Menampilkan {ips} — alamat berbeda dari yang dilihat halaman ini",
+    "chMatch": "Client hints cocok dengan user agent ({brand} {version})",
+    "chMismatch": "User agent menyebut {ua}, client hints menyebut {ch}",
+    "chMissing": "Browser ini tidak mengirim client hints",
+    "chSpoofed": "User agent menyebut {ua}, tetapi browser punya client hints khusus Chromium",
+    "osMatch": "{os} di user agent maupun platform",
+    "osMismatch": "User agent menyebut {ua}, platform menyebut {platform}",
+    "webdriverOn": "navigator.webdriver bernilai true — browser dikendalikan perangkat lunak otomasi",
+    "webdriverOff": "navigator.webdriver bernilai false",
+    "gpuHardware": "{renderer}",
+    "gpuSoftware": "{renderer} — rendering lewat software, ciri khas server dan headless browser",
+    "gpuHidden": "Browser menyembunyikan kartu grafisnya",
+    "screenOk": "Layar {screen}, jendela {window}",
+    "screenOdd": "Layar {screen}, jendela {window} — jendela lebih besar daripada layar",
+    "screenHeadless": "Layar {screen} — ukuran default lama headless Chrome"
+   },
+   "moreTitle": "Hal lain yang diberitahukan browser Anda ke situs web",
+   "more": {
+    "userAgent": "User agent",
+    "platform": "Platform",
+    "cores": "Core CPU",
+    "memory": "Memori perangkat",
+    "touch": "Titik sentuh",
+    "colorDepth": "Kedalaman warna",
+    "pixelRatio": "Rasio piksel",
+    "cookies": "Cookie",
+    "doNotTrack": "Do Not Track",
+    "gpc": "Global Privacy Control",
+    "canvas": "Canvas fingerprint",
+    "fonts": "Font terpasang yang terdeteksi"
+   },
+   "on": "Aktif",
+   "off": "Nonaktif",
+   "notSent": "Tidak dikirim",
+   "memoryValue": "{n} GB atau lebih",
+   "private": "Pengecekan berjalan di browser Anda. Hanya IP lookup yang lewat server kami, dan tidak ada yang disimpan."
+  },
+  "bandwidth": {
+   "requests": "Request",
+   "perDay": "per hari",
+   "perMonth": "per bulan",
+   "size": "Rata-rata transfer per request",
+   "retries": "Request yang di-retry atau gagal",
+   "presetsLabel": "Ukuran umum:",
+   "presets": {
+    "api": "JSON API",
+    "html": "Halaman HTML",
+    "blocked": "Browser, gambar diblokir",
+    "full": "Halaman penuh di browser"
+   },
+   "results": {
+    "perRequest": "Per request, termasuk retry",
+    "day": "Per hari",
+    "month": "Per bulan (30 hari)",
+    "requestsPerGb": "Request per GB"
+   },
+   "costTitle": "Biaya bulanan di tiap paket BuyProxy",
+   "columns": {
+    "plan": "Paket",
+    "price": "Harga per GB",
+    "cost": "Per bulan"
+   },
+   "units": "1 GB di sini berarti 1.000 MB, sesuai cara penyedia proxy menagih.",
+   "buy": "Lihat paket"
+  },
+  "dnsLookup": {
+   "placeholder": "example.com, atau alamat IP untuk nama PTR-nya",
+   "button": "Cari",
+   "resolver": "Resolver",
+   "resolvers": {
+    "cloudflare": "Cloudflare 1.1.1.1",
+    "google": "Google 8.8.8.8",
+    "both": "Bandingkan keduanya"
+   },
+   "examples": "Coba:",
+   "columns": {
+    "type": "Jenis",
+    "name": "Nama",
+    "ttl": "TTL",
+    "value": "Nilai"
+   },
+   "noRecords": "Tidak ada record {type}",
+   "dnssecOn": "DNSSEC: ditandatangani dan tervalidasi",
+   "dnssecOff": "DNSSEC: tidak ditandatangani",
+   "agree": "Kedua resolver mengembalikan record yang sama",
+   "differ": "Resolver berbeda pada: {types}",
+   "onlyIn": "Hanya dari {resolver}",
+   "ttlUnits": {
+    "s": "{n} dtk",
+    "min": "{n} mnt",
+    "h": "{n} jam",
+    "d": "{n} hari"
+   },
+   "errors": {
+    "invalid": "Masukkan nama domain seperti example.com, atau alamat IP.",
+    "nxdomain": "Domain ini tidak ada (NXDOMAIN).",
+    "servfail": "Resolver tidak bisa mendapat jawaban (SERVFAIL). DNS server domain mungkin mati atau salah konfigurasi.",
+    "rateLimited": "Terlalu banyak lookup dari alamat Anda. Tunggu satu menit lalu coba lagi.",
+    "failed": "Lookup gagal. Coba lagi."
+   }
+  },
+  "formatConverter": {
+   "input": "Proxy Anda",
+   "inputPlaceholder": "Satu proxy per baris, format apa pun:\n203.0.113.7:8080:user:pass\nuser:pass@203.0.113.8:8080\nsocks5://user:pass@gw.example.com:1080",
+   "loadExample": "Muat contoh",
+   "clear": "Hapus",
+   "output": "Format keluaran",
+   "formats": {
+    "host:port:user:pass": "host:port:user:pass",
+    "user:pass@host:port": "user:pass@host:port",
+    "user:pass:host:port": "user:pass:host:port",
+    "host:port@user:pass": "host:port@user:pass",
+    "url": "URL (scheme://user:pass@host:port)",
+    "host:port": "host:port (tanpa login)",
+    "csv": "CSV",
+    "json": "JSON"
+   },
+   "scheme": "Protokol",
+   "keepScheme": "Sesuai masukan (http jika tidak ada)",
+   "dedupe": "Hapus duplikat",
+   "copy": "Salin",
+   "copied": "Tersalin",
+   "download": "Unduh",
+   "result": "Hasil",
+   "stats": {
+    "proxies": "{n} proxy",
+    "duplicates": "{n} duplikat dihapus",
+    "ambiguous": "{n} baris bisa dibaca dua cara: kami membacanya sebagai host:port:user:pass",
+    "skipped": "{n} baris dilewati"
+   },
+   "problems": {
+    "noPort": "port tidak ditemukan",
+    "bad": "baris ini tidak bisa dibaca"
+   },
+   "lineProblem": "Baris {line}: {problem}",
+   "colonWarning": "{n} login mengandung titik dua, yang tidak bisa ditampung format berpemisah titik dua. Pilih URL atau user:pass@host:port.",
+   "empty": "Daftar hasil konversi muncul di sini.",
+   "private": "Dikonversi di browser Anda. Daftar Anda tidak pernah diunggah."
+  },
+  "subnet": {
+   "placeholder": "192.168.1.0/24, 10.0.0.5 255.255.255.0 atau 2001:db8::/48",
+   "examples": "Coba:",
+   "fields": {
+    "network": "Alamat network",
+    "broadcast": "Alamat broadcast",
+    "last": "Alamat terakhir",
+    "firstUsable": "Host pertama",
+    "lastUsable": "Host terakhir",
+    "total": "Total alamat",
+    "usable": "Host yang bisa dipakai",
+    "mask": "Subnet mask",
+    "wildcard": "Wildcard mask",
+    "binary": "Mask biner",
+    "prefix": "Panjang prefix",
+    "type": "Jenis alamat",
+    "reverse": "Zona reverse DNS",
+    "expanded": "Bentuk lengkap"
+   },
+   "types": {
+    "private": "Privat (RFC 1918)",
+    "cgnat": "Carrier-grade NAT (RFC 6598)",
+    "loopback": "Loopback",
+    "linkLocal": "Link-local",
+    "documentation": "Khusus dokumentasi",
+    "multicast": "Multicast",
+    "reserved": "Reserved",
+    "public": "Publik",
+    "uniqueLocal": "Unique local (fc00::/7)",
+    "unspecified": "Tidak ditentukan",
+    "mapped": "IPv6 IPv4-mapped",
+    "benchmark": "Benchmarking (RFC 2544)",
+    "thisNetwork": "\"Jaringan ini\" (0.0.0.0/8)"
+   },
+   "notes": {
+    "defaulted": "Prefix tidak diberikan, jadi ini /{prefix} yang memuat alamat tersebut.",
+    "hostBits": "{address} ada di dalam blok ini; alamat network-nya {network}.",
+    "p31": "/31: kedua alamat bisa dipakai pada link point-to-point (RFC 3021).",
+    "p32": "/32: satu alamat."
+   },
+   "errors": {
+    "invalid": "Masukkan alamat IPv4 atau IPv6, dengan atau tanpa prefix atau mask.",
+    "mask": "Mask tersebut tidak valid: bit 1-nya harus berurutan, seperti pada 255.255.255.0.",
+    "prefix": "Prefix terlalu panjang untuk jenis alamat ini."
+   },
+   "split": "Pecah menjadi",
+   "splitShowing": "Menampilkan {shown} pertama dari {count} subnet",
+   "splitCount": "{count} subnet berisi {size} alamat",
+   "columns": {
+    "subnet": "Subnet",
+    "range": "Rentang",
+    "hosts": "Host terpakai"
+   },
+   "rangeTitle": "Rentang ke CIDR",
+   "rangeStart": "Alamat pertama",
+   "rangeEnd": "Alamat terakhir",
+   "rangeResult": "{count} blok CIDR mencakup rentang ini secara tepat",
+   "rangeError": "Masukkan dua alamat sejenis, yang pertama lebih kecil."
+  }
+ }
+}

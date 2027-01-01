@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { LocalProductGrid, arrow } from '../components/LocalProducts'
-import type { ToolSlug } from '../i18n/chrome-strings'
+import { NEW_TOOL_ICONS, NEW_TOOL_SLUGS, type ToolSlug } from '../i18n/chrome-strings'
 import { getDictionary } from '../i18n/content'
 import { localPath, openGraphBase } from '../i18n/locales'
 import { localBuyproxyUrl } from '../i18n/products'
@@ -13,6 +13,7 @@ type Props = { params: Promise<{ lang: string }> }
 const TOOLS: [ToolSlug, string][] = [
   ['proxy-tester', '⚡'], ['my-ip', '🌐'], ['dns-leak', '🔒'], ['ip-lookup', '🔍'],
   ['user-agent', '🖥'], ['port-scanner', '📡'], ['headers', '📋'], ['speed-test', '🚀'],
+  ...NEW_TOOL_SLUGS.map((slug): [ToolSlug, string] => [slug, NEW_TOOL_ICONS[slug]]),
 ]
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
