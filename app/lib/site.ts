@@ -3,8 +3,9 @@
  *
  * SITE_URL is the domain this tools site is served from (Render custom domain). It feeds canonical URLs,
  * Open Graph URLs, the sitemap and robots.txt. Override it with NEXT_PUBLIC_SITE_URL if the domain changes.
+ * The site moved here from tools.v-proxies.com on 2027-01-01; next.config.ts redirects the old host.
  */
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://tools.v-proxies.com').replace(/\/+$/, '')
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://tools.buyproxy.org').replace(/\/+$/, '')
 export const SITE_NAME = 'BuyProxy Tools'
 export const BRAND = 'BuyProxy'
 

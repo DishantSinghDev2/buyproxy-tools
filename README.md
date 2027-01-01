@@ -35,14 +35,14 @@ Also check out the **[BuyProxy extension](https://chromewebstore.google.com/deta
 
 | Tool | Description |
 |---|---|
-| **[Proxy Tester](https://tools.v-proxies.com/tools/proxy-tester)** | Test HTTP, SOCKS4 and SOCKS5 proxies one at a time or in bulk: exit IP, latency, location, ISP, anonymity level |
-| **[What Is My IP](https://tools.v-proxies.com/tools/my-ip)** | Your public IP, ISP, location, ASN and whether it is flagged as a proxy, hosting or mobile address |
-| **[DNS Leak Test](https://tools.v-proxies.com/tools/dns-leak)** | Check what DNS and WebRTC reveal while you use a proxy or VPN |
-| **[IP Lookup](https://tools.v-proxies.com/tools/ip-lookup)** | Location, ISP, ASN and proxy/hosting flags for any IP or hostname |
-| **[User Agent Checker](https://tools.v-proxies.com/tools/user-agent)** | Read your browser's user agent, or parse any string you paste |
-| **[Port Scanner](https://tools.v-proxies.com/tools/port-scanner)** | Check up to 50 ports on a public host |
-| **[HTTP Headers Inspector](https://tools.v-proxies.com/tools/headers)** | See the exact headers your browser or proxy sends |
-| **[Proxy Speed Test](https://tools.v-proxies.com/tools/speed-test)** | Latency, download and upload speed of your current connection |
+| **[Proxy Tester](https://tools.buyproxy.org/tools/proxy-tester)** | Test HTTP, SOCKS4 and SOCKS5 proxies one at a time or in bulk: exit IP, latency, location, ISP, anonymity level |
+| **[What Is My IP](https://tools.buyproxy.org/tools/my-ip)** | Your public IP, ISP, location, ASN and whether it is flagged as a proxy, hosting or mobile address |
+| **[DNS Leak Test](https://tools.buyproxy.org/tools/dns-leak)** | Check what DNS and WebRTC reveal while you use a proxy or VPN |
+| **[IP Lookup](https://tools.buyproxy.org/tools/ip-lookup)** | Location, ISP, ASN and proxy/hosting flags for any IP or hostname |
+| **[User Agent Checker](https://tools.buyproxy.org/tools/user-agent)** | Read your browser's user agent, or parse any string you paste |
+| **[Port Scanner](https://tools.buyproxy.org/tools/port-scanner)** | Check up to 50 ports on a public host |
+| **[HTTP Headers Inspector](https://tools.buyproxy.org/tools/headers)** | See the exact headers your browser or proxy sends |
+| **[Proxy Speed Test](https://tools.buyproxy.org/tools/speed-test)** | Latency, download and upload speed of your current connection |
 
 ---
 
@@ -127,7 +127,7 @@ Everything runs in a single Next.js app deployed on Render. No separate services
 
 ### Live site
 
-→ **[tools.v-proxies.com](https://tools.v-proxies.com)**
+→ **[tools.buyproxy.org](https://tools.buyproxy.org)**
 
 ### Run locally
 
