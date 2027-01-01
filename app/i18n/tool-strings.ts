@@ -16,7 +16,7 @@ export const MY_IP = {
     country: 'Country', region: 'Region', city: 'City', postalCode: 'Postal Code', coordinates: 'Coordinates',
     timezone: 'Timezone', isp: 'ISP', organization: 'Organization', asNumber: 'AS Number', asName: 'AS Name',
   },
-  failed: 'Failed to load IP data',
+  failed: 'Couldn’t reach the IP service. Press Refresh to try again.',
   checking: 'Checking…',
   refresh: 'Refresh',
 }

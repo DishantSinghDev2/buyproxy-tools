@@ -13,10 +13,15 @@ const nextConfig: NextConfig = {
   // These answers are about the visitor who asked, so no cache between them and the server may ever store one.
   // (public-key is the same for everyone, and speed-test sets its own header.)
   async headers() {
-    return ['my-ip', 'ip-lookup', 'dns-check', 'proxy-judge', 'user-agent'].map(route => ({
-      source: `/api/${route}`,
-      headers: [{ key: 'Cache-Control', value: 'private, no-store' }],
-    }))
+    return [
+      // API answers are data for the tool pages. robots.txt lets Google fetch some of them to render those pages,
+      // and this keeps them out of search results.
+      { source: '/api/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] },
+      ...['my-ip', 'ip-lookup', 'dns-check', 'proxy-judge', 'user-agent'].map(route => ({
+        source: `/api/${route}`,
+        headers: [{ key: 'Cache-Control', value: 'private, no-store' }],
+      })),
+    ]
   },
 }
 

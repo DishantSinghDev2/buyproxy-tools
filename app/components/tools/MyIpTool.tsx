@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { MY_IP, countryName, type MyIpStrings } from '../../i18n/tool-strings'
 import { getJson } from '../../lib/early'
-import { COPY_BUTTON, EARLY_IP_ID, IP_HEADING, IP_ROW, IP_TEXT } from '../../lib/my-ip-view'
+import { COPY_BUTTON, EARLY_IP_ID, IP_HEADING, IP_ROW, IP_TEXT, IP_VERSION, ipVersion } from '../../lib/my-ip-view'
 import { chipStyle } from '../../lib/tint'
 
 interface GeoData {
@@ -58,7 +58,8 @@ export default function MyIpTool({ t = MY_IP, lang }: { t?: MyIpStrings; lang?: 
     try {
       setData(await getJson<GeoData>('/api/my-ip'))
     } catch {
-      setData({ clientIp: 'Error', status: 'fail', message: 'Failed to fetch IP data' })
+      // No address to show: the box below says so and the Refresh button tries again.
+      setData({ clientIp: '', status: 'fail' })
     } finally {
       setLoading(false)
     }
@@ -103,10 +104,13 @@ export default function MyIpTool({ t = MY_IP, lang }: { t?: MyIpStrings; lang?: 
           </>
         ) : (
           <>
-            <p className={IP_HEADING}>{t.heading}</p>
+            <p className={IP_HEADING}>
+              {t.heading}
+              {data?.clientIp && <>{' '}<span className={IP_VERSION}>{ipVersion(data.clientIp)}</span></>}
+            </p>
             <div className={IP_ROW}>
               <span className={IP_TEXT}>
-                {data?.clientIp ?? '—'}
+                {data?.clientIp || '—'}
               </span>
               <button
                 onClick={copyIp}
@@ -157,8 +161,8 @@ export default function MyIpTool({ t = MY_IP, lang }: { t?: MyIpStrings; lang?: 
       )}
 
       {!loading && data?.status === 'fail' && (
-        <div className="p-4 rounded-xl border border-bad/30 bg-bad/5 text-center mb-6">
-          <p className="text-sm text-bad">{(lang ? undefined : data.message) ?? t.failed}</p>
+        <div className="p-4 rounded-xl border border-line bg-muted text-center mb-6">
+          <p className="text-sm text-ink-2">{(lang ? undefined : data.message) ?? t.failed}</p>
         </div>
       )}
 
